@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Calendar, Clock, Play, Pause, Trash2 } from "lucide-react";
 import {
     Card,
@@ -21,28 +21,75 @@ const CRON_PRESETS = [
 ];
 
 export default function SchedulerPage() {
-    const { scheduledJobs, workflows, addScheduledJob, updateScheduledJob, removeScheduledJob } =
-        useAppStore();
+    const {
+        scheduledJobs,
+        workflows,
+        setScheduledJobs,
+        addScheduledJob,
+        updateScheduledJob,
+        removeScheduledJob,
+    } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
     const [selectedWorkflow, setSelectedWorkflow] = useState("");
     const [cron, setCron] = useState("0 9 * * *");
 
-    const handleCreate = () => {
-        if (!selectedWorkflow || !cron) return;
-        const newJob: ScheduledJob = {
-            id: crypto.randomUUID(),
-            workflowId: selectedWorkflow,
-            cron,
-            enabled: true,
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadJobs = async () => {
+            const response = await fetch("/api/scheduled-jobs");
+            if (!response.ok) return;
+            const data = (await response.json()) as { jobs: ScheduledJob[] };
+            if (isMounted) {
+                setScheduledJobs(data.jobs);
+            }
         };
-        addScheduledJob(newJob);
+
+        void loadJobs();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [setScheduledJobs]);
+
+    const handleCreate = async () => {
+        if (!selectedWorkflow || !cron) return;
+        const response = await fetch("/api/scheduled-jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                workflowId: selectedWorkflow,
+                cron,
+                enabled: true,
+            }),
+        });
+
+        if (!response.ok) return;
+
+        const data = (await response.json()) as { job: ScheduledJob };
+        addScheduledJob(data.job);
         setSelectedWorkflow("");
         setCron("0 9 * * *");
         setIsCreating(false);
     };
 
-    const toggleEnabled = (job: ScheduledJob) => {
-        updateScheduledJob(job.id, { enabled: !job.enabled });
+    const toggleEnabled = async (job: ScheduledJob) => {
+        const response = await fetch(`/api/scheduled-jobs/${job.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ enabled: !job.enabled }),
+        });
+
+        if (!response.ok) return;
+
+        const data = (await response.json()) as { job: ScheduledJob };
+        updateScheduledJob(job.id, data.job);
+    };
+
+    const handleDelete = async (jobId: string) => {
+        const response = await fetch(`/api/scheduled-jobs/${jobId}`, { method: "DELETE" });
+        if (!response.ok) return;
+        removeScheduledJob(jobId);
     };
 
     return (
@@ -181,7 +228,7 @@ export default function SchedulerPage() {
                                             variant="ghost"
                                             size="icon"
                                             className="text-red-400"
-                                            onClick={() => removeScheduledJob(job.id)}
+                                            onClick={() => handleDelete(job.id)}
                                         >
                                             <Trash2 className="h-4 w-4" />
                                         </Button>

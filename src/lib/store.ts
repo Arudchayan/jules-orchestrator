@@ -69,6 +69,7 @@ interface AppState {
 
     // Scheduled Jobs
     scheduledJobs: ScheduledJob[];
+    setScheduledJobs: (jobs: ScheduledJob[]) => void;
     addScheduledJob: (job: ScheduledJob) => void;
     updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
     removeScheduledJob: (id: string) => void;
@@ -133,6 +134,7 @@ export const useAppStore = create<AppState>()(
 
             // Scheduled Jobs
             scheduledJobs: [],
+            setScheduledJobs: (jobs) => set({ scheduledJobs: jobs }),
             addScheduledJob: (job) =>
                 set((state) => ({ scheduledJobs: [...state.scheduledJobs, job] })),
             updateScheduledJob: (id, updates) =>
@@ -152,7 +154,6 @@ export const useAppStore = create<AppState>()(
                 theme: state.theme,
                 workflows: state.workflows,
                 templates: state.templates,
-                scheduledJobs: state.scheduledJobs,
             }),
         }
     )
