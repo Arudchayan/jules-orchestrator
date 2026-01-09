@@ -1,8 +1,34 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SessionProvider } from "next-auth/react";
+import { useAppStore } from "@/lib/store";
+
+function ThemeSync() {
+    const theme = useAppStore((state) => state.theme);
+
+    useEffect(() => {
+        const root = document.documentElement;
+        const applyTheme = (mode: "dark" | "light") => {
+            root.classList.remove("dark", "light");
+            root.classList.add(mode);
+        };
+
+        if (theme === "system") {
+            const media = window.matchMedia("(prefers-color-scheme: dark)");
+            const handleChange = () => applyTheme(media.matches ? "dark" : "light");
+            handleChange();
+            media.addEventListener("change", handleChange);
+            return () => media.removeEventListener("change", handleChange);
+        }
+
+        applyTheme(theme);
+        return undefined;
+    }, [theme]);
+
+    return null;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
@@ -19,7 +45,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
     return (
         <SessionProvider>
-            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            <QueryClientProvider client={queryClient}>
+                <ThemeSync />
+                {children}
+            </QueryClientProvider>
         </SessionProvider>
     );
 }
