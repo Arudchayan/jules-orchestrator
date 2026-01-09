@@ -14,6 +14,7 @@ import {
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 import { signIn, signOut, useSession } from "next-auth/react";
+import Image from "next/image";
 
 export default function SettingsPage() {
     const [apiKeyInput, setApiKeyInput] = useState("");
@@ -81,9 +82,11 @@ export default function SettingsPage() {
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 {session.user?.image ? (
-                                    <img
+                                    <Image
                                         src={session.user.image}
                                         alt={session.user.name || "User"}
+                                        width={40}
+                                        height={40}
                                         className="h-10 w-10 rounded-full border border-white/10"
                                     />
                                 ) : (

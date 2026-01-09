@@ -4,15 +4,17 @@ import { JulesClient } from './jules-api';
 describe('JulesClient', () => {
     const apiKey = 'test-api-key';
     let client: JulesClient;
+    let fetchMock: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
         client = new JulesClient(apiKey);
-        vi.stubGlobal('fetch', vi.fn());
+        fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock as unknown as typeof fetch);
     });
 
     it('should list sessions correctly', async () => {
         const mockSessions = { sessions: [{ id: '1', title: 'Test' }] };
-        (fetch as any).mockResolvedValue({
+        fetchMock.mockResolvedValue({
             ok: true,
             json: () => Promise.resolve(mockSessions),
         });
@@ -30,7 +32,7 @@ describe('JulesClient', () => {
     });
 
     it('should handle API errors', async () => {
-        (fetch as any).mockResolvedValue({
+        fetchMock.mockResolvedValue({
             ok: false,
             status: 403,
             text: () => Promise.resolve('Forbidden'),
@@ -40,7 +42,7 @@ describe('JulesClient', () => {
     });
 
     it('should send a message correctly', async () => {
-        (fetch as any).mockResolvedValue({
+        fetchMock.mockResolvedValue({
             ok: true,
             json: () => Promise.resolve({}),
         });

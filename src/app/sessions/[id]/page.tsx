@@ -9,7 +9,6 @@ import {
     CheckCircle,
     GitPullRequest,
     Trash2,
-    Clock,
     User,
     Bot,
     Cog,
@@ -28,6 +27,18 @@ import {
     Badge,
 } from "@/components/ui";
 import { getJulesClient, type Activity } from "@/lib/jules-api";
+
+const ORIGINATOR_ICONS = {
+    user: User,
+    agent: Bot,
+    system: Cog,
+} as const;
+
+const ORIGINATOR_COLORS = {
+    user: "text-indigo-400",
+    agent: "text-emerald-400",
+    system: "text-white/40",
+} as const;
 
 export default function SessionDetailPage() {
     const params = useParams();
@@ -251,24 +262,13 @@ export default function SessionDetailPage() {
 }
 
 function ActivityItem({ activity }: { activity: Activity }) {
-    const getIcon = () => {
-        if (activity.originator === "user") return User;
-        if (activity.originator === "agent") return Bot;
-        return Cog;
-    };
-
-    const Icon = getIcon();
-    const colors = {
-        user: "text-indigo-400",
-        agent: "text-emerald-400",
-        system: "text-white/40",
-    };
+    const Icon = ORIGINATOR_ICONS[activity.originator];
+    const colorClass = ORIGINATOR_COLORS[activity.originator];
 
     return (
         <div className="flex gap-3">
             <div
-                className={`h-8 w-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 ${colors[activity.originator]
-                    }`}
+                className={`h-8 w-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 ${colorClass}`}
             >
                 <Icon className="h-4 w-4" />
             </div>

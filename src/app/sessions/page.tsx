@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Search, Filter } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -12,7 +12,7 @@ import {
     SessionStatus,
     Spinner,
 } from "@/components/ui";
-import { getJulesClient, type Session } from "@/lib/jules-api";
+import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api";
 
 export default function SessionsPage() {
     const client = getJulesClient();
@@ -101,7 +101,7 @@ export default function SessionsPage() {
             ) : filteredSessions.length > 0 ? (
                 <div className="space-y-3">
                     {filteredSessions.map((session) => (
-                        <SessionRow key={session.id} session={session} />
+                        <SessionRow key={getSessionId(session) || session.name} session={session} />
                     ))}
                 </div>
             ) : (
@@ -123,8 +123,10 @@ export default function SessionsPage() {
 }
 
 function SessionRow({ session }: { session: Session }) {
+    const sessionId = getSessionId(session);
+
     return (
-        <Link href={`/sessions/${session.id}`}>
+        <Link href={`/sessions/${sessionId}`}>
             <Card className="transition-all duration-200 hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/10 cursor-pointer">
                 <CardContent className="p-4 flex items-center gap-4">
                     <div className="flex-1 min-w-0">
