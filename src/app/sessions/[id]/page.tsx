@@ -264,6 +264,7 @@ export default function SessionDetailPage() {
 function ActivityItem({ activity }: { activity: Activity }) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
+    const artifacts = activity.artifacts ?? [];
 
     return (
         <div className="flex gap-3">
@@ -320,6 +321,86 @@ function ActivityItem({ activity }: { activity: Activity }) {
                     <Badge variant="error" className="mt-2">
                         Failed: {activity.sessionFailed.reason}
                     </Badge>
+                )}
+
+                {/* Artifacts */}
+                {artifacts.length > 0 && (
+                    <div className="mt-3 space-y-3">
+                        <p className="text-xs font-medium text-white/50">Artifacts</p>
+                        {artifacts.map((artifact, index) => (
+                            <div key={`${activity.id}-artifact-${index}`} className="rounded-lg border border-white/10 bg-white/5 p-3">
+                                {artifact.bashOutput && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-xs font-semibold text-emerald-300">Bash Output</p>
+                                            <Badge variant={artifact.bashOutput.exitCode === 0 ? "default" : "error"}>
+                                                Exit {artifact.bashOutput.exitCode}
+                                            </Badge>
+                                        </div>
+                                        <p className="text-xs text-white/50">Command</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.command}
+                                        </pre>
+                                        <p className="text-xs text-white/50">Output</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.output || "No output"}
+                                        </pre>
+                                    </div>
+                                )}
+
+                                {artifact.changeSet && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-indigo-300">Change Set</p>
+                                        <p className="text-xs text-white/60">Source: {artifact.changeSet.source}</p>
+                                        {artifact.changeSet.gitPatch?.suggestedCommitMessage && (
+                                            <>
+                                                <p className="text-xs text-white/50">Suggested Commit</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.changeSet.gitPatch.suggestedCommitMessage}
+                                                </pre>
+                                            </>
+                                        )}
+                                        {artifact.changeSet.gitPatch?.unidiffPatch && (
+                                            <>
+                                                <p className="text-xs text-white/50">Patch</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono overflow-x-auto">
+                                                    {artifact.changeSet.gitPatch.unidiffPatch}
+                                                </pre>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                {artifact.media && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-amber-300">Media</p>
+                                        <p className="text-xs text-white/60">Type: {artifact.media.mimeType}</p>
+                                        {artifact.media.mimeType.startsWith("image/") ? (
+                                            <img
+                                                src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                alt="Artifact media"
+                                                className="max-h-64 w-auto rounded-md border border-white/10"
+                                            />
+                                        ) : (
+                                            <>
+                                                <p className="text-xs text-white/50">Data</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.media.data}
+                                                </pre>
+                                                <a
+                                                    href={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                    download="artifact"
+                                                    className="text-xs text-indigo-300 hover:text-indigo-200"
+                                                >
+                                                    Download media
+                                                </a>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 )}
             </div>
         </div>
