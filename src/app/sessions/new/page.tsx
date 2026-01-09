@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers } from "lucide-react";
@@ -40,16 +40,25 @@ export default function NewSessionPage() {
 
     const sources = sourcesData?.sources || [];
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const defaultBranch = selectedSourceObj?.githubRepo?.defaultBranch?.displayName || "main";
+    const availableBranches = selectedSourceObj?.githubRepo?.branches ?? [];
+    const hasBranches = availableBranches.length > 0;
+
+    useEffect(() => {
+        if (!selectedSourceObj) return;
+        setBranch((current) => current || defaultBranch);
+    }, [defaultBranch, selectedSourceObj]);
 
     const createMutation = useMutation({
         mutationFn: async () => {
             if (!client || !selectedSource || !prompt) return;
+            const effectiveBranch = branch.trim() || defaultBranch;
             return client.createSession({
                 prompt,
                 title: title || undefined,
                 sourceContext: {
                     source: selectedSource,
-                    githubRepoContext: { startingBranch: branch },
+                    githubRepoContext: { startingBranch: effectiveBranch },
                 },
                 requirePlanApproval: requireApproval,
                 automationMode: autoCreatePR ? "AUTO_CREATE_PR" : undefined,
@@ -182,17 +191,25 @@ export default function NewSessionPage() {
                     {selectedSourceObj && (
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-white/80">Branch</label>
-                            <select
-                                value={branch}
-                                onChange={(e) => setBranch(e.target.value)}
-                                className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
-                            >
-                                {selectedSourceObj.githubRepo?.branches?.map((b) => (
-                                    <option key={b.displayName} value={b.displayName}>
-                                        {b.displayName}
-                                    </option>
-                                ))}
-                            </select>
+                            {hasBranches ? (
+                                <select
+                                    value={branch}
+                                    onChange={(e) => setBranch(e.target.value)}
+                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                >
+                                    {availableBranches.map((b) => (
+                                        <option key={b.displayName} value={b.displayName}>
+                                            {b.displayName}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : (
+                                <Input
+                                    value={branch || defaultBranch}
+                                    onChange={(e) => setBranch(e.target.value)}
+                                    placeholder={defaultBranch}
+                                />
+                            )}
                         </div>
                     )}
 
