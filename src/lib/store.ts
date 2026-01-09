@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Session, Source } from "./jules-api";
-import { getLastRun, getNextRun } from "./scheduler";
+import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
 
 // Workflow Types
 export interface WorkflowStep {
@@ -20,6 +19,11 @@ export interface Workflow {
     steps: WorkflowStep[];
     createdAt: string;
     updatedAt: string;
+}
+
+export interface WorkflowRunResult {
+    sessionIds: string[];
+    skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[];
 }
 
 export interface ScheduledJob {
@@ -61,6 +65,7 @@ interface AppState {
     addWorkflow: (workflow: Workflow) => void;
     updateWorkflow: (id: string, workflow: Partial<Workflow>) => void;
     removeWorkflow: (id: string) => void;
+    runWorkflow: (id: string) => Promise<WorkflowRunResult>;
 
     // Templates
     templates: Template[];
@@ -85,7 +90,7 @@ const computeJobSchedule = (job: ScheduledJob, now: Date) => {
 
 export const useAppStore = create<AppState>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             // Settings
             theme: "dark",
             setTheme: (theme) => set({ theme }),
@@ -124,6 +129,84 @@ export const useAppStore = create<AppState>()(
                 set((state) => ({
                     workflows: state.workflows.filter((w) => w.id !== id),
                 })),
+            runWorkflow: async (workflowId) => {
+                const workflow = get().workflows.find((item) => item.id === workflowId);
+                if (!workflow) {
+                    throw new Error("Workflow not found.");
+                }
+                if (workflow.steps.length === 0) {
+                    throw new Error("Add at least one step before running this workflow.");
+                }
+
+                const client = getJulesClient();
+                if (!client) {
+                    throw new Error("Set your Jules API key in Settings before running workflows.");
+                }
+
+                let source = get().sources[0];
+                if (!source) {
+                    const sourceResponse = await client.listSources(1);
+                    source = sourceResponse.sources?.[0];
+                }
+
+                if (!source) {
+                    throw new Error("No repositories available. Connect one in Settings.");
+                }
+
+                const defaultBranch = source.githubRepo?.defaultBranch?.displayName || "main";
+                const sessionIds: string[] = [];
+                const skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[] = [];
+
+                for (const step of workflow.steps) {
+                    if (step.type === "session") {
+                        const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
+                        if (!prompt) {
+                            skippedSteps.push({
+                                id: step.id,
+                                type: step.type,
+                                reason: "Missing prompt template.",
+                            });
+                            continue;
+                        }
+
+                        const sourceOverride =
+                            typeof step.config.source === "string" ? step.config.source : source.name;
+                        const branchOverride =
+                            typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
+
+                        const session = await client.createSession({
+                            prompt,
+                            title: workflow.name,
+                            sourceContext: {
+                                source: sourceOverride,
+                                githubRepoContext: { startingBranch: branchOverride },
+                            },
+                            requirePlanApproval: true,
+                        });
+
+                        sessionIds.push(getSessionId(session));
+                        continue;
+                    }
+
+                    if (step.type === "delay") {
+                        const delay = Number(step.config.delay);
+                        if (Number.isFinite(delay) && delay > 0) {
+                            await new Promise((resolve) => {
+                                setTimeout(resolve, delay * 1000);
+                            });
+                        }
+                        continue;
+                    }
+
+                    skippedSteps.push({
+                        id: step.id,
+                        type: step.type,
+                        reason: "Step type not supported yet.",
+                    });
+                }
+
+                return { sessionIds, skippedSteps };
+            },
 
             // Templates
             templates: [],
