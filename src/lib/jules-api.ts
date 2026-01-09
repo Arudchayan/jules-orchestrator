@@ -5,7 +5,7 @@ export const JULES_API_BASE = "https://jules.googleapis.com/v1alpha";
 // Types
 export interface Session {
     name: string;
-    id: string;
+    id?: string;
     prompt: string;
     title?: string;
     state: SessionState;
@@ -239,4 +239,10 @@ export function clearApiKey() {
 export function hasApiKey(): boolean {
     if (typeof window === "undefined") return false;
     return !!localStorage.getItem("jules_api_key");
+}
+
+export function getSessionId(session: Session): string {
+    if (session.id) return session.id;
+    const parts = session.name.split("/").filter(Boolean);
+    return parts[parts.length - 1] ?? session.name;
 }

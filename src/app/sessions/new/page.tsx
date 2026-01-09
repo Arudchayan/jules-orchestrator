@@ -16,8 +16,8 @@ import {
     Textarea,
     Spinner,
 } from "@/components/ui";
-import { getJulesClient, type Source } from "@/lib/jules-api";
-import { useAppStore, type Template } from "@/lib/store";
+import { getJulesClient, getSessionId } from "@/lib/jules-api";
+import { useAppStore } from "@/lib/store";
 
 export default function NewSessionPage() {
     const router = useRouter();
@@ -57,7 +57,9 @@ export default function NewSessionPage() {
         },
         onSuccess: (session) => {
             queryClient.invalidateQueries({ queryKey: ["sessions"] });
-            router.push(`/sessions/${session?.id}`);
+            if (session) {
+                router.push(`/sessions/${getSessionId(session)}`);
+            }
         },
     });
 

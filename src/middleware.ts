@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { NextRequest, NextResponse } from "next/server"
 
-export default auth((req: NextRequest & { auth: any }) => {
+export default auth((req: NextRequest & { auth: unknown }) => {
     const isLoggedIn = !!req.auth
     const isSettingsPage = req.nextUrl.pathname === "/settings"
     const isPublicPage = req.nextUrl.pathname === "/login" // Placeholder if we add a login page

@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, GitBranch, Play, Trash2, Edit2, ChevronDown, ChevronUp, Settings2 } from "lucide-react";
+import { Plus, GitBranch, Play, Trash2, ChevronDown, ChevronUp, Settings2 } from "lucide-react";
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
-    CardDescription,
     Button,
     Input,
     Textarea,
@@ -258,7 +257,12 @@ export default function WorkflowsPage() {
                         <label className="text-sm font-medium text-white/80">Step Type</label>
                         <select
                             value={editingStep?.type}
-                            onChange={(e) => setEditingStep((s) => ({ ...s, type: e.target.value as any }))}
+                            onChange={(e) =>
+                                setEditingStep((s) => ({
+                                    ...s,
+                                    type: e.target.value as WorkflowStep["type"],
+                                }))
+                            }
                             className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                         >
                             <option value="session">Jules Session</option>

@@ -11,8 +11,8 @@ import {
   Zap,
   AlertCircle,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, SessionStatus, Spinner, Button } from "@/components/ui";
-import { getJulesClient, hasApiKey, type Session } from "@/lib/jules-api";
+import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
+import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
 
 function MetricCard({
@@ -61,8 +61,10 @@ function MetricCard({
 }
 
 function SessionCard({ session }: { session: Session }) {
+  const sessionId = getSessionId(session);
+
   return (
-    <Link href={`/sessions/${session.id}`}>
+    <Link href={`/sessions/${sessionId}`}>
       <Card className="transition-all duration-200 hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/10 cursor-pointer group">
         <CardContent className="p-5">
           <div className="flex items-start justify-between mb-3">
@@ -200,7 +202,7 @@ export default function DashboardPage() {
         ) : activeSessions.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeSessions.slice(0, 6).map((session) => (
-              <SessionCard key={session.id} session={session} />
+              <SessionCard key={getSessionId(session) || session.name} session={session} />
             ))}
           </div>
         ) : (
@@ -223,7 +225,7 @@ export default function DashboardPage() {
         {sessions.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {sessions.slice(0, 9).map((session) => (
-              <SessionCard key={session.id} session={session} />
+              <SessionCard key={getSessionId(session) || session.name} session={session} />
             ))}
           </div>
         ) : (
