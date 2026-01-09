@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Session, Source } from "./jules-api";
+import { getLastRun, getNextRun } from "./scheduler";
 
 // Workflow Types
 export interface WorkflowStep {
@@ -72,7 +73,15 @@ interface AppState {
     addScheduledJob: (job: ScheduledJob) => void;
     updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
     removeScheduledJob: (id: string) => void;
+    recalculateScheduledJobs: () => void;
 }
+
+const computeJobSchedule = (job: ScheduledJob, now: Date) => {
+    return {
+        lastRun: getLastRun(job.cron, now),
+        nextRun: job.enabled ? getNextRun(job.cron, now) : undefined,
+    };
+};
 
 export const useAppStore = create<AppState>()(
     persist(
@@ -134,17 +143,41 @@ export const useAppStore = create<AppState>()(
             // Scheduled Jobs
             scheduledJobs: [],
             addScheduledJob: (job) =>
-                set((state) => ({ scheduledJobs: [...state.scheduledJobs, job] })),
+                set((state) => {
+                    const now = new Date();
+                    const schedule = computeJobSchedule(job, now);
+                    return {
+                        scheduledJobs: [...state.scheduledJobs, { ...job, ...schedule }],
+                    };
+                }),
             updateScheduledJob: (id, updates) =>
                 set((state) => ({
                     scheduledJobs: state.scheduledJobs.map((j) =>
-                        j.id === id ? { ...j, ...updates } : j
+                        j.id === id
+                            ? {
+                                  ...j,
+                                  ...updates,
+                                  ...("cron" in updates || "enabled" in updates
+                                      ? computeJobSchedule({ ...j, ...updates }, new Date())
+                                      : {}),
+                              }
+                            : j
                     ),
                 })),
             removeScheduledJob: (id) =>
                 set((state) => ({
                     scheduledJobs: state.scheduledJobs.filter((j) => j.id !== id),
                 })),
+            recalculateScheduledJobs: () =>
+                set((state) => {
+                    const now = new Date();
+                    return {
+                        scheduledJobs: state.scheduledJobs.map((job) => ({
+                            ...job,
+                            ...computeJobSchedule(job, now),
+                        })),
+                    };
+                }),
         }),
         {
             name: "jules-orchestrator-store",
