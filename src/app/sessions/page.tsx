@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -19,14 +19,18 @@ export default function SessionsPage() {
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
 
-    const { data, isLoading } = useQuery({
-        queryKey: ["sessions"],
-        queryFn: () => client?.listSessions(100) || Promise.resolve({ sessions: [] }),
+    const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+        queryKey: ["sessions", "list"],
+        queryFn: ({ pageParam }) =>
+            client?.listSessions(100, pageParam) ||
+            Promise.resolve({ sessions: [], nextPageToken: undefined }),
         enabled: !!client,
         refetchInterval: 15000,
+        getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+        initialPageParam: undefined,
     });
 
-    const sessions = data?.sessions || [];
+    const sessions = data?.pages.flatMap((page) => page.sessions) || [];
 
     const filteredSessions = sessions.filter((session) => {
         const matchesFilter =
@@ -103,6 +107,17 @@ export default function SessionsPage() {
                     {filteredSessions.map((session) => (
                         <SessionRow key={getSessionId(session) || session.name} session={session} />
                     ))}
+                    {hasNextPage && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => fetchNextPage()}
+                                disabled={isFetchingNextPage}
+                            >
+                                {isFetchingNextPage ? "Loading..." : "Load More"}
+                            </Button>
+                        </div>
+                    )}
                 </div>
             ) : (
                 <Card>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   Play,
   CheckCircle2,
@@ -121,14 +121,17 @@ export default function DashboardPage() {
   const hasKey = typeof window !== "undefined" && hasApiKey();
   const client = getJulesClient();
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["sessions"],
-    queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
+  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["sessions", "dashboard"],
+    queryFn: ({ pageParam }) =>
+      client?.listSessions(50, pageParam) || Promise.resolve({ sessions: [], nextPageToken: undefined }),
     enabled: !!client,
     refetchInterval: 15000,
+    getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+    initialPageParam: undefined,
   });
 
-  const sessions = data?.sessions || [];
+  const sessions = data?.pages.flatMap((page) => page.sessions) || [];
   const activeSessions = sessions.filter((s) =>
     ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(s.state)
   );
@@ -223,10 +226,23 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-semibold mb-4">Recent Sessions</h2>
         {sessions.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sessions.slice(0, 9).map((session) => (
-              <SessionCard key={getSessionId(session) || session.name} session={session} />
-            ))}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sessions.slice(0, 9).map((session) => (
+                <SessionCard key={getSessionId(session) || session.name} session={session} />
+              ))}
+            </div>
+            {hasNextPage && (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                >
+                  {isFetchingNextPage ? "Loading..." : "Load More"}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <Card>
