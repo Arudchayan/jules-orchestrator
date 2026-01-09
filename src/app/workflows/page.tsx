@@ -21,6 +21,7 @@ export default function WorkflowsPage() {
     const [isCreating, setIsCreating] = useState(false);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
+    const [validationError, setValidationError] = useState<string | null>(null);
 
     const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null);
     const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null);
@@ -46,6 +47,7 @@ export default function WorkflowsPage() {
 
     const handleAddStep = (workflowId: string) => {
         setEditingWorkflowId(workflowId);
+        setValidationError(null);
         setEditingStep({
             id: crypto.randomUUID(),
             type: "session",
@@ -58,6 +60,15 @@ export default function WorkflowsPage() {
         const workflow = workflows.find((w) => w.id === editingWorkflowId);
         if (!workflow) return;
 
+        if (editingStep.type === "condition") {
+            const condition = String(editingStep.config?.condition ?? "").trim();
+            if (!condition) {
+                setValidationError("Condition expression is required.");
+                return;
+            }
+        }
+
+        setValidationError(null);
         const steps = [...workflow.steps];
         const existingIndex = steps.findIndex((s) => s.id === editingStep.id);
 
@@ -304,7 +315,10 @@ export default function WorkflowsPage() {
             {/* Step Editor Modal */}
             <Modal
                 isOpen={!!editingStep}
-                onClose={() => setEditingStep(null)}
+                onClose={() => {
+                    setEditingStep(null);
+                    setValidationError(null);
+                }}
                 title={editingStep && (editingStep.id ? "Edit Step" : "Add Step") || ""}
             >
                 <div className="space-y-4">
@@ -313,10 +327,13 @@ export default function WorkflowsPage() {
                         <select
                             value={editingStep?.type}
                             onChange={(e) =>
-                                setEditingStep((s) => ({
-                                    ...s,
-                                    type: e.target.value as WorkflowStep["type"],
-                                }))
+                                setEditingStep((s) => {
+                                    setValidationError(null);
+                                    return {
+                                        ...s,
+                                        type: e.target.value as WorkflowStep["type"],
+                                    };
+                                })
                             }
                             className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                         >
@@ -359,8 +376,50 @@ export default function WorkflowsPage() {
                         </div>
                     )}
 
+                    {editingStep?.type === "condition" && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-white/80">Condition Expression</label>
+                            <Input
+                                placeholder="e.g. previous.status === 'success'"
+                                value={(editingStep?.config?.condition as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, condition: e.target.value },
+                                    }))
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {editingStep?.type === "notification" && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-white/80">Notification Message</label>
+                            <Textarea
+                                placeholder="What should the notification say?"
+                                value={(editingStep?.config?.notification as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, notification: e.target.value },
+                                    }))
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {validationError && (
+                        <p className="text-sm text-red-400">{validationError}</p>
+                    )}
+
                     <div className="flex gap-2 justify-end pt-4">
-                        <Button variant="outline" onClick={() => setEditingStep(null)}>
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setEditingStep(null);
+                                setValidationError(null);
+                            }}
+                        >
                             Cancel
                         </Button>
                         <Button onClick={handleSaveStep}>Save Step</Button>
