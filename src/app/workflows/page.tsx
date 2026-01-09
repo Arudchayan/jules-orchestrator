@@ -12,17 +12,22 @@ import {
     Textarea,
     Badge,
     Modal,
+    Spinner,
 } from "@/components/ui";
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store";
 
 export default function WorkflowsPage() {
-    const { workflows, addWorkflow, updateWorkflow, removeWorkflow } = useAppStore();
+    const { workflows, addWorkflow, updateWorkflow, removeWorkflow, runWorkflow } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
+    const [validationError, setValidationError] = useState<string | null>(null);
 
     const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null);
     const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null);
+    const [runStatuses, setRunStatuses] = useState<
+        Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
+    >({});
 
     const handleCreate = () => {
         if (!name) return;
@@ -42,6 +47,7 @@ export default function WorkflowsPage() {
 
     const handleAddStep = (workflowId: string) => {
         setEditingWorkflowId(workflowId);
+        setValidationError(null);
         setEditingStep({
             id: crypto.randomUUID(),
             type: "session",
@@ -54,6 +60,15 @@ export default function WorkflowsPage() {
         const workflow = workflows.find((w) => w.id === editingWorkflowId);
         if (!workflow) return;
 
+        if (editingStep.type === "condition") {
+            const condition = String(editingStep.config?.condition ?? "").trim();
+            if (!condition) {
+                setValidationError("Condition expression is required.");
+                return;
+            }
+        }
+
+        setValidationError(null);
         const steps = [...workflow.steps];
         const existingIndex = steps.findIndex((s) => s.id === editingStep.id);
 
@@ -78,6 +93,37 @@ export default function WorkflowsPage() {
             steps: workflow.steps.filter((s) => s.id !== stepId),
             updatedAt: new Date().toISOString(),
         });
+    };
+
+    const handleRunWorkflow = async (workflowId: string) => {
+        setRunStatuses((prev) => ({
+            ...prev,
+            [workflowId]: { state: "running", message: "Starting workflow..." },
+        }));
+
+        try {
+            const result = await runWorkflow(workflowId);
+            const baseMessage = `Started ${result.sessionIds.length} session${result.sessionIds.length === 1 ? "" : "s"}.`;
+            const skippedMessage =
+                result.skippedSteps.length > 0
+                    ? ` Skipped ${result.skippedSteps.length} step${result.skippedSteps.length === 1 ? "" : "s"}.`
+                    : "";
+
+            setRunStatuses((prev) => ({
+                ...prev,
+                [workflowId]: {
+                    state: "success",
+                    message: `${baseMessage}${skippedMessage}`,
+                },
+            }));
+        } catch (error) {
+            const message =
+                error instanceof Error ? error.message : "Failed to run workflow.";
+            setRunStatuses((prev) => ({
+                ...prev,
+                [workflowId]: { state: "error", message },
+            }));
+        }
     };
 
     return (
@@ -129,6 +175,18 @@ export default function WorkflowsPage() {
                     {workflows.map((workflow) => (
                         <Card key={workflow.id} className="group hover:border-indigo-500/30 transition-all overflow-hidden">
                             <CardContent className="p-0">
+                                {runStatuses[workflow.id]?.message && (
+                                    <div
+                                        className={`px-5 py-3 text-sm border-b ${runStatuses[workflow.id]?.state === "error"
+                                            ? "border-red-500/30 text-red-300 bg-red-500/10"
+                                            : runStatuses[workflow.id]?.state === "success"
+                                                ? "border-emerald-500/30 text-emerald-300 bg-emerald-500/10"
+                                                : "border-white/10 text-white/60 bg-white/5"
+                                            }`}
+                                    >
+                                        {runStatuses[workflow.id]?.message}
+                                    </div>
+                                )}
                                 <div className="p-5 flex items-start justify-between">
                                     <div className="flex items-center gap-3">
                                         <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
@@ -162,9 +220,17 @@ export default function WorkflowsPage() {
                                             )}
                                             {editingWorkflowId === workflow.id ? "Close" : "Edit Steps"}
                                         </Button>
-                                        <Button size="sm">
-                                            <Play className="h-4 w-4" />
-                                            Run
+                                        <Button
+                                            size="sm"
+                                            onClick={() => handleRunWorkflow(workflow.id)}
+                                            disabled={runStatuses[workflow.id]?.state === "running"}
+                                        >
+                                            {runStatuses[workflow.id]?.state === "running" ? (
+                                                <Spinner className="h-4 w-4" />
+                                            ) : (
+                                                <Play className="h-4 w-4" />
+                                            )}
+                                            {runStatuses[workflow.id]?.state === "running" ? "Running..." : "Run"}
                                         </Button>
                                     </div>
                                 </div>
@@ -249,7 +315,10 @@ export default function WorkflowsPage() {
             {/* Step Editor Modal */}
             <Modal
                 isOpen={!!editingStep}
-                onClose={() => setEditingStep(null)}
+                onClose={() => {
+                    setEditingStep(null);
+                    setValidationError(null);
+                }}
                 title={editingStep && (editingStep.id ? "Edit Step" : "Add Step") || ""}
             >
                 <div className="space-y-4">
@@ -258,10 +327,13 @@ export default function WorkflowsPage() {
                         <select
                             value={editingStep?.type}
                             onChange={(e) =>
-                                setEditingStep((s) => ({
-                                    ...s,
-                                    type: e.target.value as WorkflowStep["type"],
-                                }))
+                                setEditingStep((s) => {
+                                    setValidationError(null);
+                                    return {
+                                        ...s,
+                                        type: e.target.value as WorkflowStep["type"],
+                                    };
+                                })
                             }
                             className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                         >
@@ -304,8 +376,50 @@ export default function WorkflowsPage() {
                         </div>
                     )}
 
+                    {editingStep?.type === "condition" && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-white/80">Condition Expression</label>
+                            <Input
+                                placeholder="e.g. previous.status === 'success'"
+                                value={(editingStep?.config?.condition as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, condition: e.target.value },
+                                    }))
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {editingStep?.type === "notification" && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-white/80">Notification Message</label>
+                            <Textarea
+                                placeholder="What should the notification say?"
+                                value={(editingStep?.config?.notification as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, notification: e.target.value },
+                                    }))
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {validationError && (
+                        <p className="text-sm text-red-400">{validationError}</p>
+                    )}
+
                     <div className="flex gap-2 justify-end pt-4">
-                        <Button variant="outline" onClick={() => setEditingStep(null)}>
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setEditingStep(null);
+                                setValidationError(null);
+                            }}
+                        >
                             Cancel
                         </Button>
                         <Button onClick={handleSaveStep}>Save Step</Button>

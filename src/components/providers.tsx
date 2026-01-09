@@ -5,22 +5,29 @@ import { useEffect, useState } from "react";
 import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 
-function ThemeSync() {
+function ThemeController() {
     const theme = useAppStore((state) => state.theme);
 
     useEffect(() => {
         const root = document.documentElement;
-        const applyTheme = (mode: "dark" | "light") => {
-            root.classList.remove("dark", "light");
-            root.classList.add(mode);
+
+        const applyTheme = (resolvedTheme: "dark" | "light") => {
+            root.classList.remove("dark", "light", "system");
+            if (theme === "system") {
+                root.classList.add("system", resolvedTheme);
+            } else {
+                root.classList.add(theme);
+            }
         };
 
         if (theme === "system") {
-            const media = window.matchMedia("(prefers-color-scheme: dark)");
-            const handleChange = () => applyTheme(media.matches ? "dark" : "light");
-            handleChange();
-            media.addEventListener("change", handleChange);
-            return () => media.removeEventListener("change", handleChange);
+            const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+            const updateSystemTheme = () =>
+                applyTheme(mediaQuery.matches ? "dark" : "light");
+
+            updateSystemTheme();
+            mediaQuery.addEventListener("change", updateSystemTheme);
+            return () => mediaQuery.removeEventListener("change", updateSystemTheme);
         }
 
         applyTheme(theme);
@@ -46,7 +53,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <SessionProvider>
             <QueryClientProvider client={queryClient}>
-                <ThemeSync />
+                <ThemeController />
                 {children}
             </QueryClientProvider>
         </SessionProvider>
