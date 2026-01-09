@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
@@ -18,6 +18,9 @@ export default function SessionsPage() {
     const client = getJulesClient();
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
+    const [sessions, setSessions] = useState<Session[]>([]);
+    const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
 
     const { data, isLoading } = useQuery({
         queryKey: ["sessions"],
@@ -26,7 +29,22 @@ export default function SessionsPage() {
         refetchInterval: 15000,
     });
 
-    const sessions = data?.sessions || [];
+    useEffect(() => {
+        setSessions(data?.sessions || []);
+        setNextPageToken(data?.nextPageToken);
+    }, [data]);
+
+    const handleLoadMore = async () => {
+        if (!client || !nextPageToken) return;
+        setIsLoadingMore(true);
+        try {
+            const nextPage = await client.listSessions(100, nextPageToken);
+            setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
+            setNextPageToken(nextPage.nextPageToken);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
 
     const filteredSessions = sessions.filter((session) => {
         const matchesFilter =
@@ -99,10 +117,19 @@ export default function SessionsPage() {
                     <Spinner className="h-8 w-8" />
                 </div>
             ) : filteredSessions.length > 0 ? (
-                <div className="space-y-3">
-                    {filteredSessions.map((session) => (
-                        <SessionRow key={getSessionId(session) || session.name} session={session} />
-                    ))}
+                <div className="space-y-4">
+                    <div className="space-y-3">
+                        {filteredSessions.map((session) => (
+                            <SessionRow key={getSessionId(session) || session.name} session={session} />
+                        ))}
+                    </div>
+                    {nextPageToken && (
+                        <div className="flex justify-center">
+                            <Button variant="outline" onClick={handleLoadMore} disabled={isLoadingMore}>
+                                {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
+                            </Button>
+                        </div>
+                    )}
                 </div>
             ) : (
                 <Card>
