@@ -40,6 +40,10 @@ export default function NewSessionPage() {
 
     const sources = sourcesData?.sources || [];
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const selectedBranches = selectedSourceObj?.githubRepo?.branches ?? [];
+    const defaultBranch = selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
+    const branchCount = selectedBranches.length;
+    const showBranchDisclosure = branchCount > 8;
 
     const createMutation = useMutation({
         mutationFn: async () => {
@@ -154,6 +158,7 @@ export default function NewSessionPage() {
                                             setSelectedSource(source.name);
                                             setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
                                         }}
+                                        title={`Source: ${source.id || source.name}`}
                                         className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
                                             ? "border-indigo-500 bg-indigo-500/10"
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
@@ -166,6 +171,15 @@ export default function NewSessionPage() {
                                             </p>
                                             <p className="text-xs text-white/40">
                                                 {source.githubRepo?.isPrivate ? "Private" : "Public"}
+                                                {source.githubRepo?.defaultBranch?.displayName ? (
+                                                    <span>
+                                                        {" "}
+                                                        • Default: {source.githubRepo.defaultBranch.displayName}
+                                                    </span>
+                                                ) : null}
+                                                {source.githubRepo?.branches?.length ? (
+                                                    <span> • {source.githubRepo.branches.length} branches</span>
+                                                ) : null}
                                             </p>
                                         </div>
                                     </button>
@@ -182,17 +196,44 @@ export default function NewSessionPage() {
                     {selectedSourceObj && (
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-white/80">Branch</label>
-                            <select
-                                value={branch}
-                                onChange={(e) => setBranch(e.target.value)}
-                                className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
-                            >
-                                {selectedSourceObj.githubRepo?.branches?.map((b) => (
-                                    <option key={b.displayName} value={b.displayName}>
-                                        {b.displayName}
-                                    </option>
-                                ))}
-                            </select>
+                            {(defaultBranch || branchCount > 0) && (
+                                <p className="text-xs text-white/40">
+                                    {defaultBranch ? `Default: ${defaultBranch}` : "Default branch unavailable"}
+                                    {branchCount > 0 ? ` • ${branchCount} branches` : ""}
+                                </p>
+                            )}
+                            {showBranchDisclosure ? (
+                                <details className="rounded-lg border border-white/10 bg-white/5">
+                                    <summary className="cursor-pointer select-none px-4 py-2 text-sm text-white/70">
+                                        View branches
+                                    </summary>
+                                    <div className="p-3 pt-2">
+                                        <select
+                                            value={branch}
+                                            onChange={(e) => setBranch(e.target.value)}
+                                            className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                        >
+                                            {selectedBranches.map((b) => (
+                                                <option key={b.displayName} value={b.displayName}>
+                                                    {b.displayName}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </details>
+                            ) : (
+                                <select
+                                    value={branch}
+                                    onChange={(e) => setBranch(e.target.value)}
+                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                >
+                                    {selectedBranches.map((b) => (
+                                        <option key={b.displayName} value={b.displayName}>
+                                            {b.displayName}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
                         </div>
                     )}
 
