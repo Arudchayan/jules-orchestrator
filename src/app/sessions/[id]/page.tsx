@@ -40,6 +40,15 @@ const ORIGINATOR_COLORS = {
     system: "text-white/40",
 } as const;
 
+const ORIGINATOR_FILTERS = [
+    { id: "all", label: "All" },
+    { id: "user", label: "User" },
+    { id: "agent", label: "Agent" },
+    { id: "system", label: "System" },
+] as const;
+
+type OriginatorFilter = (typeof ORIGINATOR_FILTERS)[number]["id"];
+
 export default function SessionDetailPage() {
     const params = useParams();
     const router = useRouter();
@@ -48,6 +57,7 @@ export default function SessionDetailPage() {
     const sessionId = params.id as string;
 
     const [message, setMessage] = useState("");
+    const [originatorFilter, setOriginatorFilter] = useState<OriginatorFilter>("all");
 
     // Fetch session
     const { data: session, isLoading: sessionLoading } = useQuery({
@@ -66,6 +76,10 @@ export default function SessionDetailPage() {
     });
 
     const activities = activitiesData?.activities || [];
+    const filteredActivities = activities.filter((activity) => {
+        if (originatorFilter === "all") return true;
+        return activity.originator === originatorFilter;
+    });
 
     // Send message mutation
     const sendMutation = useMutation({
@@ -224,12 +238,26 @@ export default function SessionDetailPage() {
 
             {/* Activity Feed */}
             <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Activity</CardTitle>
+                <CardHeader className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <CardTitle className="text-base">Activity</CardTitle>
+                        <div className="flex flex-wrap gap-2">
+                            {ORIGINATOR_FILTERS.map((filter) => (
+                                <Button
+                                    key={filter.id}
+                                    variant={originatorFilter === filter.id ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setOriginatorFilter(filter.id)}
+                                >
+                                    {filter.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {activities.length > 0 ? (
-                        activities.map((activity) => (
+                    {filteredActivities.length > 0 ? (
+                        filteredActivities.map((activity) => (
                             <ActivityItem key={activity.id} activity={activity} />
                         ))
                     ) : (
