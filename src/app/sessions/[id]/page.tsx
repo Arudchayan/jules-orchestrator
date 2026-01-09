@@ -276,9 +276,7 @@ function ActivityItem({ activity }: { activity: Activity }) {
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium capitalize">{activity.originator}</span>
-                    <span className="text-xs text-white/40">
-                        {new Date(activity.createTime).toLocaleTimeString()}
-                    </span>
+                    <span className="text-xs text-white/40">{formatActivityTimestamp(activity.createTime)}</span>
                 </div>
                 <p className="text-sm text-white/70 mt-1">{activity.description}</p>
 
@@ -405,4 +403,39 @@ function ActivityItem({ activity }: { activity: Activity }) {
             </div>
         </div>
     );
+}
+
+function formatActivityTimestamp(timestamp: string) {
+    const activityDate = new Date(timestamp);
+    const absolute = activityDate.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
+    const relative = formatRelativeTime(activityDate);
+
+    if (!relative) {
+        return absolute;
+    }
+
+    return `${absolute} • ${relative}`;
+}
+
+function formatRelativeTime(date: Date) {
+    const diffMs = date.getTime() - Date.now();
+    const absMs = Math.abs(diffMs);
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+
+    if (absMs < 60 * 1000) {
+        return rtf.format(Math.round(diffMs / 1000), "second");
+    }
+
+    if (absMs < 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 1000)), "minute");
+    }
+
+    if (absMs < 24 * 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 60 * 1000)), "hour");
+    }
+
+    return null;
 }
