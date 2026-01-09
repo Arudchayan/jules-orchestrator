@@ -1,0 +1,234 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Key, Check, AlertCircle, Trash2, Moon, Sun, Monitor, User } from "lucide-react";
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+    Button,
+    Input,
+} from "@/components/ui";
+import { setApiKey, clearApiKey, hasApiKey, getJulesClient } from "@/lib/jules-api";
+import { useAppStore } from "@/lib/store";
+import { signIn, signOut, useSession } from "next-auth/react";
+
+export default function SettingsPage() {
+    const [apiKeyInput, setApiKeyInput] = useState("");
+    const [isValidating, setIsValidating] = useState(false);
+    const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+    const [hasKey, setHasKey] = useState(false);
+    const { theme, setTheme } = useAppStore();
+    const { data: session } = useSession();
+
+    useEffect(() => {
+        setHasKey(hasApiKey());
+    }, []);
+
+    const handleSaveApiKey = async () => {
+        if (!apiKeyInput.trim()) return;
+
+        setIsValidating(true);
+        setStatus("idle");
+
+        try {
+            // Test the API key by making a simple request
+            setApiKey(apiKeyInput.trim());
+            const client = getJulesClient();
+            await client?.listSources(1);
+
+            setStatus("success");
+            setHasKey(true);
+            setApiKeyInput("");
+        } catch {
+            setStatus("error");
+            clearApiKey();
+        } finally {
+            setIsValidating(false);
+        }
+    };
+
+    const handleClearApiKey = () => {
+        clearApiKey();
+        setHasKey(false);
+        setStatus("idle");
+    };
+
+    return (
+        <div className="max-w-2xl mx-auto space-y-8 animate-fade-in">
+            <div>
+                <h1 className="text-3xl font-bold">Settings</h1>
+                <p className="text-white/50 mt-1">Configure your Jules Orchestrator</p>
+            </div>
+
+            {/* Account */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center">
+                            <User className="h-5 w-5 text-white" />
+                        </div>
+                        Account
+                    </CardTitle>
+                    <CardDescription>
+                        {session ? "You are signed in" : "Sign in to sync your preferences"}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {session ? (
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                {session.user?.image ? (
+                                    <img
+                                        src={session.user.image}
+                                        alt={session.user.name || "User"}
+                                        className="h-10 w-10 rounded-full border border-white/10"
+                                    />
+                                ) : (
+                                    <div className="h-10 w-10 rounded-full bg-white/10 flex items-center justify-center">
+                                        <User className="h-5 w-5 text-white/50" />
+                                    </div>
+                                )}
+                                <div>
+                                    <p className="font-medium text-white">{session.user?.name}</p>
+                                    <p className="text-sm text-white/50">{session.user?.email}</p>
+                                </div>
+                            </div>
+                            <Button variant="outline" onClick={() => signOut()}>
+                                Sign Out
+                            </Button>
+                        </div>
+                    ) : (
+                        <Button onClick={() => signIn("google")}>
+                            Sign in with Google
+                        </Button>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* API Key */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                            <Key className="h-5 w-5 text-white" />
+                        </div>
+                        API Key
+                    </CardTitle>
+                    <CardDescription>
+                        Your Jules API key is used to authenticate requests.{" "}
+                        <a
+                            href="https://jules.google.com/settings"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-400 hover:underline"
+                        >
+                            Get your key →
+                        </a>
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {hasKey ? (
+                        <div className="flex items-center justify-between p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                            <div className="flex items-center gap-3">
+                                <Check className="h-5 w-5 text-emerald-400" />
+                                <span className="text-emerald-300">API Key configured</span>
+                            </div>
+                            <Button variant="destructive" size="sm" onClick={handleClearApiKey}>
+                                <Trash2 className="h-4 w-4" />
+                                Remove
+                            </Button>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="space-y-2">
+                                <Input
+                                    type="password"
+                                    placeholder="Enter your Jules API key..."
+                                    value={apiKeyInput}
+                                    onChange={(e) => setApiKeyInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === "Enter" && handleSaveApiKey()}
+                                />
+                            </div>
+
+                            {status === "error" && (
+                                <div className="flex items-center gap-2 text-red-400 text-sm">
+                                    <AlertCircle className="h-4 w-4" />
+                                    Invalid API key. Please check and try again.
+                                </div>
+                            )}
+
+                            <Button
+                                onClick={handleSaveApiKey}
+                                disabled={!apiKeyInput.trim() || isValidating}
+                                className="w-full"
+                            >
+                                {isValidating ? "Validating..." : "Save API Key"}
+                            </Button>
+                        </>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* Theme */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                            <Sun className="h-5 w-5 text-white" />
+                        </div>
+                        Appearance
+                    </CardTitle>
+                    <CardDescription>Customize the look and feel</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex gap-3">
+                        {[
+                            { value: "dark", icon: Moon, label: "Dark" },
+                            { value: "light", icon: Sun, label: "Light" },
+                            { value: "system", icon: Monitor, label: "System" },
+                        ].map(({ value, icon: Icon, label }) => (
+                            <button
+                                key={value}
+                                onClick={() => setTheme(value as "dark" | "light" | "system")}
+                                className={`flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${theme === value
+                                    ? "border-indigo-500 bg-indigo-500/10"
+                                    : "border-white/10 bg-white/5 hover:bg-white/10"
+                                    }`}
+                            >
+                                <Icon className={`h-5 w-5 ${theme === value ? "text-indigo-400" : "text-white/60"}`} />
+                                <span className={`text-sm ${theme === value ? "text-indigo-300" : "text-white/60"}`}>
+                                    {label}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+
+            {/* Danger Zone */}
+            <Card className="border-red-500/30">
+                <CardHeader>
+                    <CardTitle className="text-red-400">Danger Zone</CardTitle>
+                    <CardDescription>Irreversible actions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button
+                        variant="destructive"
+                        onClick={() => {
+                            if (confirm("This will clear all local data. Are you sure?")) {
+                                localStorage.clear();
+                                window.location.reload();
+                            }
+                        }}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Clear All Data
+                    </Button>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

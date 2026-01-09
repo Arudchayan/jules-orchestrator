@@ -1,65 +1,239 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useQuery } from "@tanstack/react-query";
+import {
+  Play,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  GitPullRequest,
+  TrendingUp,
+  Zap,
+  AlertCircle,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, SessionStatus, Spinner, Button } from "@/components/ui";
+import { getJulesClient, hasApiKey, type Session } from "@/lib/jules-api";
+import Link from "next/link";
+
+function MetricCard({
+  title,
+  value,
+  icon: Icon,
+  trend,
+  color,
+}: {
+  title: string;
+  value: string | number;
+  icon: React.ElementType;
+  trend?: string;
+  color: "indigo" | "emerald" | "amber" | "rose";
+}) {
+  const colors = {
+    indigo: "from-indigo-500 to-purple-600 shadow-indigo-500/25",
+    emerald: "from-emerald-500 to-teal-600 shadow-emerald-500/25",
+    amber: "from-amber-500 to-orange-600 shadow-amber-500/25",
+    rose: "from-rose-500 to-pink-600 shadow-rose-500/25",
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <Card className="overflow-hidden">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-white/60 mb-1">{title}</p>
+            <p className="text-3xl font-bold animate-count-up">{value}</p>
+            {trend && (
+              <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
+                <TrendingUp className="h-3 w-3" />
+                {trend}
+              </p>
+            )}
+          </div>
+          <div
+            className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${colors[color]} shadow-lg flex items-center justify-center`}
+          >
+            <Icon className="h-7 w-7 text-white" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SessionCard({ session }: { session: Session }) {
+  return (
+    <Link href={`/sessions/${session.id}`}>
+      <Card className="transition-all duration-200 hover:border-indigo-500/30 hover:shadow-lg hover:shadow-indigo-500/10 cursor-pointer group">
+        <CardContent className="p-5">
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-medium text-white truncate group-hover:text-indigo-300 transition-colors">
+                {session.title || "Untitled Session"}
+              </h3>
+              <p className="text-sm text-white/50 truncate mt-1">
+                {session.prompt?.slice(0, 80)}
+                {session.prompt?.length > 80 ? "..." : ""}
+              </p>
+            </div>
+            <SessionStatus state={session.state} />
+          </div>
+          <div className="flex items-center gap-4 text-xs text-white/40">
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {new Date(session.createTime).toLocaleDateString()}
+            </span>
+            {session.outputs?.[0]?.pullRequest && (
+              <span className="flex items-center gap-1 text-emerald-400">
+                <GitPullRequest className="h-3 w-3" />
+                PR Created
+              </span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function NoApiKeyState() {
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+      <div className="h-20 w-20 rounded-3xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/30 flex items-center justify-center mb-6">
+        <AlertCircle className="h-10 w-10 text-amber-400" />
+      </div>
+      <h2 className="text-2xl font-bold mb-2">API Key Required</h2>
+      <p className="text-white/60 max-w-md mb-6">
+        Connect your Jules API key to start managing sessions and workflows.
+      </p>
+      <Link href="/settings">
+        <Button size="lg">
+          <Zap className="h-5 w-5" />
+          Configure API Key
+        </Button>
+      </Link>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const hasKey = typeof window !== "undefined" && hasApiKey();
+  const client = getJulesClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
+    enabled: !!client,
+    refetchInterval: 15000,
+  });
+
+  const sessions = data?.sessions || [];
+  const activeSessions = sessions.filter((s) =>
+    ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(s.state)
+  );
+  const completedSessions = sessions.filter((s) => s.state === "COMPLETED");
+  const failedSessions = sessions.filter((s) => s.state === "FAILED");
+  const prsCreated = sessions.filter((s) => s.outputs?.[0]?.pullRequest).length;
+
+  if (!hasKey) {
+    return <NoApiKeyState />;
+  }
+
+  return (
+    <div className="space-y-8 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">
+            Command Center
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <p className="text-white/50 mt-1">Monitor and manage your Jules sessions</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <Link href="/sessions/new">
+          <Button size="lg">
+            <Play className="h-5 w-5" />
+            New Session
+          </Button>
+        </Link>
+      </div>
+
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <MetricCard
+          title="Active Sessions"
+          value={activeSessions.length}
+          icon={Zap}
+          color="indigo"
+        />
+        <MetricCard
+          title="Completed"
+          value={completedSessions.length}
+          icon={CheckCircle2}
+          color="emerald"
+          trend="+12% this week"
+        />
+        <MetricCard
+          title="Failed"
+          value={failedSessions.length}
+          icon={XCircle}
+          color="rose"
+        />
+        <MetricCard
+          title="PRs Created"
+          value={prsCreated}
+          icon={GitPullRequest}
+          color="amber"
+        />
+      </div>
+
+      {/* Active Sessions */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold">Active Sessions</h2>
+          <Link href="/sessions" className="text-sm text-indigo-400 hover:text-indigo-300">
+            View All →
+          </Link>
         </div>
-      </main>
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <Spinner className="h-8 w-8" />
+          </div>
+        ) : activeSessions.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {activeSessions.slice(0, 6).map((session) => (
+              <SessionCard key={session.id} session={session} />
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <p className="text-white/50">No active sessions</p>
+              <Link href="/sessions/new">
+                <Button variant="outline" className="mt-4">
+                  Start a Session
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Recent Sessions */}
+      <div>
+        <h2 className="text-xl font-semibold mb-4">Recent Sessions</h2>
+        {sessions.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sessions.slice(0, 9).map((session) => (
+              <SessionCard key={session.id} session={session} />
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <p className="text-white/50">No sessions yet</p>
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
