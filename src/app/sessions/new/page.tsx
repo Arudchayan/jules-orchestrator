@@ -16,7 +16,7 @@ import {
     Textarea,
     Spinner,
 } from "@/components/ui";
-import { getJulesClient, getSessionId } from "@/lib/jules-api";
+import { getJulesClient, getSessionId, getSourceId } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 
 export default function NewSessionPage() {
@@ -40,6 +40,19 @@ export default function NewSessionPage() {
 
     const sources = sourcesData?.sources || [];
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
+
+    const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
+        queryKey: ["source", selectedSourceId],
+        queryFn: () => client?.getSource(selectedSourceId) || Promise.resolve(null),
+        enabled: !!client && !!selectedSourceId,
+    });
+
+    const branchOptions = sourceDetails?.githubRepo?.branches ?? selectedSourceObj?.githubRepo?.branches ?? [];
+    const defaultBranch =
+        sourceDetails?.githubRepo?.defaultBranch?.displayName ||
+        selectedSourceObj?.githubRepo?.defaultBranch?.displayName ||
+        "main";
 
     const createMutation = useMutation({
         mutationFn: async () => {
@@ -150,10 +163,10 @@ export default function NewSessionPage() {
                                     <button
                                         key={source.name}
                                         type="button"
-                                        onClick={() => {
-                                            setSelectedSource(source.name);
-                                            setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
-                                        }}
+                                            onClick={() => {
+                                                setSelectedSource(source.name);
+                                                setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
+                                            }}
                                         className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
                                             ? "border-indigo-500 bg-indigo-500/10"
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
@@ -178,6 +191,61 @@ export default function NewSessionPage() {
                         )}
                     </div>
 
+                    {/* Source Details */}
+                    {selectedSourceObj && (
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-white/80">Repository Details</p>
+                                    <p className="text-xs text-white/40">
+                                        {sourceLoading ? "Loading repository data..." : "Fetched from Jules"}
+                                    </p>
+                                </div>
+                                <Link
+                                    href={`/sources/${selectedSourceId}`}
+                                    className="text-xs text-indigo-300 hover:text-indigo-200"
+                                >
+                                    View full details
+                                </Link>
+                            </div>
+                            <div className="grid gap-3 rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/80">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Owner</span>
+                                    <span className="font-medium">
+                                        {sourceDetails?.githubRepo?.owner || selectedSourceObj.githubRepo?.owner || "Unknown"}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Default branch</span>
+                                    <span className="font-medium">{defaultBranch}</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Visibility</span>
+                                    <span className="font-medium">
+                                        {(sourceDetails?.githubRepo?.isPrivate ??
+                                            selectedSourceObj.githubRepo?.isPrivate)
+                                            ? "Private"
+                                            : "Public"}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap gap-2 text-xs">
+                                    {branchOptions.length > 0 ? (
+                                        branchOptions.map((b) => (
+                                            <span
+                                                key={b.displayName}
+                                                className="rounded-full border border-white/20 px-2 py-1 text-white/70"
+                                            >
+                                                {b.displayName}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="text-white/40">No branches available</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Branch */}
                     {selectedSourceObj && (
                         <div className="space-y-2">
@@ -187,7 +255,7 @@ export default function NewSessionPage() {
                                 onChange={(e) => setBranch(e.target.value)}
                                 className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                             >
-                                {selectedSourceObj.githubRepo?.branches?.map((b) => (
+                                {branchOptions.map((b) => (
                                     <option key={b.displayName} value={b.displayName}>
                                         {b.displayName}
                                     </option>
