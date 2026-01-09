@@ -63,6 +63,7 @@ interface AppState {
 
     // Templates
     templates: Template[];
+    setTemplates: (templates: Template[]) => void;
     addTemplate: (template: Template) => void;
     updateTemplate: (id: string, template: Partial<Template>) => void;
     removeTemplate: (id: string) => void;
@@ -118,6 +119,7 @@ export const useAppStore = create<AppState>()(
 
             // Templates
             templates: [],
+            setTemplates: (templates) => set({ templates }),
             addTemplate: (template) =>
                 set((state) => ({ templates: [...state.templates, template] })),
             updateTemplate: (id, updates) =>
