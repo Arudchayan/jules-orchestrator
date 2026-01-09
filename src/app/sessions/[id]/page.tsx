@@ -230,7 +230,13 @@ export default function SessionDetailPage() {
                 <CardContent className="space-y-4">
                     {activities.length > 0 ? (
                         activities.map((activity) => (
-                            <ActivityItem key={activity.id} activity={activity} />
+                            <ActivityItem
+                                key={activity.id}
+                                activity={activity}
+                                onApprovePlan={() => approveMutation.mutate()}
+                                approvePending={approveMutation.isPending}
+                                canApprove={needsApproval}
+                            />
                         ))
                     ) : (
                         <p className="text-white/50 text-center py-4">No activity yet</p>
@@ -261,7 +267,17 @@ export default function SessionDetailPage() {
     );
 }
 
-function ActivityItem({ activity }: { activity: Activity }) {
+function ActivityItem({
+    activity,
+    onApprovePlan,
+    approvePending,
+    canApprove,
+}: {
+    activity: Activity;
+    onApprovePlan: () => void;
+    approvePending: boolean;
+    canApprove: boolean;
+}) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
 
@@ -284,7 +300,16 @@ function ActivityItem({ activity }: { activity: Activity }) {
                 {/* Plan Generated */}
                 {activity.planGenerated && (
                     <div className="mt-2 p-3 rounded-lg bg-white/5 border border-white/10">
-                        <p className="text-xs font-medium text-white/50 mb-2">Plan Steps:</p>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-white/50">Plan Steps:</p>
+                            <Button
+                                size="sm"
+                                onClick={onApprovePlan}
+                                disabled={!canApprove || approvePending}
+                            >
+                                {approvePending ? "Approving..." : "Approve Plan"}
+                            </Button>
+                        </div>
                         <ol className="list-decimal list-inside space-y-1">
                             {activity.planGenerated.plan.steps.map((step) => (
                                 <li key={step.id} className="text-sm text-white/80">
@@ -294,6 +319,12 @@ function ActivityItem({ activity }: { activity: Activity }) {
                             ))}
                         </ol>
                     </div>
+                )}
+
+                {activity.planApproved && (
+                    <Badge variant="success" className="mt-2">
+                        Plan approved: {activity.planApproved.planId}
+                    </Badge>
                 )}
 
                 {/* Messages */}
