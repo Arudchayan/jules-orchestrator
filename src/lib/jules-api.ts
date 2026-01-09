@@ -186,6 +186,20 @@ export class JulesClient {
         });
     }
 
+    async pauseSession(sessionId: string) {
+        return this.request<void>(`/${sessionId}:pauseSession`, {
+            method: "POST",
+            body: JSON.stringify({}),
+        });
+    }
+
+    async resumeSession(sessionId: string) {
+        return this.request<void>(`/${sessionId}:resumeSession`, {
+            method: "POST",
+            body: JSON.stringify({}),
+        });
+    }
+
     // Activities
     async listActivities(sessionId: string, pageSize = 50) {
         return this.request<{ activities: Activity[]; nextPageToken?: string }>(

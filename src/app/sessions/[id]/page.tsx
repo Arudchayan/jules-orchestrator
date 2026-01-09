@@ -12,6 +12,8 @@ import {
     User,
     Bot,
     Cog,
+    Pause,
+    Play,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -91,6 +93,28 @@ export default function SessionDetailPage() {
         },
     });
 
+    const pauseMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.pauseSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+            queryClient.invalidateQueries({ queryKey: ["activities", sessionId] });
+        },
+    });
+
+    const resumeMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.resumeSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+            queryClient.invalidateQueries({ queryKey: ["activities", sessionId] });
+        },
+    });
+
     // Delete session mutation
     const deleteMutation = useMutation({
         mutationFn: async () => {
@@ -127,9 +151,11 @@ export default function SessionDetailPage() {
     }
 
     const needsApproval = session.state === "AWAITING_PLAN_APPROVAL";
+    const isPaused = session.state === "PAUSED";
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
+    const canPause = isActive;
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -152,6 +178,27 @@ export default function SessionDetailPage() {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {isPaused ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => resumeMutation.mutate()}
+                            disabled={resumeMutation.isPending}
+                        >
+                            <Play className="h-4 w-4" />
+                            {resumeMutation.isPending ? "Resuming..." : "Resume"}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => pauseMutation.mutate()}
+                            disabled={!canPause || pauseMutation.isPending}
+                        >
+                            <Pause className="h-4 w-4" />
+                            {pauseMutation.isPending ? "Pausing..." : "Pause"}
+                        </Button>
+                    )}
                     <a href={session.url} target="_blank" rel="noopener noreferrer">
                         <Button variant="outline" size="sm">
                             <ExternalLink className="h-4 w-4" />
