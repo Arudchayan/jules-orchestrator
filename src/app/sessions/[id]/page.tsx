@@ -12,6 +12,7 @@ import {
     User,
     Bot,
     Cog,
+    Copy,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -130,6 +131,7 @@ export default function SessionDetailPage() {
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
+    const pullRequestOutputs = session.outputs?.filter((output) => output.pullRequest) ?? [];
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -197,29 +199,84 @@ export default function SessionDetailPage() {
                 </Card>
             )}
 
-            {/* Output (PR) */}
-            {session.outputs?.[0]?.pullRequest && (
-                <Card className="border-emerald-500/30 bg-emerald-500/5">
-                    <CardContent className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <GitPullRequest className="h-5 w-5 text-emerald-400" />
-                            <div>
-                                <p className="font-medium">{session.outputs[0].pullRequest.title}</p>
-                                <p className="text-sm text-white/50">{session.outputs[0].pullRequest.description}</p>
-                            </div>
-                        </div>
-                        <a
-                            href={session.outputs[0].pullRequest.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <Button variant="outline" size="sm">
-                                <ExternalLink className="h-4 w-4" />
-                                View PR
-                            </Button>
-                        </a>
-                    </CardContent>
-                </Card>
+            {/* Output (PRs) */}
+            {pullRequestOutputs.length > 0 && (
+                <div className="space-y-3">
+                    {pullRequestOutputs.map((output, index) => {
+                        const pullRequest = output.pullRequest;
+                        if (!pullRequest) return null;
+
+                        const metadataItems = [
+                            pullRequest.number ? { label: "Number", value: `#${pullRequest.number}` } : null,
+                            pullRequest.state ? { label: "State", value: pullRequest.state } : null,
+                            pullRequest.author ? { label: "Author", value: pullRequest.author } : null,
+                            pullRequest.sourceBranch ? { label: "Source", value: pullRequest.sourceBranch } : null,
+                            pullRequest.targetBranch ? { label: "Target", value: pullRequest.targetBranch } : null,
+                            pullRequest.draft !== undefined
+                                ? { label: "Draft", value: pullRequest.draft ? "Yes" : "No" }
+                                : null,
+                            pullRequest.createTime ? { label: "Created", value: new Date(pullRequest.createTime).toLocaleString() } : null,
+                            pullRequest.updateTime ? { label: "Updated", value: new Date(pullRequest.updateTime).toLocaleString() } : null,
+                            pullRequest.mergedAt ? { label: "Merged", value: new Date(pullRequest.mergedAt).toLocaleString() } : null,
+                        ].filter(Boolean) as { label: string; value: string }[];
+
+                        return (
+                            <Card key={`${pullRequest.url}-${index}`} className="border-emerald-500/30 bg-emerald-500/5">
+                                <CardContent className="p-4 space-y-3">
+                                    <div className="flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <GitPullRequest className="h-5 w-5 text-emerald-400" />
+                                            <div className="min-w-0">
+                                                <p className="font-medium truncate">{pullRequest.title}</p>
+                                                <p className="text-xs text-white/40">
+                                                    {pullRequestOutputs.length > 1 ? `Pull request ${index + 1}` : "Pull request"}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => void navigator.clipboard.writeText(pullRequest.url)}
+                                            >
+                                                <Copy className="h-4 w-4" />
+                                                Copy PR URL
+                                            </Button>
+                                            <a href={pullRequest.url} target="_blank" rel="noopener noreferrer">
+                                                <Button variant="outline" size="sm">
+                                                    <ExternalLink className="h-4 w-4" />
+                                                    View PR
+                                                </Button>
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    {metadataItems.length > 0 && (
+                                        <div className="grid gap-2 text-xs text-white/60 sm:grid-cols-2 lg:grid-cols-3">
+                                            {metadataItems.map((item) => (
+                                                <div key={item.label} className="flex items-center gap-2">
+                                                    <span className="text-white/40">{item.label}:</span>
+                                                    <span className="text-white/80">{item.value}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {pullRequest.description && (
+                                        <details className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/70">
+                                            <summary className="cursor-pointer text-white/60 hover:text-white/80">
+                                                Description
+                                            </summary>
+                                            <div className="mt-2 whitespace-pre-wrap text-white/80">
+                                                {pullRequest.description}
+                                            </div>
+                                        </details>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
             )}
 
             {/* Activity Feed */}

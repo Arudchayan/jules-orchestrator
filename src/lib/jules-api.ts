@@ -34,7 +34,16 @@ export interface SessionOutput {
 export interface PullRequest {
     url: string;
     title: string;
-    description: string;
+    description?: string;
+    number?: number;
+    author?: string;
+    state?: string;
+    sourceBranch?: string;
+    targetBranch?: string;
+    draft?: boolean;
+    createTime?: string;
+    updateTime?: string;
+    mergedAt?: string;
 }
 
 export interface SourceContext {
