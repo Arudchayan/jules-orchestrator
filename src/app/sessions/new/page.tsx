@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers } from "lucide-react";
 import Link from "next/link";
@@ -31,14 +31,37 @@ export default function NewSessionPage() {
     const [branch, setBranch] = useState("main");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
+    const [searchQuery, setSearchQuery] = useState("");
 
-    const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
+    const {
+        data: sourcesData,
+        isLoading: sourcesLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
         queryKey: ["sources"],
-        queryFn: () => client?.listSources(100) || Promise.resolve({ sources: [] }),
+        queryFn: ({ pageParam }) =>
+            client?.listSources(100, pageParam) || Promise.resolve({ sources: [] }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
         enabled: !!client,
     });
 
-    const sources = sourcesData?.sources || [];
+    const sources = sourcesData?.pages.flatMap((page) => page.sources) || [];
+    const nextPageToken = sourcesData?.pages[sourcesData.pages.length - 1]?.nextPageToken;
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+    const filteredSources = sources.filter((source) => {
+        const owner = source.githubRepo?.owner ?? "";
+        const repo = source.githubRepo?.repo ?? "";
+        const fullName = `${owner}/${repo}`.toLowerCase();
+        return (
+            !normalizedSearch ||
+            fullName.includes(normalizedSearch) ||
+            owner.toLowerCase().includes(normalizedSearch) ||
+            repo.toLowerCase().includes(normalizedSearch)
+        );
+    });
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
 
     const createMutation = useMutation({
@@ -145,31 +168,70 @@ export default function NewSessionPage() {
                                 Loading repositories...
                             </div>
                         ) : sources.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto">
-                                {sources.map((source) => (
-                                    <button
-                                        key={source.name}
+                            <div className="space-y-3">
+                                <Input
+                                    placeholder="Search by owner or repo..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                                {filteredSources.length > 0 ? (
+                                    <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto">
+                                        {filteredSources.map((source) => (
+                                            <button
+                                                key={source.name}
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedSource(source.name);
+                                                    setBranch(
+                                                        source.githubRepo?.defaultBranch?.displayName || "main"
+                                                    );
+                                                }}
+                                                className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
+                                                    ? "border-indigo-500 bg-indigo-500/10"
+                                                    : "border-white/10 bg-white/5 hover:bg-white/10"
+                                                    }`}
+                                            >
+                                                <Layers className="h-5 w-5 text-white/50" />
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-medium truncate">
+                                                        {source.githubRepo?.owner}/{source.githubRepo?.repo}
+                                                    </p>
+                                                    <p className="text-xs text-white/40">
+                                                        {source.githubRepo?.isPrivate
+                                                            ? "Private"
+                                                            : "Public"}
+                                                    </p>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-white/50 text-sm">
+                                        No repositories match your search.
+                                    </p>
+                                )}
+                                {hasNextPage && (
+                                    <Button
                                         type="button"
-                                        onClick={() => {
-                                            setSelectedSource(source.name);
-                                            setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
-                                        }}
-                                        className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
-                                            ? "border-indigo-500 bg-indigo-500/10"
-                                            : "border-white/10 bg-white/5 hover:bg-white/10"
-                                            }`}
+                                        variant="outline"
+                                        onClick={() => fetchNextPage()}
+                                        disabled={isFetchingNextPage}
                                     >
-                                        <Layers className="h-5 w-5 text-white/50" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-medium truncate">
-                                                {source.githubRepo?.owner}/{source.githubRepo?.repo}
-                                            </p>
-                                            <p className="text-xs text-white/40">
-                                                {source.githubRepo?.isPrivate ? "Private" : "Public"}
-                                            </p>
-                                        </div>
-                                    </button>
-                                ))}
+                                        {isFetchingNextPage ? (
+                                            <>
+                                                <Spinner className="h-4 w-4" />
+                                                Loading more...
+                                            </>
+                                        ) : (
+                                            "Load more repositories"
+                                        )}
+                                    </Button>
+                                )}
+                                {nextPageToken && (
+                                    <p className="text-xs text-white/40">
+                                        Showing more repositories is available.
+                                    </p>
+                                )}
                             </div>
                         ) : (
                             <p className="text-white/50 text-sm">
