@@ -12,6 +12,8 @@ import {
     User,
     Bot,
     Cog,
+    Download,
+    Clipboard,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,7 +28,7 @@ import {
     Spinner,
     Badge,
 } from "@/components/ui";
-import { getJulesClient, type Activity } from "@/lib/jules-api";
+import { getJulesClient, type Activity, type Session } from "@/lib/jules-api";
 
 const ORIGINATOR_ICONS = {
     user: User,
@@ -130,6 +132,29 @@ export default function SessionDetailPage() {
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
+    const exportPayload = {
+        session,
+        activities,
+    };
+
+    const handleDownload = (format: "json" | "md") => {
+        const content =
+            format === "json"
+                ? JSON.stringify(exportPayload, null, 2)
+                : buildSessionMarkdown(session, activities);
+        const blob = new Blob([content], { type: format === "json" ? "application/json" : "text/markdown" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = `session-${sessionId}.${format === "json" ? "json" : "md"}`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleCopyMarkdown = async () => {
+        const content = buildSessionMarkdown(session, activities);
+        await navigator.clipboard.writeText(content);
+    };
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -158,6 +183,14 @@ export default function SessionDetailPage() {
                             Open in Jules
                         </Button>
                     </a>
+                    <Button variant="outline" size="sm" onClick={() => handleDownload("json")}>
+                        <Download className="h-4 w-4" />
+                        Export JSON
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
+                        <Clipboard className="h-4 w-4" />
+                        Copy Markdown
+                    </Button>
                     <Button
                         variant="destructive"
                         size="sm"
@@ -324,4 +357,57 @@ function ActivityItem({ activity }: { activity: Activity }) {
             </div>
         </div>
     );
+}
+
+function buildSessionMarkdown(session: Session, activities: Activity[]) {
+    const lines = [
+        `# ${session.title || "Untitled Session"}`,
+        "",
+        `- **Session ID:** ${session.name}`,
+        `- **State:** ${session.state}`,
+        `- **Created:** ${new Date(session.createTime).toLocaleString()}`,
+        session.url ? `- **URL:** ${session.url}` : null,
+        "",
+        "## Prompt",
+        "",
+        session.prompt ?? "",
+        "",
+        "## Activities",
+        "",
+    ].filter(Boolean);
+
+    activities.forEach((activity, index) => {
+        lines.push(
+            `### ${index + 1}. ${activity.originator}`,
+            `- **Time:** ${new Date(activity.createTime).toLocaleString()}`,
+            activity.description ? `- **Description:** ${activity.description}` : null,
+            ""
+        );
+
+        if (activity.planGenerated) {
+            lines.push("**Plan:**");
+            activity.planGenerated.plan.steps.forEach((step) => {
+                lines.push(`- ${step.title}: ${step.description}`);
+            });
+            lines.push("");
+        }
+
+        if (activity.userMessaged) {
+            lines.push("**User Message:**", activity.userMessaged.userMessage, "");
+        }
+
+        if (activity.agentMessaged) {
+            lines.push("**Agent Message:**", activity.agentMessaged.agentMessage, "");
+        }
+
+        if (activity.progressUpdated) {
+            lines.push(`**Progress:** ${activity.progressUpdated.title}`, "");
+        }
+
+        if (activity.sessionFailed) {
+            lines.push(`**Failed:** ${activity.sessionFailed.reason}`, "");
+        }
+    });
+
+    return lines.join("\n");
 }
