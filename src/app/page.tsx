@@ -127,6 +127,13 @@ export default function DashboardPage() {
     enabled: !!client,
     refetchInterval: 15000,
   });
+  const { isError: sourcesError } = useQuery({
+    queryKey: ["sources", "health"],
+    queryFn: () => client?.listSources(1) || Promise.resolve({ sources: [] }),
+    enabled: !!client,
+    retry: 1,
+    staleTime: 60000,
+  });
 
   const sessions = data?.sessions || [];
   const activeSessions = sessions.filter((s) =>
@@ -142,6 +149,24 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8 animate-fade-in">
+      {sourcesError && (
+        <div className="flex flex-col gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-6 py-4 text-amber-100 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-amber-300" />
+            <div>
+              <p className="font-semibold text-amber-100">Unable to validate sources.</p>
+              <p className="text-sm text-amber-200/80">
+                Please review settings to revalidate your connection.
+              </p>
+            </div>
+          </div>
+          <Link href="/settings">
+            <Button size="sm" variant="outline">
+              Review Settings
+            </Button>
+          </Link>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
