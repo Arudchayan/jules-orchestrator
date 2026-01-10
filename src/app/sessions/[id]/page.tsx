@@ -14,7 +14,7 @@ import {
     Cog,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
@@ -61,33 +61,34 @@ export default function SessionDetailPage() {
     });
 
     // Fetch activities
-    useQuery({
+    const { data: activitiesData } = useQuery({
         queryKey: ["activities", sessionId],
         queryFn: () => client?.listActivities(`sessions/${sessionId}`, 100),
         enabled: !!client && !!sessionId,
         refetchInterval: 5000,
-        onSuccess: (data) => {
-            if (!data) return;
-            setActivities((current) => {
-                const seen = new Set<string>();
-                const merged: Activity[] = [];
-                for (const activity of data.activities) {
-                    if (!seen.has(activity.id)) {
-                        seen.add(activity.id);
-                        merged.push(activity);
-                    }
-                }
-                for (const activity of current) {
-                    if (!seen.has(activity.id)) {
-                        seen.add(activity.id);
-                        merged.push(activity);
-                    }
-                }
-                return merged;
-            });
-            setNextPageToken(data.nextPageToken ?? null);
-        },
     });
+
+    useEffect(() => {
+        if (!activitiesData) return;
+        setActivities((current) => {
+            const seen = new Set<string>();
+            const merged: Activity[] = [];
+            for (const activity of activitiesData.activities) {
+                if (!seen.has(activity.id)) {
+                    seen.add(activity.id);
+                    merged.push(activity);
+                }
+            }
+            for (const activity of current) {
+                if (!seen.has(activity.id)) {
+                    seen.add(activity.id);
+                    merged.push(activity);
+                }
+            }
+            return merged;
+        });
+        setNextPageToken(activitiesData.nextPageToken ?? null);
+    }, [activitiesData]);
 
     const handleLoadMore = async () => {
         if (!client || !nextPageToken) return;
