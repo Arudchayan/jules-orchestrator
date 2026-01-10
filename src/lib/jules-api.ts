@@ -276,3 +276,9 @@ export function getSessionId(session: Session): string {
     const parts = session.name.split("/").filter(Boolean);
     return parts[parts.length - 1] ?? session.name;
 }
+
+export function getSourceId(source: Source): string {
+    if (source.id) return source.id;
+    const parts = source.name.split("/").filter(Boolean);
+    return parts[parts.length - 1] ?? source.name;
+}

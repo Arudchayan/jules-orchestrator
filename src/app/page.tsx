@@ -14,6 +14,7 @@ import {
 import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 function MetricCard({
   title,
@@ -130,6 +131,9 @@ function NoApiKeyState() {
 export default function DashboardPage() {
   const hasKey = typeof window !== "undefined" && hasApiKey();
   const client = getJulesClient();
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["sessions"],
@@ -145,7 +149,22 @@ export default function DashboardPage() {
     staleTime: 60000,
   });
 
-  const sessions = data?.sessions || [];
+  useEffect(() => {
+    setSessions(data?.sessions || []);
+    setNextPageToken(data?.nextPageToken);
+  }, [data]);
+
+  const handleLoadMore = async () => {
+    if (!client || !nextPageToken) return;
+    setIsLoadingMore(true);
+    try {
+      const nextPage = await client.listSessions(50, nextPageToken);
+      setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
+      setNextPageToken(nextPage.nextPageToken);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
   const activeSessions = sessions.filter((s) =>
     ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(s.state)
   );
@@ -295,10 +314,19 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-semibold mb-4">Recent Sessions</h2>
         {sessions.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sessions.slice(0, 9).map((session) => (
-              <SessionCard key={getSessionId(session) || session.name} session={session} />
-            ))}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sessions.slice(0, 9).map((session) => (
+                <SessionCard key={getSessionId(session) || session.name} session={session} />
+              ))}
+            </div>
+            {nextPageToken && (
+              <div className="flex justify-center">
+                <Button variant="outline" onClick={handleLoadMore} disabled={isLoadingMore}>
+                  {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <Card>

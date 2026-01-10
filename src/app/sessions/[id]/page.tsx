@@ -29,8 +29,9 @@ import {
     SessionStatus,
     Spinner,
     Badge,
+    Modal,
 } from "@/components/ui";
-import { getJulesClient, type Activity, type Session } from "@/lib/jules-api";
+import { getJulesClient, type Activity, type Artifact } from "@/lib/jules-api";
 
 const ORIGINATOR_ICONS = {
     user: User,
@@ -93,6 +94,7 @@ export default function SessionDetailPage() {
     const [nextPageToken, setNextPageToken] = useState<string | undefined>();
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
+    const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
 
     // Fetch session
     const {
@@ -175,6 +177,13 @@ export default function SessionDetailPage() {
     const isActivitiesNetworkError =
         typeof activitiesErrorMessage === "string" &&
         /failed to fetch|networkerror|network error|timeout|timed out/i.test(activitiesErrorMessage);
+
+    const { data: activityDetail, isLoading: activityLoading } = useQuery({
+        queryKey: ["activity", sessionId, selectedActivityId],
+        queryFn: () =>
+            client?.getActivity(`sessions/${sessionId}`, selectedActivityId ?? ""),
+        enabled: !!client && !!sessionId && !!selectedActivityId,
+    });
 
     // Send message mutation
     const sendMutation = useMutation({
@@ -486,6 +495,7 @@ export default function SessionDetailPage() {
                                 onApprovePlan={() => approveMutation.mutate()}
                                 approvePending={approveMutation.isPending}
                                 canApprove={needsApproval}
+                                onClick={() => setSelectedActivityId(activity.id)}
                             />
                         ))
                     ) : (
@@ -525,6 +535,23 @@ export default function SessionDetailPage() {
                     </CardContent>
                 </Card>
             )}
+            <Modal
+                isOpen={!!selectedActivityId}
+                onClose={() => setSelectedActivityId(null)}
+                title="Activity Details"
+            >
+                {activityLoading && (
+                    <div className="flex justify-center py-10">
+                        <Spinner className="h-6 w-6" />
+                    </div>
+                )}
+                {!activityLoading && activityDetail && (
+                    <ActivityDetail activity={activityDetail} />
+                )}
+                {!activityLoading && !activityDetail && (
+                    <p className="text-sm text-white/60">No activity details available.</p>
+                )}
+            </Modal>
         </div>
     );
 }
@@ -534,18 +561,95 @@ function ActivityItem({
     onApprovePlan,
     approvePending,
     canApprove,
+    onClick,
 }: {
     activity: Activity;
     onApprovePlan: () => void;
     approvePending: boolean;
     canApprove: boolean;
+    onClick: () => void;
 }) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
     const artifacts = activity.artifacts ?? [];
 
+    const renderArtifact = (artifact: Artifact, index: number) => {
+        if (artifact.bashOutput) {
+            const { command, output, exitCode } = artifact.bashOutput;
+            return (
+                <div key={`bash-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
+                    <p className="text-xs font-medium text-white/50 mb-2">Command Output (exit {exitCode})</p>
+                    <pre className="text-xs text-white/80 whitespace-pre-wrap break-words bg-black/30 rounded-md p-2">
+                        <span className="text-emerald-300">$ {command}</span>
+                        {"\n"}
+                        {output}
+                    </pre>
+                </div>
+            );
+        }
+
+        if (artifact.media) {
+            const { mimeType, data } = artifact.media;
+            const dataUrl = `data:${mimeType};base64,${data}`;
+            const isImage = mimeType.startsWith("image/");
+            return (
+                <div key={`media-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
+                    <p className="text-xs font-medium text-white/50 mb-2">Media</p>
+                    {isImage ? (
+                        <img
+                            src={dataUrl}
+                            alt="Artifact media"
+                            className="max-h-80 rounded-md border border-white/10"
+                        />
+                    ) : (
+                        <a
+                            href={dataUrl}
+                            download={`artifact.${mimeType.split("/")[1] ?? "bin"}`}
+                            className="text-sm text-indigo-300 hover:text-indigo-200 underline"
+                        >
+                            Download {mimeType}
+                        </a>
+                    )}
+                </div>
+            );
+        }
+
+        if (artifact.changeSet) {
+            const patch = artifact.changeSet.gitPatch?.unidiffPatch;
+            const summary = patch ? getDiffSummary(patch) : null;
+            return (
+                <div key={`changeset-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
+                    <p className="text-xs font-medium text-white/50 mb-2">Change Set</p>
+                    {summary ? (
+                        <p className="text-sm text-white/80">
+                            {summary.files} files changed, {summary.additions} insertions(+), {summary.deletions}{" "}
+                            deletions(-)
+                        </p>
+                    ) : (
+                        <p className="text-sm text-white/70">Diff available for download.</p>
+                    )}
+                    {patch && (
+                        <a
+                            href={`data:text/plain;charset=utf-8,${encodeURIComponent(patch)}`}
+                            download="changeset.patch"
+                            className="mt-2 inline-block text-sm text-indigo-300 hover:text-indigo-200 underline"
+                        >
+                            Download diff
+                        </a>
+                    )}
+                </div>
+            );
+        }
+
+        return null;
+    };
+
     return (
-        <div className="flex gap-3">
+        <button
+            type="button"
+            onClick={onClick}
+            className="flex w-full gap-3 text-left rounded-xl p-2 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        >
             <div
                 className={`h-8 w-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 ${colorClass}`}
             >
@@ -694,8 +798,161 @@ function ActivityItem({
                     </div>
                 )}
             </div>
+        </button>
+    );
+}
+
+function ActivityDetail({ activity }: { activity: Activity }) {
+    return (
+        <div className="space-y-4">
+            <div>
+                <p className="text-xs uppercase tracking-wide text-white/40">
+                    {activity.originator} • {new Date(activity.createTime).toLocaleString()}
+                </p>
+                <p className="text-white/80 mt-2 whitespace-pre-wrap">{activity.description}</p>
+            </div>
+
+            {activity.planGenerated && (
+                <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-sm font-medium text-white/70">Plan</p>
+                    <ol className="mt-2 list-decimal list-inside space-y-1 text-sm text-white/80">
+                        {activity.planGenerated.plan.steps.map((step) => (
+                            <li key={step.id}>
+                                <span className="font-medium">{step.title}</span>
+                                <span className="text-white/50"> — {step.description}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
+
+            {activity.planApproved && (
+                <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white/80">
+                    <p className="font-medium text-white/70">Plan Approved</p>
+                    <p className="mt-2">Plan ID: {activity.planApproved.planId}</p>
+                </div>
+            )}
+
+            {activity.userMessaged && (
+                <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-sm text-white/90">
+                    <p className="font-medium text-white/70">User Message</p>
+                    <p className="mt-2 whitespace-pre-wrap">{activity.userMessaged.userMessage}</p>
+                </div>
+            )}
+
+            {activity.agentMessaged && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-white/90">
+                    <p className="font-medium text-white/70">Agent Message</p>
+                    <p className="mt-2 whitespace-pre-wrap">{activity.agentMessaged.agentMessage}</p>
+                </div>
+            )}
+
+            {activity.progressUpdated && (
+                <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white/80">
+                    <p className="font-medium text-white/70">Progress Update</p>
+                    <p className="mt-2">{activity.progressUpdated.title}</p>
+                    {activity.progressUpdated.description && (
+                        <p className="mt-1 text-white/60">{activity.progressUpdated.description}</p>
+                    )}
+                </div>
+            )}
+
+            {activity.sessionFailed && (
+                <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-100">
+                    <p className="font-medium text-red-200">Session Failed</p>
+                    <p className="mt-2">{activity.sessionFailed.reason}</p>
+                </div>
+            )}
+
+            {activity.sessionCompleted && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-100">
+                    <p className="font-medium text-emerald-200">Session Completed</p>
+                    <p className="mt-2 text-emerald-100/80">This session completed successfully.</p>
+                </div>
+            )}
+
+            <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                <p className="text-sm font-medium text-white/70">Artifacts</p>
+                {activity.artifacts && activity.artifacts.length > 0 ? (
+                    <div className="mt-2 space-y-3 text-sm text-white/80">
+                        {activity.artifacts.map((artifact, index) => (
+                            <div key={index} className="rounded-lg border border-white/10 bg-white/5 p-3">
+                                {artifact.changeSet && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs uppercase text-white/50">Change Set</p>
+                                        <p className="break-words">{artifact.changeSet.source}</p>
+                                        {artifact.changeSet.gitPatch && (
+                                            <div className="text-xs text-white/60 space-y-1">
+                                                <p>Base commit: {artifact.changeSet.gitPatch.baseCommitId}</p>
+                                                <p>
+                                                    Suggested commit:{" "}
+                                                    {artifact.changeSet.gitPatch.suggestedCommitMessage}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                                {artifact.bashOutput && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs uppercase text-white/50">Bash Output</p>
+                                        <p className="text-white/70">{artifact.bashOutput.command}</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/70">
+                                            {artifact.bashOutput.output}
+                                        </pre>
+                                        <p className="text-xs text-white/50">
+                                            Exit code: {artifact.bashOutput.exitCode}
+                                        </p>
+                                    </div>
+                                )}
+                                {artifact.media && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs uppercase text-white/50">Media</p>
+                                        <p className="text-white/70">Type: {artifact.media.mimeType}</p>
+                                        <p className="text-xs text-white/50">
+                                            Data length: {artifact.media.data.length} bytes
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="mt-2 text-sm text-white/60">No artifacts available.</p>
+                )}
+            </div>
         </div>
     );
+}
+
+type DiffSummary = {
+    files: number;
+    additions: number;
+    deletions: number;
+};
+
+function getDiffSummary(patch: string): DiffSummary {
+    let files = 0;
+    let additions = 0;
+    let deletions = 0;
+
+    for (const line of patch.split("\n")) {
+        if (line.startsWith("diff --git ")) {
+            files += 1;
+            continue;
+        }
+        if (line.startsWith("+++ ") || line.startsWith("--- ")) {
+            continue;
+        }
+        if (line.startsWith("+")) {
+            additions += 1;
+            continue;
+        }
+        if (line.startsWith("-")) {
+            deletions += 1;
+        }
+    }
+
+    return { files, additions, deletions };
 }
 
 function formatActivityTimestamp(timestamp: string) {

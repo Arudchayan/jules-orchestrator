@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Calendar, Clock, Play, Pause, Trash2 } from "lucide-react";
 import {
     Card,
@@ -21,11 +21,25 @@ const CRON_PRESETS = [
 ];
 
 export default function SchedulerPage() {
-    const { scheduledJobs, workflows, addScheduledJob, updateScheduledJob, removeScheduledJob } =
-        useAppStore();
+    const {
+        scheduledJobs,
+        workflows,
+        addScheduledJob,
+        updateScheduledJob,
+        removeScheduledJob,
+        recalculateScheduledJobs,
+    } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
     const [selectedWorkflow, setSelectedWorkflow] = useState("");
     const [cron, setCron] = useState("0 9 * * *");
+
+    useEffect(() => {
+        recalculateScheduledJobs();
+        const interval = setInterval(() => {
+            recalculateScheduledJobs();
+        }, 60000);
+        return () => clearInterval(interval);
+    }, [recalculateScheduledJobs]);
 
     const handleCreate = () => {
         if (!selectedWorkflow || !cron) return;
@@ -155,6 +169,11 @@ export default function SchedulerPage() {
                                             {job.lastRun && (
                                                 <span>
                                                     Last: {new Date(job.lastRun).toLocaleDateString()}
+                                                </span>
+                                            )}
+                                            {job.nextRun && (
+                                                <span>
+                                                    Next: {new Date(job.nextRun).toLocaleDateString()}
                                                 </span>
                                             )}
                                         </div>
