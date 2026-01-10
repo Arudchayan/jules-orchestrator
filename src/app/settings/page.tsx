@@ -11,7 +11,7 @@ import {
     Button,
     Input,
 } from "@/components/ui";
-import { setApiKey, clearApiKey, hasApiKey, getJulesClient } from "@/lib/jules-api";
+import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 import { signIn, signOut, useSession } from "next-auth/react";
 import Image from "next/image";
@@ -21,6 +21,9 @@ export default function SettingsPage() {
     const [isValidating, setIsValidating] = useState(false);
     const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
     const [hasKey, setHasKey] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [errorDetails, setErrorDetails] = useState<string | null>(null);
+    const [errorLog, setErrorLog] = useState<string[]>([]);
     const { theme, setTheme } = useAppStore();
     const { data: session } = useSession();
 
@@ -33,6 +36,8 @@ export default function SettingsPage() {
 
         setIsValidating(true);
         setStatus("idle");
+        setErrorMessage(null);
+        setErrorDetails(null);
 
         try {
             // Test the API key by making a simple request
@@ -43,9 +48,29 @@ export default function SettingsPage() {
             setStatus("success");
             setHasKey(true);
             setApiKeyInput("");
-        } catch {
+        } catch (error) {
             setStatus("error");
             clearApiKey();
+            let message = "Unknown error while validating API key.";
+            let detail = "No additional error details available.";
+
+            if (error instanceof JulesApiError) {
+                message = `API request failed (HTTP ${error.status}).`;
+                detail = `HTTP ${error.status}\n${error.body || "No response body returned."}`;
+            } else if (error instanceof Error) {
+                message = error.message;
+                detail = error.message;
+            } else if (typeof error === "string") {
+                message = error;
+                detail = error;
+            }
+
+            setErrorMessage(message);
+            setErrorDetails(detail);
+            setErrorLog((prev) => [
+                ...prev,
+                `[${new Date().toLocaleTimeString()}] ${detail}`,
+            ]);
         } finally {
             setIsValidating(false);
         }
@@ -157,9 +182,44 @@ export default function SettingsPage() {
                             </div>
 
                             {status === "error" && (
-                                <div className="flex items-center gap-2 text-red-400 text-sm">
-                                    <AlertCircle className="h-4 w-4" />
-                                    Invalid API key. Please check and try again.
+                                <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+                                    <div className="flex items-start gap-2 text-red-300 text-sm">
+                                        <AlertCircle className="h-4 w-4 mt-0.5" />
+                                        <div>
+                                            <p className="font-medium text-red-200">
+                                                Unable to validate API key.
+                                            </p>
+                                            <p className="text-red-300/80">
+                                                {errorMessage ||
+                                                    "Invalid API key. Please check and try again."}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {errorDetails && (
+                                        <div className="text-xs text-red-200/80 bg-black/30 rounded-lg p-3 font-mono whitespace-pre-wrap">
+                                            {errorDetails}
+                                        </div>
+                                    )}
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={handleSaveApiKey}
+                                            disabled={isValidating || !apiKeyInput.trim()}
+                                        >
+                                            Retry validation
+                                        </Button>
+                                    </div>
+                                    {errorLog.length > 0 && (
+                                        <div className="text-xs text-white/60">
+                                            <p className="mb-2 text-white/70 font-medium">
+                                                Debug log
+                                            </p>
+                                            <div className="max-h-40 overflow-auto rounded-lg bg-white/5 p-3 font-mono whitespace-pre-wrap">
+                                                {errorLog.join("\n")}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
