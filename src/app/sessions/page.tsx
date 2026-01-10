@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import {
     Card,
     CardContent,
@@ -18,12 +18,46 @@ export default function SessionsPage() {
     const client = getJulesClient();
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
+    const queryClient = useQueryClient();
 
     const { data, isLoading } = useQuery({
         queryKey: ["sessions"],
         queryFn: () => client?.listSessions(100) || Promise.resolve({ sessions: [] }),
         enabled: !!client,
         refetchInterval: 15000,
+    });
+
+    const deleteSessionMutation = useMutation({
+        mutationFn: async (sessionId: string) => {
+            if (!client) {
+                throw new Error("Jules client is not available");
+            }
+            return client.deleteSession(sessionId);
+        },
+        onMutate: async (sessionId) => {
+            await queryClient.cancelQueries({ queryKey: ["sessions"] });
+            const previousSessions = queryClient.getQueryData<{ sessions: Session[] }>([
+                "sessions",
+            ]);
+            queryClient.setQueryData<{ sessions: Session[] }>(["sessions"], (old) => {
+                if (!old) return old;
+                return {
+                    ...old,
+                    sessions: old.sessions.filter(
+                        (session) => getSessionId(session) !== sessionId
+                    ),
+                };
+            });
+            return { previousSessions };
+        },
+        onError: (_error, _sessionId, context) => {
+            if (context?.previousSessions) {
+                queryClient.setQueryData(["sessions"], context.previousSessions);
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ["sessions"] });
+        },
     });
 
     const sessions = data?.sessions || [];
@@ -101,7 +135,12 @@ export default function SessionsPage() {
             ) : filteredSessions.length > 0 ? (
                 <div className="space-y-3">
                     {filteredSessions.map((session) => (
-                        <SessionRow key={getSessionId(session) || session.name} session={session} />
+                        <SessionRow
+                            key={getSessionId(session) || session.name}
+                            session={session}
+                            onDelete={(sessionId) => deleteSessionMutation.mutate(sessionId)}
+                            isDeleting={deleteSessionMutation.isPending}
+                        />
                     ))}
                 </div>
             ) : (
@@ -122,8 +161,24 @@ export default function SessionsPage() {
     );
 }
 
-function SessionRow({ session }: { session: Session }) {
+function SessionRow({
+    session,
+    onDelete,
+    isDeleting,
+}: {
+    session: Session;
+    onDelete: (sessionId: string) => void;
+    isDeleting: boolean;
+}) {
     const sessionId = getSessionId(session);
+
+    const handleDelete = (event: MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (sessionId) {
+            onDelete(sessionId);
+        }
+    };
 
     return (
         <Link href={`/sessions/${sessionId}`}>
@@ -143,6 +198,16 @@ function SessionRow({ session }: { session: Session }) {
                     <div className="text-sm text-white/40 whitespace-nowrap">
                         {new Date(session.createTime).toLocaleString()}
                     </div>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleDelete}
+                        disabled={isDeleting}
+                        aria-label="Delete session"
+                        className="text-white/50 hover:text-white"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
                 </CardContent>
             </Card>
         </Link>
