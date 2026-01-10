@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Button Component
@@ -238,8 +239,14 @@ export function Modal({
                 <Card className="border-indigo-500/20">
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                         <CardTitle className="text-xl">{title}</CardTitle>
-                        <Button variant="ghost" size="sm" onClick={onClose} className="h-8 w-8 p-0">
-                            &times;
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onClose}
+                            className="h-8 w-8 p-0"
+                            aria-label="Close"
+                        >
+                            <X className="h-4 w-4" />
                         </Button>
                     </CardHeader>
                     <CardContent className="pt-4">{children}</CardContent>
