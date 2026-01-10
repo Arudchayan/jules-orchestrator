@@ -14,6 +14,7 @@ import {
 import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 function MetricCard({
   title,
@@ -62,6 +63,9 @@ function MetricCard({
 
 function SessionCard({ session }: { session: Session }) {
   const sessionId = getSessionId(session);
+  const promptText = session.prompt ?? "";
+  const promptPreview = promptText.length > 80 ? `${promptText.slice(0, 80)}...` : promptText;
+  const hasTruncatedPrompt = promptText.length > 80;
 
   return (
     <Link href={`/sessions/${sessionId}`}>
@@ -72,9 +76,16 @@ function SessionCard({ session }: { session: Session }) {
               <h3 className="font-medium text-white truncate group-hover:text-indigo-300 transition-colors">
                 {session.title || "Untitled Session"}
               </h3>
-              <p className="text-sm text-white/50 truncate mt-1">
-                {session.prompt?.slice(0, 80)}
-                {session.prompt?.length > 80 ? "..." : ""}
+              <p className="text-sm text-white/50 mt-1">
+                <span className="truncate block" title={promptText}>
+                  {promptPreview}
+                </span>
+                {hasTruncatedPrompt && (
+                  <>
+                    <span className="sr-only">Full prompt: {promptText}</span>
+                    <span className="text-xs text-indigo-300/80">View full prompt</span>
+                  </>
+                )}
               </p>
             </div>
             <SessionStatus state={session.state} />
@@ -120,15 +131,40 @@ function NoApiKeyState() {
 export default function DashboardPage() {
   const hasKey = typeof window !== "undefined" && hasApiKey();
   const client = getJulesClient();
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["sessions"],
     queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
     enabled: !!client,
     refetchInterval: 15000,
   });
+  const { isError: sourcesError } = useQuery({
+    queryKey: ["sources", "health"],
+    queryFn: () => client?.listSources(1) || Promise.resolve({ sources: [] }),
+    enabled: !!client,
+    retry: 1,
+    staleTime: 60000,
+  });
 
-  const sessions = data?.sessions || [];
+  useEffect(() => {
+    setSessions(data?.sessions || []);
+    setNextPageToken(data?.nextPageToken);
+  }, [data]);
+
+  const handleLoadMore = async () => {
+    if (!client || !nextPageToken) return;
+    setIsLoadingMore(true);
+    try {
+      const nextPage = await client.listSessions(50, nextPageToken);
+      setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
+      setNextPageToken(nextPage.nextPageToken);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
   const activeSessions = sessions.filter((s) =>
     ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(s.state)
   );
@@ -140,8 +176,34 @@ export default function DashboardPage() {
     return <NoApiKeyState />;
   }
 
+  const errorMessage = error instanceof Error ? error.message : "Unknown error";
+  const isApiKeyError =
+    typeof errorMessage === "string" &&
+    /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(errorMessage);
+  const isNetworkError =
+    typeof errorMessage === "string" &&
+    /failed to fetch|networkerror|network error|timeout|timed out/i.test(errorMessage);
+
   return (
     <div className="space-y-8 animate-fade-in">
+      {sourcesError && (
+        <div className="flex flex-col gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-6 py-4 text-amber-100 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-amber-300" />
+            <div>
+              <p className="font-semibold text-amber-100">Unable to validate sources.</p>
+              <p className="text-sm text-amber-200/80">
+                Please review settings to revalidate your connection.
+              </p>
+            </div>
+          </div>
+          <Link href="/settings">
+            <Button size="sm" variant="outline">
+              Review Settings
+            </Button>
+          </Link>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -157,6 +219,35 @@ export default function DashboardPage() {
           </Button>
         </Link>
       </div>
+
+      {isError && (
+        <Card className="border-rose-500/30 bg-rose-500/10">
+          <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium text-rose-200">Unable to load sessions</p>
+              <p className="text-sm text-white/70">
+                {isApiKeyError
+                  ? "Your API key was rejected. Update it in settings and try again."
+                  : isNetworkError
+                    ? "We couldn’t reach the Jules API. Check your connection and retry."
+                    : "Something went wrong fetching sessions. Retry in a moment."}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {isApiKeyError && (
+                <Link href="/settings">
+                  <Button variant="outline" size="sm">
+                    Update API Key
+                  </Button>
+                </Link>
+              )}
+              <Button size="sm" onClick={() => refetch()}>
+                Retry
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -223,10 +314,19 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-semibold mb-4">Recent Sessions</h2>
         {sessions.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sessions.slice(0, 9).map((session) => (
-              <SessionCard key={getSessionId(session) || session.name} session={session} />
-            ))}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sessions.slice(0, 9).map((session) => (
+                <SessionCard key={getSessionId(session) || session.name} session={session} />
+              ))}
+            </div>
+            {nextPageToken && (
+              <div className="flex justify-center">
+                <Button variant="outline" onClick={handleLoadMore} disabled={isLoadingMore}>
+                  {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <Card>

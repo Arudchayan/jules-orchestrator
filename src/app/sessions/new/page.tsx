@@ -29,22 +29,15 @@ export default function NewSessionPage() {
     const [title, setTitle] = useState("");
     const [selectedSource, setSelectedSource] = useState<string>("");
     const [branch, setBranch] = useState("main");
+    const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
 
-    const {
-        data: sourcesData,
-        isLoading: sourcesLoading,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-    } = useInfiniteQuery({
-        queryKey: ["sources"],
-        queryFn: ({ pageParam }) =>
-            client?.listSources(100, pageParam) || Promise.resolve({ sources: [] }),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+    const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
+        queryKey: ["sources", sourceFilter],
+        queryFn: () =>
+            client?.listSources(100, sourceFilter) || Promise.resolve({ sources: [] }),
         enabled: !!client,
     });
 
@@ -63,6 +56,10 @@ export default function NewSessionPage() {
         );
     });
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const selectedBranches = selectedSourceObj?.githubRepo?.branches ?? [];
+    const defaultBranch = selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
+    const branchCount = selectedBranches.length;
+    const showBranchDisclosure = branchCount > 8;
 
     const createMutation = useMutation({
         mutationFn: async () => {
@@ -162,6 +159,11 @@ export default function NewSessionPage() {
                         <label className="text-sm font-medium text-white/80">
                             Repository <span className="text-red-400">*</span>
                         </label>
+                        <Input
+                            placeholder="Filter repositories..."
+                            value={sourceFilter}
+                            onChange={(e) => setSourceFilter(e.target.value)}
+                        />
                         {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
@@ -213,30 +215,53 @@ export default function NewSessionPage() {
                                 {hasNextPage && (
                                     <Button
                                         type="button"
-                                        variant="outline"
-                                        onClick={() => fetchNextPage()}
-                                        disabled={isFetchingNextPage}
+                                        onClick={() => {
+                                            setSelectedSource(source.name);
+                                            setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
+                                        }}
+                                        title={`Source: ${source.id || source.name}`}
+                                        className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
+                                            ? "border-indigo-500 bg-indigo-500/10"
+                                            : "border-white/10 bg-white/5 hover:bg-white/10"
+                                            }`}
                                     >
-                                        {isFetchingNextPage ? (
-                                            <>
-                                                <Spinner className="h-4 w-4" />
-                                                Loading more...
-                                            </>
-                                        ) : (
-                                            "Load more repositories"
-                                        )}
-                                    </Button>
-                                )}
-                                {nextPageToken && (
-                                    <p className="text-xs text-white/40">
-                                        Showing more repositories is available.
-                                    </p>
-                                )}
+                                        <Layers className="h-5 w-5 text-white/50" />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-medium truncate">
+                                                {source.githubRepo?.owner}/{source.githubRepo?.repo}
+                                            </p>
+                                            <p className="text-xs text-white/40">
+                                                {source.githubRepo?.isPrivate ? "Private" : "Public"}
+                                                {source.githubRepo?.defaultBranch?.displayName ? (
+                                                    <span>
+                                                        {" "}
+                                                        • Default: {source.githubRepo.defaultBranch.displayName}
+                                                    </span>
+                                                ) : null}
+                                                {source.githubRepo?.branches?.length ? (
+                                                    <span> • {source.githubRepo.branches.length} branches</span>
+                                                ) : null}
+                                            </p>
+                                        </div>
+                                    </button>
+                                ))}
                             </div>
                         ) : (
-                            <p className="text-white/50 text-sm">
-                                No repositories connected. Connect a repo in Jules settings.
-                            </p>
+                            <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
+                                <div>
+                                    <p className="text-white/70 text-sm font-medium">
+                                        No repositories connected yet.
+                                    </p>
+                                    <p className="text-white/50 text-sm">
+                                        Connect a repo in Jules settings to start a session.
+                                    </p>
+                                </div>
+                                <Link href="/settings" className="inline-flex">
+                                    <Button variant="outline" size="sm">
+                                        Go to Settings
+                                    </Button>
+                                </Link>
+                            </div>
                         )}
                     </div>
 
@@ -244,17 +269,44 @@ export default function NewSessionPage() {
                     {selectedSourceObj && (
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-white/80">Branch</label>
-                            <select
-                                value={branch}
-                                onChange={(e) => setBranch(e.target.value)}
-                                className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
-                            >
-                                {selectedSourceObj.githubRepo?.branches?.map((b) => (
-                                    <option key={b.displayName} value={b.displayName}>
-                                        {b.displayName}
-                                    </option>
-                                ))}
-                            </select>
+                            {(defaultBranch || branchCount > 0) && (
+                                <p className="text-xs text-white/40">
+                                    {defaultBranch ? `Default: ${defaultBranch}` : "Default branch unavailable"}
+                                    {branchCount > 0 ? ` • ${branchCount} branches` : ""}
+                                </p>
+                            )}
+                            {showBranchDisclosure ? (
+                                <details className="rounded-lg border border-white/10 bg-white/5">
+                                    <summary className="cursor-pointer select-none px-4 py-2 text-sm text-white/70">
+                                        View branches
+                                    </summary>
+                                    <div className="p-3 pt-2">
+                                        <select
+                                            value={branch}
+                                            onChange={(e) => setBranch(e.target.value)}
+                                            className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                        >
+                                            {selectedBranches.map((b) => (
+                                                <option key={b.displayName} value={b.displayName}>
+                                                    {b.displayName}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </details>
+                            ) : (
+                                <select
+                                    value={branch}
+                                    onChange={(e) => setBranch(e.target.value)}
+                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                >
+                                    {selectedBranches.map((b) => (
+                                        <option key={b.displayName} value={b.displayName}>
+                                            {b.displayName}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
                         </div>
                     )}
 
