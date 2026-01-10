@@ -12,9 +12,11 @@ import {
     User,
     Bot,
     Cog,
+    Pause,
+    Play,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
@@ -49,10 +51,19 @@ export default function SessionDetailPage() {
     const sessionId = params.id as string;
 
     const [message, setMessage] = useState("");
-    const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasLoadedMore, setHasLoadedMore] = useState(false);
 
     // Fetch session
-    const { data: session, isLoading: sessionLoading } = useQuery({
+    const {
+        data: session,
+        isLoading: sessionLoading,
+        isError: sessionIsError,
+        error: sessionError,
+        refetch: refetchSession,
+    } = useQuery({
         queryKey: ["session", sessionId],
         queryFn: () => client?.getSession(`sessions/${sessionId}`),
         enabled: !!client && !!sessionId,
@@ -60,14 +71,72 @@ export default function SessionDetailPage() {
     });
 
     // Fetch activities
-    const { data: activitiesData } = useQuery({
+    const {
+        data: activitiesData,
+        isError: activitiesIsError,
+        error: activitiesError,
+        refetch: refetchActivities,
+    } = useQuery({
         queryKey: ["activities", sessionId],
         queryFn: () => client?.listActivities(`sessions/${sessionId}`, 100),
         enabled: !!client && !!sessionId,
         refetchInterval: 5000,
     });
 
-    const activities = activitiesData?.activities || [];
+    useEffect(() => {
+        setActivities([]);
+        setNextPageToken(undefined);
+        setHasLoadedMore(false);
+    }, [sessionId]);
+
+    useEffect(() => {
+        if (!activitiesData) return;
+        setActivities((prev) => {
+            if (!hasLoadedMore) {
+                return activitiesData.activities || [];
+            }
+            const existingIds = new Set(prev.map((activity) => activity.id));
+            const newActivities = activitiesData.activities.filter(
+                (activity) => !existingIds.has(activity.id)
+            );
+            return [...newActivities, ...prev];
+        });
+        if (!hasLoadedMore) {
+            setNextPageToken(activitiesData.nextPageToken);
+        }
+    }, [activitiesData, hasLoadedMore]);
+
+    const handleLoadMore = async () => {
+        if (!client || !nextPageToken) return;
+        setIsLoadingMore(true);
+        try {
+            setHasLoadedMore(true);
+            const data = await client.listActivities(
+                `sessions/${sessionId}`,
+                100,
+                nextPageToken
+            );
+            setActivities((prev) => [...prev, ...data.activities]);
+            setNextPageToken(data.nextPageToken);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
+
+    const sessionErrorMessage = sessionError instanceof Error ? sessionError.message : "Unknown error";
+    const activitiesErrorMessage = activitiesError instanceof Error ? activitiesError.message : "Unknown error";
+    const isSessionApiKeyError =
+        typeof sessionErrorMessage === "string" &&
+        /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(sessionErrorMessage);
+    const isSessionNetworkError =
+        typeof sessionErrorMessage === "string" &&
+        /failed to fetch|networkerror|network error|timeout|timed out/i.test(sessionErrorMessage);
+    const isActivitiesApiKeyError =
+        typeof activitiesErrorMessage === "string" &&
+        /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(activitiesErrorMessage);
+    const isActivitiesNetworkError =
+        typeof activitiesErrorMessage === "string" &&
+        /failed to fetch|networkerror|network error|timeout|timed out/i.test(activitiesErrorMessage);
 
     const { data: activityDetail, isLoading: activityLoading } = useQuery({
         queryKey: ["activity", sessionId, selectedActivityId],
@@ -100,6 +169,28 @@ export default function SessionDetailPage() {
         },
     });
 
+    const pauseMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.pauseSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+            queryClient.invalidateQueries({ queryKey: ["activities", sessionId] });
+        },
+    });
+
+    const resumeMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.resumeSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+            queryClient.invalidateQueries({ queryKey: ["activities", sessionId] });
+        },
+    });
+
     // Delete session mutation
     const deleteMutation = useMutation({
         mutationFn: async () => {
@@ -120,6 +211,34 @@ export default function SessionDetailPage() {
         );
     }
 
+    if (sessionIsError) {
+        return (
+            <Card className="border-rose-500/30 bg-rose-500/10">
+                <CardContent className="py-12 text-center space-y-4">
+                    <p className="text-rose-200 font-medium">Unable to load session</p>
+                    <p className="text-white/70">
+                        {isSessionApiKeyError
+                            ? "Your API key was rejected. Update it in settings and try again."
+                            : isSessionNetworkError
+                                ? "We couldn’t reach the Jules API. Check your connection and retry."
+                                : "Something went wrong loading this session. Retry in a moment."}
+                    </p>
+                    <div className="flex items-center justify-center gap-2">
+                        {isSessionApiKeyError && (
+                            <Link href="/settings">
+                                <Button variant="outline">Update API Key</Button>
+                            </Link>
+                        )}
+                        <Button onClick={() => refetchSession()}>Retry</Button>
+                        <Link href="/sessions">
+                            <Button variant="ghost">Back to Sessions</Button>
+                        </Link>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
+
     if (!session) {
         return (
             <Card>
@@ -136,9 +255,11 @@ export default function SessionDetailPage() {
     }
 
     const needsApproval = session.state === "AWAITING_PLAN_APPROVAL";
+    const isPaused = session.state === "PAUSED";
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
+    const canPause = isActive;
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -161,6 +282,27 @@ export default function SessionDetailPage() {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {isPaused ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => resumeMutation.mutate()}
+                            disabled={resumeMutation.isPending}
+                        >
+                            <Play className="h-4 w-4" />
+                            {resumeMutation.isPending ? "Resuming..." : "Resume"}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => pauseMutation.mutate()}
+                            disabled={!canPause || pauseMutation.isPending}
+                        >
+                            <Pause className="h-4 w-4" />
+                            {pauseMutation.isPending ? "Pausing..." : "Pause"}
+                        </Button>
+                    )}
                     <a href={session.url} target="_blank" rel="noopener noreferrer">
                         <Button variant="outline" size="sm">
                             <ExternalLink className="h-4 w-4" />
@@ -237,16 +379,58 @@ export default function SessionDetailPage() {
                     <CardTitle className="text-base">Activity</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                    {activitiesIsError && (
+                        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-white/70">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="font-medium text-rose-200">Unable to load activity</p>
+                                    <p className="text-white/70">
+                                        {isActivitiesApiKeyError
+                                            ? "Your API key was rejected. Update it in settings and try again."
+                                            : isActivitiesNetworkError
+                                                ? "We couldn’t reach the Jules API. Check your connection and retry."
+                                                : "Something went wrong loading activity updates. Retry in a moment."}
+                                    </p>
+                                </div>
+                                <div className="flex gap-2">
+                                    {isActivitiesApiKeyError && (
+                                        <Link href="/settings">
+                                            <Button variant="outline" size="sm">
+                                                Update API Key
+                                            </Button>
+                                        </Link>
+                                    )}
+                                    <Button size="sm" onClick={() => refetchActivities()}>
+                                        Retry
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {activities.length > 0 ? (
                         activities.map((activity) => (
                             <ActivityItem
                                 key={activity.id}
                                 activity={activity}
-                                onClick={() => setSelectedActivityId(activity.id)}
+                                onApprovePlan={() => approveMutation.mutate()}
+                                approvePending={approveMutation.isPending}
+                                canApprove={needsApproval}
                             />
                         ))
                     ) : (
                         <p className="text-white/50 text-center py-4">No activity yet</p>
+                    )}
+                    {nextPageToken && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleLoadMore}
+                                disabled={isLoadingMore}
+                            >
+                                {isLoadingMore ? "Loading..." : "Load more activity"}
+                            </Button>
+                        </div>
                     )}
                 </CardContent>
             </Card>
@@ -293,13 +477,18 @@ export default function SessionDetailPage() {
 
 function ActivityItem({
     activity,
-    onClick,
+    onApprovePlan,
+    approvePending,
+    canApprove,
 }: {
     activity: Activity;
-    onClick: () => void;
+    onApprovePlan: () => void;
+    approvePending: boolean;
+    canApprove: boolean;
 }) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
+    const artifacts = activity.artifacts ?? [];
 
     return (
         <button
@@ -315,16 +504,23 @@ function ActivityItem({
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium capitalize">{activity.originator}</span>
-                    <span className="text-xs text-white/40">
-                        {new Date(activity.createTime).toLocaleTimeString()}
-                    </span>
+                    <span className="text-xs text-white/40">{formatActivityTimestamp(activity.createTime)}</span>
                 </div>
                 <p className="text-sm text-white/70 mt-1">{activity.description}</p>
 
                 {/* Plan Generated */}
                 {activity.planGenerated && (
                     <div className="mt-2 p-3 rounded-lg bg-white/5 border border-white/10">
-                        <p className="text-xs font-medium text-white/50 mb-2">Plan Steps:</p>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-white/50">Plan Steps:</p>
+                            <Button
+                                size="sm"
+                                onClick={onApprovePlan}
+                                disabled={!canApprove || approvePending}
+                            >
+                                {approvePending ? "Approving..." : "Approve Plan"}
+                            </Button>
+                        </div>
                         <ol className="list-decimal list-inside space-y-1">
                             {activity.planGenerated.plan.steps.map((step) => (
                                 <li key={step.id} className="text-sm text-white/80">
@@ -334,6 +530,12 @@ function ActivityItem({
                             ))}
                         </ol>
                     </div>
+                )}
+
+                {activity.planApproved && (
+                    <Badge variant="success" className="mt-2">
+                        Plan approved: {activity.planApproved.planId}
+                    </Badge>
                 )}
 
                 {/* Messages */}
@@ -360,6 +562,86 @@ function ActivityItem({
                     <Badge variant="error" className="mt-2">
                         Failed: {activity.sessionFailed.reason}
                     </Badge>
+                )}
+
+                {/* Artifacts */}
+                {artifacts.length > 0 && (
+                    <div className="mt-3 space-y-3">
+                        <p className="text-xs font-medium text-white/50">Artifacts</p>
+                        {artifacts.map((artifact, index) => (
+                            <div key={`${activity.id}-artifact-${index}`} className="rounded-lg border border-white/10 bg-white/5 p-3">
+                                {artifact.bashOutput && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-xs font-semibold text-emerald-300">Bash Output</p>
+                                            <Badge variant={artifact.bashOutput.exitCode === 0 ? "default" : "error"}>
+                                                Exit {artifact.bashOutput.exitCode}
+                                            </Badge>
+                                        </div>
+                                        <p className="text-xs text-white/50">Command</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.command}
+                                        </pre>
+                                        <p className="text-xs text-white/50">Output</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.output || "No output"}
+                                        </pre>
+                                    </div>
+                                )}
+
+                                {artifact.changeSet && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-indigo-300">Change Set</p>
+                                        <p className="text-xs text-white/60">Source: {artifact.changeSet.source}</p>
+                                        {artifact.changeSet.gitPatch?.suggestedCommitMessage && (
+                                            <>
+                                                <p className="text-xs text-white/50">Suggested Commit</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.changeSet.gitPatch.suggestedCommitMessage}
+                                                </pre>
+                                            </>
+                                        )}
+                                        {artifact.changeSet.gitPatch?.unidiffPatch && (
+                                            <>
+                                                <p className="text-xs text-white/50">Patch</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono overflow-x-auto">
+                                                    {artifact.changeSet.gitPatch.unidiffPatch}
+                                                </pre>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                {artifact.media && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-amber-300">Media</p>
+                                        <p className="text-xs text-white/60">Type: {artifact.media.mimeType}</p>
+                                        {artifact.media.mimeType.startsWith("image/") ? (
+                                            <img
+                                                src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                alt="Artifact media"
+                                                className="max-h-64 w-auto rounded-md border border-white/10"
+                                            />
+                                        ) : (
+                                            <>
+                                                <p className="text-xs text-white/50">Data</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.media.data}
+                                                </pre>
+                                                <a
+                                                    href={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                    download="artifact"
+                                                    className="text-xs text-indigo-300 hover:text-indigo-200"
+                                                >
+                                                    Download media
+                                                </a>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 )}
             </div>
         </button>
@@ -486,4 +768,39 @@ function ActivityDetail({ activity }: { activity: Activity }) {
             </div>
         </div>
     );
+}
+
+function formatActivityTimestamp(timestamp: string) {
+    const activityDate = new Date(timestamp);
+    const absolute = activityDate.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
+    const relative = formatRelativeTime(activityDate);
+
+    if (!relative) {
+        return absolute;
+    }
+
+    return `${absolute} • ${relative}`;
+}
+
+function formatRelativeTime(date: Date) {
+    const diffMs = date.getTime() - Date.now();
+    const absMs = Math.abs(diffMs);
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+
+    if (absMs < 60 * 1000) {
+        return rtf.format(Math.round(diffMs / 1000), "second");
+    }
+
+    if (absMs < 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 1000)), "minute");
+    }
+
+    if (absMs < 24 * 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 60 * 1000)), "hour");
+    }
+
+    return null;
 }
