@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers } from "lucide-react";
@@ -43,11 +43,6 @@ export default function NewSessionPage() {
     const defaultBranch = selectedSourceObj?.githubRepo?.defaultBranch?.displayName || "main";
     const availableBranches = selectedSourceObj?.githubRepo?.branches ?? [];
     const hasBranches = availableBranches.length > 0;
-
-    useEffect(() => {
-        if (!selectedSourceObj) return;
-        setBranch((current) => current || defaultBranch);
-    }, [defaultBranch, selectedSourceObj]);
 
     const createMutation = useMutation({
         mutationFn: async () => {
@@ -193,7 +188,7 @@ export default function NewSessionPage() {
                             <label className="text-sm font-medium text-white/80">Branch</label>
                             {hasBranches ? (
                                 <select
-                                    value={branch}
+                                    value={branch || defaultBranch}
                                     onChange={(e) => setBranch(e.target.value)}
                                     className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                                 >
