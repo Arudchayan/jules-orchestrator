@@ -690,6 +690,37 @@ function ActivityItem({
     );
 }
 
+type DiffSummary = {
+    files: number;
+    additions: number;
+    deletions: number;
+};
+
+function getDiffSummary(patch: string): DiffSummary {
+    let files = 0;
+    let additions = 0;
+    let deletions = 0;
+
+    for (const line of patch.split("\n")) {
+        if (line.startsWith("diff --git ")) {
+            files += 1;
+            continue;
+        }
+        if (line.startsWith("+++ ") || line.startsWith("--- ")) {
+            continue;
+        }
+        if (line.startsWith("+")) {
+            additions += 1;
+            continue;
+        }
+        if (line.startsWith("-")) {
+            deletions += 1;
+        }
+    }
+
+    return { files, additions, deletions };
+}
+
 function formatActivityTimestamp(timestamp: string) {
     const activityDate = new Date(timestamp);
     const absolute = activityDate.toLocaleString(undefined, {
