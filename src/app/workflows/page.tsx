@@ -16,6 +16,14 @@ import {
 } from "@/components/ui";
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store";
 
+type WorkflowRunState = {
+    status: "idle" | "running" | "success" | "error";
+    lastRunAt?: string;
+    lastSessionId?: string;
+    lastNotification?: string;
+    error?: string;
+};
+
 export default function WorkflowsPage() {
     const { workflows, addWorkflow, updateWorkflow, removeWorkflow, runWorkflow } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
@@ -25,6 +33,9 @@ export default function WorkflowsPage() {
 
     const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null);
     const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null);
+    const [runStateByWorkflowId, setRunStateByWorkflowId] = useState<
+        Record<string, WorkflowRunState>
+    >({});
     const [runStatuses, setRunStatuses] = useState<
         Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
     >({});
@@ -96,6 +107,10 @@ export default function WorkflowsPage() {
     };
 
     const handleRunWorkflow = async (workflowId: string) => {
+        setRunStateByWorkflowId((prev) => ({
+            ...prev,
+            [workflowId]: { status: "running" },
+        }));
         setRunStatuses((prev) => ({
             ...prev,
             [workflowId]: { state: "running", message: "Starting workflow..." },
@@ -109,6 +124,14 @@ export default function WorkflowsPage() {
                     ? ` Skipped ${result.skippedSteps.length} step${result.skippedSteps.length === 1 ? "" : "s"}.`
                     : "";
 
+            setRunStateByWorkflowId((prev) => ({
+                ...prev,
+                [workflowId]: {
+                    status: "success",
+                    lastRunAt: new Date().toISOString(),
+                    lastSessionId: result.sessionIds[result.sessionIds.length - 1],
+                },
+            }));
             setRunStatuses((prev) => ({
                 ...prev,
                 [workflowId]: {
@@ -119,6 +142,14 @@ export default function WorkflowsPage() {
         } catch (error) {
             const message =
                 error instanceof Error ? error.message : "Failed to run workflow.";
+            setRunStateByWorkflowId((prev) => ({
+                ...prev,
+                [workflowId]: {
+                    status: "error",
+                    lastRunAt: new Date().toISOString(),
+                    error: message,
+                },
+            }));
             setRunStatuses((prev) => ({
                 ...prev,
                 [workflowId]: { state: "error", message },
@@ -172,7 +203,19 @@ export default function WorkflowsPage() {
             {/* Workflows List */}
             {workflows.length > 0 ? (
                 <div className="space-y-4">
-                    {workflows.map((workflow) => (
+                    {workflows.map((workflow) => {
+                        const runState = runStateByWorkflowId[workflow.id];
+                        const status = runState?.status ?? "idle";
+                        const statusVariant =
+                            status === "success"
+                                ? "success"
+                                : status === "error"
+                                  ? "error"
+                                  : status === "running"
+                                    ? "warning"
+                                    : "secondary";
+
+                        return (
                         <Card key={workflow.id} className="group hover:border-indigo-500/30 transition-all overflow-hidden">
                             <CardContent className="p-0">
                                 {runStatuses[workflow.id]?.message && (
@@ -193,10 +236,35 @@ export default function WorkflowsPage() {
                                             <GitBranch className="h-5 w-5 text-white" />
                                         </div>
                                         <div>
-                                            <h3 className="font-medium">{workflow.name}</h3>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="font-medium">{workflow.name}</h3>
+                                                <Badge variant={statusVariant}>
+                                                    {status === "idle" ? "Idle" : status}
+                                                </Badge>
+                                            </div>
                                             <p className="text-sm text-white/50">
                                                 {workflow.steps.length} steps
+                                                {runState?.lastRunAt
+                                                    ? ` · Last run ${new Date(
+                                                          runState.lastRunAt
+                                                      ).toLocaleTimeString()}`
+                                                    : ""}
                                             </p>
+                                            {runState?.lastNotification && (
+                                                <p className="text-xs text-white/40">
+                                                    Notification: {runState.lastNotification}
+                                                </p>
+                                            )}
+                                            {runState?.lastSessionId && (
+                                                <p className="text-xs text-white/40">
+                                                    Session: {runState.lastSessionId}
+                                                </p>
+                                            )}
+                                            {runState?.error && (
+                                                <p className="text-xs text-red-300">
+                                                    {runState.error}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                     <div className="flex gap-2">
@@ -293,7 +361,8 @@ export default function WorkflowsPage() {
                                 )}
                             </CardContent>
                         </Card>
-                    ))}
+                        );
+                    })}
                 </div>
             ) : !isCreating ? (
                 <Card>
@@ -354,6 +423,69 @@ export default function WorkflowsPage() {
                                     setEditingStep((s) => ({
                                         ...s,
                                         config: { ...s?.config, prompt: e.target.value },
+                                    }))
+                                }
+                            />
+                            <Input
+                                placeholder="Source ID (e.g. sources/abc123)"
+                                value={(editingStep?.config?.sourceId as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, sourceId: e.target.value },
+                                    }))
+                                }
+                            />
+                            <Input
+                                placeholder="Starting branch (optional)"
+                                value={(editingStep?.config?.branch as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, branch: e.target.value },
+                                    }))
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {editingStep?.type === "condition" && (
+                        <div className="space-y-2">
+                            <label className="text-sm font-medium text-white/80">Condition</label>
+                            <Input
+                                placeholder='Left value (use "$lastSessionState", "$lastStepType")'
+                                value={(editingStep?.config?.left as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, left: e.target.value },
+                                    }))
+                                }
+                            />
+                            <select
+                                value={(editingStep?.config?.operator as string) || "truthy"}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, operator: e.target.value },
+                                    }))
+                                }
+                                className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                            >
+                                <option value="truthy">Truthy</option>
+                                <option value="equals">Equals</option>
+                                <option value="not_equals">Not equals</option>
+                                <option value="contains">Contains</option>
+                                <option value="greater_than">Greater than</option>
+                                <option value="less_than">Less than</option>
+                            </select>
+                            <Input
+                                placeholder="Right value"
+                                value={(editingStep?.config?.right as string) || ""}
+                                onChange={(e) =>
+                                    setEditingStep((s) => ({
+                                        ...s,
+                                        config: { ...s?.config, right: e.target.value },
                                     }))
                                 }
                             />
