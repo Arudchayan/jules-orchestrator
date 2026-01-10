@@ -41,6 +41,25 @@ describe('JulesClient', () => {
         await expect(client.listSessions()).rejects.toThrow('Jules API Error: 403 - Forbidden');
     });
 
+    it('should include pageToken when provided', async () => {
+        const mockSessions = { sessions: [{ id: '2', title: 'Next' }], nextPageToken: 'next' };
+        fetchMock.mockResolvedValue({
+            ok: true,
+            json: () => Promise.resolve(mockSessions),
+        });
+
+        const result = await client.listSessions(30, 'token-123');
+        expect(result).toEqual(mockSessions);
+        expect(fetch).toHaveBeenCalledWith(
+            expect.stringContaining('/sessions?pageSize=30&pageToken=token-123'),
+            expect.objectContaining({
+                headers: expect.objectContaining({
+                    'x-goog-api-key': apiKey,
+                }),
+            })
+        );
+    });
+
     it('should send a message correctly', async () => {
         fetchMock.mockResolvedValue({
             ok: true,
