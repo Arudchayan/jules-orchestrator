@@ -14,7 +14,7 @@ import {
     Cog,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
@@ -48,6 +48,10 @@ export default function SessionDetailPage() {
     const sessionId = params.id as string;
 
     const [message, setMessage] = useState("");
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasLoadedMore, setHasLoadedMore] = useState(false);
 
     // Fetch session
     const { data: session, isLoading: sessionLoading } = useQuery({
@@ -65,7 +69,45 @@ export default function SessionDetailPage() {
         refetchInterval: 5000,
     });
 
-    const activities = activitiesData?.activities || [];
+    useEffect(() => {
+        setActivities([]);
+        setNextPageToken(undefined);
+        setHasLoadedMore(false);
+    }, [sessionId]);
+
+    useEffect(() => {
+        if (!activitiesData) return;
+        setActivities((prev) => {
+            if (!hasLoadedMore) {
+                return activitiesData.activities || [];
+            }
+            const existingIds = new Set(prev.map((activity) => activity.id));
+            const newActivities = activitiesData.activities.filter(
+                (activity) => !existingIds.has(activity.id)
+            );
+            return [...newActivities, ...prev];
+        });
+        if (!hasLoadedMore) {
+            setNextPageToken(activitiesData.nextPageToken);
+        }
+    }, [activitiesData, hasLoadedMore]);
+
+    const handleLoadMore = async () => {
+        if (!client || !nextPageToken) return;
+        setIsLoadingMore(true);
+        try {
+            setHasLoadedMore(true);
+            const data = await client.listActivities(
+                `sessions/${sessionId}`,
+                100,
+                nextPageToken
+            );
+            setActivities((prev) => [...prev, ...data.activities]);
+            setNextPageToken(data.nextPageToken);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
 
     // Send message mutation
     const sendMutation = useMutation({
@@ -230,10 +272,28 @@ export default function SessionDetailPage() {
                 <CardContent className="space-y-4">
                     {activities.length > 0 ? (
                         activities.map((activity) => (
-                            <ActivityItem key={activity.id} activity={activity} />
+                            <ActivityItem
+                                key={activity.id}
+                                activity={activity}
+                                onApprovePlan={() => approveMutation.mutate()}
+                                approvePending={approveMutation.isPending}
+                                canApprove={needsApproval}
+                            />
                         ))
                     ) : (
                         <p className="text-white/50 text-center py-4">No activity yet</p>
+                    )}
+                    {nextPageToken && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleLoadMore}
+                                disabled={isLoadingMore}
+                            >
+                                {isLoadingMore ? "Loading..." : "Load more activity"}
+                            </Button>
+                        </div>
                     )}
                 </CardContent>
             </Card>
@@ -261,9 +321,20 @@ export default function SessionDetailPage() {
     );
 }
 
-function ActivityItem({ activity }: { activity: Activity }) {
+function ActivityItem({
+    activity,
+    onApprovePlan,
+    approvePending,
+    canApprove,
+}: {
+    activity: Activity;
+    onApprovePlan: () => void;
+    approvePending: boolean;
+    canApprove: boolean;
+}) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
+    const artifacts = activity.artifacts ?? [];
 
     return (
         <div className="flex gap-3">
@@ -275,16 +346,23 @@ function ActivityItem({ activity }: { activity: Activity }) {
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-medium capitalize">{activity.originator}</span>
-                    <span className="text-xs text-white/40">
-                        {new Date(activity.createTime).toLocaleTimeString()}
-                    </span>
+                    <span className="text-xs text-white/40">{formatActivityTimestamp(activity.createTime)}</span>
                 </div>
                 <p className="text-sm text-white/70 mt-1">{activity.description}</p>
 
                 {/* Plan Generated */}
                 {activity.planGenerated && (
                     <div className="mt-2 p-3 rounded-lg bg-white/5 border border-white/10">
-                        <p className="text-xs font-medium text-white/50 mb-2">Plan Steps:</p>
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-white/50">Plan Steps:</p>
+                            <Button
+                                size="sm"
+                                onClick={onApprovePlan}
+                                disabled={!canApprove || approvePending}
+                            >
+                                {approvePending ? "Approving..." : "Approve Plan"}
+                            </Button>
+                        </div>
                         <ol className="list-decimal list-inside space-y-1">
                             {activity.planGenerated.plan.steps.map((step) => (
                                 <li key={step.id} className="text-sm text-white/80">
@@ -294,6 +372,12 @@ function ActivityItem({ activity }: { activity: Activity }) {
                             ))}
                         </ol>
                     </div>
+                )}
+
+                {activity.planApproved && (
+                    <Badge variant="success" className="mt-2">
+                        Plan approved: {activity.planApproved.planId}
+                    </Badge>
                 )}
 
                 {/* Messages */}
@@ -321,7 +405,122 @@ function ActivityItem({ activity }: { activity: Activity }) {
                         Failed: {activity.sessionFailed.reason}
                     </Badge>
                 )}
+
+                {/* Artifacts */}
+                {artifacts.length > 0 && (
+                    <div className="mt-3 space-y-3">
+                        <p className="text-xs font-medium text-white/50">Artifacts</p>
+                        {artifacts.map((artifact, index) => (
+                            <div key={`${activity.id}-artifact-${index}`} className="rounded-lg border border-white/10 bg-white/5 p-3">
+                                {artifact.bashOutput && (
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-xs font-semibold text-emerald-300">Bash Output</p>
+                                            <Badge variant={artifact.bashOutput.exitCode === 0 ? "default" : "error"}>
+                                                Exit {artifact.bashOutput.exitCode}
+                                            </Badge>
+                                        </div>
+                                        <p className="text-xs text-white/50">Command</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.command}
+                                        </pre>
+                                        <p className="text-xs text-white/50">Output</p>
+                                        <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                            {artifact.bashOutput.output || "No output"}
+                                        </pre>
+                                    </div>
+                                )}
+
+                                {artifact.changeSet && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-indigo-300">Change Set</p>
+                                        <p className="text-xs text-white/60">Source: {artifact.changeSet.source}</p>
+                                        {artifact.changeSet.gitPatch?.suggestedCommitMessage && (
+                                            <>
+                                                <p className="text-xs text-white/50">Suggested Commit</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.changeSet.gitPatch.suggestedCommitMessage}
+                                                </pre>
+                                            </>
+                                        )}
+                                        {artifact.changeSet.gitPatch?.unidiffPatch && (
+                                            <>
+                                                <p className="text-xs text-white/50">Patch</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono overflow-x-auto">
+                                                    {artifact.changeSet.gitPatch.unidiffPatch}
+                                                </pre>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                {artifact.media && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-amber-300">Media</p>
+                                        <p className="text-xs text-white/60">Type: {artifact.media.mimeType}</p>
+                                        {artifact.media.mimeType.startsWith("image/") ? (
+                                            <img
+                                                src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                alt="Artifact media"
+                                                className="max-h-64 w-auto rounded-md border border-white/10"
+                                            />
+                                        ) : (
+                                            <>
+                                                <p className="text-xs text-white/50">Data</p>
+                                                <pre className="whitespace-pre-wrap rounded-md bg-black/40 p-2 text-xs text-white/80 font-mono">
+                                                    {artifact.media.data}
+                                                </pre>
+                                                <a
+                                                    href={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                                    download="artifact"
+                                                    className="text-xs text-indigo-300 hover:text-indigo-200"
+                                                >
+                                                    Download media
+                                                </a>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );
+}
+
+function formatActivityTimestamp(timestamp: string) {
+    const activityDate = new Date(timestamp);
+    const absolute = activityDate.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
+    const relative = formatRelativeTime(activityDate);
+
+    if (!relative) {
+        return absolute;
+    }
+
+    return `${absolute} • ${relative}`;
+}
+
+function formatRelativeTime(date: Date) {
+    const diffMs = date.getTime() - Date.now();
+    const absMs = Math.abs(diffMs);
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+
+    if (absMs < 60 * 1000) {
+        return rtf.format(Math.round(diffMs / 1000), "second");
+    }
+
+    if (absMs < 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 1000)), "minute");
+    }
+
+    if (absMs < 24 * 60 * 60 * 1000) {
+        return rtf.format(Math.round(diffMs / (60 * 60 * 1000)), "hour");
+    }
+
+    return null;
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, type MouseEvent } from "react";
 import {
     Card,
     CardContent,
@@ -18,9 +18,7 @@ export default function SessionsPage() {
     const client = getJulesClient();
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
-    const [sessions, setSessions] = useState<Session[]>([]);
-    const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
-    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const queryClient = useQueryClient();
 
     const { data, isLoading } = useQuery({
         queryKey: ["sessions"],
@@ -29,22 +27,40 @@ export default function SessionsPage() {
         refetchInterval: 15000,
     });
 
-    useEffect(() => {
-        setSessions(data?.sessions || []);
-        setNextPageToken(data?.nextPageToken);
-    }, [data]);
+    const deleteSessionMutation = useMutation({
+        mutationFn: async (sessionId: string) => {
+            if (!client) {
+                throw new Error("Jules client is not available");
+            }
+            return client.deleteSession(sessionId);
+        },
+        onMutate: async (sessionId) => {
+            await queryClient.cancelQueries({ queryKey: ["sessions"] });
+            const previousSessions = queryClient.getQueryData<{ sessions: Session[] }>([
+                "sessions",
+            ]);
+            queryClient.setQueryData<{ sessions: Session[] }>(["sessions"], (old) => {
+                if (!old) return old;
+                return {
+                    ...old,
+                    sessions: old.sessions.filter(
+                        (session) => getSessionId(session) !== sessionId
+                    ),
+                };
+            });
+            return { previousSessions };
+        },
+        onError: (_error, _sessionId, context) => {
+            if (context?.previousSessions) {
+                queryClient.setQueryData(["sessions"], context.previousSessions);
+            }
+        },
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ["sessions"] });
+        },
+    });
 
-    const handleLoadMore = async () => {
-        if (!client || !nextPageToken) return;
-        setIsLoadingMore(true);
-        try {
-            const nextPage = await client.listSessions(100, nextPageToken);
-            setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
-            setNextPageToken(nextPage.nextPageToken);
-        } finally {
-            setIsLoadingMore(false);
-        }
-    };
+    const sessions = data?.sessions || [];
 
     const filteredSessions = sessions.filter((session) => {
         const matchesFilter =
@@ -117,19 +133,15 @@ export default function SessionsPage() {
                     <Spinner className="h-8 w-8" />
                 </div>
             ) : filteredSessions.length > 0 ? (
-                <div className="space-y-4">
-                    <div className="space-y-3">
-                        {filteredSessions.map((session) => (
-                            <SessionRow key={getSessionId(session) || session.name} session={session} />
-                        ))}
-                    </div>
-                    {nextPageToken && (
-                        <div className="flex justify-center">
-                            <Button variant="outline" onClick={handleLoadMore} disabled={isLoadingMore}>
-                                {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
-                            </Button>
-                        </div>
-                    )}
+                <div className="space-y-3">
+                    {filteredSessions.map((session) => (
+                        <SessionRow
+                            key={getSessionId(session) || session.name}
+                            session={session}
+                            onDelete={(sessionId) => deleteSessionMutation.mutate(sessionId)}
+                            isDeleting={deleteSessionMutation.isPending}
+                        />
+                    ))}
                 </div>
             ) : (
                 <Card>
@@ -149,8 +161,24 @@ export default function SessionsPage() {
     );
 }
 
-function SessionRow({ session }: { session: Session }) {
+function SessionRow({
+    session,
+    onDelete,
+    isDeleting,
+}: {
+    session: Session;
+    onDelete: (sessionId: string) => void;
+    isDeleting: boolean;
+}) {
     const sessionId = getSessionId(session);
+
+    const handleDelete = (event: MouseEvent<HTMLButtonElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (sessionId) {
+            onDelete(sessionId);
+        }
+    };
 
     return (
         <Link href={`/sessions/${sessionId}`}>
@@ -170,6 +198,16 @@ function SessionRow({ session }: { session: Session }) {
                     <div className="text-sm text-white/40 whitespace-nowrap">
                         {new Date(session.createTime).toLocaleString()}
                     </div>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleDelete}
+                        disabled={isDeleting}
+                        aria-label="Delete session"
+                        className="text-white/50 hover:text-white"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
                 </CardContent>
             </Card>
         </Link>

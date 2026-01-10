@@ -172,9 +172,21 @@ export default function NewSessionPage() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-white/50 text-sm">
-                                No repositories connected. Connect a repo in Jules settings.
-                            </p>
+                            <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
+                                <div>
+                                    <p className="text-white/70 text-sm font-medium">
+                                        No repositories connected yet.
+                                    </p>
+                                    <p className="text-white/50 text-sm">
+                                        Connect a repo in Jules settings to start a session.
+                                    </p>
+                                </div>
+                                <Link href="/settings" className="inline-flex">
+                                    <Button variant="outline" size="sm">
+                                        Go to Settings
+                                    </Button>
+                                </Link>
+                            </div>
                         )}
                     </div>
 

@@ -63,6 +63,9 @@ function MetricCard({
 
 function SessionCard({ session }: { session: Session }) {
   const sessionId = getSessionId(session);
+  const promptText = session.prompt ?? "";
+  const promptPreview = promptText.length > 80 ? `${promptText.slice(0, 80)}...` : promptText;
+  const hasTruncatedPrompt = promptText.length > 80;
 
   return (
     <Link href={`/sessions/${sessionId}`}>
@@ -73,9 +76,16 @@ function SessionCard({ session }: { session: Session }) {
               <h3 className="font-medium text-white truncate group-hover:text-indigo-300 transition-colors">
                 {session.title || "Untitled Session"}
               </h3>
-              <p className="text-sm text-white/50 truncate mt-1">
-                {session.prompt?.slice(0, 80)}
-                {session.prompt?.length > 80 ? "..." : ""}
+              <p className="text-sm text-white/50 mt-1">
+                <span className="truncate block" title={promptText}>
+                  {promptPreview}
+                </span>
+                {hasTruncatedPrompt && (
+                  <>
+                    <span className="sr-only">Full prompt: {promptText}</span>
+                    <span className="text-xs text-indigo-300/80">View full prompt</span>
+                  </>
+                )}
               </p>
             </div>
             <SessionStatus state={session.state} />

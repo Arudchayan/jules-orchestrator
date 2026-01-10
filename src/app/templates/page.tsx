@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Layers, Trash2, Copy } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus, Layers, Trash2, Copy, Download, Upload } from "lucide-react";
 import {
     Card,
     CardContent,
@@ -14,10 +14,11 @@ import {
 import { useAppStore, type Template } from "@/lib/store";
 
 export default function TemplatesPage() {
-    const { templates, addTemplate, removeTemplate } = useAppStore();
+    const { templates, addTemplate, removeTemplate, setTemplates } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
     const [name, setName] = useState("");
     const [prompt, setPrompt] = useState("");
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const handleCreate = () => {
         if (!name || !prompt) return;
@@ -36,6 +37,51 @@ export default function TemplatesPage() {
         navigator.clipboard.writeText(template.prompt);
     };
 
+    const handleExport = () => {
+        if (!templates.length) return;
+        const blob = new Blob([JSON.stringify(templates, null, 2)], {
+            type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "templates.json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const text = reader.result;
+            if (typeof text !== "string") return;
+            try {
+                const parsed = JSON.parse(text) as Template[];
+                const normalized = Array.isArray(parsed)
+                    ? parsed
+                          .filter((template) => template && template.name && template.prompt)
+                          .map((template) => ({
+                              id: template.id ?? crypto.randomUUID(),
+                              name: template.name,
+                              prompt: template.prompt,
+                              sourceId: template.sourceId,
+                              branch: template.branch,
+                          }))
+                    : [];
+                setTemplates(normalized);
+            } catch (error) {
+                console.error("Failed to import templates", error);
+                alert("Import failed. Please upload a valid templates JSON file.");
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = "";
+    };
+
     return (
         <div className="space-y-6 animate-fade-in">
             {/* Header */}
@@ -44,10 +90,34 @@ export default function TemplatesPage() {
                     <h1 className="text-3xl font-bold">Templates</h1>
                     <p className="text-white/50 mt-1">Reusable prompts for common tasks</p>
                 </div>
-                <Button onClick={() => setIsCreating(true)}>
-                    <Plus className="h-5 w-5" />
-                    New Template
-                </Button>
+                <div className="flex items-center gap-2">
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/json"
+                        className="hidden"
+                        onChange={handleImport}
+                    />
+                    <Button
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <Upload className="h-5 w-5" />
+                        Import
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={handleExport}
+                        disabled={!templates.length}
+                    >
+                        <Download className="h-5 w-5" />
+                        Export
+                    </Button>
+                    <Button onClick={() => setIsCreating(true)}>
+                        <Plus className="h-5 w-5" />
+                        New Template
+                    </Button>
+                </div>
             </div>
 
             {/* Create Form */}
