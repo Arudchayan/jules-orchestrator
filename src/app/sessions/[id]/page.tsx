@@ -14,6 +14,8 @@ import {
     Cog,
     Pause,
     Play,
+    Download,
+    Clipboard,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -41,6 +43,43 @@ const ORIGINATOR_COLORS = {
     agent: "text-emerald-400",
     system: "text-white/40",
 } as const;
+
+const buildSessionMarkdown = (session: Session, activities: Activity[]) => {
+    const lines: string[] = [];
+    lines.push(`# ${session.title || "Untitled Session"}`);
+    lines.push("");
+    lines.push(`**State:** ${session.state}`);
+    lines.push(`**Created:** ${new Date(session.createTime).toLocaleString()}`);
+    if (session.prompt) {
+        lines.push("");
+        lines.push("## Prompt");
+        lines.push("");
+        lines.push(session.prompt);
+    }
+
+    lines.push("");
+    lines.push("## Activities");
+    lines.push("");
+
+    activities.forEach((activity) => {
+        const timestamp = new Date(activity.createTime).toLocaleString();
+        const header = `### ${activity.originator.toUpperCase()} • ${timestamp}`;
+        const details =
+            activity.userMessaged?.userMessage ||
+            activity.agentMessaged?.agentMessage ||
+            activity.progressUpdated?.description ||
+            activity.description ||
+            "";
+        lines.push(header);
+        if (details) {
+            lines.push("");
+            lines.push(details);
+        }
+        lines.push("");
+    });
+
+    return lines.join("\n").trim() + "\n";
+};
 
 export default function SessionDetailPage() {
     const params = useParams();
@@ -194,6 +233,38 @@ export default function SessionDetailPage() {
             router.push("/sessions");
         },
     });
+
+    const handleDownload = (format: "json" | "markdown") => {
+        if (!session) return;
+        const exportPayload = { session, activities };
+        const isJson = format === "json";
+        const blob = isJson
+            ? new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" })
+            : new Blob([buildSessionMarkdown(session, activities)], { type: "text/markdown" });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `session-${sessionId}.${isJson ? "json" : "md"}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+    };
+
+    const handleCopyMarkdown = async () => {
+        if (!session) return;
+        const markdown = buildSessionMarkdown(session, activities);
+        if (typeof navigator === "undefined" || !navigator.clipboard) {
+            handleDownload("markdown");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(markdown);
+        } catch (error) {
+            console.error("Failed to copy markdown to clipboard", error);
+            handleDownload("markdown");
+        }
+    };
 
     if (sessionLoading) {
         return (
