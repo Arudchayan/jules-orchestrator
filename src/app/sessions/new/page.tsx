@@ -29,12 +29,14 @@ export default function NewSessionPage() {
     const [title, setTitle] = useState("");
     const [selectedSource, setSelectedSource] = useState<string>("");
     const [branch, setBranch] = useState("main");
+    const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
 
     const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
-        queryKey: ["sources"],
-        queryFn: () => client?.listSources(100) || Promise.resolve({ sources: [] }),
+        queryKey: ["sources", sourceFilter],
+        queryFn: () =>
+            client?.listSources(100, sourceFilter) || Promise.resolve({ sources: [] }),
         enabled: !!client,
     });
 
@@ -139,6 +141,11 @@ export default function NewSessionPage() {
                         <label className="text-sm font-medium text-white/80">
                             Repository <span className="text-red-400">*</span>
                         </label>
+                        <Input
+                            placeholder="Filter repositories..."
+                            value={sourceFilter}
+                            onChange={(e) => setSourceFilter(e.target.value)}
+                        />
                         {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
