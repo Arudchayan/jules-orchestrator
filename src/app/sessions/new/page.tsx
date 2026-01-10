@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers } from "lucide-react";
@@ -41,8 +41,14 @@ export default function NewSessionPage() {
     });
 
     const sources = sourcesData?.sources || [];
-    const selectedSourceObj = sources.find((s) => s.name === selectedSource);
-    const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
+    const selectedSourceObj = useMemo(
+        () => sources.find((s) => s.name === selectedSource),
+        [sources, selectedSource],
+    );
+    const selectedSourceId = useMemo(
+        () => (selectedSourceObj ? getSourceId(selectedSourceObj) : ""),
+        [selectedSourceObj],
+    );
 
     const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
         queryKey: ["source", selectedSourceId],
@@ -53,7 +59,8 @@ export default function NewSessionPage() {
     const selectedBranches = selectedSourceObj?.githubRepo?.branches ?? [];
     const defaultBranch =
         sourceDetails?.githubRepo?.defaultBranch?.displayName ??
-        selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
+        selectedSourceObj?.githubRepo?.defaultBranch?.displayName ??
+        "";
     const branchOptions = sourceDetails?.githubRepo?.branches ?? selectedBranches;
     const branchCount = branchOptions.length;
     const showBranchDisclosure = branchCount > 8;
