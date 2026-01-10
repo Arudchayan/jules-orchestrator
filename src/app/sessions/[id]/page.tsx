@@ -56,7 +56,13 @@ export default function SessionDetailPage() {
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
 
     // Fetch session
-    const { data: session, isLoading: sessionLoading } = useQuery({
+    const {
+        data: session,
+        isLoading: sessionLoading,
+        isError: sessionIsError,
+        error: sessionError,
+        refetch: refetchSession,
+    } = useQuery({
         queryKey: ["session", sessionId],
         queryFn: () => client?.getSession(`sessions/${sessionId}`),
         enabled: !!client && !!sessionId,
@@ -64,7 +70,12 @@ export default function SessionDetailPage() {
     });
 
     // Fetch activities
-    const { data: activitiesData } = useQuery({
+    const {
+        data: activitiesData,
+        isError: activitiesIsError,
+        error: activitiesError,
+        refetch: refetchActivities,
+    } = useQuery({
         queryKey: ["activities", sessionId],
         queryFn: () => client?.listActivities(`sessions/${sessionId}`, 100),
         enabled: !!client && !!sessionId,
@@ -110,6 +121,21 @@ export default function SessionDetailPage() {
             setIsLoadingMore(false);
         }
     };
+
+    const sessionErrorMessage = sessionError instanceof Error ? sessionError.message : "Unknown error";
+    const activitiesErrorMessage = activitiesError instanceof Error ? activitiesError.message : "Unknown error";
+    const isSessionApiKeyError =
+        typeof sessionErrorMessage === "string" &&
+        /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(sessionErrorMessage);
+    const isSessionNetworkError =
+        typeof sessionErrorMessage === "string" &&
+        /failed to fetch|networkerror|network error|timeout|timed out/i.test(sessionErrorMessage);
+    const isActivitiesApiKeyError =
+        typeof activitiesErrorMessage === "string" &&
+        /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(activitiesErrorMessage);
+    const isActivitiesNetworkError =
+        typeof activitiesErrorMessage === "string" &&
+        /failed to fetch|networkerror|network error|timeout|timed out/i.test(activitiesErrorMessage);
 
     // Send message mutation
     const sendMutation = useMutation({
@@ -174,6 +200,34 @@ export default function SessionDetailPage() {
             <div className="flex justify-center py-20">
                 <Spinner className="h-8 w-8" />
             </div>
+        );
+    }
+
+    if (sessionIsError) {
+        return (
+            <Card className="border-rose-500/30 bg-rose-500/10">
+                <CardContent className="py-12 text-center space-y-4">
+                    <p className="text-rose-200 font-medium">Unable to load session</p>
+                    <p className="text-white/70">
+                        {isSessionApiKeyError
+                            ? "Your API key was rejected. Update it in settings and try again."
+                            : isSessionNetworkError
+                                ? "We couldn’t reach the Jules API. Check your connection and retry."
+                                : "Something went wrong loading this session. Retry in a moment."}
+                    </p>
+                    <div className="flex items-center justify-center gap-2">
+                        {isSessionApiKeyError && (
+                            <Link href="/settings">
+                                <Button variant="outline">Update API Key</Button>
+                            </Link>
+                        )}
+                        <Button onClick={() => refetchSession()}>Retry</Button>
+                        <Link href="/sessions">
+                            <Button variant="ghost">Back to Sessions</Button>
+                        </Link>
+                    </div>
+                </CardContent>
+            </Card>
         );
     }
 
@@ -317,6 +371,34 @@ export default function SessionDetailPage() {
                     <CardTitle className="text-base">Activity</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                    {activitiesIsError && (
+                        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-white/70">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="font-medium text-rose-200">Unable to load activity</p>
+                                    <p className="text-white/70">
+                                        {isActivitiesApiKeyError
+                                            ? "Your API key was rejected. Update it in settings and try again."
+                                            : isActivitiesNetworkError
+                                                ? "We couldn’t reach the Jules API. Check your connection and retry."
+                                                : "Something went wrong loading activity updates. Retry in a moment."}
+                                    </p>
+                                </div>
+                                <div className="flex gap-2">
+                                    {isActivitiesApiKeyError && (
+                                        <Link href="/settings">
+                                            <Button variant="outline" size="sm">
+                                                Update API Key
+                                            </Button>
+                                        </Link>
+                                    )}
+                                    <Button size="sm" onClick={() => refetchActivities()}>
+                                        Retry
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {activities.length > 0 ? (
                         activities.map((activity) => (
                             <ActivityItem

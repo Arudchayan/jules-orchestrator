@@ -20,7 +20,7 @@ export default function SessionsPage() {
     const [search, setSearch] = useState("");
     const queryClient = useQueryClient();
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions"],
         queryFn: () => client?.listSessions(100) || Promise.resolve({ sessions: [] }),
         enabled: !!client,
@@ -86,6 +86,14 @@ export default function SessionsPage() {
         { value: "FAILED", label: "Failed" },
     ];
 
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const isApiKeyError =
+        typeof errorMessage === "string" &&
+        /Jules API Error: (401|403)|unauthorized|forbidden|api key/i.test(errorMessage);
+    const isNetworkError =
+        typeof errorMessage === "string" &&
+        /failed to fetch|networkerror|network error|timeout|timed out/i.test(errorMessage);
+
     return (
         <div className="space-y-6 animate-fade-in">
             {/* Header */}
@@ -101,6 +109,35 @@ export default function SessionsPage() {
                     </Button>
                 </Link>
             </div>
+
+            {isError && (
+                <Card className="border-rose-500/30 bg-rose-500/10">
+                    <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="font-medium text-rose-200">Unable to load sessions</p>
+                            <p className="text-sm text-white/70">
+                                {isApiKeyError
+                                    ? "Your API key was rejected. Update it in settings and try again."
+                                    : isNetworkError
+                                        ? "We couldn’t reach the Jules API. Check your connection and retry."
+                                        : "Something went wrong fetching sessions. Retry in a moment."}
+                            </p>
+                        </div>
+                        <div className="flex gap-2">
+                            {isApiKeyError && (
+                                <Link href="/settings">
+                                    <Button variant="outline" size="sm">
+                                        Update API Key
+                                    </Button>
+                                </Link>
+                            )}
+                            <Button size="sm" onClick={() => refetch()}>
+                                Retry
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Filters */}
             <div className="flex flex-col sm:flex-row gap-4">
@@ -132,6 +169,24 @@ export default function SessionsPage() {
                 <div className="flex justify-center py-12">
                     <Spinner className="h-8 w-8" />
                 </div>
+            ) : isError ? (
+                <Card>
+                    <CardContent className="py-16 text-center space-y-4">
+                        <p className="text-white/50">
+                            {isApiKeyError
+                                ? "Sessions are unavailable until you update your API key."
+                                : "We couldn’t load sessions right now."}
+                        </p>
+                        <div className="flex items-center justify-center gap-2">
+                            {isApiKeyError && (
+                                <Link href="/settings">
+                                    <Button variant="outline">Update API Key</Button>
+                                </Link>
+                            )}
+                            <Button onClick={() => refetch()}>Retry</Button>
+                        </div>
+                    </CardContent>
+                </Card>
             ) : filteredSessions.length > 0 ? (
                 <div className="space-y-3">
                     {filteredSessions.map((session) => (
