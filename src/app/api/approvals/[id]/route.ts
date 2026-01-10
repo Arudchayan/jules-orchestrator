@@ -1,0 +1,53 @@
+// Approval management API
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/db";
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+// GET /api/approvals/[id] - Get approval details
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    const { id } = await params;
+
+    const approval = await prisma.approvalRequest.findUnique({
+      where: { id },
+      include: {
+        actions: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+        workflowRun: {
+          select: {
+            id: true,
+            workflowId: true,
+            status: true,
+          },
+        },
+      },
+    });
+
+    if (!approval) {
+      return NextResponse.json(
+        { error: "Approval request not found" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ approval });
+  } catch (error) {
+    console.error("Failed to fetch approval:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch approval" },
+      { status: 500 }
+    );
+  }
+}

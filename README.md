@@ -1,36 +1,145 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jules Orchestrator
+
+A powerful orchestration platform for managing Jules AI coding sessions, workflows, and integrations. Built with Next.js 15, Prisma, and NextAuth.js.
+
+## Features
+
+- **Dashboard** - Real-time metrics and session overview
+- **Sessions** - Create, manage, and monitor Jules AI coding sessions
+- **Sources** - Configure code sources and repositories
+- **Workflows** - Build automated multi-step workflows with conditions and parallel execution
+- **Templates** - Pre-built workflow templates for common tasks
+- **Scheduler** - Schedule recurring tasks with cron expressions
+- **Integrations** - Connect with Vercel, GitHub, Slack, Discord, Sentry, Linear, Jira, and more
+- **Analytics** - Track usage metrics and performance
+- **Activity Log** - Monitor all system events and actions
+
+## Prerequisites
+
+- Node.js 18+
+- npm or yarn
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up environment variables
+
+Copy the example environment file:
+
+```bash
+cp env.example .env
+```
+
+### 3. Configure required environment variables
+
+Edit `.env` and add the following:
+
+```env
+# Required: Generate with `npx auth secret` or `openssl rand -base64 32`
+AUTH_SECRET=your-generated-secret
+
+# Database (SQLite by default)
+DATABASE_URL="file:./dev.db"
+```
+
+### 4. Set up the database
+
+```bash
+npx prisma db push
+```
+
+### 5. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Google Sign-in Setup (Optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To enable Google authentication:
 
-## Learn More
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select an existing one
+3. Navigate to **APIs & Services** → **Credentials**
+4. Click **Create Credentials** → **OAuth 2.0 Client ID**
+5. Select **Web application**
+6. Add authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+7. Copy the Client ID and Client Secret
+8. Add to your `.env` file:
 
-To learn more about Next.js, take a look at the following resources:
+```env
+AUTH_GOOGLE_ID=your-client-id.apps.googleusercontent.com
+AUTH_GOOGLE_SECRET=your-client-secret
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Integrations
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Jules Orchestrator supports the following integrations:
 
-## Deploy on Vercel
+| Integration | Description |
+|-------------|-------------|
+| **Vercel** | Auto-fix deployment failures, preview environment management |
+| **GitHub Actions** | Monitor CI/CD pipelines, auto-fix failing builds |
+| **Slack** | Notifications and alerts |
+| **Discord** | Webhook notifications |
+| **Sentry** | Error monitoring and auto-fix |
+| **Linear** | Issue tracking integration |
+| **Jira** | Issue tracking integration |
+| **Railway** | Deployment monitoring |
+| **Render** | Deployment monitoring |
+| **Datadog** | Application monitoring |
+| **Snyk** | Security vulnerability scanning |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Configure integrations in the Settings page or via environment variables.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API Endpoints
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/health` | Health check |
+| `GET /api/integrations` | List configured integrations |
+| `POST /api/integrations` | Create new integration |
+| `POST /api/webhooks/:id/trigger` | Trigger a webhook |
+| `GET /api/analytics` | Get analytics data |
+| `GET /api/activity` | Get activity log |
+
+## Development
+
+```bash
+# Run development server
+npm run dev
+
+# Run tests
+npm test
+
+# Run linter
+npm run lint
+
+# Build for production
+npm run build
+
+# Run E2E tests
+npm run test:e2e
+```
+
+## Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Database**: SQLite with Prisma ORM
+- **Authentication**: NextAuth.js v5
+- **UI**: Tailwind CSS
+- **State Management**: Zustand
+- **Data Fetching**: TanStack Query
+- **Charts**: Recharts
+- **Testing**: Vitest, Playwright
+
+## License
+
+MIT

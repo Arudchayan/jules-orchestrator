@@ -14,6 +14,9 @@ import {
     FolderGit2,
     Menu,
     X,
+    BarChart3,
+    Plug,
+    Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +27,9 @@ const navItems = [
     { href: "/workflows", label: "Workflows", icon: GitBranch },
     { href: "/templates", label: "Templates", icon: Layers },
     { href: "/scheduler", label: "Scheduler", icon: Calendar },
+    { href: "/integrations", label: "Integrations", icon: Plug },
+    { href: "/analytics", label: "Analytics", icon: BarChart3 },
+    { href: "/activity", label: "Activity", icon: Activity },
     { href: "/settings", label: "Settings", icon: Settings },
 ];
 
