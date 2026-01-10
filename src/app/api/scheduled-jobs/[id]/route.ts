@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { deleteScheduledJob, updateScheduledJob } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
 
-interface RouteParams {
-    params: { id: string };
-}
-
-export async function PATCH(request: Request, { params }: RouteParams) {
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
     const body = (await request.json()) as Partial<ScheduledJob>;
     const updated = updateScheduledJob(params.id, body);
 
@@ -17,7 +13,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json({ job: updated });
 }
 
-export async function DELETE(_request: Request, { params }: RouteParams) {
+export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
     const deleted = deleteScheduledJob(params.id);
 
     if (!deleted) {
