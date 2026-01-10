@@ -199,9 +199,11 @@ export class JulesClient {
     }
 
     // Activities
-    async listActivities(sessionId: string, pageSize = 50) {
+    async listActivities(sessionId: string, pageSize = 50, pageToken?: string) {
+        const params = new URLSearchParams({ pageSize: String(pageSize) });
+        if (pageToken) params.set("pageToken", pageToken);
         return this.request<{ activities: Activity[]; nextPageToken?: string }>(
-            `/${sessionId}/activities?pageSize=${pageSize}`
+            `/${sessionId}/activities?${params}`
         );
     }
 

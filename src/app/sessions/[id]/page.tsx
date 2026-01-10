@@ -14,7 +14,7 @@ import {
     Cog,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
@@ -48,6 +48,10 @@ export default function SessionDetailPage() {
     const sessionId = params.id as string;
 
     const [message, setMessage] = useState("");
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasLoadedMore, setHasLoadedMore] = useState(false);
 
     // Fetch session
     const { data: session, isLoading: sessionLoading } = useQuery({
@@ -65,7 +69,45 @@ export default function SessionDetailPage() {
         refetchInterval: 5000,
     });
 
-    const activities = activitiesData?.activities || [];
+    useEffect(() => {
+        setActivities([]);
+        setNextPageToken(undefined);
+        setHasLoadedMore(false);
+    }, [sessionId]);
+
+    useEffect(() => {
+        if (!activitiesData) return;
+        setActivities((prev) => {
+            if (!hasLoadedMore) {
+                return activitiesData.activities || [];
+            }
+            const existingIds = new Set(prev.map((activity) => activity.id));
+            const newActivities = activitiesData.activities.filter(
+                (activity) => !existingIds.has(activity.id)
+            );
+            return [...newActivities, ...prev];
+        });
+        if (!hasLoadedMore) {
+            setNextPageToken(activitiesData.nextPageToken);
+        }
+    }, [activitiesData, hasLoadedMore]);
+
+    const handleLoadMore = async () => {
+        if (!client || !nextPageToken) return;
+        setIsLoadingMore(true);
+        try {
+            setHasLoadedMore(true);
+            const data = await client.listActivities(
+                `sessions/${sessionId}`,
+                100,
+                nextPageToken
+            );
+            setActivities((prev) => [...prev, ...data.activities]);
+            setNextPageToken(data.nextPageToken);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
 
     // Send message mutation
     const sendMutation = useMutation({
@@ -240,6 +282,18 @@ export default function SessionDetailPage() {
                         ))
                     ) : (
                         <p className="text-white/50 text-center py-4">No activity yet</p>
+                    )}
+                    {nextPageToken && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleLoadMore}
+                                disabled={isLoadingMore}
+                            >
+                                {isLoadingMore ? "Loading..." : "Load more activity"}
+                            </Button>
+                        </div>
                     )}
                 </CardContent>
             </Card>
