@@ -15,7 +15,6 @@ import {
     Spinner,
 } from "@/components/ui";
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store";
-import { executeWorkflow } from "@/lib/workflows";
 
 type WorkflowRunState = {
     status: "idle" | "running" | "success" | "error";
@@ -34,6 +33,9 @@ export default function WorkflowsPage() {
 
     const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null);
     const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null);
+    const [runStateByWorkflowId, setRunStateByWorkflowId] = useState<
+        Record<string, WorkflowRunState>
+    >({});
     const [runStatuses, setRunStatuses] = useState<
         Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
     >({});
@@ -105,6 +107,10 @@ export default function WorkflowsPage() {
     };
 
     const handleRunWorkflow = async (workflowId: string) => {
+        setRunStateByWorkflowId((prev) => ({
+            ...prev,
+            [workflowId]: { status: "running" },
+        }));
         setRunStatuses((prev) => ({
             ...prev,
             [workflowId]: { state: "running", message: "Starting workflow..." },
@@ -118,6 +124,14 @@ export default function WorkflowsPage() {
                     ? ` Skipped ${result.skippedSteps.length} step${result.skippedSteps.length === 1 ? "" : "s"}.`
                     : "";
 
+            setRunStateByWorkflowId((prev) => ({
+                ...prev,
+                [workflowId]: {
+                    status: "success",
+                    lastRunAt: new Date().toISOString(),
+                    lastSessionId: result.sessionIds[result.sessionIds.length - 1],
+                },
+            }));
             setRunStatuses((prev) => ({
                 ...prev,
                 [workflowId]: {
@@ -128,6 +142,14 @@ export default function WorkflowsPage() {
         } catch (error) {
             const message =
                 error instanceof Error ? error.message : "Failed to run workflow.";
+            setRunStateByWorkflowId((prev) => ({
+                ...prev,
+                [workflowId]: {
+                    status: "error",
+                    lastRunAt: new Date().toISOString(),
+                    error: message,
+                },
+            }));
             setRunStatuses((prev) => ({
                 ...prev,
                 [workflowId]: { state: "error", message },
