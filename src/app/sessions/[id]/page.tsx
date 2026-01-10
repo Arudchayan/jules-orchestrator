@@ -63,6 +63,7 @@ export default function SessionDetailPage() {
     const [nextPageToken, setNextPageToken] = useState<string | undefined>();
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
+    const [originatorFilter, setOriginatorFilter] = useState<OriginatorFilter>("all");
 
     // Fetch session
     const {
@@ -130,6 +131,11 @@ export default function SessionDetailPage() {
             setIsLoadingMore(false);
         }
     };
+
+    const filteredActivities =
+        originatorFilter === "all"
+            ? activities
+            : activities.filter((activity) => activity.originator === originatorFilter);
 
     const sessionErrorMessage = sessionError instanceof Error ? sessionError.message : "Unknown error";
     const activitiesErrorMessage = activitiesError instanceof Error ? activitiesError.message : "Unknown error";
@@ -422,8 +428,8 @@ export default function SessionDetailPage() {
                             </div>
                         </div>
                     )}
-                    {activities.length > 0 ? (
-                        activities.map((activity) => (
+                    {filteredActivities.length > 0 ? (
+                        filteredActivities.map((activity) => (
                             <ActivityItem
                                 key={activity.id}
                                 activity={activity}
