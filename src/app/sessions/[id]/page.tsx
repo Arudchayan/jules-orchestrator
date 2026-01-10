@@ -55,6 +55,7 @@ export default function SessionDetailPage() {
     const [nextPageToken, setNextPageToken] = useState<string | undefined>();
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
+    const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
 
     // Fetch session
     const {
@@ -415,6 +416,7 @@ export default function SessionDetailPage() {
                                 onApprovePlan={() => approveMutation.mutate()}
                                 approvePending={approveMutation.isPending}
                                 canApprove={needsApproval}
+                                onClick={() => setSelectedActivityId(activity.id)}
                             />
                         ))
                     ) : (
@@ -480,11 +482,13 @@ function ActivityItem({
     onApprovePlan,
     approvePending,
     canApprove,
+    onClick,
 }: {
     activity: Activity;
     onApprovePlan: () => void;
     approvePending: boolean;
     canApprove: boolean;
+    onClick: () => void;
 }) {
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const colorClass = ORIGINATOR_COLORS[activity.originator];
