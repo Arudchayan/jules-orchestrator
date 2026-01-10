@@ -42,9 +42,20 @@ export default function NewSessionPage() {
 
     const sources = sourcesData?.sources || [];
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
+
+    const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
+        queryKey: ["source", selectedSourceId],
+        queryFn: () => client?.getSource(selectedSourceId) ?? Promise.resolve(null),
+        enabled: !!client && !!selectedSourceId,
+    });
+
     const selectedBranches = selectedSourceObj?.githubRepo?.branches ?? [];
-    const defaultBranch = selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
-    const branchCount = selectedBranches.length;
+    const defaultBranch =
+        sourceDetails?.githubRepo?.defaultBranch?.displayName ??
+        selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
+    const branchOptions = sourceDetails?.githubRepo?.branches ?? selectedBranches;
+    const branchCount = branchOptions.length;
     const showBranchDisclosure = branchCount > 8;
 
     const createMutation = useMutation({
@@ -287,7 +298,7 @@ export default function NewSessionPage() {
                                             onChange={(e) => setBranch(e.target.value)}
                                             className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                                         >
-                                            {selectedBranches.map((b) => (
+                                            {branchOptions.map((b) => (
                                                 <option key={b.displayName} value={b.displayName}>
                                                     {b.displayName}
                                                 </option>
@@ -301,7 +312,7 @@ export default function NewSessionPage() {
                                     onChange={(e) => setBranch(e.target.value)}
                                     className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
                                 >
-                                    {selectedBranches.map((b) => (
+                                    {branchOptions.map((b) => (
                                         <option key={b.displayName} value={b.displayName}>
                                             {b.displayName}
                                         </option>
