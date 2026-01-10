@@ -136,6 +136,7 @@ export default function SessionDetailPage() {
     const isActivitiesNetworkError =
         typeof activitiesErrorMessage === "string" &&
         /failed to fetch|networkerror|network error|timeout|timed out/i.test(activitiesErrorMessage);
+    const pullRequestOutputs = session?.outputs?.filter((output) => output.pullRequest) ?? [];
 
     // Send message mutation
     const sendMutation = useMutation({
