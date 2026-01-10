@@ -1,9 +1,11 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
+import { ToastProvider, useToast } from "@/components/toast";
+import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 
 function ThemeController() {
     const theme = useAppStore((state) => state.theme);
@@ -37,6 +39,61 @@ function ThemeController() {
     return null;
 }
 
+function SchedulerController() {
+    const toast = useToast();
+    const scheduledJobs = useAppStore((state) => state.scheduledJobs);
+    const workflows = useAppStore((state) => state.workflows);
+    const runWorkflow = useAppStore((state) => state.runWorkflow);
+    const updateScheduledJob = useAppStore((state) => state.updateScheduledJob);
+    const initialized = useRef(false);
+
+    useEffect(() => {
+        if (initialized.current) return;
+        initialized.current = true;
+
+        const callbacks: SchedulerCallbacks = {
+            getJobs: () => useAppStore.getState().scheduledJobs,
+            getWorkflow: (id) => useAppStore.getState().workflows.find((w) => w.id === id),
+            runWorkflow: (id) => useAppStore.getState().runWorkflow(id),
+            updateJob: (id, updates) => useAppStore.getState().updateScheduledJob(id, updates),
+            onJobStart: (job) => {
+                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                toast.info("Scheduled Job Started", `Running workflow: ${workflow?.name || job.workflowId}`);
+            },
+            onJobComplete: (job, result) => {
+                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const typedResult = result as { sessionIds?: string[] } | null;
+                const sessionCount = typedResult?.sessionIds?.length ?? 0;
+                toast.success(
+                    "Scheduled Job Completed",
+                    `${workflow?.name || "Workflow"} finished. Created ${sessionCount} session(s).`
+                );
+            },
+            onJobError: (job, error) => {
+                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                toast.error(
+                    "Scheduled Job Failed",
+                    `${workflow?.name || "Workflow"} failed: ${error.message}`
+                );
+            },
+        };
+
+        const runner = getSchedulerRunner(callbacks);
+        runner.start();
+
+        return () => {
+            stopSchedulerRunner();
+        };
+    }, [toast]);
+
+    // Keep refs updated - this is just for the effect to re-run if needed
+    useEffect(() => {
+        // Dependencies tracked but not used directly - scheduler uses getState()
+    }, [scheduledJobs, workflows, runWorkflow, updateScheduledJob]);
+
+    return null;
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
         () =>
@@ -53,8 +110,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <SessionProvider>
             <QueryClientProvider client={queryClient}>
-                <ThemeController />
-                {children}
+                <ToastProvider>
+                    <ThemeController />
+                    <SchedulerController />
+                    {children}
+                </ToastProvider>
             </QueryClientProvider>
         </SessionProvider>
     );

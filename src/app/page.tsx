@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
+import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -262,7 +263,6 @@ export default function DashboardPage() {
           value={completedSessions.length}
           icon={CheckCircle2}
           color="emerald"
-          trend="+12% this week"
         />
         <MetricCard
           title="Failed"
@@ -277,6 +277,14 @@ export default function DashboardPage() {
           color="amber"
         />
       </div>
+
+      {/* Charts */}
+      {sessions.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <SessionsOverTimeChart sessions={sessions} />
+          <SessionStatusChart sessions={sessions} />
+        </div>
+      )}
 
       {/* Active Sessions */}
       <div>

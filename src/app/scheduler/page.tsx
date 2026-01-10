@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Calendar, Clock, Play, Pause, Trash2 } from "lucide-react";
+import { Plus, Calendar, Clock, Play, Pause, Trash2, Zap } from "lucide-react";
 import {
     Card,
     CardContent,
@@ -12,6 +12,7 @@ import {
     Badge,
 } from "@/components/ui";
 import { useAppStore, type ScheduledJob } from "@/lib/store";
+import { useToast } from "@/components/toast";
 
 const CRON_PRESETS = [
     { label: "Every hour", cron: "0 * * * *" },
@@ -28,10 +29,13 @@ export default function SchedulerPage() {
         updateScheduledJob,
         removeScheduledJob,
         recalculateScheduledJobs,
+        runWorkflow,
     } = useAppStore();
     const [isCreating, setIsCreating] = useState(false);
     const [selectedWorkflow, setSelectedWorkflow] = useState("");
     const [cron, setCron] = useState("0 9 * * *");
+    const [runningJobId, setRunningJobId] = useState<string | null>(null);
+    const toast = useToast();
 
     useEffect(() => {
         recalculateScheduledJobs();
@@ -40,6 +44,29 @@ export default function SchedulerPage() {
         }, 60000);
         return () => clearInterval(interval);
     }, [recalculateScheduledJobs]);
+
+    const handleRunNow = async (job: ScheduledJob) => {
+        const workflow = workflows.find((w) => w.id === job.workflowId);
+        if (!workflow) {
+            toast.error("Workflow not found", "The linked workflow no longer exists.");
+            return;
+        }
+
+        setRunningJobId(job.id);
+        try {
+            const result = await runWorkflow(job.workflowId);
+            updateScheduledJob(job.id, { lastRun: new Date().toISOString() });
+            toast.success(
+                "Workflow executed",
+                `Created ${result.sessionIds.length} session(s).`
+            );
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Unknown error";
+            toast.error("Workflow failed", message);
+        } finally {
+            setRunningJobId(null);
+        }
+    };
 
     const handleCreate = () => {
         if (!selectedWorkflow || !cron) return;
@@ -179,6 +206,24 @@ export default function SchedulerPage() {
                                         </div>
                                     </div>
                                     <div className="flex gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleRunNow(job)}
+                                            disabled={runningJobId === job.id}
+                                        >
+                                            {runningJobId === job.id ? (
+                                                <>
+                                                    <Zap className="h-4 w-4 animate-pulse" />
+                                                    Running...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Zap className="h-4 w-4" />
+                                                    Run Now
+                                                </>
+                                            )}
+                                        </Button>
                                         <Button
                                             variant="outline"
                                             size="sm"

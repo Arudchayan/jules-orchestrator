@@ -20,14 +20,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <body
         className={`${inter.variable} font-sans antialiased bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white min-h-screen`}
       >
         <Providers>
           <Sidebar />
-          <main className="ml-64 min-h-screen">
-            <div className="p-8">{children}</div>
+          <main className="lg:ml-64 min-h-screen">
+            <div className="p-4 pt-20 lg:pt-8 lg:p-8">{children}</div>
           </main>
         </Providers>
       </body>

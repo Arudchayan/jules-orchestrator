@@ -29,7 +29,7 @@ import {
     Badge,
     Modal,
 } from "@/components/ui";
-import { getJulesClient, type Activity, type Artifact } from "@/lib/jules-api";
+import { getJulesClient, type Activity } from "@/lib/jules-api";
 
 const ORIGINATOR_ICONS = {
     user: User,
@@ -494,77 +494,6 @@ function ActivityItem({
     const colorClass = ORIGINATOR_COLORS[activity.originator];
     const artifacts = activity.artifacts ?? [];
 
-    const renderArtifact = (artifact: Artifact, index: number) => {
-        if (artifact.bashOutput) {
-            const { command, output, exitCode } = artifact.bashOutput;
-            return (
-                <div key={`bash-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
-                    <p className="text-xs font-medium text-white/50 mb-2">Command Output (exit {exitCode})</p>
-                    <pre className="text-xs text-white/80 whitespace-pre-wrap break-words bg-black/30 rounded-md p-2">
-                        <span className="text-emerald-300">$ {command}</span>
-                        {"\n"}
-                        {output}
-                    </pre>
-                </div>
-            );
-        }
-
-        if (artifact.media) {
-            const { mimeType, data } = artifact.media;
-            const dataUrl = `data:${mimeType};base64,${data}`;
-            const isImage = mimeType.startsWith("image/");
-            return (
-                <div key={`media-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
-                    <p className="text-xs font-medium text-white/50 mb-2">Media</p>
-                    {isImage ? (
-                        <img
-                            src={dataUrl}
-                            alt="Artifact media"
-                            className="max-h-80 rounded-md border border-white/10"
-                        />
-                    ) : (
-                        <a
-                            href={dataUrl}
-                            download={`artifact.${mimeType.split("/")[1] ?? "bin"}`}
-                            className="text-sm text-indigo-300 hover:text-indigo-200 underline"
-                        >
-                            Download {mimeType}
-                        </a>
-                    )}
-                </div>
-            );
-        }
-
-        if (artifact.changeSet) {
-            const patch = artifact.changeSet.gitPatch?.unidiffPatch;
-            const summary = patch ? getDiffSummary(patch) : null;
-            return (
-                <div key={`changeset-${index}`} className="mt-2 rounded-lg bg-white/5 border border-white/10 p-3">
-                    <p className="text-xs font-medium text-white/50 mb-2">Change Set</p>
-                    {summary ? (
-                        <p className="text-sm text-white/80">
-                            {summary.files} files changed, {summary.additions} insertions(+), {summary.deletions}{" "}
-                            deletions(-)
-                        </p>
-                    ) : (
-                        <p className="text-sm text-white/70">Diff available for download.</p>
-                    )}
-                    {patch && (
-                        <a
-                            href={`data:text/plain;charset=utf-8,${encodeURIComponent(patch)}`}
-                            download="changeset.patch"
-                            className="mt-2 inline-block text-sm text-indigo-300 hover:text-indigo-200 underline"
-                        >
-                            Download diff
-                        </a>
-                    )}
-                </div>
-            );
-        }
-
-        return null;
-    };
-
     return (
         <button
             type="button"
@@ -692,6 +621,7 @@ function ActivityItem({
                                         <p className="text-xs font-semibold text-amber-300">Media</p>
                                         <p className="text-xs text-white/60">Type: {artifact.media.mimeType}</p>
                                         {artifact.media.mimeType.startsWith("image/") ? (
+                                            /* eslint-disable-next-line @next/next/no-img-element */
                                             <img
                                                 src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
                                                 alt="Artifact media"
@@ -843,37 +773,6 @@ function ActivityDetail({ activity }: { activity: Activity }) {
             </div>
         </div>
     );
-}
-
-type DiffSummary = {
-    files: number;
-    additions: number;
-    deletions: number;
-};
-
-function getDiffSummary(patch: string): DiffSummary {
-    let files = 0;
-    let additions = 0;
-    let deletions = 0;
-
-    for (const line of patch.split("\n")) {
-        if (line.startsWith("diff --git ")) {
-            files += 1;
-            continue;
-        }
-        if (line.startsWith("+++ ") || line.startsWith("--- ")) {
-            continue;
-        }
-        if (line.startsWith("+")) {
-            additions += 1;
-            continue;
-        }
-        if (line.startsWith("-")) {
-            deletions += 1;
-        }
-    }
-
-    return { files, additions, deletions };
 }
 
 function formatActivityTimestamp(timestamp: string) {
