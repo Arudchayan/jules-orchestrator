@@ -19,7 +19,13 @@ export default function SessionsPage() {
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
 
-    const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery<
+        { sessions: Session[]; nextPageToken?: string },
+        Error,
+        { sessions: Session[]; nextPageToken?: string },
+        [string, string],
+        string | undefined
+    >({
         queryKey: ["sessions", "list"],
         queryFn: ({ pageParam }) =>
             client?.listSessions(100, pageParam) ||

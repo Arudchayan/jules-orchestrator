@@ -121,7 +121,13 @@ export default function DashboardPage() {
   const hasKey = typeof window !== "undefined" && hasApiKey();
   const client = getJulesClient();
 
-  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery<
+    { sessions: Session[]; nextPageToken?: string },
+    Error,
+    { sessions: Session[]; nextPageToken?: string },
+    [string, string],
+    string | undefined
+  >({
     queryKey: ["sessions", "dashboard"],
     queryFn: ({ pageParam }) =>
       client?.listSessions(50, pageParam) || Promise.resolve({ sessions: [], nextPageToken: undefined }),
