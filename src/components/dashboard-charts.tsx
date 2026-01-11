@@ -32,33 +32,46 @@ const STATUS_COLORS = {
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
     const chartData = useMemo(() => {
-        const last7Days: { date: string; sessions: number; completed: number; failed: number }[] = [];
+        // Initialize buckets for the last 7 days
+        const daysMap = new Map<string, { date: string; sessions: number; completed: number; failed: number }>();
         const now = new Date();
+        const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
 
+        // Pre-fill buckets with 0 values and create a map for O(1) lookup
+        // Key is YYYY-MM-DD for reliable date matching
         for (let i = 6; i >= 0; i--) {
             const date = new Date(now);
             date.setDate(date.getDate() - i);
-            const dateStr = date.toLocaleDateString("en-US", { weekday: "short" });
+            const dateKey = date.toISOString().split('T')[0];
+            const dateLabel = date.toLocaleDateString("en-US", { weekday: "short" });
 
-            const dayStart = new Date(date);
-            dayStart.setHours(0, 0, 0, 0);
-            const dayEnd = new Date(date);
-            dayEnd.setHours(23, 59, 59, 999);
-
-            const daySessions = sessions.filter((s) => {
-                const created = new Date(s.createTime);
-                return created >= dayStart && created <= dayEnd;
-            });
-
-            last7Days.push({
-                date: dateStr,
-                sessions: daySessions.length,
-                completed: daySessions.filter((s) => s.state === "COMPLETED").length,
-                failed: daySessions.filter((s) => s.state === "FAILED").length,
-            });
+            const bucket = {
+                date: dateLabel,
+                sessions: 0,
+                completed: 0,
+                failed: 0,
+            };
+            daysMap.set(dateKey, bucket);
+            buckets.push(bucket);
         }
 
-        return last7Days;
+        // Single pass through sessions (O(N)) instead of filtering for each day (O(N*7))
+        sessions.forEach((session) => {
+            const created = new Date(session.createTime);
+            const dateKey = created.toISOString().split('T')[0];
+            const bucket = daysMap.get(dateKey);
+
+            if (bucket) {
+                bucket.sessions++;
+                if (session.state === "COMPLETED") {
+                    bucket.completed++;
+                } else if (session.state === "FAILED") {
+                    bucket.failed++;
+                }
+            }
+        });
+
+        return buckets;
     }, [sessions]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
