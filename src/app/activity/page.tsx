@@ -1,10 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Activity,
-  Zap,
   GitBranch,
   Play,
   CheckCircle2,
@@ -15,7 +14,6 @@ import {
   Bell,
   User,
   RefreshCw,
-  Filter,
 } from "lucide-react";
 import { Card, CardContent, Button, Spinner, Badge } from "@/components/ui";
 import Link from "next/link";
@@ -144,6 +142,7 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
         {activity.user && (
           <div className="flex items-center gap-1">
             {activity.user.image ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={activity.user.image}
                 alt={activity.user.name || "User"}
@@ -163,6 +162,14 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
 export default function ActivityPage() {
   const [filter, setFilter] = useState<string | null>(null);
   const [limit, setLimit] = useState(50);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(Date.now());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const { data, isLoading, refetch } = useQuery<ActivityResponse>({
     queryKey: ["activity", filter, limit],
@@ -260,7 +267,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {data.activities.filter((a) => a.createdAt > new Date(Date.now() - 3600000).toISOString()).length}
+                  {data.activities.filter((a) => a.createdAt > new Date(now - 3600000).toISOString()).length}
                 </p>
                 <p className="text-xs text-white/50">Last Hour</p>
               </div>
