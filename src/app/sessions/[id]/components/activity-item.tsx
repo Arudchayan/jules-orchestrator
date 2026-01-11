@@ -36,10 +36,10 @@ export function ActivityItem({
     const artifacts = activity.artifacts ?? [];
 
     // Time Travel / Debugging
-    const { debugMode } = useAppStore();
+    const { debugMode: _debugMode } = useAppStore();
     const router = useRouter();
     const client = getJulesClient();
-    const [forking, setForking] = useState(false);
+    const [forking, setForking] = useState(false); // eslint-disable-line @typescript-eslint/no-unused-vars
 
     const handleFork = async (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -61,6 +61,8 @@ export function ActivityItem({
             setForking(false);
         }
     };
+    // handleFork is intentionally unused for now (future time-travel feature)
+    const _handleFork = handleFork;
 
     return (
         <div className={cn(

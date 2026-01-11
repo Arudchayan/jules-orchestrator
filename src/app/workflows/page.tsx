@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, GitBranch, Play, Trash2, ChevronDown, ChevronUp, Settings2 } from "lucide-react";
+import { Plus, GitBranch, Play, Trash2, Settings2 } from "lucide-react";
 import {
     Card,
     CardContent,

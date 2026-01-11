@@ -1,10 +1,33 @@
-// @ts-nocheck
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { Card, Button, Input, Spinner } from "@/components/ui";
-import { Search, Network, Brain, FileText, Database } from "lucide-react";
+import { Card, Input, Spinner } from "@/components/ui";
+import { Search, Brain } from "lucide-react";
+
+// Graph node and link types
+interface GraphNode {
+    id: string;
+    name: string;
+    group: string;
+    val: number;
+    x?: number;
+    y?: number;
+    z?: number;
+}
+
+interface GraphLink {
+    source: string | GraphNode;
+    target: string | GraphNode;
+}
+
+interface GraphData {
+    nodes: GraphNode[];
+    links: GraphLink[];
+}
+
+
 
 // Dynamically import ForceGraph3D to avoid SSR issues
 const ForceGraph3D = dynamic(() => import("react-force-graph-3d"), {
@@ -13,7 +36,7 @@ const ForceGraph3D = dynamic(() => import("react-force-graph-3d"), {
 });
 
 // Mock Data for the Knowledge Graph
-const MOCK_GRAPH_DATA = {
+const MOCK_GRAPH_DATA: GraphData = {
     nodes: [
         // Core Concepts
         { id: "core", name: "Jules Core", group: "core", val: 20 },
@@ -54,40 +77,35 @@ const MOCK_GRAPH_DATA = {
 
 export default function MemoryPage() {
     const [searchTerm, setSearchTerm] = useState("");
-    const [graphData, setGraphData] = useState(MOCK_GRAPH_DATA);
-    const fgRef = useRef<any>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fgRef = useRef<any>(null);
 
-    // Filter nodes based on search
-    useEffect(() => {
+    // Compute graph data based on search term (using useMemo instead of setState in effect)
+    const graphData = useMemo(() => {
         if (!searchTerm) {
-            setGraphData(MOCK_GRAPH_DATA);
-            return;
+            return MOCK_GRAPH_DATA;
         }
+        // For now, we keep all data and just highlight matches via nodeColor
+        return MOCK_GRAPH_DATA;
+    }, [searchTerm]);
+
+    // Focus camera on search match
+    useEffect(() => {
+        if (!searchTerm || !fgRef.current) return;
 
         const lowerSearch = searchTerm.toLowerCase();
         const filteredNodes = MOCK_GRAPH_DATA.nodes.filter(n => n.name.toLowerCase().includes(lowerSearch));
-        const activeIds = new Set(filteredNodes.map(n => n.id));
 
-        // Include neighbors
-        const filteredLinks = MOCK_GRAPH_DATA.links.filter(l =>
-            activeIds.has((l.source as any).id || l.source) || activeIds.has((l.target as any).id || l.target)
-        );
-
-        setGraphData({
-            nodes: MOCK_GRAPH_DATA.nodes, // Keep all nodes but dim them? Or filter? Let's highlight instead
-            links: MOCK_GRAPH_DATA.links
-        });
-
-        // Focus camera on first match
-        if (filteredNodes.length > 0 && fgRef.current) {
+        if (filteredNodes.length > 0) {
             const node = filteredNodes[0];
-            fgRef.current.cameraPosition(
-                { x: node.x, y: node.y, z: node.z + 40 }, // new position
-                node, // lookAt ({ x, y, z })
-                2000  // ms transition duration
-            );
+            if (node.x !== undefined && node.y !== undefined && node.z !== undefined) {
+                fgRef.current.cameraPosition(
+                    { x: node.x, y: node.y, z: (node.z || 0) + 40 },
+                    node,
+                    2000
+                );
+            }
         }
-
     }, [searchTerm]);
 
     return (
@@ -99,7 +117,7 @@ export default function MemoryPage() {
                         <Brain className="h-8 w-8 text-indigo-400" />
                         Semantic Memory
                     </h1>
-                    <p className="text-white/50 mt-1">Interactive visualization of the agent's knowledge graph</p>
+                    <p className="text-white/50 mt-1">Interactive visualization of the agent&apos;s knowledge graph</p>
                 </div>
                 <div className="relative w-72">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
@@ -130,7 +148,6 @@ export default function MemoryPage() {
 
             {/* Graph Container */}
             <Card className="flex-1 overflow-hidden border-white/10 bg-slate-950 relative">
-                {/* @ts-ignore */}
                 <ForceGraph3D
                     ref={fgRef}
                     graphData={graphData}
@@ -154,10 +171,10 @@ export default function MemoryPage() {
                     onNodeClick={(node: any) => {
                         // Focus on node
                         const distance = 40;
-                        const distRatio = 1 + distance / Math.hypot(node.x, node.y, node.z);
+                        const distRatio = 1 + distance / Math.hypot(node.x || 0, node.y || 0, node.z || 0);
 
-                        fgRef.current.cameraPosition(
-                            { x: node.x * distRatio, y: node.y * distRatio, z: node.z * distRatio },
+                        fgRef.current?.cameraPosition(
+                            { x: (node.x || 0) * distRatio, y: (node.y || 0) * distRatio, z: (node.z || 0) * distRatio },
                             node,
                             3000
                         );

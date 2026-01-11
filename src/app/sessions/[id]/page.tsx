@@ -51,7 +51,7 @@ export default function SessionDetailPage() {
     // Fetch activities
     const {
         data: activitiesData,
-        refetch: refetchActivities,
+        refetch: _refetchActivities,
     } = useQuery({
         queryKey: ["activities", sessionId],
         queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),

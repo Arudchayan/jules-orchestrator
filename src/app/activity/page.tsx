@@ -162,10 +162,10 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
 export default function ActivityPage() {
   const [filter, setFilter] = useState<string | null>(null);
   const [limit, setLimit] = useState(50);
-  const [now, setNow] = useState<number | null>(null);
+  // Initialize `now` directly to avoid setState in effect on first render
+  const [now, setNow] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    setNow(Date.now());
     const interval = setInterval(() => {
       setNow(Date.now());
     }, 60000);

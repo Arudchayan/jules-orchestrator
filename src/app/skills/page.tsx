@@ -1,8 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import Editor from "@monaco-editor/react";
-import { Button, Input, Badge } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { Button, Input, Spinner } from "@/components/ui";
+
+// Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
+const Editor = dynamic(() => import("@monaco-editor/react"), {
+    loading: () => (
+        <div className="flex items-center justify-center h-full bg-black/20">
+            <Spinner className="h-8 w-8" />
+            <span className="ml-3 text-white/50">Loading editor...</span>
+        </div>
+    ),
+    ssr: false,
+});
 import { useAppStore } from "@/lib/store";
 import { Plus, Trash2, Save, Play, Code as CodeIcon, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +40,7 @@ export default function SkillsPage() {
     const [description, setDescription] = useState("");
     const [code, setCode] = useState(DEFAULT_SKILL_CODE);
 
-    const selectedSkill = skills.find(s => s.id === selectedSkillId);
+    const _selectedSkill = skills.find(s => s.id === selectedSkillId);
 
     const handleCreate = () => {
         setIsCreating(true);
@@ -124,8 +135,8 @@ export default function SkillsPage() {
                             key={skill.id}
                             onClick={() => handleSelect(skill.id)}
                             className={`group p-3 rounded-xl border transition-all cursor-pointer relative ${selectedSkillId === skill.id
-                                    ? "bg-white/10 border-white/20 shadow-md"
-                                    : "bg-white/5 border-transparent hover:bg-white/10 hover:border-white/10"
+                                ? "bg-white/10 border-white/20 shadow-md"
+                                : "bg-white/5 border-transparent hover:bg-white/10 hover:border-white/10"
                                 }`}
                         >
                             <div className="flex justify-between items-start">

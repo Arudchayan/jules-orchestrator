@@ -14,7 +14,22 @@ import {
   GitBranch,
   Shield,
   Bug,
+  Users, // Fallback for MS Teams
 } from "lucide-react";
+// Actual brand icons for software/services
+import {
+  SiVercel,
+  SiGithubactions,
+  SiSlack,
+  SiDiscord,
+  SiSentry,
+  SiRailway,
+  SiRender,
+  SiLinear,
+  SiJira,
+  SiSnyk,
+  SiDatadog,
+} from "react-icons/si";
 import {
   Card,
   CardContent,
@@ -24,6 +39,22 @@ import {
   Spinner,
   Badge,
 } from "@/components/ui";
+
+// Icon mapping for integrations (using actual brand icons for proper recognition)
+const INTEGRATION_ICONS: Record<string, React.ElementType> = {
+  vercel: SiVercel,
+  github_actions: SiGithubactions,
+  slack: SiSlack,
+  discord: SiDiscord,
+  sentry: SiSentry,
+  railway: SiRailway,
+  render: SiRender,
+  linear: SiLinear,
+  jira: SiJira,
+  teams: Users, // Using lucide fallback (no dedicated Teams icon in simple-icons)
+  snyk: SiSnyk,
+  datadog: SiDatadog,
+};
 
 interface Integration {
   id: string;
@@ -40,7 +71,6 @@ const INTEGRATION_TYPES = [
   {
     type: "vercel",
     name: "Vercel",
-    icon: "▲",
     description: "Monitor deployments and auto-fix build failures",
     category: "deployment",
     fields: [
@@ -52,7 +82,6 @@ const INTEGRATION_TYPES = [
   {
     type: "github_actions",
     name: "GitHub Actions",
-    icon: "⚡",
     description: "Monitor CI runs and auto-fix test failures",
     category: "ci",
     fields: [
@@ -63,7 +92,6 @@ const INTEGRATION_TYPES = [
   {
     type: "slack",
     name: "Slack",
-    icon: "#",
     description: "Receive notifications and interact with Jules",
     category: "notification",
     fields: [
@@ -75,7 +103,6 @@ const INTEGRATION_TYPES = [
   {
     type: "discord",
     name: "Discord",
-    icon: "🎮",
     description: "Receive notifications in Discord channels",
     category: "notification",
     fields: [
@@ -85,7 +112,6 @@ const INTEGRATION_TYPES = [
   {
     type: "sentry",
     name: "Sentry",
-    icon: "🐛",
     description: "Auto-fix production errors detected by Sentry",
     category: "monitoring",
     fields: [
@@ -97,7 +123,6 @@ const INTEGRATION_TYPES = [
   {
     type: "railway",
     name: "Railway",
-    icon: "🚂",
     description: "Monitor Railway deployments",
     category: "deployment",
     fields: [
@@ -107,7 +132,6 @@ const INTEGRATION_TYPES = [
   {
     type: "render",
     name: "Render",
-    icon: "🌐",
     description: "Monitor Render deployments",
     category: "deployment",
     fields: [
@@ -117,7 +141,6 @@ const INTEGRATION_TYPES = [
   {
     type: "linear",
     name: "Linear",
-    icon: "📋",
     description: "Create sessions from Linear issues",
     category: "issue",
     fields: [
@@ -128,7 +151,6 @@ const INTEGRATION_TYPES = [
   {
     type: "jira",
     name: "Jira",
-    icon: "📊",
     description: "Create sessions from Jira issues",
     category: "issue",
     fields: [
@@ -140,7 +162,6 @@ const INTEGRATION_TYPES = [
   {
     type: "teams",
     name: "Microsoft Teams",
-    icon: "💼",
     description: "Send notifications to Teams channels",
     category: "notification",
     fields: [
@@ -150,7 +171,6 @@ const INTEGRATION_TYPES = [
   {
     type: "snyk",
     name: "Snyk",
-    icon: "🔐",
     description: "Auto-fix security vulnerabilities",
     category: "security",
     fields: [
@@ -161,7 +181,6 @@ const INTEGRATION_TYPES = [
   {
     type: "datadog",
     name: "Datadog",
-    icon: "📈",
     description: "Monitor application performance",
     category: "monitoring",
     fields: [
@@ -170,6 +189,11 @@ const INTEGRATION_TYPES = [
     ],
   },
 ];
+
+// Helper function to get icon for integration type
+function getIntegrationIcon(type: string): React.ElementType {
+  return INTEGRATION_ICONS[type] || Plug;
+}
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
   deployment: GitBranch,
@@ -301,11 +325,16 @@ export default function IntegrationsPage() {
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`h-10 w-10 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"} flex items-center justify-center text-lg`}
-                        >
-                          {typeInfo?.icon || <Plug className="h-5 w-5" />}
-                        </div>
+                        {(() => {
+                          const IconComponent = getIntegrationIcon(integration.type);
+                          return (
+                            <div
+                              className={`h-10 w-10 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"} flex items-center justify-center`}
+                            >
+                              <IconComponent className="h-5 w-5 text-white" />
+                            </div>
+                          );
+                        })()}
                         <div>
                           <h3 className="font-medium">{integration.name}</h3>
                           <p className="text-xs text-white/50">{typeInfo?.name || integration.type}</p>
@@ -374,9 +403,8 @@ export default function IntegrationsPage() {
                   return (
                     <Card
                       key={type.type}
-                      className={`cursor-pointer transition-all hover:border-indigo-500/30 ${
-                        isConnected ? "opacity-60" : ""
-                      }`}
+                      className={`cursor-pointer transition-all hover:border-indigo-500/30 ${isConnected ? "opacity-60" : ""
+                        }`}
                       onClick={() => {
                         if (!isConnected) {
                           setSelectedType(type.type);
@@ -387,11 +415,16 @@ export default function IntegrationsPage() {
                     >
                       <CardContent className="p-5">
                         <div className="flex items-start gap-3">
-                          <div
-                            className={`h-12 w-12 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]} flex items-center justify-center text-xl`}
-                          >
-                            {type.icon}
-                          </div>
+                          {(() => {
+                            const IconComponent = getIntegrationIcon(type.type);
+                            return (
+                              <div
+                                className={`h-12 w-12 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]} flex items-center justify-center`}
+                              >
+                                <IconComponent className="h-6 w-6 text-white" />
+                              </div>
+                            );
+                          })()}
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
                               <h3 className="font-medium">{type.name}</h3>
@@ -496,7 +529,10 @@ export default function IntegrationsPage() {
               }}
               className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 transition-all text-left"
             >
-              <span className="text-2xl">{type.icon}</span>
+              {(() => {
+                const IconComponent = getIntegrationIcon(type.type);
+                return <IconComponent className="h-6 w-6 text-white/70" />;
+              })()}
               <div>
                 <p className="font-medium">{type.name}</p>
                 <p className="text-xs text-white/50">{type.category}</p>

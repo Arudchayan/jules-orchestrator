@@ -150,7 +150,7 @@ export default function DashboardPage() {
     queryKey: ["sessions"],
     queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
     enabled: !!client,
-    refetchInterval: 5000, // Faster polling for real-time feel
+    refetchInterval: 30000, // Poll every 30 seconds (balanced performance/responsiveness)
   });
 
   // Toast Notifications Logic

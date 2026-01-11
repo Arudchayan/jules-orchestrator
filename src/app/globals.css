@@ -116,6 +116,26 @@ body {
   animation: count-up 0.5s ease-out forwards;
 }
 
+/* Respect user's preference for reduced motion (accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  .animate-fade-in,
+  .animate-pulse-glow,
+  .animate-count-up,
+  .animate-ping {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
 /* ===== Light Theme ===== */
 .light {
   --bg-primary: #f8fafc;

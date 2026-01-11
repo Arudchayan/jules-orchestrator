@@ -8,9 +8,14 @@ import { getNextRun } from "@/lib/scheduler";
 
 export function JobRunner() {
     const { scheduledJobs, runWorkflow, updateScheduledJob } = useAppStore();
-    const lastCheckRef = useRef<number>(Date.now());
+    const lastCheckRef = useRef<number | null>(null);
 
     useEffect(() => {
+        // Initialize lastCheckRef inside effect to avoid impure render
+        if (lastCheckRef.current === null) {
+            lastCheckRef.current = Date.now();
+        }
+
         const checkJobs = async () => {
             const now = new Date();
             // Debounce checks to valid minute boundaries to avoid double-firing
@@ -37,6 +42,9 @@ export function JobRunner() {
                                 lastRun: now.toISOString(),
                                 nextRun: getNextRun(job.cron, now)
                             });
+
+                            // Update last check time
+                            lastCheckRef.current = now.getTime();
 
                             toast.success(`Scheduled job completed successfully.`);
                         } catch (error) {

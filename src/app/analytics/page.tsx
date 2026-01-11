@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import {
   BarChart3,
   TrendingUp,
@@ -16,21 +17,22 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, Spinner, Button } from "@/components/ui";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  Legend,
-} from "recharts";
+
+// Dynamic import for Recharts to reduce initial bundle size (~500KB)
+const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
+const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false });
+const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false });
+const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false });
+const CartesianGrid = dynamic(() => import("recharts").then(mod => ({ default: mod.CartesianGrid })), { ssr: false });
+const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false });
+const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false });
+const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), { ssr: false });
+const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
+const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
+const BarChart = dynamic(() => import("recharts").then(mod => ({ default: mod.BarChart })), { ssr: false });
+const Bar = dynamic(() => import("recharts").then(mod => ({ default: mod.Bar })), { ssr: false });
+const Legend = dynamic(() => import("recharts").then(mod => ({ default: mod.Legend })), { ssr: false });
+
 
 interface AnalyticsData {
   period: {
@@ -90,9 +92,8 @@ function MetricCard({
             <p className="text-3xl font-bold mt-1">{value}</p>
             {change && (
               <p
-                className={`text-xs mt-1 flex items-center gap-1 ${
-                  change.value >= 0 ? "text-emerald-400" : "text-rose-400"
-                }`}
+                className={`text-xs mt-1 flex items-center gap-1 ${change.value >= 0 ? "text-emerald-400" : "text-rose-400"
+                  }`}
               >
                 {change.value >= 0 ? (
                   <TrendingUp className="h-3 w-3" />
@@ -310,7 +311,7 @@ export default function AnalyticsPage() {
                     outerRadius={100}
                     paddingAngle={5}
                     dataKey="value"
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                     labelLine={false}
                   >
                     {triggerData.map((_, index) => (
@@ -401,10 +402,10 @@ export default function AnalyticsPage() {
                 <span className="font-medium">
                   {data.workflows.total > 0
                     ? Math.round(
-                        (data.workflows.completed /
-                          (data.workflows.completed + data.workflows.failed)) *
-                          100
-                      )
+                      (data.workflows.completed /
+                        (data.workflows.completed + data.workflows.failed)) *
+                      100
+                    )
                     : 0}
                   %
                 </span>
@@ -413,13 +414,12 @@ export default function AnalyticsPage() {
                 <div
                   className="h-full bg-gradient-to-r from-emerald-500 to-teal-500"
                   style={{
-                    width: `${
-                      data.workflows.total > 0
-                        ? (data.workflows.completed /
-                            (data.workflows.completed + data.workflows.failed)) *
-                          100
-                        : 0
-                    }%`,
+                    width: `${data.workflows.total > 0
+                      ? (data.workflows.completed /
+                        (data.workflows.completed + data.workflows.failed)) *
+                      100
+                      : 0
+                      }%`,
                   }}
                 />
               </div>

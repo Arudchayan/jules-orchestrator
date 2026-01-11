@@ -3,6 +3,33 @@ import { persist } from "zustand/middleware";
 import { getLastRun, getNextRun } from "./scheduler";
 import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
 
+// Storage size limits to prevent localStorage quota issues
+const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
+const MAX_WORKFLOWS = 100;
+const MAX_TEMPLATES = 50;
+const MAX_SKILLS = 50;
+
+/**
+ * Checks if the state is within storage size limits
+ * Logs a warning if approaching limit
+ */
+function checkStorageSize(state: unknown): void {
+    try {
+        const serialized = JSON.stringify(state);
+        const sizeBytes = new Blob([serialized]).size;
+        const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
+
+        if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
+            console.warn(
+                `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
+                `Consider cleaning up old workflows/skills.`
+            );
+        }
+    } catch {
+        // Silently fail if size check errors
+    }
+}
+
 // Workflow Types
 export interface WorkflowStep {
     id: string;
@@ -398,15 +425,23 @@ export const useAppStore = create<AppState>()(
         }),
         {
             name: "jules-orchestrator-store",
-            partialize: (state) => ({
-                theme: state.theme,
-                debugMode: state.debugMode,
-                workflows: state.workflows,
-                templates: state.templates,
-                scheduledJobs: state.scheduledJobs,
-                models: state.models,
-                skills: state.skills,
-            }),
+            partialize: (state) => {
+                // Limit array sizes to prevent storage bloat
+                const limitedState = {
+                    theme: state.theme,
+                    debugMode: state.debugMode,
+                    workflows: state.workflows.slice(0, MAX_WORKFLOWS),
+                    templates: state.templates.slice(0, MAX_TEMPLATES),
+                    scheduledJobs: state.scheduledJobs,
+                    models: state.models,
+                    skills: state.skills.slice(0, MAX_SKILLS),
+                };
+
+                // Check storage size before persisting
+                checkStorageSize(limitedState);
+
+                return limitedState;
+            },
         }
     )
 );

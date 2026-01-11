@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useAppStore, ScheduledJob } from "@/lib/store";
-import { Button, Input, Badge } from "@/components/ui";
-import { Plus, Trash2, Save, Play, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Button, Input } from "@/components/ui";
+import { Plus, Trash2, Save, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
 
@@ -63,7 +63,7 @@ export default function SchedulerPage() {
                         Autonomous Scheduler
                     </h1>
                     <p className="text-white/50 text-sm mt-1">
-                        Configure "Nightly" agents to run checks while you sleep.
+                        Configure &quot;Nightly&quot; agents to run checks while you sleep.
                     </p>
                 </div>
                 <Button onClick={() => setIsCreating(true)} disabled={isCreating}>

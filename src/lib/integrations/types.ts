@@ -3,6 +3,10 @@
 export type IntegrationType =
   | "vercel"
   | "github_actions"
+  | "github_secret_scanning"
+  | "secret_scanning"
+  | "coverage"
+  | "visual_regression"
   | "slack"
   | "discord"
   | "sentry"

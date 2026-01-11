@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
     ReactFlow,
     Background,
@@ -16,7 +15,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore } from "@/lib/store";
-import { Button, Spinner } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { ArrowLeft, Save } from "lucide-react";
 
 // Initial nodes for a new workflow
@@ -27,16 +26,16 @@ const initialNodes: Node[] = [
 export default function WorkflowEditorPage() {
     const params = useParams();
     const router = useRouter();
-    const { workflows, updateWorkflow } = useAppStore();
+    const { workflows, updateWorkflow: _updateWorkflow } = useAppStore();
     const workflowId = params.id as string;
 
     // In a real app, we'd load this from the store/backend
     const workflow = workflows.find(w => w.id === workflowId);
 
-    const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-    const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+    const [nodes, _setNodes, onNodesChange] = useNodesState(initialNodes);
+    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-    const onConnect = (params: Connection) => setEdges((eds: Edge[]) => addEdge(params, eds));
+    const onConnect = (params: Connection) => setEdges((eds) => addEdge(params, eds));
 
     if (!workflow) {
         return (

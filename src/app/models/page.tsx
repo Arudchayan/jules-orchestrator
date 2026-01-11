@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+
 import {
     Zap,
     Check,
@@ -15,12 +15,10 @@ import {
 import {
     Card,
     CardContent,
-    CardHeader,
-    CardTitle,
     Button,
     Badge,
 } from "@/components/ui";
-import { useAppStore, type AIModel } from "@/lib/store";
+import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const PROVIDER_ICONS: Record<string, React.ElementType> = {

@@ -127,6 +127,10 @@ async function handleCIFailure(
   const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as never);
 
   if (autoFixRequest) {
+    // Type the workflow_run payload for TypeScript
+    const workflowRunPayload = event.payload as { workflow_run?: { id?: number | string; name?: string } };
+    const workflowRun = workflowRunPayload.workflow_run;
+
     const session = await prisma.session.create({
       data: {
         julesSessionId: `pending-github-${Date.now()}`,
@@ -136,7 +140,7 @@ async function handleCIFailure(
         sourceId: autoFixRequest.sourceId,
         branch: autoFixRequest.branch,
         triggeredBy: "integration",
-        triggerSource: `github_actions:run:${event.payload.workflow_run?.id || "unknown"}`,
+        triggerSource: `github_actions:run:${workflowRun?.id || "unknown"}`,
         triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
       },
     });
@@ -145,8 +149,8 @@ async function handleCIFailure(
     await prisma.cIRun.create({
       data: {
         watchId: watch.id,
-        externalId: String(event.payload.workflow_run?.id || ""),
-        workflowName: String(event.payload.workflow_run?.name || ""),
+        externalId: String(workflowRun?.id || ""),
+        workflowName: String(workflowRun?.name || ""),
         status: "completed",
         conclusion: "failure",
         branch: meta.branch,
