@@ -9,9 +9,7 @@ import {
   X,
   Trash2,
   Settings2,
-  ExternalLink,
   RefreshCw,
-  Webhook,
   Bell,
   GitBranch,
   Shield,
@@ -20,9 +18,6 @@ import {
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
   Button,
   Input,
   Modal,
@@ -201,7 +196,7 @@ export default function IntegrationsPage() {
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [integrationName, setIntegrationName] = useState("");
 
-  const { data, isLoading } = useQuery<{ integrations: Integration[] }>({
+  const { data } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
     queryFn: async () => {
       const response = await fetch("/api/integrations");
@@ -300,7 +295,6 @@ export default function IntegrationsPage() {
             {integrations.map((integration) => {
               const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type);
               const category = typeInfo?.category || "other";
-              const Icon = CATEGORY_ICONS[category] || Plug;
 
               return (
                 <Card key={integration.id} className="group">
