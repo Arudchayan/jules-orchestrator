@@ -32,12 +32,13 @@ const STATUS_COLORS = {
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
     const chartData = useMemo(() => {
-        const last7Days: { date: string; sessions: number; completed: number; failed: number }[] = [];
         const now = new Date();
 
-        for (let i = 6; i >= 0; i--) {
+        // Pre-calculate buckets for the last 7 days
+        // This avoids creating new Date objects and recalculating boundaries inside the loop
+        const buckets = new Array(7).fill(null).map((_, i) => {
             const date = new Date(now);
-            date.setDate(date.getDate() - i);
+            date.setDate(date.getDate() - (6 - i));
             const dateStr = date.toLocaleDateString("en-US", { weekday: "short" });
 
             const dayStart = new Date(date);
@@ -45,20 +46,39 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             const dayEnd = new Date(date);
             dayEnd.setHours(23, 59, 59, 999);
 
-            const daySessions = sessions.filter((s) => {
-                const created = new Date(s.createTime);
-                return created >= dayStart && created <= dayEnd;
-            });
-
-            last7Days.push({
+            return {
                 date: dateStr,
-                sessions: daySessions.length,
-                completed: daySessions.filter((s) => s.state === "COMPLETED").length,
-                failed: daySessions.filter((s) => s.state === "FAILED").length,
-            });
-        }
+                dayStart,
+                dayEnd,
+                sessions: 0,
+                completed: 0,
+                failed: 0
+            };
+        });
 
-        return last7Days;
+        // Single pass through sessions (O(n) instead of O(7n))
+        sessions.forEach((s) => {
+            const created = new Date(s.createTime);
+
+            // Find the matching bucket
+            // Since there are only 7 buckets, a linear scan is very fast and cache-friendly
+            for (const bucket of buckets) {
+                if (created >= bucket.dayStart && created <= bucket.dayEnd) {
+                    bucket.sessions++;
+                    if (s.state === "COMPLETED") bucket.completed++;
+                    if (s.state === "FAILED") bucket.failed++;
+                    break;
+                }
+            }
+        });
+
+        // Return clean data structure for the chart
+        return buckets.map(({ date, sessions, completed, failed }) => ({
+            date,
+            sessions,
+            completed,
+            failed
+        }));
     }, [sessions]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
