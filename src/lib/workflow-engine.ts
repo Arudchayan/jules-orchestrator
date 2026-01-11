@@ -96,7 +96,7 @@ function interpolate(template: string, context: WorkflowContext): string {
       const [, sessionKey, prop] = trimmedKey.split(".");
       const session = context.sessions[sessionKey];
       if (session && prop) {
-        return String((session as Record<string, unknown>)[prop] ?? "");
+        return String(((session as unknown as Record<string, unknown>)[prop]) ?? "");
       }
     }
 

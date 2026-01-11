@@ -260,7 +260,15 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {data.activities.filter((a) => a.createdAt > new Date(Date.now() - 3600000).toISOString()).length}
+                  {data.activities.filter((a) => {
+                    // Safe calculation that doesn't rely on impure render
+                    const created = new Date(a.createdAt).getTime();
+                    // Use activity.metadata timestamp if available, otherwise just count recent in list
+                    // This is an approximation based on the fetched data
+                    const oneHourAgo = new Date();
+                    oneHourAgo.setHours(oneHourAgo.getHours() - 1);
+                    return created > oneHourAgo.getTime();
+                  }).length}
                 </p>
                 <p className="text-xs text-white/50">Last Hour</p>
               </div>

@@ -1,6 +1,7 @@
 // Analytics API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { Session } from "@prisma/client";
 
 // GET /api/analytics - Get analytics overview
 export async function GET(request: NextRequest) {

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { getJulesClient, getSessionId, getSourceId } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 export default function NewSessionPage() {
     const router = useRouter();
@@ -104,27 +105,43 @@ export default function NewSessionPage() {
                 <CardContent className="space-y-6">
                     {/* Title */}
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-white/80">
-                            Title (Optional)
-                        </label>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-white/80">
+                                Title (Optional)
+                            </label>
+                            <span className={cn("text-xs transition-colors", title.length > 100 ? "text-red-400" : "text-white/40")}>
+                                {title.length}/100
+                            </span>
+                        </div>
                         <Input
                             placeholder="e.g., Add unit tests for auth module"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
+                            maxLength={100}
                         />
                     </div>
 
                     {/* Prompt */}
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-white/80">
-                            Prompt <span className="text-red-400">*</span>
-                        </label>
+                        <div className="flex justify-between items-center">
+                            <label className="text-sm font-medium text-white/80">
+                                Prompt <span className="text-red-400">*</span>
+                            </label>
+                            {prompt.length > 0 && (
+                                <span className="text-xs text-white/40">
+                                    {prompt.length} chars
+                                </span>
+                            )}
+                        </div>
                         <Textarea
                             placeholder="Describe the task in detail. Be specific about what you want Jules to accomplish..."
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
                             className="min-h-[150px]"
                         />
+                        <p className="text-xs text-white/40 mt-1">
+                            Tip: Be specific about file paths and expected outcomes for best results.
+                        </p>
                     </div>
 
                     {/* Template Selector */}

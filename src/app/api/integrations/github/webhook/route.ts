@@ -136,7 +136,8 @@ async function handleCIFailure(
         sourceId: autoFixRequest.sourceId,
         branch: autoFixRequest.branch,
         triggeredBy: "integration",
-        triggerSource: `github_actions:run:${event.payload.workflow_run?.id || "unknown"}`,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        triggerSource: `github_actions:run:${(event.payload as any).workflow_run?.id || "unknown"}`,
         triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
       },
     });
@@ -145,8 +146,10 @@ async function handleCIFailure(
     await prisma.cIRun.create({
       data: {
         watchId: watch.id,
-        externalId: String(event.payload.workflow_run?.id || ""),
-        workflowName: String(event.payload.workflow_run?.name || ""),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        externalId: String((event.payload as any).workflow_run?.id || ""),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        workflowName: String((event.payload as any).workflow_run?.name || ""),
         status: "completed",
         conclusion: "failure",
         branch: meta.branch,

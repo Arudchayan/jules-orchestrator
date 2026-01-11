@@ -22,7 +22,10 @@ export type IntegrationType =
   | "percy"
   | "chromatic"
   | "logrocket"
-  | "fullstory";
+  | "fullstory"
+  | "github_secret_scanning"
+  | "secret_scanning"
+  | "coverage";
 
 export type EventType =
   // Deployment events
