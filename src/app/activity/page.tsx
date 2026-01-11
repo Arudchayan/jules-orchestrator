@@ -162,9 +162,10 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
 export default function ActivityPage() {
   const [filter, setFilter] = useState<string | null>(null);
   const [limit, setLimit] = useState(50);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
+    setNow(Date.now());
     const interval = setInterval(() => {
       setNow(Date.now());
     }, 60000);
@@ -267,7 +268,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {data.activities.filter((a) => a.createdAt > new Date(now - 3600000).toISOString()).length}
+                  {now ? data.activities.filter((a) => a.createdAt > new Date(now - 3600000).toISOString()).length : "--"}
                 </p>
                 <p className="text-xs text-white/50">Last Hour</p>
               </div>

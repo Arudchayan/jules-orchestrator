@@ -15,7 +15,8 @@ import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { toast } from "sonner";
 
 function MetricCard({
   title,
@@ -96,6 +97,15 @@ function SessionCard({ session }: { session: Session }) {
               <Clock className="h-3 w-3" />
               {new Date(session.createTime).toLocaleDateString()}
             </span>
+            {session.state === "IN_PROGRESS" && (
+              <span className="flex items-center gap-1.5 text-indigo-400">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                </span>
+                Active
+              </span>
+            )}
             {session.outputs?.[0]?.pullRequest && (
               <span className="flex items-center gap-1 text-emerald-400">
                 <GitPullRequest className="h-3 w-3" />
@@ -140,8 +150,46 @@ export default function DashboardPage() {
     queryKey: ["sessions"],
     queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
     enabled: !!client,
-    refetchInterval: 15000,
+    refetchInterval: 5000, // Faster polling for real-time feel
   });
+
+  // Toast Notifications Logic
+  const prevSessionsRef = useRef<Record<string, Session>>({});
+
+  useEffect(() => {
+    if (!data?.sessions) return;
+
+    data.sessions.forEach(session => {
+      const prevSession = prevSessionsRef.current[getSessionId(session)];
+
+      if (prevSession && prevSession.state !== session.state) {
+        // State changed
+        if (session.state === "COMPLETED") {
+          toast.success(`Session "${session.title}" completed!`, {
+            description: "All tasks finished successfully.",
+          });
+        } else if (session.state === "FAILED") {
+          toast.error(`Session "${session.title}" failed`, {
+            description: "Check the session log for details.",
+          });
+        } else if (session.state === "AWAITING_PLAN_APPROVAL") {
+          toast.info(`Approval Required: "${session.title}"`, {
+            description: "Jules has generated a plan that needs your review.",
+            action: {
+              label: "View",
+              onClick: () => window.location.href = `/sessions/${getSessionId(session)}`
+            }
+          });
+        }
+      }
+    });
+
+    // Update ref
+    const newSessionMap: Record<string, Session> = {};
+    data.sessions.forEach(s => newSessionMap[getSessionId(s)] = s);
+    prevSessionsRef.current = newSessionMap;
+
+  }, [data?.sessions]);
   const { isError: sourcesError } = useQuery({
     queryKey: ["sources", "health"],
     queryFn: () => client?.listSources(1) || Promise.resolve({ sources: [] }),

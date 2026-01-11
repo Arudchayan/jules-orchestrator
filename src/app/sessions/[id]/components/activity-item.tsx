@@ -1,0 +1,251 @@
+"use client";
+
+import { User, Bot, Cog, ChevronDown, ChevronUp, Code, Terminal, Image as ImageIcon } from "lucide-react";
+import { useState } from "react";
+import { Badge, Button } from "@/components/ui";
+import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/lib/jules-api";
+import { cn } from "@/lib/utils";
+import { DiffViewer } from "./diff-viewer";
+import { useAppStore } from "@/lib/store";
+import { useRouter } from "next/navigation";
+
+const ORIGINATOR_ICONS = {
+    user: User,
+    agent: Bot,
+    system: Cog,
+} as const;
+
+interface ActivityItemProps {
+    activity: Activity;
+    onApprovePlan?: () => void;
+    approvePending?: boolean;
+    canApprove?: boolean;
+    onClick: () => void;
+}
+
+export function ActivityItem({
+    activity,
+    onApprovePlan,
+    approvePending,
+    canApprove,
+    onClick,
+}: ActivityItemProps) {
+    const isUser = activity.originator === "user";
+    const isSystem = activity.originator === "system";
+    const Icon = ORIGINATOR_ICONS[activity.originator];
+    const artifacts = activity.artifacts ?? [];
+
+    // Time Travel / Debugging
+    const { debugMode } = useAppStore();
+    const router = useRouter();
+    const client = getJulesClient();
+    const [forking, setForking] = useState(false);
+
+    const handleFork = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!client) return;
+        setForking(true);
+        try {
+            // Create a new session with the prompt from this message
+            // Ideally we'd hydrate full history, but for now we restart context
+            // In a real implementation we would pass a parentSessionId or similar
+            const newSession = await client.createSession({
+                prompt: activity.userMessaged?.userMessage || "Forked Session",
+                title: `Fork of ${activity.id.slice(0, 6)}`,
+                sourceContext: { source: "unknown" }, // Should infer from current session really
+            });
+            router.push(`/sessions/${getSessionId(newSession)}`);
+        } catch (err) {
+            console.error("Failed to fork", err);
+        } finally {
+            setForking(false);
+        }
+    };
+
+    return (
+        <div className={cn(
+            "flex w-full mb-6 animate-in slide-in-from-bottom-2 duration-300",
+            isUser ? "justify-end" : "justify-start",
+            isSystem && "justify-center"
+        )}>
+            <div className={cn(
+                "flex max-w-[85%] gap-3",
+                isUser ? "flex-row-reverse" : "flex-row",
+                isSystem && "max-w-[70%]"
+            )}>
+                {/* Avatar */}
+                {!isSystem && (
+                    <div className={cn(
+                        "h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border shadow-sm",
+                        isUser
+                            ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
+                            : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                    )}>
+                        <Icon className="h-4 w-4" />
+                    </div>
+                )}
+
+                <div className={cn(
+                    "flex flex-col max-w-full",
+                    isUser ? "items-end" : "items-start",
+                    isSystem && "items-center"
+                )}>
+                    {/* Timestamp & Name */}
+                    {!isSystem && (
+                        <div className="flex items-center gap-2 mb-1 px-1">
+                            <span className="text-[10px] font-medium uppercase tracking-wider text-white/40">
+                                {isUser ? "You" : "Jules"} • {new Date(activity.createTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                        </div>
+                    )}
+
+                    {/* Bubble */}
+                    <div
+                        onClick={onClick}
+                        className={cn(
+                            "group relative rounded-2xl px-4 py-3 transition-all duration-200 cursor-pointer border",
+                            isUser
+                                ? "bg-indigo-600/20 border-indigo-500/30 hover:bg-indigo-600/30 rounded-tr-none text-indigo-50 shadow-lg shadow-indigo-500/5"
+                                : isSystem
+                                    ? "bg-white/5 border-white/10 hover:bg-white/10 text-white/50 text-xs py-2 px-6 backdrop-blur-sm"
+                                    : "bg-white/5 border-white/10 hover:bg-white/10 rounded-tl-none text-white/90 backdrop-blur-md shadow-xl"
+                        )}
+                    >
+                        <p className={cn("text-sm whitespace-pre-wrap leading-relaxed", isSystem && "text-center")}>
+                            {activity.description}
+                        </p>
+
+                        {/* Special Content */}
+                        {activity.userMessaged && (
+                            <p className="mt-2 text-sm text-white/90">{activity.userMessaged.userMessage}</p>
+                        )}
+                        {activity.agentMessaged && (
+                            <p className="mt-2 text-sm text-white/90">{activity.agentMessaged.agentMessage}</p>
+                        )}
+
+                        {activity.planGenerated && (
+                            <div className="mt-3 p-3 rounded-xl bg-white/5 border border-white/10 space-y-3" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-semibold text-white/50 uppercase tracking-tight">Proposed Plan</span>
+                                    {canApprove && (
+                                        <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            onClick={onApprovePlan}
+                                            disabled={approvePending}
+                                            className="h-7 text-[10px]"
+                                        >
+                                            {approvePending ? "Approving..." : "Approve Plan"}
+                                        </Button>
+                                    )}
+                                </div>
+                                <ol className="space-y-2">
+                                    {activity.planGenerated.plan.steps.slice(0, 3).map((step, idx) => (
+                                        <li key={step.id} className="text-xs text-white/70 flex gap-2">
+                                            <span className="text-white/30 font-mono">{idx + 1}.</span>
+                                            <span>{step.title}</span>
+                                        </li>
+                                    ))}
+                                    {activity.planGenerated.plan.steps.length > 3 && (
+                                        <li className="text-[10px] text-white/40 italic ml-6">
+                                            + {activity.planGenerated.plan.steps.length - 3} more steps...
+                                        </li>
+                                    )}
+                                </ol>
+                            </div>
+                        )}
+
+                        {activity.sessionFailed && (
+                            <Badge variant="error" className="mt-2">
+                                Failed: {activity.sessionFailed.reason}
+                            </Badge>
+                        )}
+                    </div>
+
+                    {/* Artifacts */}
+                    {artifacts.length > 0 && (
+                        <div className="mt-2 space-y-2 w-full max-w-xl">
+                            {artifacts.map((artifact, index) => (
+                                <CollapsibleArtifact
+                                    key={index}
+                                    artifact={artifact}
+                                    isUser={isUser}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser: boolean }) {
+    const [isOpen, setIsOpen] = useState(false);
+
+    const title = artifact.bashOutput ? "Bash Output" : artifact.changeSet ? "Changes" : artifact.media ? "Media" : "Artifact";
+    const Icon = artifact.bashOutput ? Terminal : artifact.changeSet ? Code : ImageIcon;
+
+    return (
+        <div className={cn(
+            "rounded-xl border border-white/10 bg-white/5 overflow-hidden transition-all duration-300",
+            isOpen ? "max-h-[1000px]" : "max-h-10 shadow-sm",
+            isUser ? "ml-auto" : "mr-auto"
+        )}>
+            <button
+                onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
+                className="w-full flex items-center justify-between px-3 py-2 hover:bg-white/10 transition-colors text-xs font-medium text-white/60"
+            >
+                <div className="flex items-center gap-2">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{title}</span>
+                    {artifact.bashOutput && (
+                        <Badge variant={artifact.bashOutput.exitCode === 0 ? "default" : "error"} className="h-4 px-1 text-[8px]">
+                            {artifact.bashOutput.exitCode}
+                        </Badge>
+                    )}
+                </div>
+                {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+            {isOpen && (
+                <div className="p-3 bg-black/40 border-t border-white/5 animate-in fade-in zoom-in-95 duration-200">
+                    {artifact.bashOutput && (
+                        <div className="space-y-2">
+                            <div className="rounded-md bg-black/60 p-2 font-mono text-[10px]">
+                                <span className="text-emerald-400 mr-2">$</span>
+                                <span className="text-white/80">{artifact.bashOutput.command}</span>
+                            </div>
+                            <pre className="whitespace-pre-wrap text-[10px] text-white/50 font-mono overflow-x-auto max-h-60 custom-scrollbar">
+                                {artifact.bashOutput.output || "No output"}
+                            </pre>
+                        </div>
+                    )}
+                    {artifact.changeSet && (
+                        <div className="space-y-2">
+                            <p className="text-[10px] text-white/40 italic break-all">{artifact.changeSet.source}</p>
+                            {artifact.changeSet.gitPatch?.unidiffPatch && (
+                                <DiffViewer diff={artifact.changeSet.gitPatch.unidiffPatch} className="max-h-96" />
+                            )}
+                        </div>
+                    )}
+                    {artifact.media && (
+                        <div className="flex flex-col items-center gap-2">
+                            {artifact.media.mimeType.startsWith("image/") ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                    src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                                    alt="Artifact content"
+                                    className="max-h-80 w-auto rounded-lg shadow-2xl border border-white/10"
+                                />
+                            ) : (
+                                <div className="text-xs text-white/40 p-4 bg-white/5 rounded-lg border border-white/5">
+                                    Media: {artifact.media.mimeType} ({artifact.media.data.length.toLocaleString()} bytes)
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}

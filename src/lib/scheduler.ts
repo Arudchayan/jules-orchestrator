@@ -64,7 +64,10 @@ export const parseCronExpression = (cron: string): CronSchedule | null => {
     return { minutes, hours, days, months, weekdays };
 };
 
-const matchesSchedule = (date: Date, schedule: CronSchedule) => {
+export const isDue = (cron: string, date: Date = new Date()) => {
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return false;
+
     return (
         schedule.minutes.has(date.getMinutes()) &&
         schedule.hours.has(date.getHours()) &&
@@ -81,14 +84,11 @@ const normalizeToMinute = (date: Date) => {
 };
 
 export const getNextRun = (cron: string, fromDate: Date) => {
-    const schedule = parseCronExpression(cron);
-    if (!schedule) return undefined;
-
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() + 60000);
 
     for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (matchesSchedule(candidate, schedule)) {
+        if (isDue(cron, candidate)) {
             return candidate.toISOString();
         }
         candidate = new Date(candidate.getTime() + 60000);
@@ -98,14 +98,11 @@ export const getNextRun = (cron: string, fromDate: Date) => {
 };
 
 export const getLastRun = (cron: string, fromDate: Date) => {
-    const schedule = parseCronExpression(cron);
-    if (!schedule) return undefined;
-
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() - 60000);
 
     for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (matchesSchedule(candidate, schedule)) {
+        if (isDue(cron, candidate)) {
             return candidate.toISOString();
         }
         candidate = new Date(candidate.getTime() - 60000);

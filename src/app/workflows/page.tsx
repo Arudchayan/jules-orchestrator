@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Plus, GitBranch, Play, Trash2, ChevronDown, ChevronUp, Settings2 } from "lucide-react";
 import {
     Card,
@@ -210,157 +211,151 @@ export default function WorkflowsPage() {
                             status === "success"
                                 ? "success"
                                 : status === "error"
-                                  ? "error"
-                                  : status === "running"
-                                    ? "warning"
-                                    : "secondary";
+                                    ? "error"
+                                    : status === "running"
+                                        ? "warning"
+                                        : "secondary";
 
                         return (
-                        <Card key={workflow.id} className="group hover:border-indigo-500/30 transition-all overflow-hidden">
-                            <CardContent className="p-0">
-                                {runStatuses[workflow.id]?.message && (
-                                    <div
-                                        className={`px-5 py-3 text-sm border-b ${runStatuses[workflow.id]?.state === "error"
-                                            ? "border-red-500/30 text-red-300 bg-red-500/10"
-                                            : runStatuses[workflow.id]?.state === "success"
-                                                ? "border-emerald-500/30 text-emerald-300 bg-emerald-500/10"
-                                                : "border-white/10 text-white/60 bg-white/5"
-                                            }`}
-                                    >
-                                        {runStatuses[workflow.id]?.message}
-                                    </div>
-                                )}
-                                <div className="p-5 flex items-start justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                                            <GitBranch className="h-5 w-5 text-white" />
+                            <Card key={workflow.id} className="group hover:border-indigo-500/30 transition-all overflow-hidden">
+                                <CardContent className="p-0">
+                                    {runStatuses[workflow.id]?.message && (
+                                        <div
+                                            className={`px-5 py-3 text-sm border-b ${runStatuses[workflow.id]?.state === "error"
+                                                ? "border-red-500/30 text-red-300 bg-red-500/10"
+                                                : runStatuses[workflow.id]?.state === "success"
+                                                    ? "border-emerald-500/30 text-emerald-300 bg-emerald-500/10"
+                                                    : "border-white/10 text-white/60 bg-white/5"
+                                                }`}
+                                        >
+                                            {runStatuses[workflow.id]?.message}
                                         </div>
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <h3 className="font-medium">{workflow.name}</h3>
-                                                <Badge variant={statusVariant}>
-                                                    {status === "idle" ? "Idle" : status}
-                                                </Badge>
+                                    )}
+                                    <div className="p-5 flex items-start justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                                                <GitBranch className="h-5 w-5 text-white" />
                                             </div>
-                                            <p className="text-sm text-white/50">
-                                                {workflow.steps.length} steps
-                                                {runState?.lastRunAt
-                                                    ? ` · Last run ${new Date(
-                                                          runState.lastRunAt
-                                                      ).toLocaleTimeString()}`
-                                                    : ""}
-                                            </p>
-                                            {runState?.lastNotification && (
-                                                <p className="text-xs text-white/40">
-                                                    Notification: {runState.lastNotification}
+                                            <div>
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="font-medium">{workflow.name}</h3>
+                                                    <Badge variant={statusVariant}>
+                                                        {status === "idle" ? "Idle" : status}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-sm text-white/50">
+                                                    {workflow.steps.length} steps
+                                                    {runState?.lastRunAt
+                                                        ? ` · Last run ${new Date(
+                                                            runState.lastRunAt
+                                                        ).toLocaleTimeString()}`
+                                                        : ""}
                                                 </p>
-                                            )}
-                                            {runState?.lastSessionId && (
-                                                <p className="text-xs text-white/40">
-                                                    Session: {runState.lastSessionId}
-                                                </p>
-                                            )}
-                                            {runState?.error && (
-                                                <p className="text-xs text-red-300">
-                                                    {runState.error}
-                                                </p>
-                                            )}
+                                                {runState?.lastNotification && (
+                                                    <p className="text-xs text-white/40">
+                                                        Notification: {runState.lastNotification}
+                                                    </p>
+                                                )}
+                                                {runState?.lastSessionId && (
+                                                    <p className="text-xs text-white/40">
+                                                        Session: {runState.lastSessionId}
+                                                    </p>
+                                                )}
+                                                {runState?.error && (
+                                                    <p className="text-xs text-red-300">
+                                                        {runState.error}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-8 w-8 text-red-400"
-                                            onClick={() => removeWorkflow(workflow.id)}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setEditingWorkflowId(editingWorkflowId === workflow.id ? null : workflow.id)}
-                                        >
-                                            {editingWorkflowId === workflow.id ? (
-                                                <ChevronUp className="h-4 w-4" />
-                                            ) : (
-                                                <ChevronDown className="h-4 w-4" />
-                                            )}
-                                            {editingWorkflowId === workflow.id ? "Close" : "Edit Steps"}
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            onClick={() => handleRunWorkflow(workflow.id)}
-                                            disabled={runStatuses[workflow.id]?.state === "running"}
-                                        >
-                                            {runStatuses[workflow.id]?.state === "running" ? (
-                                                <Spinner className="h-4 w-4" />
-                                            ) : (
-                                                <Play className="h-4 w-4" />
-                                            )}
-                                            {runStatuses[workflow.id]?.state === "running" ? "Running..." : "Run"}
-                                        </Button>
-                                    </div>
-                                </div>
-
-                                {editingWorkflowId === workflow.id && (
-                                    <div className="px-5 pb-5 border-t border-white/5 bg-white/5 animate-in slide-in-from-top-4 duration-200">
-                                        <div className="flex items-center justify-between py-4">
-                                            <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40">Steps</h4>
-                                            <Button size="sm" variant="outline" onClick={() => handleAddStep(workflow.id)}>
-                                                <Plus className="h-3.5 w-3.5" />
-                                                Add Step
+                                        <div className="flex gap-2">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-8 w-8 text-red-400"
+                                                onClick={() => removeWorkflow(workflow.id)}
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                            <Link href={`/workflows/${workflow.id}`}>
+                                                <Button variant="outline" size="sm">
+                                                    <Settings2 className="h-4 w-4 mr-2" />
+                                                    Visual Editor
+                                                </Button>
+                                            </Link>
+                                            <Button
+                                                size="sm"
+                                                onClick={() => handleRunWorkflow(workflow.id)}
+                                                disabled={runStatuses[workflow.id]?.state === "running"}
+                                            >
+                                                {runStatuses[workflow.id]?.state === "running" ? (
+                                                    <Spinner className="h-4 w-4" />
+                                                ) : (
+                                                    <Play className="h-4 w-4" />
+                                                )}
+                                                {runStatuses[workflow.id]?.state === "running" ? "Running..." : "Run"}
                                             </Button>
                                         </div>
+                                    </div>
 
-                                        <div className="space-y-2">
-                                            {workflow.steps.length > 0 ? (
-                                                workflow.steps.map((step, idx) => (
-                                                    <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg bg-white/5 border border-white/10 group/step">
-                                                        <div className="h-6 w-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white/40">
-                                                            {idx + 1}
-                                                        </div>
-                                                        <div className="flex-1">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-medium text-sm capitalize">{step.type}</span>
-                                                                <Badge variant="secondary" className="text-[10px] py-0">
-                                                                    ID: {step.id.slice(0, 8)}
-                                                                </Badge>
+                                    {editingWorkflowId === workflow.id && (
+                                        <div className="px-5 pb-5 border-t border-white/5 bg-white/5 animate-in slide-in-from-top-4 duration-200">
+                                            <div className="flex items-center justify-between py-4">
+                                                <h4 className="text-sm font-semibold uppercase tracking-wider text-white/40">Steps</h4>
+                                                <Button size="sm" variant="outline" onClick={() => handleAddStep(workflow.id)}>
+                                                    <Plus className="h-3.5 w-3.5" />
+                                                    Add Step
+                                                </Button>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {workflow.steps.length > 0 ? (
+                                                    workflow.steps.map((step, idx) => (
+                                                        <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg bg-white/5 border border-white/10 group/step">
+                                                            <div className="h-6 w-6 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white/40">
+                                                                {idx + 1}
+                                                            </div>
+                                                            <div className="flex-1">
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="font-medium text-sm capitalize">{step.type}</span>
+                                                                    <Badge variant="secondary" className="text-[10px] py-0">
+                                                                        ID: {step.id.slice(0, 8)}
+                                                                    </Badge>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-7 w-7"
+                                                                    onClick={() => {
+                                                                        setEditingWorkflowId(workflow.id);
+                                                                        setEditingStep(step);
+                                                                    }}
+                                                                >
+                                                                    <Settings2 className="h-3.5 w-3.5" />
+                                                                </Button>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-7 w-7 text-red-400"
+                                                                    onClick={() => handleRemoveStep(workflow.id, step.id)}
+                                                                >
+                                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                                </Button>
                                                             </div>
                                                         </div>
-                                                        <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-7 w-7"
-                                                                onClick={() => {
-                                                                    setEditingWorkflowId(workflow.id);
-                                                                    setEditingStep(step);
-                                                                }}
-                                                            >
-                                                                <Settings2 className="h-3.5 w-3.5" />
-                                                            </Button>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-7 w-7 text-red-400"
-                                                                onClick={() => handleRemoveStep(workflow.id, step.id)}
-                                                            >
-                                                                <Trash2 className="h-3.5 w-3.5" />
-                                                            </Button>
-                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="text-center py-8 border-2 border-dashed border-white/5 rounded-xl">
+                                                        <p className="text-sm text-white/30">No steps defined yet</p>
                                                     </div>
-                                                ))
-                                            ) : (
-                                                <div className="text-center py-8 border-2 border-dashed border-white/5 rounded-xl">
-                                                    <p className="text-sm text-white/30">No steps defined yet</p>
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                                    )}
+                                </CardContent>
+                            </Card>
                         );
                     })}
                 </div>

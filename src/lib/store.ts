@@ -36,6 +36,17 @@ export interface ScheduledJob {
     nextRun?: string;
 }
 
+// Model Types
+export interface AIModel {
+    id: string;
+    provider: "OpenAI" | "Anthropic" | "Google" | "Meta" | "Mistral";
+    name: string;
+    description: string;
+    isEnabled: boolean;
+    isDefault: boolean;
+    contextWindow: string;
+}
+
 export interface Template {
     id: string;
     name: string;
@@ -44,11 +55,26 @@ export interface Template {
     branch?: string;
 }
 
+// Custom Skill Types
+export interface CustomSkill {
+    id: string;
+    name: string;
+    description: string;
+    code: string; // The TypeScript logic for the skill
+    isEnabled: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
 // Store
 interface AppState {
     // Settings
     theme: "dark" | "light" | "system";
     setTheme: (theme: "dark" | "light" | "system") => void;
+
+    // Debugging
+    debugMode: boolean;
+    setDebugMode: (debugMode: boolean) => void;
 
     // Session Cache
     sessions: Session[];
@@ -75,12 +101,23 @@ interface AppState {
     updateTemplate: (id: string, template: Partial<Template>) => void;
     removeTemplate: (id: string) => void;
 
+    // AI Models
+    models: AIModel[];
+    updateModel: (id: string, model: Partial<AIModel>) => void;
+    setDefaultModel: (id: string) => void;
+
     // Scheduled Jobs
     scheduledJobs: ScheduledJob[];
     addScheduledJob: (job: ScheduledJob) => void;
     updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
     removeScheduledJob: (id: string) => void;
     recalculateScheduledJobs: () => void;
+
+    // Custom Skills
+    skills: CustomSkill[];
+    addSkill: (skill: CustomSkill) => void;
+    updateSkill: (id: string, skill: Partial<CustomSkill>) => void;
+    removeSkill: (id: string) => void;
 }
 
 const computeJobSchedule = (job: ScheduledJob, now: Date) => {
@@ -96,6 +133,10 @@ export const useAppStore = create<AppState>()(
             // Settings
             theme: "dark",
             setTheme: (theme) => set({ theme }),
+
+            // Debugging
+            debugMode: false,
+            setDebugMode: (debugMode) => set({ debugMode }),
 
             // Sessions
             sessions: [],
@@ -211,7 +252,28 @@ export const useAppStore = create<AppState>()(
             },
 
             // Templates
-            templates: [],
+            templates: [
+                {
+                    id: "tpl-unit-test",
+                    name: "Unit Test Generator",
+                    prompt: "Analyze the selected file(s) and write comprehensive unit tests using Vitest/Jest. Cover edge cases and ensure 100% branch coverage where possible.",
+                },
+                {
+                    id: "tpl-security",
+                    name: "Security Auditor",
+                    prompt: "Scan this codebase for common security vulnerabilities (OWASP Top 10), hardcoded secrets, and unsafe data handling. Suggest specific fixes.",
+                },
+                {
+                    id: "tpl-refactor",
+                    name: "Refactoring Assistant",
+                    prompt: "Identify code smells, duplicated logic, and opportunities for performance optimization. Propose a cleaner, more modular architecture.",
+                },
+                {
+                    id: "tpl-docs",
+                    name: "Doc Writer",
+                    prompt: "Generate comprehensive TSDoc/JSDoc comments for all exported classes, functions, and interfaces. Include @param, @returns, and @example tags.",
+                }
+            ],
             setTemplates: (templates) => set({ templates }),
             addTemplate: (template) =>
                 set((state) => ({ templates: [...state.templates, template] })),
@@ -224,6 +286,60 @@ export const useAppStore = create<AppState>()(
             removeTemplate: (id) =>
                 set((state) => ({
                     templates: state.templates.filter((t) => t.id !== id),
+                })),
+
+            // AI Models
+            models: [
+                {
+                    id: "gpt-4o",
+                    provider: "OpenAI",
+                    name: "GPT-4o",
+                    description: "High-intelligence flagship model for complex tasks",
+                    isEnabled: true,
+                    isDefault: true,
+                    contextWindow: "128k",
+                },
+                {
+                    id: "claude-3-5-sonnet",
+                    provider: "Anthropic",
+                    name: "Claude 3.5 Sonnet",
+                    description: "Balanced performance and speed with high reasoning",
+                    isEnabled: true,
+                    isDefault: false,
+                    contextWindow: "200k",
+                },
+                {
+                    id: "gemini-1-5-pro",
+                    provider: "Google",
+                    name: "Gemini 1.5 Pro",
+                    description: "Massive context window and multimodal capabilities",
+                    isEnabled: true,
+                    isDefault: false,
+                    contextWindow: "2M",
+                },
+                {
+                    id: "llama-3-1-405b",
+                    provider: "Meta",
+                    name: "Llama 3.1 405B",
+                    description: "State-of-the-art open source large language model",
+                    isEnabled: false,
+                    isDefault: false,
+                    contextWindow: "128k",
+                }
+            ],
+            updateModel: (id, updates) =>
+                set((state) => ({
+                    models: state.models.map((m) =>
+                        m.id === id ? { ...m, ...updates } : m
+                    ),
+                })),
+            setDefaultModel: (id) =>
+                set((state) => ({
+                    models: state.models.map((m) => ({
+                        ...m,
+                        isDefault: m.id === id,
+                        isEnabled: m.id === id ? true : m.isEnabled,
+                    })),
                 })),
 
             // Scheduled Jobs
@@ -241,12 +357,12 @@ export const useAppStore = create<AppState>()(
                     scheduledJobs: state.scheduledJobs.map((j) =>
                         j.id === id
                             ? {
-                                  ...j,
-                                  ...updates,
-                                  ...("cron" in updates || "enabled" in updates
-                                      ? computeJobSchedule({ ...j, ...updates }, new Date())
-                                      : {}),
-                              }
+                                ...j,
+                                ...updates,
+                                ...("cron" in updates || "enabled" in updates
+                                    ? computeJobSchedule({ ...j, ...updates }, new Date())
+                                    : {}),
+                            }
                             : j
                     ),
                 })),
@@ -264,14 +380,32 @@ export const useAppStore = create<AppState>()(
                         })),
                     };
                 }),
+
+            // Custom Skills
+            skills: [],
+            addSkill: (skill) =>
+                set((state) => ({ skills: [skill, ...state.skills] })),
+            updateSkill: (id, updates) =>
+                set((state) => ({
+                    skills: state.skills.map((s) =>
+                        s.id === id ? { ...s, ...updates } : s
+                    ),
+                })),
+            removeSkill: (id) =>
+                set((state) => ({
+                    skills: state.skills.filter((s) => s.id !== id),
+                })),
         }),
         {
             name: "jules-orchestrator-store",
             partialize: (state) => ({
                 theme: state.theme,
+                debugMode: state.debugMode,
                 workflows: state.workflows,
                 templates: state.templates,
                 scheduledJobs: state.scheduledJobs,
+                models: state.models,
+                skills: state.skills,
             }),
         }
     )

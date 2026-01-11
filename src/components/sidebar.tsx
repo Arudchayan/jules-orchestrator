@@ -17,6 +17,8 @@ import {
     BarChart3,
     Plug,
     Activity,
+    Brain,
+    Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +28,10 @@ const navItems = [
     { href: "/sources", label: "Sources", icon: FolderGit2 },
     { href: "/workflows", label: "Workflows", icon: GitBranch },
     { href: "/templates", label: "Templates", icon: Layers },
+    { href: "/models", label: "Models", icon: Zap },
     { href: "/scheduler", label: "Scheduler", icon: Calendar },
+    { href: "/skills", label: "Skills", icon: Wrench },
+    { href: "/memory", label: "Memory", icon: Brain },
     { href: "/integrations", label: "Integrations", icon: Plug },
     { href: "/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/activity", label: "Activity", icon: Activity },

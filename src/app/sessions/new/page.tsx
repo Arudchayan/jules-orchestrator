@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Play, Layers } from "lucide-react";
+import { ArrowLeft, Play, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
     Card,
@@ -127,25 +127,31 @@ export default function NewSessionPage() {
                         />
                     </div>
 
-                    {/* Template Selector */}
+                    {/* Quick Start Templates */}
                     {templates.length > 0 && (
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-white/80">
-                                Apply Template
+                        <div className="space-y-3">
+                            <label className="text-sm font-medium text-white/80 flex items-center gap-2">
+                                <Sparkles className="h-4 w-4 text-amber-400" />
+                                Quick Start Templates
                             </label>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {templates.map((t) => (
-                                    <Button
+                                    <button
                                         key={t.id}
-                                        variant="outline"
-                                        size="sm"
+                                        type="button"
                                         onClick={() => {
                                             setPrompt(t.prompt);
                                             if (!title) setTitle(t.name);
                                         }}
+                                        className="text-left p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/10 transition-all group"
                                     >
-                                        {t.name}
-                                    </Button>
+                                        <h3 className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors">
+                                            {t.name}
+                                        </h3>
+                                        <p className="text-xs text-white/50 mt-1 line-clamp-2">
+                                            {t.prompt}
+                                        </p>
+                                    </button>
                                 ))}
                             </div>
                         </div>
