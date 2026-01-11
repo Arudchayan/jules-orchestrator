@@ -32,6 +32,35 @@ const STATUS_COLORS = {
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
     const chartData = useMemo(() => {
+        // Optimization: Single pass processing
+        // Instead of filtering the session array 7 times (O(7*N)),
+        // we bucket sessions by date in a single pass (O(N)),
+        // then look up the stats for the last 7 days (O(7)).
+
+        const sessionsByDate: Record<string, { total: number; completed: number; failed: number }> = {};
+
+        // Single pass over sessions
+        for (const session of sessions) {
+            const created = new Date(session.createTime);
+            // Create a key based on local date string (matches the chart logic)
+            // Note: In a real app, we might want to be more careful about timezones,
+            // but preserving the original logic which used new Date() and local time.
+            // Using toDateString() gives "Mon Oct 16 2023" which is sufficient for unique daily keys.
+            // However, to match the original logic exactly which used start/end of day comparisons:
+            const dateKey = created.toDateString();
+
+            if (!sessionsByDate[dateKey]) {
+                sessionsByDate[dateKey] = { total: 0, completed: 0, failed: 0 };
+            }
+
+            sessionsByDate[dateKey].total++;
+            if (session.state === "COMPLETED") {
+                sessionsByDate[dateKey].completed++;
+            } else if (session.state === "FAILED") {
+                sessionsByDate[dateKey].failed++;
+            }
+        }
+
         const last7Days: { date: string; sessions: number; completed: number; failed: number }[] = [];
         const now = new Date();
 
@@ -39,22 +68,15 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             const date = new Date(now);
             date.setDate(date.getDate() - i);
             const dateStr = date.toLocaleDateString("en-US", { weekday: "short" });
+            const dateKey = date.toDateString();
 
-            const dayStart = new Date(date);
-            dayStart.setHours(0, 0, 0, 0);
-            const dayEnd = new Date(date);
-            dayEnd.setHours(23, 59, 59, 999);
-
-            const daySessions = sessions.filter((s) => {
-                const created = new Date(s.createTime);
-                return created >= dayStart && created <= dayEnd;
-            });
+            const stats = sessionsByDate[dateKey] || { total: 0, completed: 0, failed: 0 };
 
             last7Days.push({
                 date: dateStr,
-                sessions: daySessions.length,
-                completed: daySessions.filter((s) => s.state === "COMPLETED").length,
-                failed: daySessions.filter((s) => s.state === "FAILED").length,
+                sessions: stats.total,
+                completed: stats.completed,
+                failed: stats.failed,
             });
         }
 
