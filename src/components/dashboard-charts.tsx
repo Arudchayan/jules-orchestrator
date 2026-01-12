@@ -33,33 +33,48 @@ const STATUS_COLORS = {
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
     const chartData = useMemo(() => {
-        const last7Days: { date: string; sessions: number; completed: number; failed: number }[] = [];
-        const now = new Date();
+        // Optimization: Single pass processing
+        // Instead of filtering the session array 7 times (O(7n)),
+        // we iterate once over sessions (O(n)) and bucket them.
+        // This is significantly faster for large datasets.
 
+        const now = new Date();
+        const buckets = new Map<string, { sessions: number; completed: number; failed: number }>();
+        const last7Days: string[] = [];
+
+        // Initialize buckets for the last 7 days
         for (let i = 6; i >= 0; i--) {
             const date = new Date(now);
             date.setDate(date.getDate() - i);
-            const dateStr = date.toLocaleDateString("en-US", { weekday: "short" });
+            // Use local date string for consistent key
+            const key = date.toDateString();
 
-            const dayStart = new Date(date);
-            dayStart.setHours(0, 0, 0, 0);
-            const dayEnd = new Date(date);
-            dayEnd.setHours(23, 59, 59, 999);
-
-            const daySessions = sessions.filter((s) => {
-                const created = new Date(s.createTime);
-                return created >= dayStart && created <= dayEnd;
-            });
-
-            last7Days.push({
-                date: dateStr,
-                sessions: daySessions.length,
-                completed: daySessions.filter((s) => s.state === "COMPLETED").length,
-                failed: daySessions.filter((s) => s.state === "FAILED").length,
-            });
+            buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
+            last7Days.push(key);
         }
 
-        return last7Days;
+        // Single pass over sessions
+        sessions.forEach(session => {
+            const created = new Date(session.createTime);
+            const key = created.toDateString();
+
+            const bucket = buckets.get(key);
+            if (bucket) {
+                bucket.sessions++;
+                if (session.state === "COMPLETED") bucket.completed++;
+                if (session.state === "FAILED") bucket.failed++;
+            }
+        });
+
+        // Convert back to array format required by Recharts
+        return last7Days.map(key => {
+            const bucket = buckets.get(key)!;
+            const date = new Date(key);
+            return {
+                date: date.toLocaleDateString("en-US", { weekday: "short" }),
+                ...bucket
+            };
+        });
     }, [sessions]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
