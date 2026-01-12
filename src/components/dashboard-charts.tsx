@@ -33,9 +33,7 @@ const STATUS_COLORS = {
 } as const;
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
-        return buildSessionsOverTimeSeries(sessions);
-    }, [sessions]);
+    const chartData = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
 
@@ -115,6 +113,43 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             </CardContent>
         </Card>
     );
+}
+
+export function buildSessionsOverTimeData(
+    sessions: Session[],
+    now: Date = new Date()
+): { date: string; sessions: number; completed: number; failed: number }[] {
+    const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
+    const indexByKey = new Map<string, number>();
+
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date(now);
+        date.setDate(date.getDate() - i);
+        const key = date.toDateString();
+
+        indexByKey.set(key, buckets.length);
+        buckets.push({
+            date: date.toLocaleDateString("en-US", { weekday: "short" }),
+            sessions: 0,
+            completed: 0,
+            failed: 0,
+        });
+    }
+
+    sessions.forEach((session) => {
+        const created = new Date(session.createTime);
+        const key = created.toDateString();
+        const index = indexByKey.get(key);
+
+        if (index !== undefined) {
+            const bucket = buckets[index];
+            bucket.sessions += 1;
+            if (session.state === "COMPLETED") bucket.completed += 1;
+            if (session.state === "FAILED") bucket.failed += 1;
+        }
+    });
+
+    return buckets;
 }
 
 export function SessionStatusChart({ sessions }: DashboardChartsProps) {
