@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Activity,
   GitBranch,
@@ -17,6 +17,13 @@ import {
 } from "lucide-react";
 import { Card, CardContent, Button, Spinner, Badge } from "@/components/ui";
 import Link from "next/link";
+import {
+  ActivityOriginator,
+  filterActivitiesByOriginators,
+  getOriginatorLabel,
+  resolveActivityOriginator,
+} from "@/lib/activity";
+import { ActivityOriginatorFilter } from "@/components/activity-originator-filter";
 
 interface ActivityItem {
   id: string;
@@ -25,6 +32,7 @@ interface ActivityItem {
   entityType: string;
   entityId: string;
   metadata: string | null;
+  originator?: ActivityOriginator;
   createdAt: string;
   user: {
     id: string;
@@ -97,6 +105,16 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
   const iconColor = ACTIVITY_COLORS[activity.type] || "text-white/60";
   const actionBadge = ACTION_BADGES[activity.action];
   const metadata = activity.metadata ? JSON.parse(activity.metadata) : {};
+  const originator = activity.originator ?? resolveActivityOriginator(activity);
+  const originatorLabel = getOriginatorLabel(originator);
+  const originatorVariant =
+    originator === "user"
+      ? "default"
+      : originator === "system"
+        ? "secondary"
+        : originator === "bot"
+          ? "success"
+          : "warning";
 
   return (
     <div className="flex gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:border-white/20 transition-all group">
@@ -110,6 +128,7 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
           {actionBadge && (
             <Badge variant={actionBadge.variant}>{actionBadge.label}</Badge>
           )}
+          <Badge variant={originatorVariant}>{originatorLabel}</Badge>
         </div>
 
         <p className="text-sm text-white/60 mt-1">
@@ -161,6 +180,11 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
 
 export default function ActivityPage() {
   const [filter, setFilter] = useState<string | null>(null);
+  const [originatorFilters, setOriginatorFilters] = useState<ActivityOriginator[]>([
+    "user",
+    "system",
+    "bot",
+  ]);
   const [limit, setLimit] = useState(50);
   // Initialize `now` directly to avoid setState in effect on first render
   const [now, setNow] = useState<number>(() => Date.now());
@@ -194,6 +218,19 @@ export default function ActivityPage() {
     { value: "approval", label: "Approvals" },
   ];
 
+  const activitiesWithOriginator = useMemo(() => {
+    return (
+      data?.activities.map((activity) => ({
+        ...activity,
+        originator: resolveActivityOriginator(activity),
+      })) ?? []
+    );
+  }, [data?.activities]);
+
+  const visibleActivities = useMemo(() => {
+    return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters);
+  }, [activitiesWithOriginator, originatorFilters]);
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -214,6 +251,10 @@ export default function ActivityPage() {
               </option>
             ))}
           </select>
+          <ActivityOriginatorFilter
+            selectedOriginators={originatorFilters}
+            onChange={setOriginatorFilters}
+          />
           <Button variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-4 w-4" />
             Refresh
@@ -230,7 +271,7 @@ export default function ActivityPage() {
                 <Activity className="h-5 w-5 text-indigo-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{data.pagination.total}</p>
+                <p className="text-2xl font-bold">{visibleActivities.length}</p>
                 <p className="text-xs text-white/50">Total Events</p>
               </div>
             </CardContent>
@@ -242,7 +283,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {data.activities.filter((a) => a.action === "completed").length}
+                  {visibleActivities.filter((activity) => activity.action === "completed").length}
                 </p>
                 <p className="text-xs text-white/50">Completed</p>
               </div>
@@ -255,7 +296,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {data.activities.filter((a) => a.action === "failed").length}
+                  {visibleActivities.filter((activity) => activity.action === "failed").length}
                 </p>
                 <p className="text-xs text-white/50">Failed</p>
               </div>
@@ -268,7 +309,11 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {now ? data.activities.filter((a) => a.createdAt > new Date(now - 3600000).toISOString()).length : "--"}
+                  {now
+                    ? visibleActivities.filter(
+                        (activity) => activity.createdAt > new Date(now - 3600000).toISOString()
+                      ).length
+                    : "--"}
                 </p>
                 <p className="text-xs text-white/50">Last Hour</p>
               </div>
@@ -282,7 +327,7 @@ export default function ActivityPage() {
         <div className="flex items-center justify-center py-12">
           <Spinner className="h-8 w-8" />
         </div>
-      ) : data?.activities.length === 0 ? (
+      ) : visibleActivities.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center">
             <Activity className="h-12 w-12 text-white/20 mx-auto mb-4" />
@@ -294,7 +339,7 @@ export default function ActivityPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {data?.activities.map((activity) => (
+          {visibleActivities.map((activity) => (
             <ActivityCard key={activity.id} activity={activity} />
           ))}
 
