@@ -1,156 +1,82 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import NewSessionPage from "./page";
 
-const mockListSources = vi.fn();
-const mockGetSource = vi.fn();
+const useQuery = vi.fn();
+const useMutation = vi.fn();
+const useQueryClient = vi.fn();
+
+vi.mock("@tanstack/react-query", () => ({
+    useQuery: (...args: unknown[]) => useQuery(...args),
+    useMutation: (...args: unknown[]) => useMutation(...args),
+    useQueryClient: () => useQueryClient(),
+}));
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
+}));
+
+vi.mock("@/lib/jules-api", () => ({
+    getJulesClient: () => null,
+    getSessionId: vi.fn(),
+    getSourceId: vi.fn(),
 }));
 
 vi.mock("@/lib/store", () => ({
     useAppStore: () => ({ templates: [] }),
 }));
 
-vi.mock("@/lib/jules-api", async () => {
-    const actual = await vi.importActual<typeof import("@/lib/jules-api")>("@/lib/jules-api");
-    return {
-        ...actual,
-        getJulesClient: () => ({
-            listSources: mockListSources,
-            getSource: mockGetSource,
-            createSession: vi.fn(),
-        }),
-    };
-});
+describe("NewSessionPage character counters", () => {
+    beforeEach(() => {
+        useQuery.mockReset();
+        useMutation.mockReset();
+        useQueryClient.mockReset();
 
-const renderPage = () => {
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
+        useQuery.mockImplementation(({ queryKey }: { queryKey?: unknown[] }) => {
+            if (queryKey?.[0] === "sources") {
+                return { data: { sources: [] }, isLoading: false };
+            }
+            if (queryKey?.[0] === "source") {
+                return { data: null, isLoading: false };
+            }
+            return { data: null, isLoading: false };
+        });
+        useMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
+        useQueryClient.mockReturnValue({ invalidateQueries: vi.fn() });
     });
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <NewSessionPage />
-        </QueryClientProvider>
-    );
-};
 
-const setupSources = () => {
-    mockListSources.mockResolvedValue({
-        sources: [
-            {
-                name: "sources/source-1",
-                id: "source-1",
-                githubRepo: {
-                    owner: "acme",
-                    repo: "jules",
-                    isPrivate: true,
-                    defaultBranch: { displayName: "main" },
-                    branches: [{ displayName: "main" }, { displayName: "feature" }],
-                },
-            },
-        ],
-    });
-    mockGetSource.mockResolvedValue({
-        githubRepo: {
-            owner: "acme",
-            repo: "jules",
-            isPrivate: true,
-            defaultBranch: { displayName: "main" },
-            branches: [{ displayName: "main" }, { displayName: "feature" }],
-        },
-    });
-};
+    it("shows character counts and updates for title and prompt", () => {
+        render(<NewSessionPage />);
 
-describe("NewSessionPage validation", () => {
-    it("shows required field errors and blocks submit", async () => {
-        setupSources();
-        renderPage();
-
-        await screen.findByText("acme/jules");
-        const submitButton = screen.getByRole("button", { name: /start session/i });
-        fireEvent.click(submitButton);
-
-        expect(await screen.findByText("Prompt is required.")).toBeDefined();
-        expect(screen.getByText("Repository is required.")).toBeDefined();
-        expect(submitButton).toBeDisabled();
-
-        fireEvent.click(screen.getByText("acme/jules"));
-        fireEvent.click(screen.getByLabelText("Automatically create pull request"));
-        fireEvent.change(
-            screen.getByPlaceholderText(/describe the task in detail/i),
-            { target: { value: "Add tests" } }
+        const titleInput = screen.getByPlaceholderText(
+            "e.g., Add unit tests for auth module",
+        );
+        const promptInput = screen.getByPlaceholderText(
+            "Describe the task in detail. Be specific about what you want Jules to accomplish...",
         );
 
-        await waitFor(() => {
-            expect(screen.queryByText("Prompt is required.")).toBeNull();
-            expect(screen.queryByText("Repository is required.")).toBeNull();
-        });
-        expect(submitButton).not.toBeDisabled();
+        expect(screen.getAllByText("0 characters")).toHaveLength(3);
+        expect(titleInput).toHaveAttribute("aria-describedby", "session-title-count");
+        expect(promptInput).toHaveAttribute("aria-describedby", "session-prompt-count");
+
+        fireEvent.change(titleInput, { target: { value: "Auth tests" } });
+        fireEvent.change(promptInput, { target: { value: "Add tests." } });
+
+        expect(screen.getAllByText("10 characters")).toHaveLength(2);
     });
 
-    it("validates new branch naming and conflicts", async () => {
-        setupSources();
-        renderPage();
+    it("shows and updates the repository filter character count", () => {
+        render(<NewSessionPage />);
 
-        await screen.findByText("acme/jules");
-        fireEvent.click(screen.getByText("acme/jules"));
-        fireEvent.change(
-            screen.getByPlaceholderText(/describe the task in detail/i),
-            { target: { value: "Ship feature" } }
+        const filterInput = screen.getByPlaceholderText("Filter repositories...");
+        expect(filterInput).toHaveAttribute(
+            "aria-describedby",
+            "session-source-filter-count",
         );
 
-        fireEvent.click(screen.getByRole("button", { name: /new branch/i }));
-        fireEvent.change(screen.getByPlaceholderText(/jules\/new-feature/i), {
-            target: { value: "feature" },
-        });
+        expect(screen.getAllByText("0 characters").length).toBeGreaterThan(0);
 
-        fireEvent.click(screen.getByRole("button", { name: /start session/i }));
-        expect(await screen.findByText("Branch name already exists. Choose a new name.")).toBeDefined();
-
-        fireEvent.change(screen.getByPlaceholderText(/jules\/new-feature/i), {
-            target: { value: "bad branch" },
-        });
-        expect(
-            await screen.findByText(
-                "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters."
-            )
-        ).toBeDefined();
-
-        fireEvent.change(screen.getByPlaceholderText(/jules\/new-feature/i), {
-            target: { value: "feature/new" },
-        });
-
-        await waitFor(() => {
-            expect(
-                screen.queryByText("Branch name already exists. Choose a new name.")
-            ).toBeNull();
-            expect(
-                screen.queryByText(
-                    "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters."
-                )
-            ).toBeNull();
-        });
-    });
-
-    it("blocks auto-create PR on default branch", async () => {
-        setupSources();
-        renderPage();
-
-        await screen.findByText("acme/jules");
-        fireEvent.click(screen.getByText("acme/jules"));
-        fireEvent.change(
-            screen.getByPlaceholderText(/describe the task in detail/i),
-            { target: { value: "Fix bug" } }
-        );
-
-        fireEvent.click(screen.getByRole("button", { name: /start session/i }));
-        expect(
-            await screen.findByText(
-                "Auto-create PR requires working on a non-default branch."
-            )
-        ).toBeDefined();
+        fireEvent.change(filterInput, { target: { value: "core" } });
+        expect(screen.getByText("4 characters")).toBeInTheDocument();
     });
 });

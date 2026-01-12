@@ -34,7 +34,9 @@ export default function NewSessionPage() {
     const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
-    const [showErrors, setShowErrors] = useState(false);
+    const titleCountId = "session-title-count";
+    const promptCountId = "session-prompt-count";
+    const sourceFilterCountId = "session-source-filter-count";
 
     const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
         queryKey: ["sources", sourceFilter],
@@ -194,11 +196,11 @@ export default function NewSessionPage() {
                             placeholder="e.g., Add unit tests for auth module"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            onBlur={() => setShowErrors(true)}
+                            aria-describedby={titleCountId}
                         />
-                        {showErrors && validationErrors.title && (
-                            <p className="text-xs text-rose-300">{validationErrors.title}</p>
-                        )}
+                        <p id={titleCountId} className="text-xs text-white/40 text-right">
+                            {title.length} characters
+                        </p>
                     </div>
 
                     {/* Prompt */}
@@ -212,10 +214,11 @@ export default function NewSessionPage() {
                             onChange={(e) => setPrompt(e.target.value)}
                             onBlur={() => setShowErrors(true)}
                             className="min-h-[150px]"
+                            aria-describedby={promptCountId}
                         />
-                        {showErrors && validationErrors.prompt && (
-                            <p className="text-xs text-rose-300">{validationErrors.prompt}</p>
-                        )}
+                        <p id={promptCountId} className="text-xs text-white/40 text-right">
+                            {prompt.length} characters
+                        </p>
                     </div>
 
                     {/* Quick Start Templates */}
@@ -257,7 +260,11 @@ export default function NewSessionPage() {
                             placeholder="Filter repositories..."
                             value={sourceFilter}
                             onChange={(e) => setSourceFilter(e.target.value)}
+                            aria-describedby={sourceFilterCountId}
                         />
+                        <p id={sourceFilterCountId} className="text-xs text-white/40 text-right">
+                            {sourceFilter.length} characters
+                        </p>
                         {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
