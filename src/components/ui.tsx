@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
@@ -227,25 +228,148 @@ export function Modal({
     title: string;
     children: React.ReactNode;
 }) {
-    if (!isOpen) return null;
+    const dialogRef = React.useRef<HTMLDivElement>(null);
+    const previouslyFocusedRef = React.useRef<HTMLElement | null>(null);
+    const hiddenElementsRef = React.useRef(new Map<Element, string | null>());
+    const [portalElement, setPortalElement] = React.useState<HTMLElement | null>(null);
+    const titleId = React.useId();
+    const descriptionId = React.useId();
 
-    return (
+    React.useEffect(() => {
+        if (typeof document === "undefined") return;
+        const element = document.createElement("div");
+        element.dataset.modalRoot = "true";
+        document.body.appendChild(element);
+        setPortalElement(element);
+
+        return () => {
+            document.body.removeChild(element);
+        };
+    }, []);
+
+    React.useEffect(() => {
+        if (!isOpen || !portalElement) return;
+
+        previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+
+        const getFocusableElements = (container: HTMLElement | null) => {
+            if (!container) return [];
+            const focusableSelector = [
+                "button",
+                "[href]",
+                "input",
+                "select",
+                "textarea",
+                "[tabindex]:not([tabindex='-1'])",
+            ].join(",");
+            return Array.from(container.querySelectorAll<HTMLElement>(focusableSelector)).filter(
+                (element) => !element.hasAttribute("disabled") && !element.getAttribute("aria-hidden")
+            );
+        };
+
+        const focusableElements = getFocusableElements(dialogRef.current);
+        const initialFocus = focusableElements[0] ?? dialogRef.current;
+
+        if (initialFocus) {
+            requestAnimationFrame(() => {
+                initialFocus.focus();
+            });
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onClose();
+                return;
+            }
+
+            if (event.key !== "Tab") return;
+            const focusable = getFocusableElements(dialogRef.current);
+            if (focusable.length === 0) {
+                event.preventDefault();
+                dialogRef.current?.focus();
+                return;
+            }
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            const activeElement = document.activeElement;
+
+            if (event.shiftKey && activeElement === first) {
+                event.preventDefault();
+                last.focus();
+                return;
+            }
+
+            if (!event.shiftKey && activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+
+        const hiddenElements = hiddenElementsRef.current;
+        hiddenElements.clear();
+        Array.from(document.body.children).forEach((child) => {
+            if (child === portalElement) return;
+            const previousValue = child.getAttribute("aria-hidden");
+            hiddenElements.set(child, previousValue);
+            child.setAttribute("aria-hidden", "true");
+            child.setAttribute("inert", "");
+        });
+
+        return () => {
+            document.removeEventListener("keydown", handleKeyDown);
+            hiddenElements.forEach((value, element) => {
+                if (value === null) {
+                    element.removeAttribute("aria-hidden");
+                } else {
+                    element.setAttribute("aria-hidden", value);
+                }
+                element.removeAttribute("inert");
+            });
+            hiddenElements.clear();
+            previouslyFocusedRef.current?.focus();
+        };
+    }, [isOpen, onClose, portalElement]);
+
+    if (!isOpen || !portalElement) return null;
+
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
             <div
+                ref={dialogRef}
                 className="w-full max-w-lg animate-in zoom-in-95 duration-200"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                aria-describedby={descriptionId}
+                tabIndex={-1}
                 onClick={(e) => e.stopPropagation()}
             >
                 <Card className="border-indigo-500/20">
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-xl">{title}</CardTitle>
-                        <Button variant="ghost" size="sm" onClick={onClose} className="h-8 w-8 p-0">
+                        <CardTitle className="text-xl" id={titleId}>
+                            {title}
+                        </CardTitle>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onClose}
+                            className="h-8 w-8 p-0"
+                            aria-label="Close modal"
+                        >
                             &times;
                         </Button>
                     </CardHeader>
-                    <CardContent className="pt-4">{children}</CardContent>
+                    <CardContent className="pt-4" id={descriptionId}>
+                        {children}
+                    </CardContent>
                 </Card>
             </div>
-        </div>
+        </div>,
+        portalElement
     );
 }
 
