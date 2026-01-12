@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Session } from "@/lib/jules-api";
+import { copyTextToClipboard, formatSessionAsJson } from "./session-export";
+
+const mockSession: Session = {
+    name: "sessions/abc123",
+    id: "abc123",
+    prompt: "Generate a demo export.",
+    title: "Export Demo",
+    state: "IN_PROGRESS",
+    url: "https://example.com/sessions/abc123",
+    createTime: "2024-05-01T12:00:00Z",
+    updateTime: "2024-05-01T12:30:00Z",
+};
+
+describe("formatSessionAsJson", () => {
+    it("formats session details as pretty JSON", () => {
+        const formatted = formatSessionAsJson(mockSession);
+
+        expect(formatted).toBe(
+            JSON.stringify(
+                {
+                    id: "abc123",
+                    name: "sessions/abc123",
+                    title: "Export Demo",
+                    prompt: "Generate a demo export.",
+                    state: "IN_PROGRESS",
+                    url: "https://example.com/sessions/abc123",
+                    createTime: "2024-05-01T12:00:00Z",
+                    updateTime: "2024-05-01T12:30:00Z",
+                    outputs: null,
+                    sourceContext: null,
+                },
+                null,
+                2
+            )
+        );
+    });
+});
+
+describe("copyTextToClipboard", () => {
+    it("writes text to the clipboard adapter", async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+
+        await copyTextToClipboard("hello", { writeText });
+
+        expect(writeText).toHaveBeenCalledWith("hello");
+    });
+
+    it("throws when clipboard is not available", async () => {
+        await expect(copyTextToClipboard("hello", undefined)).rejects.toThrow(
+            "Clipboard not available"
+        );
+    });
+});
