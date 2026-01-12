@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { Session } from "@/lib/jules-api";
-import { buildSessionsOverTimeSeries } from "@/lib/session-aggregation";
 
 // Dynamic import for Recharts to reduce initial bundle size (~500KB)
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
@@ -16,26 +15,17 @@ const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.Pi
 const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
 const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
 
+export interface SessionsOverTimePoint {
+    date: string;
+    sessions: number;
+    completed: number;
+    failed: number;
+}
+
 interface SessionsOverTimeChartProps {
     data: SessionsOverTimePoint[];
     hasData: boolean;
 }
-
-const STATUS_COLORS = {
-    COMPLETED: "#10b981",
-    FAILED: "#ef4444",
-    IN_PROGRESS: "#6366f1",
-    PLANNING: "#8b5cf6",
-    QUEUED: "#64748b",
-    AWAITING_PLAN_APPROVAL: "#f59e0b",
-    AWAITING_USER_FEEDBACK: "#f59e0b",
-    PAUSED: "#94a3b8",
-} as const;
-
-export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
-
-    const hasData = chartData.some((d) => d.sessions > 0);
 
 export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
@@ -153,24 +143,16 @@ export function buildSessionsOverTimeData(
     return buckets;
 }
 
-export function SessionStatusChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
-        const statusCounts: Record<string, number> = {};
+interface SessionStatusData {
+    name: string;
+    value: number;
+    color: string;
+    status: string;
+    [key: string]: string | number | undefined;
+}
 
-        sessions.forEach((session) => {
-            statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
-        });
-
-        return Object.entries(statusCounts)
-            .map(([status, count]) => ({
-                name: formatStatus(status),
-                value: count,
-                color: STATUS_COLORS[status as keyof typeof STATUS_COLORS] || "#64748b",
-            }))
-            .sort((a, b) => b.value - a.value);
-    }, [sessions]);
-
-    if (chartData.length === 0) {
+export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
+    if (!data || data.length === 0) {
         return (
             <Card>
                 <CardHeader>

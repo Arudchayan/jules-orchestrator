@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import NewSessionPage from "./page";
 
 const useQuery = vi.fn();
+const useInfiniteQuery = vi.fn();
 const useMutation = vi.fn();
 const useQueryClient = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
     useQuery: (...args: unknown[]) => useQuery(...args),
+    useInfiniteQuery: (...args: unknown[]) => useInfiniteQuery(...args),
     useMutation: (...args: unknown[]) => useMutation(...args),
     useQueryClient: () => useQueryClient(),
 }));
@@ -29,18 +31,26 @@ vi.mock("@/lib/store", () => ({
 describe("NewSessionPage character counters", () => {
     beforeEach(() => {
         useQuery.mockReset();
+        useInfiniteQuery.mockReset();
         useMutation.mockReset();
         useQueryClient.mockReset();
 
         useQuery.mockImplementation(({ queryKey }: { queryKey?: unknown[] }) => {
-            if (queryKey?.[0] === "sources") {
-                return { data: { sources: [] }, isLoading: false };
-            }
             if (queryKey?.[0] === "source") {
                 return { data: null, isLoading: false };
             }
             return { data: null, isLoading: false };
         });
+
+        useInfiniteQuery.mockImplementation(() => ({
+            data: { pages: [{ sources: [] }] },
+            isLoading: false,
+            isFetching: false,
+            isFetchingNextPage: false,
+            hasNextPage: false,
+            fetchNextPage: vi.fn(),
+        }));
+
         useMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
         useQueryClient.mockReturnValue({ invalidateQueries: vi.fn() });
     });
@@ -68,7 +78,7 @@ describe("NewSessionPage character counters", () => {
     it("shows and updates the repository filter character count", () => {
         render(<NewSessionPage />);
 
-        const filterInput = screen.getByPlaceholderText("Filter repositories...");
+        const filterInput = screen.getByPlaceholderText("Search repositories...");
         expect(filterInput).toHaveAttribute(
             "aria-describedby",
             "session-source-filter-count",
