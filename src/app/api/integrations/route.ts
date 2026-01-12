@@ -2,10 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 
+type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
+
 // GET /api/integrations - List all integrations
 export async function GET() {
   try {
-    const integrations = await prisma.integration.findMany({
+    const integrations = (await prisma.integration.findMany({
       include: {
         _count: {
           select: {
@@ -16,7 +18,7 @@ export async function GET() {
       orderBy: {
         createdAt: "desc",
       },
-    });
+    })) as IntegrationSummary[];
 
     // Don't expose sensitive config data
     const sanitized = integrations.map((integration) => {

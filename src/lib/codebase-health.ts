@@ -3,6 +3,8 @@
 
 import prisma from "@/lib/db";
 
+type CodebaseHealthRecord = Awaited<ReturnType<typeof prisma.codebaseHealth.findMany>>[number];
+
 export interface HealthMetrics {
   // Code quality
   lintErrors: number;
@@ -239,7 +241,7 @@ export async function getHealthHistory(
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);
 
-  const measurements = await prisma.codebaseHealth.findMany({
+  const measurements = (await prisma.codebaseHealth.findMany({
     where: {
       repoOwner,
       repoName,
@@ -251,7 +253,7 @@ export async function getHealthHistory(
     orderBy: {
       measuredAt: "asc",
     },
-  });
+  })) as CodebaseHealthRecord[];
 
   return measurements.map((m) => ({
     date: m.measuredAt.toISOString().split("T")[0],
@@ -274,7 +276,7 @@ export async function checkHealthDegradation(
   scoreDrop: number;
   issues: HealthScore["issues"];
 } | null> {
-  const measurements = await prisma.codebaseHealth.findMany({
+  const measurements = (await prisma.codebaseHealth.findMany({
     where: {
       repoOwner,
       repoName,
@@ -284,7 +286,7 @@ export async function checkHealthDegradation(
       measuredAt: "desc",
     },
     take: 2,
-  });
+  })) as CodebaseHealthRecord[];
 
   if (measurements.length < 2) {
     return null;
