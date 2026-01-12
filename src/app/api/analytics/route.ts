@@ -101,21 +101,20 @@ export async function GET(request: NextRequest) {
     );
 
     // Get integration events
-    const integrationEvents = await prisma.integrationEvent.groupBy({
-      by: ["eventType"],
+    const integrationEvents = await prisma.integrationEvent.findMany({
       where: {
         createdAt: {
           gte: startDate,
         },
       },
-      _count: {
+      select: {
         eventType: true,
       },
     });
 
-    const eventsByType = integrationEvents.reduce(
-      (acc, e) => {
-        acc[e.eventType] = e._count.eventType;
+    const eventsByType = integrationEvents.reduce<Record<string, number>>(
+      (acc, event) => {
+        acc[event.eventType] = (acc[event.eventType] || 0) + 1;
         return acc;
       },
       {} as Record<string, number>

@@ -3,10 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
 
+type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
+
 // GET /api/webhooks - List all webhooks
 export async function GET() {
   try {
-    const webhooks = await prisma.webhook.findMany({
+    const webhooks = (await prisma.webhook.findMany({
       include: {
         workflow: {
           select: {
@@ -23,7 +25,7 @@ export async function GET() {
       orderBy: {
         createdAt: "desc",
       },
-    });
+    })) as WebhookSummary[];
 
     // Don't expose the full secret, just a preview
     const sanitized = webhooks.map((webhook) => ({
