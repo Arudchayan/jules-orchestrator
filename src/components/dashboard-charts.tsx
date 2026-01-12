@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { Session } from "@/lib/jules-api";
+import { buildSessionsOverTimeSeries } from "@/lib/session-aggregation";
 
 // Dynamic import for Recharts to reduce initial bundle size (~500KB)
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
