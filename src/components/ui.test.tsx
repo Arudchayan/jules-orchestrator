@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import {
     Button,
     Card,
@@ -170,14 +170,14 @@ describe("SessionStatus", () => {
 });
 
 describe("Modal", () => {
-    it("renders when open", () => {
+    it("renders when open", async () => {
         render(
             <Modal isOpen={true} onClose={() => {}} title="Test Modal">
                 Modal content
             </Modal>
         );
-        
-        expect(screen.getByText("Test Modal")).toBeDefined();
+
+        expect(await screen.findByText("Test Modal")).toBeDefined();
         expect(screen.getByText("Modal content")).toBeDefined();
     });
 
@@ -191,17 +191,53 @@ describe("Modal", () => {
         expect(screen.queryByText("Test Modal")).toBeNull();
     });
 
-    it("calls onClose when close button is clicked", () => {
+    it("calls onClose when close button is clicked", async () => {
         const handleClose = vi.fn();
         render(
             <Modal isOpen={true} onClose={handleClose} title="Test Modal">
                 Modal content
             </Modal>
         );
-        
-        const closeButton = screen.getByRole("button");
+
+        const closeButton = await screen.findByRole("button", { name: /close modal/i });
         fireEvent.click(closeButton);
         
+        expect(handleClose).toHaveBeenCalled();
+    });
+
+    it("applies aria attributes and manages focus", async () => {
+        const handleClose = vi.fn();
+        const { container } = render(
+            <Modal isOpen={true} onClose={handleClose} title="Test Modal">
+                <button type="button">Action</button>
+            </Modal>
+        );
+
+        const dialog = await screen.findByRole("dialog");
+        const title = screen.getByText("Test Modal");
+        const content = screen.getByText("Action");
+        const closeButton = screen.getByRole("button", { name: /close modal/i });
+
+        expect(dialog).toHaveAttribute("aria-modal", "true");
+        expect(dialog).toHaveAttribute("aria-labelledby", title.getAttribute("id"));
+        expect(dialog).toHaveAttribute("aria-describedby");
+        expect(content.closest("[id]")).toBeTruthy();
+        expect(container).toHaveAttribute("aria-hidden", "true");
+
+        await waitFor(() => {
+            expect(document.activeElement).toBe(closeButton);
+        });
+
+        const actionButton = screen.getByRole("button", { name: "Action" });
+        actionButton.focus();
+        fireEvent.keyDown(document, { key: "Tab" });
+        expect(document.activeElement).toBe(closeButton);
+
+        closeButton.focus();
+        fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+        expect(document.activeElement).toBe(actionButton);
+
+        fireEvent.keyDown(document, { key: "Escape" });
         expect(handleClose).toHaveBeenCalled();
     });
 });
