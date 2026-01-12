@@ -2,6 +2,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 
+type SessionSummary = {
+  id: string;
+  state: string;
+  createdAt: Date;
+  completedAt: Date | null;
+  triggeredBy: string | null;
+  tokensUsed: number | null;
+  estimatedCost: number | null;
+  prUrl: string | null;
+};
+
+type IntegrationEventSummary = {
+  eventType: string;
+};
+
+type WorkflowRunSummary = {
+  id: string;
+  status: string;
+  startedAt: Date;
+  completedAt: Date | null;
+  triggeredBy: string | null;
+};
+
 // GET /api/analytics - Get analytics overview
 export async function GET(request: NextRequest) {
   try {
@@ -11,7 +34,7 @@ export async function GET(request: NextRequest) {
     startDate.setDate(startDate.getDate() - days);
 
     // Get session counts
-    const sessions = await prisma.session.findMany({
+    const sessions: SessionSummary[] = await prisma.session.findMany({
       where: {
         createdAt: {
           gte: startDate,
@@ -101,7 +124,8 @@ export async function GET(request: NextRequest) {
     );
 
     // Get integration events
-    const integrationEvents = await prisma.integrationEvent.findMany({
+    const integrationEvents: IntegrationEventSummary[] =
+      await prisma.integrationEvent.findMany({
       where: {
         createdAt: {
           gte: startDate,
@@ -121,7 +145,7 @@ export async function GET(request: NextRequest) {
     );
 
     // Get workflow runs
-    const workflowRuns = await prisma.workflowRun.findMany({
+    const workflowRuns: WorkflowRunSummary[] = await prisma.workflowRun.findMany({
       where: {
         startedAt: {
           gte: startDate,
