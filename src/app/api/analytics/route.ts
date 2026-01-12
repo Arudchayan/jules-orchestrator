@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
 
     // By trigger type
     const byTrigger = sessions.reduce(
-      (acc, s) => {
+      (acc: Record<string, number>, s) => {
         const trigger = s.triggeredBy || "manual";
         acc[trigger] = (acc[trigger] || 0) + 1;
         return acc;
