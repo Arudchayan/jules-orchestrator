@@ -20,6 +20,7 @@ import { SessionHeader } from "./components/session-header";
 import { ChatFeed } from "./components/chat-feed";
 import { ChatInput } from "./components/chat-input";
 import { ActivityDetail } from "./components/activity-detail";
+import { PullRequestOutputs } from "./components/pr-outputs";
 
 export default function SessionDetailPage() {
     const params = useParams();
@@ -198,6 +199,7 @@ export default function SessionDetailPage() {
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
+    const outputs = session.outputs ?? [];
 
     return (
         <div className="flex flex-col h-[calc(100vh-4rem)] -m-6 overflow-hidden bg-black/40">
@@ -217,6 +219,11 @@ export default function SessionDetailPage() {
 
             {/* Main Chat Area */}
             <div className="flex-1 flex flex-col min-h-0 relative">
+                {outputs.length > 0 && (
+                    <div className="px-6 pt-4">
+                        <PullRequestOutputs outputs={outputs} />
+                    </div>
+                )}
                 <ChatFeed
                     activities={activities}
                     isLoadingMore={isLoadingMore}
