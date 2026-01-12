@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -29,9 +29,14 @@ export default function NewSessionPage() {
     const [title, setTitle] = useState("");
     const [selectedSource, setSelectedSource] = useState<string>("");
     const [branch, setBranch] = useState("main");
+    const [branchMode, setBranchMode] = useState<"existing" | "new">("existing");
+    const [newBranchName, setNewBranchName] = useState("");
     const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
+    const titleCountId = "session-title-count";
+    const promptCountId = "session-prompt-count";
+    const sourceFilterCountId = "session-source-filter-count";
 
     const sourcesQuery = useInfiniteQuery({
         queryKey: ["sources", sourceFilter],
@@ -63,16 +68,96 @@ export default function NewSessionPage() {
     const branchOptions = sourceDetails?.githubRepo?.branches ?? selectedBranches;
     const branchCount = branchOptions.length;
     const showBranchDisclosure = branchCount > 8;
+    const defaultBranchName = defaultBranch ?? "";
+    const existingBranchNames = branchOptions.map((item) => item.displayName);
+
+    const trimmedPrompt = prompt.trim();
+    const trimmedTitle = title.trim();
+    const trimmedNewBranch = newBranchName.trim();
+
+    const branchValidation = useMemo(() => {
+        if (branchMode === "existing") {
+            return branch || defaultBranchName;
+        }
+        return trimmedNewBranch;
+    }, [branchMode, branch, defaultBranchName, trimmedNewBranch]);
+
+    const validateBranchName = (value: string) => {
+        if (!value) return "Enter a branch name.";
+        if (value.length > 64) return "Branch names must be 64 characters or fewer.";
+        if (value.startsWith("/") || value.endsWith("/")) {
+            return "Branch names cannot start or end with a slash.";
+        }
+        if (value.includes("..")) return "Branch names cannot include consecutive dots.";
+        if (/[~^:\s?*\[\]\\]/.test(value)) {
+            return "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters.";
+        }
+        return "";
+    };
+
+    const validationErrors = useMemo(() => {
+        const errors: Record<string, string> = {};
+        if (!trimmedTitle && title.length > 0) {
+            errors.title = "Title cannot be only whitespace.";
+        } else if (trimmedTitle.length > 80) {
+            errors.title = "Title must be 80 characters or fewer.";
+        }
+        if (!trimmedPrompt) {
+            errors.prompt = "Prompt is required.";
+        }
+        if (!selectedSource) {
+            errors.source = "Repository is required.";
+        }
+        if (branchMode === "existing") {
+            if (!branchValidation) {
+                errors.branch = "Select a branch.";
+            }
+        } else {
+            const branchError = validateBranchName(trimmedNewBranch);
+            if (branchError) {
+                errors.branch = branchError;
+            } else if (
+                existingBranchNames.some(
+                    (existing) => existing.toLowerCase() === trimmedNewBranch.toLowerCase()
+                )
+            ) {
+                errors.branch = "Branch name already exists. Choose a new name.";
+            }
+        }
+        if (
+            autoCreatePR &&
+            branchMode === "existing" &&
+            defaultBranchName &&
+            branchValidation === defaultBranchName
+        ) {
+            errors.autoCreatePR =
+                "Auto-create PR requires working on a non-default branch.";
+        }
+        return errors;
+    }, [
+        autoCreatePR,
+        branchMode,
+        branchValidation,
+        defaultBranchName,
+        existingBranchNames,
+        selectedSource,
+        title,
+        trimmedNewBranch,
+        trimmedPrompt,
+        trimmedTitle,
+    ]);
+
+    const isFormValid = Object.keys(validationErrors).length === 0;
 
     const createMutation = useMutation({
         mutationFn: async () => {
-            if (!client || !selectedSource || !prompt) return;
+            if (!client || !selectedSource || !trimmedPrompt || !branchValidation) return;
             return client.createSession({
-                prompt,
-                title: title || undefined,
+                prompt: trimmedPrompt,
+                title: trimmedTitle || undefined,
                 sourceContext: {
                     source: selectedSource,
-                    githubRepoContext: { startingBranch: branch },
+                    githubRepoContext: { startingBranch: branchValidation },
                 },
                 requirePlanApproval: requireApproval,
                 automationMode: autoCreatePR ? "AUTO_CREATE_PR" : undefined,
@@ -117,7 +202,11 @@ export default function NewSessionPage() {
                             placeholder="e.g., Add unit tests for auth module"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
+                            aria-describedby={titleCountId}
                         />
+                        <p id={titleCountId} className="text-xs text-white/40 text-right">
+                            {title.length} characters
+                        </p>
                     </div>
 
                     {/* Prompt */}
@@ -129,8 +218,13 @@ export default function NewSessionPage() {
                             placeholder="Describe the task in detail. Be specific about what you want Jules to accomplish..."
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
+                            onBlur={() => setShowErrors(true)}
                             className="min-h-[150px]"
+                            aria-describedby={promptCountId}
                         />
+                        <p id={promptCountId} className="text-xs text-white/40 text-right">
+                            {prompt.length} characters
+                        </p>
                     </div>
 
                     {/* Quick Start Templates */}
@@ -172,61 +266,34 @@ export default function NewSessionPage() {
                             placeholder="Search repositories..."
                             value={sourceFilter}
                             onChange={(e) => setSourceFilter(e.target.value)}
-                            aria-label="Search repositories"
+                            aria-describedby={sourceFilterCountId}
                         />
-                        {sourcesLoading || sourcesFetching ? (
+                        <p id={sourceFilterCountId} className="text-xs text-white/40 text-right">
+                            {sourceFilter.length} characters
+                        </p>
+                        {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
                                 {sourcesFetching ? "Searching repositories..." : "Loading repositories..."}
                             </div>
                         ) : sources.length > 0 ? (
-                            <div className="space-y-2">
-                                <p className="text-xs text-white/40">
-                                    Showing {sources.length} repository{sources.length === 1 ? "" : "ies"}
-                                </p>
-                                <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto">
-                                    {sources.map((source) => (
-                                        <button
-                                            key={source.name}
-                                            type="button"
-                                            onClick={() => {
-                                                setSelectedSource(source.name);
-                                                setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
-                                            }}
-                                            title={`Source: ${source.id || source.name}`}
-                                            className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
-                                                ? "border-indigo-500 bg-indigo-500/10"
-                                                : "border-white/10 bg-white/5 hover:bg-white/10"
-                                                }`}
-                                        >
-                                            <Layers className="h-5 w-5 text-white/50" />
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-medium truncate">
-                                                    {source.githubRepo?.owner}/{source.githubRepo?.repo}
-                                                </p>
-                                                <p className="text-xs text-white/40">
-                                                    {source.githubRepo?.isPrivate ? "Private" : "Public"}
-                                                    {source.githubRepo?.defaultBranch?.displayName ? (
-                                                        <span>
-                                                            {" "}
-                                                            • Default: {source.githubRepo.defaultBranch.displayName}
-                                                        </span>
-                                                    ) : null}
-                                                    {source.githubRepo?.branches?.length ? (
-                                                        <span> • {source.githubRepo.branches.length} branches</span>
-                                                    ) : null}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                                {sourcesQuery.hasNextPage && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => sourcesQuery.fetchNextPage()}
-                                        disabled={sourcesQuery.isFetchingNextPage}
-                                        className="w-full"
+                            <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto">
+                                {sources.map((source) => (
+                                    <button
+                                        key={source.name}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedSource(source.name);
+                                            setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
+                                            setBranchMode("existing");
+                                            setNewBranchName("");
+                                            setShowErrors(true);
+                                        }}
+                                        title={`Source: ${source.id || source.name}`}
+                                        className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
+                                            ? "border-indigo-500 bg-indigo-500/10"
+                                            : "border-white/10 bg-white/5 hover:bg-white/10"
+                                            }`}
                                     >
                                         {sourcesQuery.isFetchingNextPage ? "Loading more..." : "Load more repositories"}
                                     </Button>
@@ -262,7 +329,10 @@ export default function NewSessionPage() {
                                     </Link>
                                 )}
                             </div>
-                        ) : null}
+                        )}
+                        {showErrors && validationErrors.source && (
+                            <p className="text-xs text-rose-300">{validationErrors.source}</p>
+                        )}
                     </div>
 
                     {/* Source Details */}
@@ -320,22 +390,65 @@ export default function NewSessionPage() {
                         </div>
                     )}
 
-                    {/* Branch */}
+                    {/* Branching */}
                     {selectedSourceObj && (
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-white/80">Branch</label>
-                            {(defaultBranch || branchCount > 0) && (
-                                <p className="text-xs text-white/40">
-                                    {defaultBranch ? `Default: ${defaultBranch}` : "Default branch unavailable"}
-                                    {branchCount > 0 ? ` • ${branchCount} branches` : ""}
-                                </p>
-                            )}
-                            {showBranchDisclosure ? (
-                                <details className="rounded-lg border border-white/10 bg-white/5">
-                                    <summary className="cursor-pointer select-none px-4 py-2 text-sm text-white/70">
-                                        View branches
-                                    </summary>
-                                    <div className="p-3 pt-2">
+                            <label className="text-sm font-medium text-white/80">Branching</label>
+                            <p className="text-xs text-white/40">
+                                Choose an existing branch or create a new one for this session.
+                            </p>
+                            <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setBranchMode("existing")}
+                                    className={`px-3 py-1.5 text-sm rounded-md transition ${branchMode === "existing"
+                                        ? "bg-indigo-500/30 text-white"
+                                        : "text-white/60 hover:text-white"
+                                        }`}
+                                >
+                                    Existing branch
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBranchMode("new")}
+                                    className={`px-3 py-1.5 text-sm rounded-md transition ${branchMode === "new"
+                                        ? "bg-indigo-500/30 text-white"
+                                        : "text-white/60 hover:text-white"
+                                        }`}
+                                >
+                                    New branch
+                                </button>
+                            </div>
+                            {branchMode === "existing" ? (
+                                <>
+                                    {(defaultBranch || branchCount > 0) && (
+                                        <p className="text-xs text-white/40">
+                                            {defaultBranch
+                                                ? `Default: ${defaultBranch}`
+                                                : "Default branch unavailable"}
+                                            {branchCount > 0 ? ` • ${branchCount} branches` : ""}
+                                        </p>
+                                    )}
+                                    {showBranchDisclosure ? (
+                                        <details className="rounded-lg border border-white/10 bg-white/5">
+                                            <summary className="cursor-pointer select-none px-4 py-2 text-sm text-white/70">
+                                                View branches
+                                            </summary>
+                                            <div className="p-3 pt-2">
+                                                <select
+                                                    value={branch}
+                                                    onChange={(e) => setBranch(e.target.value)}
+                                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                                >
+                                                    {branchOptions.map((b) => (
+                                                        <option key={b.displayName} value={b.displayName}>
+                                                            {b.displayName}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        </details>
+                                    ) : (
                                         <select
                                             value={branch}
                                             onChange={(e) => setBranch(e.target.value)}
@@ -347,26 +460,30 @@ export default function NewSessionPage() {
                                                 </option>
                                             ))}
                                         </select>
-                                    </div>
-                                </details>
+                                    )}
+                                </>
                             ) : (
-                                <select
-                                    value={branch}
-                                    onChange={(e) => setBranch(e.target.value)}
-                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
-                                >
-                                    {branchOptions.map((b) => (
-                                        <option key={b.displayName} value={b.displayName}>
-                                            {b.displayName}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="space-y-2">
+                                    <Input
+                                        placeholder="e.g., jules/new-feature"
+                                        value={newBranchName}
+                                        onChange={(e) => setNewBranchName(e.target.value)}
+                                        onBlur={() => setShowErrors(true)}
+                                    />
+                                    <p className="text-xs text-white/40">
+                                        New branches are created from the default branch.
+                                    </p>
+                                </div>
+                            )}
+                            {showErrors && validationErrors.branch && (
+                                <p className="text-xs text-rose-300">{validationErrors.branch}</p>
                             )}
                         </div>
                     )}
 
-                    {/* Options */}
+                    {/* Workflow Configuration */}
                     <div className="space-y-3">
+                        <p className="text-sm font-medium text-white/80">Workflow Settings</p>
                         <label className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="checkbox"
@@ -385,6 +502,9 @@ export default function NewSessionPage() {
                             />
                             <span className="text-sm">Automatically create pull request</span>
                         </label>
+                        {showErrors && validationErrors.autoCreatePR && (
+                            <p className="text-xs text-rose-300">{validationErrors.autoCreatePR}</p>
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -395,8 +515,12 @@ export default function NewSessionPage() {
                     <Button variant="outline">Cancel</Button>
                 </Link>
                 <Button
-                    onClick={() => createMutation.mutate()}
-                    disabled={!prompt || !selectedSource || createMutation.isPending}
+                    onClick={() => {
+                        setShowErrors(true);
+                        if (!isFormValid) return;
+                        createMutation.mutate();
+                    }}
+                    disabled={createMutation.isPending || (showErrors && !isFormValid)}
                     size="lg"
                 >
                     {createMutation.isPending ? (

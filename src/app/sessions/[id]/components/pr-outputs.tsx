@@ -1,0 +1,134 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Check, Copy, GitPullRequest } from "lucide-react";
+import { toast } from "sonner";
+import { Badge, Button, Card, CardContent } from "@/components/ui";
+import { type SessionOutput } from "@/lib/jules-api";
+import { cn } from "@/lib/utils";
+
+const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "default"> = {
+  open: "success",
+  merged: "success",
+  closed: "error",
+  draft: "warning",
+};
+
+function formatDate(value?: string) {
+  if (!value) return "Unknown";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString();
+}
+
+function formatStatus(status?: string) {
+  if (!status) return "Unknown";
+  return status.replace(/_/g, " ");
+}
+
+export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
+  const pullRequests = useMemo(
+    () => outputs.map((output) => output.pullRequest).filter(Boolean),
+    [outputs]
+  );
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+
+  if (pullRequests.length === 0) return null;
+
+  const handleCopy = async (url: string) => {
+    try {
+      await navigator.clipboard?.writeText(url);
+      setCopiedUrl(url);
+      toast.success("Pull request URL copied.");
+      setTimeout(() => setCopiedUrl((current) => (current === url ? null : current)), 2000);
+    } catch (error) {
+      console.error("Failed to copy PR URL", error);
+      toast.error("Unable to copy URL. Please try again.");
+    }
+  };
+
+  return (
+    <Card className="border border-emerald-500/20 bg-emerald-500/5">
+      <CardContent className="p-4 space-y-4">
+        <div className="flex items-center gap-2 text-emerald-200">
+          <GitPullRequest className="h-4 w-4" />
+          <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">PR Outputs</h2>
+        </div>
+        <div className="space-y-4">
+          {pullRequests.map((pullRequest, index) => {
+            if (!pullRequest) return null;
+            const statusLabel = formatStatus(pullRequest.status);
+            const statusVariant = STATUS_VARIANTS[pullRequest.status?.toLowerCase() ?? ""] ?? "default";
+            const isCopied = copiedUrl === pullRequest.url;
+
+            return (
+              <div
+                key={`${pullRequest.url}-${index}`}
+                className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-white">{pullRequest.title}</p>
+                    <p className="text-xs text-white/60 line-clamp-2">
+                      {pullRequest.description || "No description provided."}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={statusVariant}>{statusLabel}</Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleCopy(pullRequest.url)}
+                      className={cn("h-8 text-[11px]", isCopied && "border-emerald-400 text-emerald-200")}
+                      aria-label="Copy pull request URL"
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          Copy URL
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 text-xs text-white/60 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-[10px] uppercase tracking-wider text-white/40">Author</p>
+                    <p className="mt-1 text-white/80">
+                      {pullRequest.author || "Unknown"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-[10px] uppercase tracking-wider text-white/40">Created</p>
+                    <p className="mt-1 text-white/80">{formatDate(pullRequest.createdAt)}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-[10px] uppercase tracking-wider text-white/40">Updated</p>
+                    <p className="mt-1 text-white/80">{formatDate(pullRequest.updatedAt)}</p>
+                  </div>
+                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-[10px] uppercase tracking-wider text-white/40">URL</p>
+                    <a
+                      href={pullRequest.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block truncate text-indigo-300 hover:text-indigo-200"
+                    >
+                      {pullRequest.url}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

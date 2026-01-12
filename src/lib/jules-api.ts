@@ -35,6 +35,10 @@ export interface PullRequest {
     url: string;
     title: string;
     description: string;
+    author?: string;
+    status?: string;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export interface SourceContext {

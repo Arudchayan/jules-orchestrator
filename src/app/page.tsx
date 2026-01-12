@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts";
+import { buildSessionChartData } from "@/lib/session-charts";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 function MetricCard({
@@ -143,12 +144,17 @@ export default function DashboardPage() {
   const hasKey = typeof window !== "undefined" && hasApiKey();
   const client = getJulesClient();
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [nextPageToken, setNextPageToken] = useState<string | undefined>(undefined);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 50,
+    nextPageToken: undefined as string | undefined,
+  });
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["sessions"],
-    queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
+    queryFn: () => client?.listSessions(pagination.limit) || Promise.resolve({ sessions: [] }),
     enabled: !!client,
     refetchInterval: 30000, // Poll every 30 seconds (balanced performance/responsiveness)
   });
@@ -200,16 +206,28 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setSessions(data?.sessions || []);
-    setNextPageToken(data?.nextPageToken);
+    setPagination((prev) => ({
+      ...prev,
+      page: 1,
+      nextPageToken: data?.nextPageToken,
+    }));
+    setLoadMoreError(null);
   }, [data]);
 
   const handleLoadMore = async () => {
-    if (!client || !nextPageToken) return;
+    if (!client || !pagination.nextPageToken) return;
     setIsLoadingMore(true);
+    setLoadMoreError(null);
     try {
-      const nextPage = await client.listSessions(50, nextPageToken);
+      const nextPage = await client.listSessions(pagination.limit, pagination.nextPageToken);
       setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
-      setNextPageToken(nextPage.nextPageToken);
+      setPagination((prev) => ({
+        ...prev,
+        page: prev.page + 1,
+        nextPageToken: nextPage.nextPageToken,
+      }));
+    } catch (err) {
+      setLoadMoreError(err instanceof Error ? err.message : "Unable to load more sessions.");
     } finally {
       setIsLoadingMore(false);
     }
@@ -220,6 +238,7 @@ export default function DashboardPage() {
   const completedSessions = sessions.filter((s) => s.state === "COMPLETED");
   const failedSessions = sessions.filter((s) => s.state === "FAILED");
   const prsCreated = sessions.filter((s) => s.outputs?.[0]?.pullRequest).length;
+  const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions]);
 
   if (!hasKey) {
     return <NoApiKeyState />;
@@ -329,8 +348,11 @@ export default function DashboardPage() {
       {/* Charts */}
       {sessions.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <SessionsOverTimeChart sessions={sessions} />
-          <SessionStatusChart sessions={sessions} />
+          <SessionsOverTimeChart
+            data={sessionChartData.overTime}
+            hasData={sessionChartData.hasOverTimeData}
+          />
+          <SessionStatusChart data={sessionChartData.statusDistribution} />
         </div>
       )}
 
@@ -376,12 +398,17 @@ export default function DashboardPage() {
                 <SessionCard key={getSessionId(session) || session.name} session={session} />
               ))}
             </div>
-            {nextPageToken && (
+            {pagination.nextPageToken ? (
               <div className="flex justify-center">
                 <Button variant="outline" onClick={handleLoadMore} disabled={isLoadingMore}>
                   {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
                 </Button>
               </div>
+            ) : (
+              <p className="text-center text-sm text-white/50">All sessions loaded.</p>
+            )}
+            {loadMoreError && (
+              <p className="text-center text-sm text-rose-200">{loadMoreError}</p>
             )}
           </div>
         ) : (

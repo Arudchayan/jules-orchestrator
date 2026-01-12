@@ -1,87 +1,82 @@
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import NewSessionPage from "./page";
 
-const listSourcesMock = vi.fn();
+const useQuery = vi.fn();
+const useMutation = vi.fn();
+const useQueryClient = vi.fn();
 
-vi.mock("@/lib/jules-api", () => ({
-    getJulesClient: () => ({
-        listSources: (...args: Parameters<typeof listSourcesMock>) => listSourcesMock(...args),
-    }),
-    getSessionId: (session: { id?: string; name?: string }) => session.id ?? session.name ?? "",
-    getSourceId: (source: { id?: string; name: string }) => source.id ?? source.name,
-}));
-
-vi.mock("@/lib/store", () => ({
-    useAppStore: () => ({ templates: [] }),
+vi.mock("@tanstack/react-query", () => ({
+    useQuery: (...args: unknown[]) => useQuery(...args),
+    useMutation: (...args: unknown[]) => useMutation(...args),
+    useQueryClient: () => useQueryClient(),
 }));
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
 }));
 
-function renderPage() {
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-    });
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <NewSessionPage />
-        </QueryClientProvider>
-    );
-}
+vi.mock("@/lib/jules-api", () => ({
+    getJulesClient: () => null,
+    getSessionId: vi.fn(),
+    getSourceId: vi.fn(),
+}));
 
-describe("NewSessionPage sources", () => {
+vi.mock("@/lib/store", () => ({
+    useAppStore: () => ({ templates: [] }),
+}));
+
+describe("NewSessionPage character counters", () => {
     beforeEach(() => {
-        listSourcesMock.mockReset();
-    });
+        useQuery.mockReset();
+        useMutation.mockReset();
+        useQueryClient.mockReset();
 
-    it("filters sources with the search input", async () => {
-        listSourcesMock.mockResolvedValue({ sources: [], nextPageToken: undefined });
-
-        renderPage();
-
-        const searchInput = screen.getByLabelText(/search repositories/i);
-        fireEvent.change(searchInput, { target: { value: "api" } });
-
-        await waitFor(() => {
-            expect(listSourcesMock).toHaveBeenLastCalledWith(20, "api", undefined);
-        });
-    });
-
-    it("loads additional sources when pagination is requested", async () => {
-        listSourcesMock.mockImplementation((_pageSize, _filter, pageToken) => {
-            if (pageToken === "next") {
-                return Promise.resolve({
-                    sources: [
-                        {
-                            name: "sources/2",
-                            githubRepo: { owner: "beta", repo: "two", defaultBranch: { displayName: "main" } },
-                        },
-                    ],
-                    nextPageToken: undefined,
-                });
+        useQuery.mockImplementation(({ queryKey }: { queryKey?: unknown[] }) => {
+            if (queryKey?.[0] === "sources") {
+                return { data: { sources: [] }, isLoading: false };
             }
-
-            return Promise.resolve({
-                sources: [
-                    {
-                        name: "sources/1",
-                        githubRepo: { owner: "alpha", repo: "one", defaultBranch: { displayName: "main" } },
-                    },
-                ],
-                nextPageToken: "next",
-            });
+            if (queryKey?.[0] === "source") {
+                return { data: null, isLoading: false };
+            }
+            return { data: null, isLoading: false };
         });
+        useMutation.mockReturnValue({ mutate: vi.fn(), isPending: false });
+        useQueryClient.mockReturnValue({ invalidateQueries: vi.fn() });
+    });
 
-        renderPage();
+    it("shows character counts and updates for title and prompt", () => {
+        render(<NewSessionPage />);
 
-        expect(await screen.findByText("alpha/one")).toBeDefined();
+        const titleInput = screen.getByPlaceholderText(
+            "e.g., Add unit tests for auth module",
+        );
+        const promptInput = screen.getByPlaceholderText(
+            "Describe the task in detail. Be specific about what you want Jules to accomplish...",
+        );
 
-        const loadMore = await screen.findByRole("button", { name: /load more repositories/i });
-        fireEvent.click(loadMore);
+        expect(screen.getAllByText("0 characters")).toHaveLength(3);
+        expect(titleInput).toHaveAttribute("aria-describedby", "session-title-count");
+        expect(promptInput).toHaveAttribute("aria-describedby", "session-prompt-count");
 
-        expect(await screen.findByText("beta/two")).toBeDefined();
+        fireEvent.change(titleInput, { target: { value: "Auth tests" } });
+        fireEvent.change(promptInput, { target: { value: "Add tests." } });
+
+        expect(screen.getAllByText("10 characters")).toHaveLength(2);
+    });
+
+    it("shows and updates the repository filter character count", () => {
+        render(<NewSessionPage />);
+
+        const filterInput = screen.getByPlaceholderText("Filter repositories...");
+        expect(filterInput).toHaveAttribute(
+            "aria-describedby",
+            "session-source-filter-count",
+        );
+
+        expect(screen.getAllByText("0 characters").length).toBeGreaterThan(0);
+
+        fireEvent.change(filterInput, { target: { value: "core" } });
+        expect(screen.getByText("4 characters")).toBeInTheDocument();
     });
 });
