@@ -1,0 +1,115 @@
+// Codebase Health API
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/db";
+import { codebaseHealthService, type HealthMetrics } from "@/lib/codebase-health";
+
+// GET /api/health - Get health overview for all repos
+export async function GET(request: NextRequest) {
+  try {
+    const searchParams = request.nextUrl.searchParams;
+    const repoOwner = searchParams.get("owner");
+    const repoName = searchParams.get("repo");
+    const branch = searchParams.get("branch") || "main";
+    const days = parseInt(searchParams.get("days") || "30", 10);
+
+    if (repoOwner && repoName) {
+      // Get specific repo health
+      const history = await codebaseHealthService.getHistory(
+        repoOwner,
+        repoName,
+        branch,
+        days
+      );
+
+      const latest = await prisma.codebaseHealth.findFirst({
+        where: { repoOwner, repoName, branch },
+        orderBy: { measuredAt: "desc" },
+      });
+
+      const degradation = await codebaseHealthService.checkDegradation(
+        repoOwner,
+        repoName,
+        branch
+      );
+
+      return NextResponse.json({
+        repo: `${repoOwner}/${repoName}`,
+        branch,
+        latest: latest
+          ? {
+              score: latest.healthScore,
+              testCoverage: latest.testCoverage,
+              lintErrors: latest.lintErrors,
+              typeErrors: latest.typeErrors,
+              trend: latest.scoreTrend,
+              measuredAt: latest.measuredAt,
+            }
+          : null,
+        history,
+        degradation,
+      });
+    }
+
+    // Get all repo health summaries
+    const repos = await prisma.codebaseHealth.groupBy({
+      by: ["repoOwner", "repoName"],
+      _max: {
+        healthScore: true,
+        measuredAt: true,
+      },
+    });
+
+    return NextResponse.json({
+      repos: repos.map((r) => ({
+        owner: r.repoOwner,
+        name: r.repoName,
+        latestScore: r._max.healthScore,
+        lastMeasured: r._max.measuredAt,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to fetch health data:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch health data" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/health - Record new health measurement
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { repoOwner, repoName, branch, metrics } = body as {
+      repoOwner: string;
+      repoName: string;
+      branch: string;
+      metrics: HealthMetrics;
+    };
+
+    if (!repoOwner || !repoName || !metrics) {
+      return NextResponse.json(
+        { error: "repoOwner, repoName, and metrics are required" },
+        { status: 400 }
+      );
+    }
+
+    const score = await codebaseHealthService.record(
+      repoOwner,
+      repoName,
+      branch || "main",
+      metrics
+    );
+
+    return NextResponse.json({
+      success: true,
+      score,
+    });
+  } catch (error) {
+    console.error("Failed to record health measurement:", error);
+    return NextResponse.json(
+      { error: "Failed to record health measurement" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,91 @@
+// Reject an approval request
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/db";
+import { auth } from "@/auth";
+
+interface RouteParams {
+  params: Promise<{ id: string }>;
+}
+
+// POST /api/approvals/[id]/reject
+export async function POST(request: NextRequest, { params }: RouteParams) {
+  try {
+    const { id } = await params;
+    const session = await auth();
+
+    // Get approval request
+    const approval = await prisma.approvalRequest.findUnique({
+      where: { id },
+    });
+
+    if (!approval) {
+      return NextResponse.json(
+        { error: "Approval request not found" },
+        { status: 404 }
+      );
+    }
+
+    if (approval.status !== "pending") {
+      return NextResponse.json(
+        { error: `Approval already ${approval.status}` },
+        { status: 400 }
+      );
+    }
+
+    // Get optional comment from body
+    let comment: string | undefined;
+    try {
+      const body = await request.json();
+      comment = body.comment;
+    } catch {
+      // No body or invalid JSON
+    }
+
+    // Update approval and create action
+    const [updatedApproval] = await prisma.$transaction([
+      prisma.approvalRequest.update({
+        where: { id },
+        data: {
+          status: "rejected",
+          resolvedAt: new Date(),
+        },
+      }),
+      prisma.approvalAction.create({
+        data: {
+          requestId: id,
+          action: "rejected",
+          comment,
+          userId: session?.user?.email
+            ? (await prisma.user.findUnique({ where: { email: session.user.email } }))?.id || "system"
+            : "system",
+        },
+      }),
+    ]);
+
+    // Log activity
+    await prisma.activityLog.create({
+      data: {
+        type: "approval",
+        action: "rejected",
+        entityType: "approval_request",
+        entityId: id,
+        metadata: JSON.stringify({
+          approvalType: approval.type,
+          title: approval.title,
+          reason: comment,
+        }),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      approval: updatedApproval,
+    });
+  } catch (error) {
+    console.error("Failed to reject request:", error);
+    return NextResponse.json(
+      { error: "Failed to reject request" },
+      { status: 500 }
+    );
+  }
+}

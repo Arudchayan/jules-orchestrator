@@ -2,43 +2,24 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
-import {
-    ArrowLeft,
-    ExternalLink,
-    Send,
-    CheckCircle,
-    GitPullRequest,
-    Trash2,
-    User,
-    Bot,
-    Cog,
-} from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
     Button,
-    Input,
-    SessionStatus,
     Spinner,
-    Badge,
+    Modal,
 } from "@/components/ui";
 import { getJulesClient, type Activity } from "@/lib/jules-api";
 
-const ORIGINATOR_ICONS = {
-    user: User,
-    agent: Bot,
-    system: Cog,
-} as const;
-
-const ORIGINATOR_COLORS = {
-    user: "text-indigo-400",
-    agent: "text-emerald-400",
-    system: "text-white/40",
-} as const;
+// New Components
+import { SessionHeader } from "./components/session-header";
+import { ChatFeed } from "./components/chat-feed";
+import { ChatInput } from "./components/chat-input";
+import { ActivityDetail } from "./components/activity-detail";
 
 export default function SessionDetailPage() {
     const params = useParams();
@@ -48,9 +29,19 @@ export default function SessionDetailPage() {
     const sessionId = params.id as string;
 
     const [message, setMessage] = useState("");
+    const [activities, setActivities] = useState<Activity[]>([]);
+    const [nextPageToken, setNextPageToken] = useState<string | undefined>();
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasLoadedMore, setHasLoadedMore] = useState(false);
+    const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
 
     // Fetch session
-    const { data: session, isLoading: sessionLoading } = useQuery({
+    const {
+        data: session,
+        isLoading: sessionLoading,
+        isError: sessionIsError,
+        refetch: refetchSession,
+    } = useQuery({
         queryKey: ["session", sessionId],
         queryFn: () => client?.getSession(`sessions/${sessionId}`),
         enabled: !!client && !!sessionId,
@@ -58,28 +49,76 @@ export default function SessionDetailPage() {
     });
 
     // Fetch activities
-    const { data: activitiesData } = useQuery({
+    const {
+        data: activitiesData,
+        refetch: _refetchActivities,
+    } = useQuery({
         queryKey: ["activities", sessionId],
-        queryFn: () => client?.listActivities(`sessions/${sessionId}`, 100),
+        queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
         enabled: !!client && !!sessionId,
         refetchInterval: 5000,
     });
 
-    const activities = activitiesData?.activities || [];
+    useEffect(() => {
+        setActivities([]);
+        setNextPageToken(undefined);
+        setHasLoadedMore(false);
+    }, [sessionId]);
 
-    // Send message mutation
+    useEffect(() => {
+        if (!activitiesData) return;
+        setActivities((prev) => {
+            if (!hasLoadedMore) {
+                return activitiesData.activities || [];
+            }
+            const existingIds = new Set(prev.map((activity) => activity.id));
+            const newActivities = activitiesData.activities.filter(
+                (activity) => !existingIds.has(activity.id)
+            );
+            return [...prev, ...newActivities];
+        });
+        if (!hasLoadedMore) {
+            setNextPageToken(activitiesData.nextPageToken);
+        }
+    }, [activitiesData, hasLoadedMore]);
+
+    const handleLoadMore = async () => {
+        if (!client || !nextPageToken || isLoadingMore) return;
+        setIsLoadingMore(true);
+        try {
+            setHasLoadedMore(true);
+            const data = await client.listActivities(
+                `sessions/${sessionId}`,
+                50,
+                nextPageToken
+            );
+            setActivities((prev) => [...prev, ...data.activities]);
+            setNextPageToken(data.nextPageToken);
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
+
+    const { data: activityDetail, isLoading: activityLoading } = useQuery({
+        queryKey: ["activity", sessionId, selectedActivityId],
+        queryFn: () =>
+            client?.getActivity(`sessions/${sessionId}`, selectedActivityId ?? ""),
+        enabled: !!client && !!sessionId && !!selectedActivityId,
+    });
+
+    // Mutations
     const sendMutation = useMutation({
         mutationFn: async () => {
             if (!client || !message) return;
-            await client.sendMessage(`sessions/${sessionId}`, message);
+            const msg = message;
             setMessage("");
+            await client.sendMessage(`sessions/${sessionId}`, msg);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["activities", sessionId] });
         },
     });
 
-    // Approve plan mutation
     const approveMutation = useMutation({
         mutationFn: async () => {
             if (!client) return;
@@ -91,7 +130,26 @@ export default function SessionDetailPage() {
         },
     });
 
-    // Delete session mutation
+    const pauseMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.pauseSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+        },
+    });
+
+    const resumeMutation = useMutation({
+        mutationFn: async () => {
+            if (!client) return;
+            await client.resumeSession(`sessions/${sessionId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["session", sessionId] });
+        },
+    });
+
     const deleteMutation = useMutation({
         mutationFn: async () => {
             if (!client) return;
@@ -105,223 +163,100 @@ export default function SessionDetailPage() {
 
     if (sessionLoading) {
         return (
-            <div className="flex justify-center py-20">
-                <Spinner className="h-8 w-8" />
+            <div className="flex flex-col items-center justify-center py-32 space-y-4">
+                <Spinner className="h-8 w-8 text-indigo-500" />
+                <p className="text-sm text-white/40 animate-pulse">Initializing session context...</p>
             </div>
         );
     }
 
-    if (!session) {
+    if (sessionIsError || !session) {
         return (
-            <Card>
-                <CardContent className="py-12 text-center">
-                    <p className="text-white/50">Session not found</p>
-                    <Link href="/sessions">
-                        <Button variant="outline" className="mt-4">
-                            Back to Sessions
-                        </Button>
-                    </Link>
-                </CardContent>
-            </Card>
+            <div className="max-w-2xl mx-auto py-20 px-6">
+                <Card className="border-rose-500/20 bg-rose-500/5 backdrop-blur-md">
+                    <CardHeader>
+                        <CardTitle className="text-rose-400">Connection Interrupted</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-white/60">
+                            The secure connection to the Jules Orchestrator was lost. This can happen if the API key is invalid or the session has expired.
+                        </p>
+                        <div className="flex gap-3">
+                            <Button onClick={() => refetchSession()}>Reconnect</Button>
+                            <Link href="/sessions">
+                                <Button variant="ghost">Dashboard</Button>
+                            </Link>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
         );
     }
 
     const needsApproval = session.state === "AWAITING_PLAN_APPROVAL";
+    const isPaused = session.state === "PAUSED";
     const isActive = ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
         session.state
     );
 
     return (
-        <div className="space-y-6 animate-fade-in">
-            {/* Header */}
-            <div className="flex items-start justify-between">
-                <div className="flex items-center gap-4">
-                    <Link href="/sessions">
-                        <Button variant="ghost" size="icon">
-                            <ArrowLeft className="h-5 w-5" />
-                        </Button>
-                    </Link>
-                    <div>
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-bold">{session.title || "Untitled Session"}</h1>
-                            <SessionStatus state={session.state} />
-                        </div>
-                        <p className="text-white/50 mt-1 text-sm">
-                            Created {new Date(session.createTime).toLocaleString()}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <a href={session.url} target="_blank" rel="noopener noreferrer">
-                        <Button variant="outline" size="sm">
-                            <ExternalLink className="h-4 w-4" />
-                            Open in Jules
-                        </Button>
-                    </a>
-                    <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => {
-                            if (confirm("Delete this session?")) {
-                                deleteMutation.mutate();
-                            }
-                        }}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
+        <div className="flex flex-col h-[calc(100vh-4rem)] -m-6 overflow-hidden bg-black/40">
+            {/* Context Header */}
+            <div className="p-6 pb-4 border-b border-white/5 bg-black/40 backdrop-blur-2xl z-20 shadow-xl">
+                <SessionHeader
+                    session={session}
+                    isPaused={isPaused}
+                    canPause={isActive}
+                    onPause={() => pauseMutation.mutate()}
+                    onResume={() => resumeMutation.mutate()}
+                    onDelete={() => { if (confirm("Permanently delete this session?")) deleteMutation.mutate(); }}
+                    pausePending={pauseMutation.isPending}
+                    resumePending={resumeMutation.isPending}
+                />
             </div>
 
-            {/* Prompt */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Prompt</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-white/80 whitespace-pre-wrap">{session.prompt}</p>
-                </CardContent>
-            </Card>
+            {/* Main Chat Area */}
+            <div className="flex-1 flex flex-col min-h-0 relative">
+                <ChatFeed
+                    activities={activities}
+                    isLoadingMore={isLoadingMore}
+                    hasMore={!!nextPageToken}
+                    onLoadMore={handleLoadMore}
+                    onApprovePlan={() => approveMutation.mutate()}
+                    approvePending={approveMutation.isPending}
+                    canApprove={needsApproval}
+                    onActivityClick={(id) => setSelectedActivityId(id)}
+                />
 
-            {/* Approve Plan Action */}
-            {needsApproval && (
-                <Card className="border-amber-500/30 bg-amber-500/5">
-                    <CardContent className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <CheckCircle className="h-5 w-5 text-amber-400" />
-                            <span>This session is waiting for plan approval</span>
-                        </div>
-                        <Button onClick={() => approveMutation.mutate()} disabled={approveMutation.isPending}>
-                            {approveMutation.isPending ? "Approving..." : "Approve Plan"}
-                        </Button>
-                    </CardContent>
-                </Card>
-            )}
+                {/* Sticky Input Bar */}
+                {isActive && (
+                    <ChatInput
+                        value={message}
+                        onChange={setMessage}
+                        onSend={() => sendMutation.mutate()}
+                        isPending={sendMutation.isPending}
+                    />
+                )}
+            </div>
 
-            {/* Output (PR) */}
-            {session.outputs?.[0]?.pullRequest && (
-                <Card className="border-emerald-500/30 bg-emerald-500/5">
-                    <CardContent className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <GitPullRequest className="h-5 w-5 text-emerald-400" />
-                            <div>
-                                <p className="font-medium">{session.outputs[0].pullRequest.title}</p>
-                                <p className="text-sm text-white/50">{session.outputs[0].pullRequest.description}</p>
-                            </div>
-                        </div>
-                        <a
-                            href={session.outputs[0].pullRequest.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <Button variant="outline" size="sm">
-                                <ExternalLink className="h-4 w-4" />
-                                View PR
-                            </Button>
-                        </a>
-                    </CardContent>
-                </Card>
-            )}
-
-            {/* Activity Feed */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Activity</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {activities.length > 0 ? (
-                        activities.map((activity) => (
-                            <ActivityItem key={activity.id} activity={activity} />
-                        ))
-                    ) : (
-                        <p className="text-white/50 text-center py-4">No activity yet</p>
-                    )}
-                </CardContent>
-            </Card>
-
-            {/* Chat Input (for active sessions) */}
-            {isActive && (
-                <Card>
-                    <CardContent className="p-4">
-                        <div className="flex gap-3">
-                            <Input
-                                placeholder="Send a message to Jules..."
-                                value={message}
-                                onChange={(e) => setMessage(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendMutation.mutate()}
-                                className="flex-1"
-                            />
-                            <Button onClick={() => sendMutation.mutate()} disabled={!message || sendMutation.isPending}>
-                                <Send className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            )}
-        </div>
-    );
-}
-
-function ActivityItem({ activity }: { activity: Activity }) {
-    const Icon = ORIGINATOR_ICONS[activity.originator];
-    const colorClass = ORIGINATOR_COLORS[activity.originator];
-
-    return (
-        <div className="flex gap-3">
-            <div
-                className={`h-8 w-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 ${colorClass}`}
+            {/* Artifact Detail Modal */}
+            <Modal
+                isOpen={!!selectedActivityId}
+                onClose={() => setSelectedActivityId(null)}
+                title="Activity Analysis"
             >
-                <Icon className="h-4 w-4" />
-            </div>
-            <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium capitalize">{activity.originator}</span>
-                    <span className="text-xs text-white/40">
-                        {new Date(activity.createTime).toLocaleTimeString()}
-                    </span>
-                </div>
-                <p className="text-sm text-white/70 mt-1">{activity.description}</p>
-
-                {/* Plan Generated */}
-                {activity.planGenerated && (
-                    <div className="mt-2 p-3 rounded-lg bg-white/5 border border-white/10">
-                        <p className="text-xs font-medium text-white/50 mb-2">Plan Steps:</p>
-                        <ol className="list-decimal list-inside space-y-1">
-                            {activity.planGenerated.plan.steps.map((step) => (
-                                <li key={step.id} className="text-sm text-white/80">
-                                    <span className="font-medium">{step.title}</span>
-                                    <span className="text-white/50"> - {step.description}</span>
-                                </li>
-                            ))}
-                        </ol>
+                {activityLoading ? (
+                    <div className="flex justify-center py-20">
+                        <Spinner className="h-6 w-6" />
+                    </div>
+                ) : activityDetail ? (
+                    <ActivityDetail activity={activityDetail} />
+                ) : (
+                    <div className="py-20 text-center text-white/20">
+                        <p className="text-sm">Information payload missing or unavailable.</p>
                     </div>
                 )}
-
-                {/* Messages */}
-                {activity.userMessaged && (
-                    <div className="mt-2 p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                        <p className="text-sm text-white/90">{activity.userMessaged.userMessage}</p>
-                    </div>
-                )}
-                {activity.agentMessaged && (
-                    <div className="mt-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                        <p className="text-sm text-white/90">{activity.agentMessaged.agentMessage}</p>
-                    </div>
-                )}
-
-                {/* Progress */}
-                {activity.progressUpdated && (
-                    <Badge variant="default" className="mt-2">
-                        {activity.progressUpdated.title}
-                    </Badge>
-                )}
-
-                {/* Session Failed */}
-                {activity.sessionFailed && (
-                    <Badge variant="error" className="mt-2">
-                        Failed: {activity.sessionFailed.reason}
-                    </Badge>
-                )}
-            </div>
+            </Modal>
         </div>
     );
 }

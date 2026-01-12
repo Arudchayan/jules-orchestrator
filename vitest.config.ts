@@ -7,6 +7,13 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         globals: true,
+        include: ['src/**/*.test.{ts,tsx}'],
+        coverage: {
+            reporter: ['text', 'json', 'html'],
+            include: ['src/lib/**/*.ts', 'src/components/**/*.tsx'],
+            exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts'],
+        },
+        setupFiles: ['./src/test-setup.ts'],
     },
     resolve: {
         alias: {

@@ -113,6 +113,18 @@ export interface Media {
     data: string;
 }
 
+export class JulesApiError extends Error {
+    status: number;
+    body: string;
+
+    constructor(status: number, body: string) {
+        super(`Jules API Error: ${status} - ${body}`);
+        this.name = "JulesApiError";
+        this.status = status;
+        this.body = body;
+    }
+}
+
 // API Client
 export class JulesClient {
     private apiKey: string;
@@ -136,7 +148,7 @@ export class JulesClient {
 
         if (!response.ok) {
             const error = await response.text();
-            throw new Error(`Jules API Error: ${response.status} - ${error}`);
+            throw new JulesApiError(response.status, error);
         }
 
         return response.json();
@@ -186,10 +198,26 @@ export class JulesClient {
         });
     }
 
+    async pauseSession(sessionId: string) {
+        return this.request<void>(`/${sessionId}:pauseSession`, {
+            method: "POST",
+            body: JSON.stringify({}),
+        });
+    }
+
+    async resumeSession(sessionId: string) {
+        return this.request<void>(`/${sessionId}:resumeSession`, {
+            method: "POST",
+            body: JSON.stringify({}),
+        });
+    }
+
     // Activities
-    async listActivities(sessionId: string, pageSize = 50) {
+    async listActivities(sessionId: string, pageSize = 50, pageToken?: string) {
+        const params = new URLSearchParams({ pageSize: String(pageSize) });
+        if (pageToken) params.set("pageToken", pageToken);
         return this.request<{ activities: Activity[]; nextPageToken?: string }>(
-            `/${sessionId}/activities?pageSize=${pageSize}`
+            `/${sessionId}/activities?${params}`
         );
     }
 
@@ -198,9 +226,11 @@ export class JulesClient {
     }
 
     // Sources
-    async listSources(pageSize = 30) {
+    async listSources(pageSize = 30, filter?: string) {
+        const params = new URLSearchParams({ pageSize: String(pageSize) });
+        if (filter) params.set("filter", filter);
         return this.request<{ sources: Source[]; nextPageToken?: string }>(
-            `/sources?pageSize=${pageSize}`
+            `/sources?${params}`
         );
     }
 
@@ -245,4 +275,10 @@ export function getSessionId(session: Session): string {
     if (session.id) return session.id;
     const parts = session.name.split("/").filter(Boolean);
     return parts[parts.length - 1] ?? session.name;
+}
+
+export function getSourceId(source: Source): string {
+    if (source.id) return source.id;
+    const parts = source.name.split("/").filter(Boolean);
+    return parts[parts.length - 1] ?? source.name;
 }

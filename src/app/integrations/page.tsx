@@ -1,0 +1,546 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Plus,
+  Plug,
+  Check,
+  X,
+  Trash2,
+  Settings2,
+  RefreshCw,
+  Bell,
+  GitBranch,
+  Shield,
+  Bug,
+  Users, // Fallback for MS Teams
+} from "lucide-react";
+// Actual brand icons for software/services
+import {
+  SiVercel,
+  SiGithubactions,
+  SiSlack,
+  SiDiscord,
+  SiSentry,
+  SiRailway,
+  SiRender,
+  SiLinear,
+  SiJira,
+  SiSnyk,
+  SiDatadog,
+} from "react-icons/si";
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+  Modal,
+  Spinner,
+  Badge,
+} from "@/components/ui";
+
+// Icon mapping for integrations (using actual brand icons for proper recognition)
+const INTEGRATION_ICONS: Record<string, React.ElementType> = {
+  vercel: SiVercel,
+  github_actions: SiGithubactions,
+  slack: SiSlack,
+  discord: SiDiscord,
+  sentry: SiSentry,
+  railway: SiRailway,
+  render: SiRender,
+  linear: SiLinear,
+  jira: SiJira,
+  teams: Users, // Using lucide fallback (no dedicated Teams icon in simple-icons)
+  snyk: SiSnyk,
+  datadog: SiDatadog,
+};
+
+interface Integration {
+  id: string;
+  type: string;
+  name: string;
+  config: Record<string, unknown>;
+  isActive: boolean;
+  lastSyncAt: string | null;
+  createdAt: string;
+  _count: { events: number };
+}
+
+const INTEGRATION_TYPES = [
+  {
+    type: "vercel",
+    name: "Vercel",
+    description: "Monitor deployments and auto-fix build failures",
+    category: "deployment",
+    fields: [
+      { key: "token", label: "API Token", type: "password", required: true },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+      { key: "projectFilter", label: "Project Filter (optional)", type: "text" },
+    ],
+  },
+  {
+    type: "github_actions",
+    name: "GitHub Actions",
+    description: "Monitor CI runs and auto-fix test failures",
+    category: "ci",
+    fields: [
+      { key: "token", label: "Personal Access Token", type: "password", required: true },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+    ],
+  },
+  {
+    type: "slack",
+    name: "Slack",
+    description: "Receive notifications and interact with Jules",
+    category: "notification",
+    fields: [
+      { key: "botToken", label: "Bot Token", type: "password", required: true },
+      { key: "defaultChannel", label: "Default Channel", type: "text", required: true },
+      { key: "signingSecret", label: "Signing Secret", type: "password" },
+    ],
+  },
+  {
+    type: "discord",
+    name: "Discord",
+    description: "Receive notifications in Discord channels",
+    category: "notification",
+    fields: [
+      { key: "webhookUrl", label: "Webhook URL", type: "password", required: true },
+    ],
+  },
+  {
+    type: "sentry",
+    name: "Sentry",
+    description: "Auto-fix production errors detected by Sentry",
+    category: "monitoring",
+    fields: [
+      { key: "authToken", label: "Auth Token", type: "password", required: true },
+      { key: "organization", label: "Organization Slug", type: "text", required: true },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+    ],
+  },
+  {
+    type: "railway",
+    name: "Railway",
+    description: "Monitor Railway deployments",
+    category: "deployment",
+    fields: [
+      { key: "token", label: "API Token", type: "password", required: true },
+    ],
+  },
+  {
+    type: "render",
+    name: "Render",
+    description: "Monitor Render deployments",
+    category: "deployment",
+    fields: [
+      { key: "apiKey", label: "API Key", type: "password", required: true },
+    ],
+  },
+  {
+    type: "linear",
+    name: "Linear",
+    description: "Create sessions from Linear issues",
+    category: "issue",
+    fields: [
+      { key: "apiKey", label: "API Key", type: "password", required: true },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+    ],
+  },
+  {
+    type: "jira",
+    name: "Jira",
+    description: "Create sessions from Jira issues",
+    category: "issue",
+    fields: [
+      { key: "email", label: "Email", type: "text", required: true },
+      { key: "apiToken", label: "API Token", type: "password", required: true },
+      { key: "domain", label: "Jira Domain (e.g., company.atlassian.net)", type: "text", required: true },
+    ],
+  },
+  {
+    type: "teams",
+    name: "Microsoft Teams",
+    description: "Send notifications to Teams channels",
+    category: "notification",
+    fields: [
+      { key: "webhookUrl", label: "Incoming Webhook URL", type: "password", required: true },
+    ],
+  },
+  {
+    type: "snyk",
+    name: "Snyk",
+    description: "Auto-fix security vulnerabilities",
+    category: "security",
+    fields: [
+      { key: "token", label: "API Token", type: "password", required: true },
+      { key: "organizationId", label: "Organization ID", type: "text", required: true },
+    ],
+  },
+  {
+    type: "datadog",
+    name: "Datadog",
+    description: "Monitor application performance",
+    category: "monitoring",
+    fields: [
+      { key: "apiKey", label: "API Key", type: "password", required: true },
+      { key: "appKey", label: "Application Key", type: "password", required: true },
+    ],
+  },
+];
+
+// Helper function to get icon for integration type
+function getIntegrationIcon(type: string): React.ElementType {
+  return INTEGRATION_ICONS[type] || Plug;
+}
+
+const CATEGORY_ICONS: Record<string, React.ElementType> = {
+  deployment: GitBranch,
+  ci: RefreshCw,
+  notification: Bell,
+  monitoring: Bug,
+  issue: Settings2,
+  security: Shield,
+};
+
+const CATEGORY_COLORS: Record<string, string> = {
+  deployment: "from-blue-500 to-cyan-600",
+  ci: "from-purple-500 to-pink-600",
+  notification: "from-amber-500 to-orange-600",
+  monitoring: "from-red-500 to-rose-600",
+  issue: "from-green-500 to-emerald-600",
+  security: "from-indigo-500 to-violet-600",
+};
+
+export default function IntegrationsPage() {
+  const queryClient = useQueryClient();
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [formData, setFormData] = useState<Record<string, string>>({});
+  const [integrationName, setIntegrationName] = useState("");
+
+  const { data } = useQuery<{ integrations: Integration[] }>({
+    queryKey: ["integrations"],
+    queryFn: async () => {
+      const response = await fetch("/api/integrations");
+      if (!response.ok) throw new Error("Failed to fetch integrations");
+      return response.json();
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (payload: { type: string; name: string; config: Record<string, string> }) => {
+      const response = await fetch("/api/integrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("Failed to create integration");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      resetForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Failed to delete integration");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      const response = await fetch(`/api/integrations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive }),
+      });
+      if (!response.ok) throw new Error("Failed to update integration");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+  });
+
+  const resetForm = () => {
+    setIsAddingNew(false);
+    setSelectedType(null);
+    setFormData({});
+    setIntegrationName("");
+  };
+
+  const handleCreate = () => {
+    if (!selectedType || !integrationName) return;
+    createMutation.mutate({
+      type: selectedType,
+      name: integrationName,
+      config: formData,
+    });
+  };
+
+  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType);
+
+  const integrations = data?.integrations ?? [];
+  const groupedByCategory = INTEGRATION_TYPES.reduce(
+    (acc, type) => {
+      if (!acc[type.category]) acc[type.category] = [];
+      acc[type.category].push(type);
+      return acc;
+    },
+    {} as Record<string, typeof INTEGRATION_TYPES>
+  );
+
+  return (
+    <div className="space-y-8 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Integrations</h1>
+          <p className="text-white/50 mt-1">Connect external services to automate workflows</p>
+        </div>
+        <Button onClick={() => setIsAddingNew(true)}>
+          <Plus className="h-5 w-5" />
+          Add Integration
+        </Button>
+      </div>
+
+      {/* Active Integrations */}
+      {integrations.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Active Integrations</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {integrations.map((integration) => {
+              const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type);
+              const category = typeInfo?.category || "other";
+
+              return (
+                <Card key={integration.id} className="group">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        {(() => {
+                          const IconComponent = getIntegrationIcon(integration.type);
+                          return (
+                            <div
+                              className={`h-10 w-10 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"} flex items-center justify-center`}
+                            >
+                              <IconComponent className="h-5 w-5 text-white" />
+                            </div>
+                          );
+                        })()}
+                        <div>
+                          <h3 className="font-medium">{integration.name}</h3>
+                          <p className="text-xs text-white/50">{typeInfo?.name || integration.type}</p>
+                        </div>
+                      </div>
+                      <Badge variant={integration.isActive ? "success" : "secondary"}>
+                        {integration.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-white/40">
+                      <span>{integration._count.events} events</span>
+                      {integration.lastSyncAt && (
+                        <span>Last sync: {new Date(integration.lastSyncAt).toLocaleDateString()}</span>
+                      )}
+                    </div>
+
+                    <div className="mt-4 pt-4 border-t border-white/10 flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => toggleMutation.mutate({ id: integration.id, isActive: !integration.isActive })}
+                      >
+                        {integration.isActive ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+                        {integration.isActive ? "Disable" : "Enable"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400"
+                        onClick={() => {
+                          if (confirm("Delete this integration?")) {
+                            deleteMutation.mutate(integration.id);
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Available Integrations */}
+      <div className="space-y-6">
+        <h2 className="text-xl font-semibold">Available Integrations</h2>
+
+        {Object.entries(groupedByCategory).map(([category, types]) => {
+          const Icon = CATEGORY_ICONS[category] || Plug;
+          return (
+            <div key={category} className="space-y-3">
+              <div className="flex items-center gap-2 text-white/60">
+                <Icon className="h-4 w-4" />
+                <span className="text-sm font-medium uppercase tracking-wider">
+                  {category.replace(/_/g, " ")}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {types.map((type) => {
+                  const isConnected = integrations.some((i) => i.type === type.type);
+                  return (
+                    <Card
+                      key={type.type}
+                      className={`cursor-pointer transition-all hover:border-indigo-500/30 ${isConnected ? "opacity-60" : ""
+                        }`}
+                      onClick={() => {
+                        if (!isConnected) {
+                          setSelectedType(type.type);
+                          setIntegrationName(type.name);
+                          setIsAddingNew(true);
+                        }
+                      }}
+                    >
+                      <CardContent className="p-5">
+                        <div className="flex items-start gap-3">
+                          {(() => {
+                            const IconComponent = getIntegrationIcon(type.type);
+                            return (
+                              <div
+                                className={`h-12 w-12 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]} flex items-center justify-center`}
+                              >
+                                <IconComponent className="h-6 w-6 text-white" />
+                              </div>
+                            );
+                          })()}
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-medium">{type.name}</h3>
+                              {isConnected && (
+                                <Badge variant="success" className="text-[10px]">
+                                  Connected
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-white/50 mt-1">{type.description}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Add Integration Modal */}
+      <Modal
+        isOpen={isAddingNew && !!selectedType}
+        onClose={resetForm}
+        title={`Connect ${selectedTypeInfo?.name || "Integration"}`}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-white/60">{selectedTypeInfo?.description}</p>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-white/80">Name</label>
+            <Input
+              placeholder="Integration name..."
+              value={integrationName}
+              onChange={(e) => setIntegrationName(e.target.value)}
+            />
+          </div>
+
+          {selectedTypeInfo?.fields.map((field) => (
+            <div key={field.key} className="space-y-2">
+              <label className="text-sm font-medium text-white/80">
+                {field.label}
+                {field.required && <span className="text-red-400 ml-1">*</span>}
+              </label>
+              <Input
+                type={field.type}
+                placeholder={field.label}
+                value={formData[field.key] || ""}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
+
+          {selectedTypeInfo?.type && (
+            <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+              <p className="text-xs text-white/60">
+                <strong>Webhook URL:</strong>
+              </p>
+              <code className="text-xs text-indigo-300">
+                {typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/
+                {selectedTypeInfo.type}/webhook
+              </code>
+            </div>
+          )}
+
+          <div className="flex gap-2 justify-end pt-4">
+            <Button variant="outline" onClick={resetForm}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreate}
+              disabled={
+                !integrationName ||
+                createMutation.isPending ||
+                selectedTypeInfo?.fields.some((f) => f.required && !formData[f.key])
+              }
+            >
+              {createMutation.isPending ? <Spinner className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
+              Connect
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Type Selection Modal */}
+      <Modal
+        isOpen={isAddingNew && !selectedType}
+        onClose={resetForm}
+        title="Select Integration"
+      >
+        <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto">
+          {INTEGRATION_TYPES.map((type) => (
+            <button
+              key={type.type}
+              onClick={() => {
+                setSelectedType(type.type);
+                setIntegrationName(type.name);
+              }}
+              className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 transition-all text-left"
+            >
+              {(() => {
+                const IconComponent = getIntegrationIcon(type.type);
+                return <IconComponent className="h-6 w-6 text-white/70" />;
+              })()}
+              <div>
+                <p className="font-medium">{type.name}</p>
+                <p className="text-xs text-white/50">{type.category}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </Modal>
+    </div>
+  );
+}

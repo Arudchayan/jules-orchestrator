@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Play, Layers } from "lucide-react";
+import { ArrowLeft, Play, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
     Card,
@@ -16,7 +16,7 @@ import {
     Textarea,
     Spinner,
 } from "@/components/ui";
-import { getJulesClient, getSessionId } from "@/lib/jules-api";
+import { getJulesClient, getSessionId, getSourceId } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 
 export default function NewSessionPage() {
@@ -29,17 +29,34 @@ export default function NewSessionPage() {
     const [title, setTitle] = useState("");
     const [selectedSource, setSelectedSource] = useState<string>("");
     const [branch, setBranch] = useState("main");
+    const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
 
     const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
-        queryKey: ["sources"],
-        queryFn: () => client?.listSources(100) || Promise.resolve({ sources: [] }),
+        queryKey: ["sources", sourceFilter],
+        queryFn: () =>
+            client?.listSources(100, sourceFilter) || Promise.resolve({ sources: [] }),
         enabled: !!client,
     });
 
     const sources = sourcesData?.sources || [];
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
+    const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
+
+    const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
+        queryKey: ["source", selectedSourceId],
+        queryFn: () => client?.getSource(selectedSourceId) ?? Promise.resolve(null),
+        enabled: !!client && !!selectedSourceId,
+    });
+
+    const selectedBranches = selectedSourceObj?.githubRepo?.branches ?? [];
+    const defaultBranch =
+        sourceDetails?.githubRepo?.defaultBranch?.displayName ??
+        selectedSourceObj?.githubRepo?.defaultBranch?.displayName;
+    const branchOptions = sourceDetails?.githubRepo?.branches ?? selectedBranches;
+    const branchCount = branchOptions.length;
+    const showBranchDisclosure = branchCount > 8;
 
     const createMutation = useMutation({
         mutationFn: async () => {
@@ -110,25 +127,31 @@ export default function NewSessionPage() {
                         />
                     </div>
 
-                    {/* Template Selector */}
+                    {/* Quick Start Templates */}
                     {templates.length > 0 && (
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-white/80">
-                                Apply Template
+                        <div className="space-y-3">
+                            <label className="text-sm font-medium text-white/80 flex items-center gap-2">
+                                <Sparkles className="h-4 w-4 text-amber-400" />
+                                Quick Start Templates
                             </label>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {templates.map((t) => (
-                                    <Button
+                                    <button
                                         key={t.id}
-                                        variant="outline"
-                                        size="sm"
+                                        type="button"
                                         onClick={() => {
                                             setPrompt(t.prompt);
                                             if (!title) setTitle(t.name);
                                         }}
+                                        className="text-left p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/10 transition-all group"
                                     >
-                                        {t.name}
-                                    </Button>
+                                        <h3 className="text-sm font-semibold text-white group-hover:text-indigo-300 transition-colors">
+                                            {t.name}
+                                        </h3>
+                                        <p className="text-xs text-white/50 mt-1 line-clamp-2">
+                                            {t.prompt}
+                                        </p>
+                                    </button>
                                 ))}
                             </div>
                         </div>
@@ -139,6 +162,11 @@ export default function NewSessionPage() {
                         <label className="text-sm font-medium text-white/80">
                             Repository <span className="text-red-400">*</span>
                         </label>
+                        <Input
+                            placeholder="Filter repositories..."
+                            value={sourceFilter}
+                            onChange={(e) => setSourceFilter(e.target.value)}
+                        />
                         {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
@@ -154,6 +182,7 @@ export default function NewSessionPage() {
                                             setSelectedSource(source.name);
                                             setBranch(source.githubRepo?.defaultBranch?.displayName || "main");
                                         }}
+                                        title={`Source: ${source.id || source.name}`}
                                         className={`flex items-center gap-3 p-3 rounded-lg border text-left transition-all ${selectedSource === source.name
                                             ? "border-indigo-500 bg-indigo-500/10"
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
@@ -166,33 +195,136 @@ export default function NewSessionPage() {
                                             </p>
                                             <p className="text-xs text-white/40">
                                                 {source.githubRepo?.isPrivate ? "Private" : "Public"}
+                                                {source.githubRepo?.defaultBranch?.displayName ? (
+                                                    <span>
+                                                        {" "}
+                                                        • Default: {source.githubRepo.defaultBranch.displayName}
+                                                    </span>
+                                                ) : null}
+                                                {source.githubRepo?.branches?.length ? (
+                                                    <span> • {source.githubRepo.branches.length} branches</span>
+                                                ) : null}
                                             </p>
                                         </div>
                                     </button>
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-white/50 text-sm">
-                                No repositories connected. Connect a repo in Jules settings.
-                            </p>
+                            <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
+                                <div>
+                                    <p className="text-white/70 text-sm font-medium">
+                                        No repositories connected yet.
+                                    </p>
+                                    <p className="text-white/50 text-sm">
+                                        Connect a repo in Jules settings to start a session.
+                                    </p>
+                                </div>
+                                <Link href="/settings" className="inline-flex">
+                                    <Button variant="outline" size="sm">
+                                        Go to Settings
+                                    </Button>
+                                </Link>
+                            </div>
                         )}
                     </div>
+
+                    {/* Source Details */}
+                    {selectedSourceObj && (
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-sm font-medium text-white/80">Repository Details</p>
+                                    <p className="text-xs text-white/40">
+                                        {sourceLoading ? "Loading repository data..." : "Fetched from Jules"}
+                                    </p>
+                                </div>
+                                <Link
+                                    href={`/sources/${selectedSourceId}`}
+                                    className="text-xs text-indigo-300 hover:text-indigo-200"
+                                >
+                                    View full details
+                                </Link>
+                            </div>
+                            <div className="grid gap-3 rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/80">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Owner</span>
+                                    <span className="font-medium">
+                                        {sourceDetails?.githubRepo?.owner || selectedSourceObj.githubRepo?.owner || "Unknown"}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Default branch</span>
+                                    <span className="font-medium">{defaultBranch}</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-white/60">Visibility</span>
+                                    <span className="font-medium">
+                                        {(sourceDetails?.githubRepo?.isPrivate ??
+                                            selectedSourceObj.githubRepo?.isPrivate)
+                                            ? "Private"
+                                            : "Public"}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap gap-2 text-xs">
+                                    {branchOptions.length > 0 ? (
+                                        branchOptions.map((b) => (
+                                            <span
+                                                key={b.displayName}
+                                                className="rounded-full border border-white/20 px-2 py-1 text-white/70"
+                                            >
+                                                {b.displayName}
+                                            </span>
+                                        ))
+                                    ) : (
+                                        <span className="text-white/40">No branches available</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Branch */}
                     {selectedSourceObj && (
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-white/80">Branch</label>
-                            <select
-                                value={branch}
-                                onChange={(e) => setBranch(e.target.value)}
-                                className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
-                            >
-                                {selectedSourceObj.githubRepo?.branches?.map((b) => (
-                                    <option key={b.displayName} value={b.displayName}>
-                                        {b.displayName}
-                                    </option>
-                                ))}
-                            </select>
+                            {(defaultBranch || branchCount > 0) && (
+                                <p className="text-xs text-white/40">
+                                    {defaultBranch ? `Default: ${defaultBranch}` : "Default branch unavailable"}
+                                    {branchCount > 0 ? ` • ${branchCount} branches` : ""}
+                                </p>
+                            )}
+                            {showBranchDisclosure ? (
+                                <details className="rounded-lg border border-white/10 bg-white/5">
+                                    <summary className="cursor-pointer select-none px-4 py-2 text-sm text-white/70">
+                                        View branches
+                                    </summary>
+                                    <div className="p-3 pt-2">
+                                        <select
+                                            value={branch}
+                                            onChange={(e) => setBranch(e.target.value)}
+                                            className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                        >
+                                            {branchOptions.map((b) => (
+                                                <option key={b.displayName} value={b.displayName}>
+                                                    {b.displayName}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </details>
+                            ) : (
+                                <select
+                                    value={branch}
+                                    onChange={(e) => setBranch(e.target.value)}
+                                    className="w-full h-10 rounded-lg border border-white/10 bg-white/5 px-4 text-white"
+                                >
+                                    {branchOptions.map((b) => (
+                                        <option key={b.displayName} value={b.displayName}>
+                                            {b.displayName}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
                         </div>
                     )}
 

@@ -1,6 +1,34 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Session, Source } from "./jules-api";
+import { getLastRun, getNextRun } from "./scheduler";
+import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
+
+// Storage size limits to prevent localStorage quota issues
+const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
+const MAX_WORKFLOWS = 100;
+const MAX_TEMPLATES = 50;
+const MAX_SKILLS = 50;
+
+/**
+ * Checks if the state is within storage size limits
+ * Logs a warning if approaching limit
+ */
+function checkStorageSize(state: unknown): void {
+    try {
+        const serialized = JSON.stringify(state);
+        const sizeBytes = new Blob([serialized]).size;
+        const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
+
+        if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
+            console.warn(
+                `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
+                `Consider cleaning up old workflows/skills.`
+            );
+        }
+    } catch {
+        // Silently fail if size check errors
+    }
+}
 
 // Workflow Types
 export interface WorkflowStep {
@@ -21,6 +49,11 @@ export interface Workflow {
     updatedAt: string;
 }
 
+export interface WorkflowRunResult {
+    sessionIds: string[];
+    skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[];
+}
+
 export interface ScheduledJob {
     id: string;
     workflowId: string;
@@ -28,6 +61,17 @@ export interface ScheduledJob {
     enabled: boolean;
     lastRun?: string;
     nextRun?: string;
+}
+
+// Model Types
+export interface AIModel {
+    id: string;
+    provider: "OpenAI" | "Anthropic" | "Google" | "Meta" | "Mistral";
+    name: string;
+    description: string;
+    isEnabled: boolean;
+    isDefault: boolean;
+    contextWindow: string;
 }
 
 export interface Template {
@@ -38,11 +82,26 @@ export interface Template {
     branch?: string;
 }
 
+// Custom Skill Types
+export interface CustomSkill {
+    id: string;
+    name: string;
+    description: string;
+    code: string; // The TypeScript logic for the skill
+    isEnabled: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
 // Store
 interface AppState {
     // Settings
     theme: "dark" | "light" | "system";
     setTheme: (theme: "dark" | "light" | "system") => void;
+
+    // Debugging
+    debugMode: boolean;
+    setDebugMode: (debugMode: boolean) => void;
 
     // Session Cache
     sessions: Session[];
@@ -60,12 +119,19 @@ interface AppState {
     addWorkflow: (workflow: Workflow) => void;
     updateWorkflow: (id: string, workflow: Partial<Workflow>) => void;
     removeWorkflow: (id: string) => void;
+    runWorkflow: (id: string) => Promise<WorkflowRunResult>;
 
     // Templates
     templates: Template[];
+    setTemplates: (templates: Template[]) => void;
     addTemplate: (template: Template) => void;
     updateTemplate: (id: string, template: Partial<Template>) => void;
     removeTemplate: (id: string) => void;
+
+    // AI Models
+    models: AIModel[];
+    updateModel: (id: string, model: Partial<AIModel>) => void;
+    setDefaultModel: (id: string) => void;
 
     // Scheduled Jobs
     scheduledJobs: ScheduledJob[];
@@ -73,14 +139,32 @@ interface AppState {
     addScheduledJob: (job: ScheduledJob) => void;
     updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
     removeScheduledJob: (id: string) => void;
+    recalculateScheduledJobs: () => void;
+
+    // Custom Skills
+    skills: CustomSkill[];
+    addSkill: (skill: CustomSkill) => void;
+    updateSkill: (id: string, skill: Partial<CustomSkill>) => void;
+    removeSkill: (id: string) => void;
 }
+
+const computeJobSchedule = (job: ScheduledJob, now: Date) => {
+    return {
+        lastRun: getLastRun(job.cron, now),
+        nextRun: job.enabled ? getNextRun(job.cron, now) : undefined,
+    };
+};
 
 export const useAppStore = create<AppState>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             // Settings
             theme: "dark",
             setTheme: (theme) => set({ theme }),
+
+            // Debugging
+            debugMode: false,
+            setDebugMode: (debugMode) => set({ debugMode }),
 
             // Sessions
             sessions: [],
@@ -116,9 +200,109 @@ export const useAppStore = create<AppState>()(
                 set((state) => ({
                     workflows: state.workflows.filter((w) => w.id !== id),
                 })),
+            runWorkflow: async (workflowId) => {
+                const workflow = get().workflows.find((item) => item.id === workflowId);
+                if (!workflow) {
+                    throw new Error("Workflow not found.");
+                }
+                if (workflow.steps.length === 0) {
+                    throw new Error("Add at least one step before running this workflow.");
+                }
+
+                const client = getJulesClient();
+                if (!client) {
+                    throw new Error("Set your Jules API key in Settings before running workflows.");
+                }
+
+                let source = get().sources[0];
+                if (!source) {
+                    const sourceResponse = await client.listSources(1);
+                    source = sourceResponse.sources?.[0];
+                }
+
+                if (!source) {
+                    throw new Error("No repositories available. Connect one in Settings.");
+                }
+
+                const defaultBranch = source.githubRepo?.defaultBranch?.displayName || "main";
+                const sessionIds: string[] = [];
+                const skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[] = [];
+
+                for (const step of workflow.steps) {
+                    if (step.type === "session") {
+                        const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
+                        if (!prompt) {
+                            skippedSteps.push({
+                                id: step.id,
+                                type: step.type,
+                                reason: "Missing prompt template.",
+                            });
+                            continue;
+                        }
+
+                        const sourceOverride =
+                            typeof step.config.source === "string" ? step.config.source : source.name;
+                        const branchOverride =
+                            typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
+
+                        const session = await client.createSession({
+                            prompt,
+                            title: workflow.name,
+                            sourceContext: {
+                                source: sourceOverride,
+                                githubRepoContext: { startingBranch: branchOverride },
+                            },
+                            requirePlanApproval: true,
+                        });
+
+                        sessionIds.push(getSessionId(session));
+                        continue;
+                    }
+
+                    if (step.type === "delay") {
+                        const delay = Number(step.config.delay);
+                        if (Number.isFinite(delay) && delay > 0) {
+                            await new Promise((resolve) => {
+                                setTimeout(resolve, delay * 1000);
+                            });
+                        }
+                        continue;
+                    }
+
+                    skippedSteps.push({
+                        id: step.id,
+                        type: step.type,
+                        reason: "Step type not supported yet.",
+                    });
+                }
+
+                return { sessionIds, skippedSteps };
+            },
 
             // Templates
-            templates: [],
+            templates: [
+                {
+                    id: "tpl-unit-test",
+                    name: "Unit Test Generator",
+                    prompt: "Analyze the selected file(s) and write comprehensive unit tests using Vitest/Jest. Cover edge cases and ensure 100% branch coverage where possible.",
+                },
+                {
+                    id: "tpl-security",
+                    name: "Security Auditor",
+                    prompt: "Scan this codebase for common security vulnerabilities (OWASP Top 10), hardcoded secrets, and unsafe data handling. Suggest specific fixes.",
+                },
+                {
+                    id: "tpl-refactor",
+                    name: "Refactoring Assistant",
+                    prompt: "Identify code smells, duplicated logic, and opportunities for performance optimization. Propose a cleaner, more modular architecture.",
+                },
+                {
+                    id: "tpl-docs",
+                    name: "Doc Writer",
+                    prompt: "Generate comprehensive TSDoc/JSDoc comments for all exported classes, functions, and interfaces. Include @param, @returns, and @example tags.",
+                }
+            ],
+            setTemplates: (templates) => set({ templates }),
             addTemplate: (template) =>
                 set((state) => ({ templates: [...state.templates, template] })),
             updateTemplate: (id, updates) =>
@@ -132,29 +316,134 @@ export const useAppStore = create<AppState>()(
                     templates: state.templates.filter((t) => t.id !== id),
                 })),
 
+            // AI Models
+            models: [
+                {
+                    id: "gpt-4o",
+                    provider: "OpenAI",
+                    name: "GPT-4o",
+                    description: "High-intelligence flagship model for complex tasks",
+                    isEnabled: true,
+                    isDefault: true,
+                    contextWindow: "128k",
+                },
+                {
+                    id: "claude-3-5-sonnet",
+                    provider: "Anthropic",
+                    name: "Claude 3.5 Sonnet",
+                    description: "Balanced performance and speed with high reasoning",
+                    isEnabled: true,
+                    isDefault: false,
+                    contextWindow: "200k",
+                },
+                {
+                    id: "gemini-1-5-pro",
+                    provider: "Google",
+                    name: "Gemini 1.5 Pro",
+                    description: "Massive context window and multimodal capabilities",
+                    isEnabled: true,
+                    isDefault: false,
+                    contextWindow: "2M",
+                },
+                {
+                    id: "llama-3-1-405b",
+                    provider: "Meta",
+                    name: "Llama 3.1 405B",
+                    description: "State-of-the-art open source large language model",
+                    isEnabled: false,
+                    isDefault: false,
+                    contextWindow: "128k",
+                }
+            ],
+            updateModel: (id, updates) =>
+                set((state) => ({
+                    models: state.models.map((m) =>
+                        m.id === id ? { ...m, ...updates } : m
+                    ),
+                })),
+            setDefaultModel: (id) =>
+                set((state) => ({
+                    models: state.models.map((m) => ({
+                        ...m,
+                        isDefault: m.id === id,
+                        isEnabled: m.id === id ? true : m.isEnabled,
+                    })),
+                })),
+
             // Scheduled Jobs
             scheduledJobs: [],
             setScheduledJobs: (jobs) => set({ scheduledJobs: jobs }),
             addScheduledJob: (job) =>
-                set((state) => ({ scheduledJobs: [...state.scheduledJobs, job] })),
+                set((state) => {
+                    const now = new Date();
+                    const schedule = computeJobSchedule(job, now);
+                    return {
+                        scheduledJobs: [...state.scheduledJobs, { ...job, ...schedule }],
+                    };
+                }),
             updateScheduledJob: (id, updates) =>
                 set((state) => ({
                     scheduledJobs: state.scheduledJobs.map((j) =>
-                        j.id === id ? { ...j, ...updates } : j
+                        j.id === id
+                            ? {
+                                ...j,
+                                ...updates,
+                                ...("cron" in updates || "enabled" in updates
+                                    ? computeJobSchedule({ ...j, ...updates }, new Date())
+                                    : {}),
+                            }
+                            : j
                     ),
                 })),
             removeScheduledJob: (id) =>
                 set((state) => ({
                     scheduledJobs: state.scheduledJobs.filter((j) => j.id !== id),
                 })),
+            recalculateScheduledJobs: () =>
+                set((state) => {
+                    const now = new Date();
+                    return {
+                        scheduledJobs: state.scheduledJobs.map((job) => ({
+                            ...job,
+                            ...computeJobSchedule(job, now),
+                        })),
+                    };
+                }),
+
+            // Custom Skills
+            skills: [],
+            addSkill: (skill) =>
+                set((state) => ({ skills: [skill, ...state.skills] })),
+            updateSkill: (id, updates) =>
+                set((state) => ({
+                    skills: state.skills.map((s) =>
+                        s.id === id ? { ...s, ...updates } : s
+                    ),
+                })),
+            removeSkill: (id) =>
+                set((state) => ({
+                    skills: state.skills.filter((s) => s.id !== id),
+                })),
         }),
         {
             name: "jules-orchestrator-store",
-            partialize: (state) => ({
-                theme: state.theme,
-                workflows: state.workflows,
-                templates: state.templates,
-            }),
+            partialize: (state) => {
+                // Limit array sizes to prevent storage bloat
+                const limitedState = {
+                    theme: state.theme,
+                    debugMode: state.debugMode,
+                    workflows: state.workflows.slice(0, MAX_WORKFLOWS),
+                    templates: state.templates.slice(0, MAX_TEMPLATES),
+                    scheduledJobs: state.scheduledJobs,
+                    models: state.models,
+                    skills: state.skills.slice(0, MAX_SKILLS),
+                };
+
+                // Check storage size before persisting
+                checkStorageSize(limitedState);
+
+                return limitedState;
+            },
         }
     )
 );

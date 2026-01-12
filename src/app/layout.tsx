@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/sidebar";
 import { Providers } from "@/components/providers";
+import { Toaster } from "sonner";
+import { JobRunner } from "@/components/job-runner";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -26,9 +28,11 @@ export default function RootLayout({
       >
         <Providers>
           <Sidebar />
-          <main className="ml-64 min-h-screen">
-            <div className="p-8">{children}</div>
+          <JobRunner />
+          <main className="lg:ml-64 min-h-screen">
+            <div className="p-4 pt-20 lg:pt-8 lg:p-8">{children}</div>
           </main>
+          <Toaster theme="dark" position="top-right" richColors />
         </Providers>
       </body>
     </html>

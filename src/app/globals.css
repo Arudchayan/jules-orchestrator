@@ -115,3 +115,186 @@ body {
 .animate-count-up {
   animation: count-up 0.5s ease-out forwards;
 }
+
+/* Respect user's preference for reduced motion (accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  .animate-fade-in,
+  .animate-pulse-glow,
+  .animate-count-up,
+  .animate-ping {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ===== Light Theme ===== */
+.light {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --border-color: #e2e8f0;
+  --border-hover: #cbd5e1;
+}
+
+.light body {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #f1f5f9 100%) !important;
+  color: var(--text-primary) !important;
+}
+
+.light .text-white {
+  color: var(--text-primary) !important;
+}
+
+.light .text-white\/50,
+.light .text-white\/40,
+.light .text-white\/30,
+.light .text-white\/60,
+.light .text-white\/70,
+.light .text-white\/80 {
+  color: var(--text-secondary) !important;
+}
+
+/* Light theme cards */
+.light .border-white\/10 {
+  border-color: var(--border-color) !important;
+}
+
+.light .border-white\/20 {
+  border-color: var(--border-hover) !important;
+}
+
+.light .bg-white\/5,
+.light .bg-white\/10 {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.light .from-white\/10,
+.light .to-white\/5 {
+  --tw-gradient-from: rgba(255, 255, 255, 0.9) !important;
+  --tw-gradient-to: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Light theme sidebar */
+.light .from-slate-900\/95,
+.light .to-slate-950\/95 {
+  --tw-gradient-from: rgba(248, 250, 252, 0.98) !important;
+  --tw-gradient-to: rgba(241, 245, 249, 0.98) !important;
+}
+
+/* Light theme inputs */
+.light input,
+.light textarea,
+.light select {
+  background-color: #ffffff !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+
+.light input::placeholder,
+.light textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+.light input:focus,
+.light textarea:focus,
+.light select:focus {
+  border-color: #6366f1 !important;
+}
+
+/* Light theme scrollbars */
+.light ::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.light ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* Light theme badges */
+.light .bg-indigo-500\/20 {
+  background-color: rgba(99, 102, 241, 0.15) !important;
+}
+
+.light .bg-emerald-500\/20 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+}
+
+.light .bg-amber-500\/20 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+
+.light .bg-red-500\/20 {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Light theme text colors for badges */
+.light .text-indigo-300 {
+  color: #4f46e5 !important;
+}
+
+.light .text-emerald-300,
+.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+.light .text-amber-300,
+.light .text-amber-400 {
+  color: #d97706 !important;
+}
+
+.light .text-red-300,
+.light .text-red-400 {
+  color: #dc2626 !important;
+}
+
+/* Light theme glass effects */
+.light .glass {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.light .glass-card {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.7) 100%
+  );
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Light theme modals */
+.light .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Slide in animation for toasts */
+@keyframes slide-in-from-right-full {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-in.slide-in-from-right-full {
+  animation: slide-in-from-right-full 0.3s ease-out forwards;
+}
