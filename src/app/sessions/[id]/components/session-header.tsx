@@ -1,11 +1,18 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Play, Pause, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy } from "lucide-react";
 import Link from "next/link";
 import { Button, SessionStatus } from "@/components/ui";
-import { type Session } from "@/lib/jules-api";
+import { getSessionId, type Session } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 import { Bug } from "lucide-react";
+import { useToast } from "@/components/toast";
+import {
+    copyTextToClipboard,
+    formatSessionAsJson,
+    formatSessionAsMarkdown,
+    getSessionExportFilename,
+} from "../session-export";
 
 interface SessionHeaderProps {
     session: Session;
@@ -29,6 +36,28 @@ export function SessionHeader({
     pausePending,
 }: SessionHeaderProps) {
     const { debugMode, setDebugMode } = useAppStore();
+    const toast = useToast();
+
+    const handleExportJson = () => {
+        const sessionId = getSessionId(session);
+        const json = formatSessionAsJson(session);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = getSessionExportFilename(sessionId);
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleCopyMarkdown = async () => {
+        try {
+            await copyTextToClipboard(formatSessionAsMarkdown(session));
+            toast.success("Session copied", "Markdown copied to clipboard.");
+        } catch (error) {
+            toast.error("Copy failed", "Unable to copy session details.");
+        }
+    };
 
     return (
         <div className="flex items-start justify-between">
@@ -79,6 +108,14 @@ export function SessionHeader({
                 >
                     <Bug className="h-4 w-4 mr-2" />
                     {debugMode ? "Debug On" : "Debug"}
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportJson}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Export JSON
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy Markdown
                 </Button>
 
                 <a href={session.url} target="_blank" rel="noopener noreferrer">
