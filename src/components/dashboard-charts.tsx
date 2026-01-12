@@ -32,50 +32,7 @@ const STATUS_COLORS = {
 } as const;
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
-        // Optimization: Single pass processing
-        // Instead of filtering the session array 7 times (O(7n)),
-        // we iterate once over sessions (O(n)) and bucket them.
-        // This is significantly faster for large datasets.
-
-        const now = new Date();
-        const buckets = new Map<string, { sessions: number; completed: number; failed: number }>();
-        const last7Days: string[] = [];
-
-        // Initialize buckets for the last 7 days
-        for (let i = 6; i >= 0; i--) {
-            const date = new Date(now);
-            date.setDate(date.getDate() - i);
-            // Use local date string for consistent key
-            const key = date.toDateString();
-
-            buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
-            last7Days.push(key);
-        }
-
-        // Single pass over sessions
-        sessions.forEach(session => {
-            const created = new Date(session.createTime);
-            const key = created.toDateString();
-
-            const bucket = buckets.get(key);
-            if (bucket) {
-                bucket.sessions++;
-                if (session.state === "COMPLETED") bucket.completed++;
-                if (session.state === "FAILED") bucket.failed++;
-            }
-        });
-
-        // Convert back to array format required by Recharts
-        return last7Days.map(key => {
-            const bucket = buckets.get(key)!;
-            const date = new Date(key);
-            return {
-                date: date.toLocaleDateString("en-US", { weekday: "short" }),
-                ...bucket
-            };
-        });
-    }, [sessions]);
+    const chartData = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
 
@@ -155,6 +112,43 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             </CardContent>
         </Card>
     );
+}
+
+export function buildSessionsOverTimeData(
+    sessions: Session[],
+    now: Date = new Date()
+): { date: string; sessions: number; completed: number; failed: number }[] {
+    const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
+    const indexByKey = new Map<string, number>();
+
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date(now);
+        date.setDate(date.getDate() - i);
+        const key = date.toDateString();
+
+        indexByKey.set(key, buckets.length);
+        buckets.push({
+            date: date.toLocaleDateString("en-US", { weekday: "short" }),
+            sessions: 0,
+            completed: 0,
+            failed: 0,
+        });
+    }
+
+    sessions.forEach((session) => {
+        const created = new Date(session.createTime);
+        const key = created.toDateString();
+        const index = indexByKey.get(key);
+
+        if (index !== undefined) {
+            const bucket = buckets[index];
+            bucket.sessions += 1;
+            if (session.state === "COMPLETED") bucket.completed += 1;
+            if (session.state === "FAILED") bucket.failed += 1;
+        }
+    });
+
+    return buckets;
 }
 
 export function SessionStatusChart({ sessions }: DashboardChartsProps) {
