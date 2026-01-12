@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import type { SessionStatusPoint, SessionsOverTimePoint } from "@/lib/session-charts";
+import type { Session } from "@/lib/jules-api";
+import { buildSessionsOverTimeSeries } from "@/lib/session-aggregation";
 
 // Dynamic import for Recharts to reduce initial bundle size (~500KB)
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
@@ -20,9 +21,21 @@ interface SessionsOverTimeChartProps {
     hasData: boolean;
 }
 
-interface SessionStatusChartProps {
-    data: SessionStatusPoint[];
-}
+const STATUS_COLORS = {
+    COMPLETED: "#10b981",
+    FAILED: "#ef4444",
+    IN_PROGRESS: "#6366f1",
+    PLANNING: "#8b5cf6",
+    QUEUED: "#64748b",
+    AWAITING_PLAN_APPROVAL: "#f59e0b",
+    AWAITING_USER_FEEDBACK: "#f59e0b",
+    PAUSED: "#94a3b8",
+} as const;
+
+export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
+    const chartData = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
+
+    const hasData = chartData.some((d) => d.sessions > 0);
 
 export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
@@ -103,8 +116,61 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
     );
 }
 
-export function SessionStatusChart({ data }: SessionStatusChartProps) {
-    if (data.length === 0) {
+export function buildSessionsOverTimeData(
+    sessions: Session[],
+    now: Date = new Date()
+): { date: string; sessions: number; completed: number; failed: number }[] {
+    const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
+    const indexByKey = new Map<string, number>();
+
+    for (let i = 6; i >= 0; i--) {
+        const date = new Date(now);
+        date.setDate(date.getDate() - i);
+        const key = date.toDateString();
+
+        indexByKey.set(key, buckets.length);
+        buckets.push({
+            date: date.toLocaleDateString("en-US", { weekday: "short" }),
+            sessions: 0,
+            completed: 0,
+            failed: 0,
+        });
+    }
+
+    sessions.forEach((session) => {
+        const created = new Date(session.createTime);
+        const key = created.toDateString();
+        const index = indexByKey.get(key);
+
+        if (index !== undefined) {
+            const bucket = buckets[index];
+            bucket.sessions += 1;
+            if (session.state === "COMPLETED") bucket.completed += 1;
+            if (session.state === "FAILED") bucket.failed += 1;
+        }
+    });
+
+    return buckets;
+}
+
+export function SessionStatusChart({ sessions }: DashboardChartsProps) {
+    const chartData = useMemo(() => {
+        const statusCounts: Record<string, number> = {};
+
+        sessions.forEach((session) => {
+            statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
+        });
+
+        return Object.entries(statusCounts)
+            .map(([status, count]) => ({
+                name: formatStatus(status),
+                value: count,
+                color: STATUS_COLORS[status as keyof typeof STATUS_COLORS] || "#64748b",
+            }))
+            .sort((a, b) => b.value - a.value);
+    }, [sessions]);
+
+    if (chartData.length === 0) {
         return (
             <Card>
                 <CardHeader>
