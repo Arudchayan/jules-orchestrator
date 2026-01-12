@@ -38,14 +38,20 @@ export default function NewSessionPage() {
     const promptCountId = "session-prompt-count";
     const sourceFilterCountId = "session-source-filter-count";
 
-    const { data: sourcesData, isLoading: sourcesLoading } = useQuery({
+    const sourcesQuery = useInfiniteQuery({
         queryKey: ["sources", sourceFilter],
-        queryFn: () =>
-            client?.listSources(100, sourceFilter) || Promise.resolve({ sources: [] }),
+        queryFn: ({ pageParam }) =>
+            client?.listSources(20, sourceFilter, pageParam) ||
+            Promise.resolve({ sources: [] }),
+        getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
         enabled: !!client,
+        initialPageParam: undefined,
     });
 
-    const sources = sourcesData?.sources || [];
+    const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? [];
+    const sourcesLoading = sourcesQuery.isLoading;
+    const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage;
+    const sourcesEmpty = !sourcesLoading && sources.length === 0;
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
     const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
 
@@ -257,7 +263,7 @@ export default function NewSessionPage() {
                             Repository <span className="text-red-400">*</span>
                         </label>
                         <Input
-                            placeholder="Filter repositories..."
+                            placeholder="Search repositories..."
                             value={sourceFilter}
                             onChange={(e) => setSourceFilter(e.target.value)}
                             aria-describedby={sourceFilterCountId}
@@ -268,7 +274,7 @@ export default function NewSessionPage() {
                         {sourcesLoading ? (
                             <div className="flex items-center gap-2 text-white/50">
                                 <Spinner className="h-4 w-4" />
-                                Loading repositories...
+                                {sourcesFetching ? "Searching repositories..." : "Loading repositories..."}
                             </div>
                         ) : sources.length > 0 ? (
                             <div className="grid grid-cols-1 gap-2 max-h-[200px] overflow-y-auto">
@@ -289,42 +295,39 @@ export default function NewSessionPage() {
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
                                             }`}
                                     >
-                                        <Layers className="h-5 w-5 text-white/50" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="font-medium truncate">
-                                                {source.githubRepo?.owner}/{source.githubRepo?.repo}
-                                            </p>
-                                            <p className="text-xs text-white/40">
-                                                {source.githubRepo?.isPrivate ? "Private" : "Public"}
-                                                {source.githubRepo?.defaultBranch?.displayName ? (
-                                                    <span>
-                                                        {" "}
-                                                        • Default: {source.githubRepo.defaultBranch.displayName}
-                                                    </span>
-                                                ) : null}
-                                                {source.githubRepo?.branches?.length ? (
-                                                    <span> • {source.githubRepo.branches.length} branches</span>
-                                                ) : null}
-                                            </p>
-                                        </div>
-                                    </button>
-                                ))}
+                                        {sourcesQuery.isFetchingNextPage ? "Loading more..." : "Load more repositories"}
+                                    </Button>
+                                )}
                             </div>
-                        ) : (
+                        ) : sourcesEmpty ? (
                             <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
                                 <div>
                                     <p className="text-white/70 text-sm font-medium">
-                                        No repositories connected yet.
+                                        {sourceFilter
+                                            ? "No repositories match your search."
+                                            : "No repositories connected yet."}
                                     </p>
                                     <p className="text-white/50 text-sm">
-                                        Connect a repo in Jules settings to start a session.
+                                        {sourceFilter
+                                            ? "Try a different search term or clear the filter."
+                                            : "Connect a repo in Jules settings to start a session."}
                                     </p>
                                 </div>
-                                <Link href="/settings" className="inline-flex">
-                                    <Button variant="outline" size="sm">
-                                        Go to Settings
+                                {sourceFilter ? (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setSourceFilter("")}
+                                    >
+                                        Clear search
                                     </Button>
-                                </Link>
+                                ) : (
+                                    <Link href="/settings" className="inline-flex">
+                                        <Button variant="outline" size="sm">
+                                            Go to Settings
+                                        </Button>
+                                    </Link>
+                                )}
                             </div>
                         )}
                         {showErrors && validationErrors.source && (

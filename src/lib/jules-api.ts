@@ -230,9 +230,10 @@ export class JulesClient {
     }
 
     // Sources
-    async listSources(pageSize = 30, filter?: string) {
+    async listSources(pageSize = 30, filter?: string, pageToken?: string) {
         const params = new URLSearchParams({ pageSize: String(pageSize) });
         if (filter) params.set("filter", filter);
+        if (pageToken) params.set("pageToken", pageToken);
         return this.request<{ sources: Source[]; nextPageToken?: string }>(
             `/sources?${params}`
         );
