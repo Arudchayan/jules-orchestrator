@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import type { Session } from "@/lib/jules-api";
+import type { SessionStatusPoint, SessionsOverTimePoint } from "@/lib/session-charts";
 
 // Dynamic import for Recharts to reduce initial bundle size (~500KB)
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
@@ -16,69 +15,16 @@ const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.Pi
 const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
 const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
 
-interface DashboardChartsProps {
-    sessions: Session[];
+interface SessionsOverTimeChartProps {
+    data: SessionsOverTimePoint[];
+    hasData: boolean;
 }
 
-const STATUS_COLORS = {
-    COMPLETED: "#10b981",
-    FAILED: "#ef4444",
-    IN_PROGRESS: "#6366f1",
-    PLANNING: "#8b5cf6",
-    QUEUED: "#64748b",
-    AWAITING_PLAN_APPROVAL: "#f59e0b",
-    AWAITING_USER_FEEDBACK: "#f59e0b",
-    PAUSED: "#94a3b8",
-} as const;
+interface SessionStatusChartProps {
+    data: SessionStatusPoint[];
+}
 
-export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
-        // Optimization: Single pass processing
-        // Instead of filtering the session array 7 times (O(7n)),
-        // we iterate once over sessions (O(n)) and bucket them.
-        // This is significantly faster for large datasets.
-
-        const now = new Date();
-        const buckets = new Map<string, { sessions: number; completed: number; failed: number }>();
-        const last7Days: string[] = [];
-
-        // Initialize buckets for the last 7 days
-        for (let i = 6; i >= 0; i--) {
-            const date = new Date(now);
-            date.setDate(date.getDate() - i);
-            // Use local date string for consistent key
-            const key = date.toDateString();
-
-            buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
-            last7Days.push(key);
-        }
-
-        // Single pass over sessions
-        sessions.forEach(session => {
-            const created = new Date(session.createTime);
-            const key = created.toDateString();
-
-            const bucket = buckets.get(key);
-            if (bucket) {
-                bucket.sessions++;
-                if (session.state === "COMPLETED") bucket.completed++;
-                if (session.state === "FAILED") bucket.failed++;
-            }
-        });
-
-        // Convert back to array format required by Recharts
-        return last7Days.map(key => {
-            const bucket = buckets.get(key)!;
-            const date = new Date(key);
-            return {
-                date: date.toLocaleDateString("en-US", { weekday: "short" }),
-                ...bucket
-            };
-        });
-    }, [sessions]);
-
-    const hasData = chartData.some((d) => d.sessions > 0);
-
+export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
             <Card>
@@ -100,7 +46,7 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             <CardContent>
                 <div className="h-[200px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
+                        <AreaChart data={data}>
                             <defs>
                                 <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -157,24 +103,8 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
     );
 }
 
-export function SessionStatusChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
-        const statusCounts: Record<string, number> = {};
-
-        sessions.forEach((session) => {
-            statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
-        });
-
-        return Object.entries(statusCounts)
-            .map(([status, count]) => ({
-                name: formatStatus(status),
-                value: count,
-                color: STATUS_COLORS[status as keyof typeof STATUS_COLORS] || "#64748b",
-            }))
-            .sort((a, b) => b.value - a.value);
-    }, [sessions]);
-
-    if (chartData.length === 0) {
+export function SessionStatusChart({ data }: SessionStatusChartProps) {
+    if (data.length === 0) {
         return (
             <Card>
                 <CardHeader>
@@ -198,7 +128,7 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
-                                    data={chartData}
+                                    data={data}
                                     cx="50%"
                                     cy="50%"
                                     innerRadius={40}
@@ -206,8 +136,8 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                                     paddingAngle={2}
                                     dataKey="value"
                                 >
-                                    {chartData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                    {data.map((entry) => (
+                                        <Cell key={entry.status} fill={entry.color} />
                                     ))}
                                 </Pie>
                                 <Tooltip
@@ -222,8 +152,8 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                         </ResponsiveContainer>
                     </div>
                     <div className="w-1/2 space-y-2">
-                        {chartData.slice(0, 5).map((item) => (
-                            <div key={item.name} className="flex items-center gap-2">
+                        {data.slice(0, 5).map((item) => (
+                            <div key={item.status} className="flex items-center gap-2">
                                 <div
                                     className="h-3 w-3 rounded-full"
                                     style={{ backgroundColor: item.color }}
@@ -239,18 +169,4 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
             </CardContent>
         </Card>
     );
-}
-
-function formatStatus(status: string): string {
-    const labels: Record<string, string> = {
-        QUEUED: "Queued",
-        PLANNING: "Planning",
-        AWAITING_PLAN_APPROVAL: "Awaiting Approval",
-        AWAITING_USER_FEEDBACK: "Needs Feedback",
-        IN_PROGRESS: "In Progress",
-        PAUSED: "Paused",
-        COMPLETED: "Completed",
-        FAILED: "Failed",
-    };
-    return labels[status] || status;
 }

@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import { Card, CardContent, SessionStatus, Spinner, Button } from "@/components/ui";
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts";
+import { buildSessionChartData } from "@/lib/session-charts";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 function MetricCard({
@@ -220,6 +221,7 @@ export default function DashboardPage() {
   const completedSessions = sessions.filter((s) => s.state === "COMPLETED");
   const failedSessions = sessions.filter((s) => s.state === "FAILED");
   const prsCreated = sessions.filter((s) => s.outputs?.[0]?.pullRequest).length;
+  const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions]);
 
   if (!hasKey) {
     return <NoApiKeyState />;
@@ -329,8 +331,11 @@ export default function DashboardPage() {
       {/* Charts */}
       {sessions.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <SessionsOverTimeChart sessions={sessions} />
-          <SessionStatusChart sessions={sessions} />
+          <SessionsOverTimeChart
+            data={sessionChartData.overTime}
+            hasData={sessionChartData.hasOverTimeData}
+          />
+          <SessionStatusChart data={sessionChartData.statusDistribution} />
         </div>
       )}
 
