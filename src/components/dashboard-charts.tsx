@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { Session } from "@/lib/jules-api";
@@ -17,8 +16,9 @@ const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.Pi
 const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
 const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
 
-interface DashboardChartsProps {
-    sessions: Session[];
+interface SessionsOverTimeChartProps {
+    data: SessionsOverTimePoint[];
+    hasData: boolean;
 }
 
 const STATUS_COLORS = {
@@ -37,6 +37,7 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
 
     const hasData = chartData.some((d) => d.sessions > 0);
 
+export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
             <Card>
@@ -58,7 +59,7 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
             <CardContent>
                 <div className="h-[200px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
+                        <AreaChart data={data}>
                             <defs>
                                 <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -193,7 +194,7 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
-                                    data={chartData}
+                                    data={data}
                                     cx="50%"
                                     cy="50%"
                                     innerRadius={40}
@@ -201,8 +202,8 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                                     paddingAngle={2}
                                     dataKey="value"
                                 >
-                                    {chartData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                    {data.map((entry) => (
+                                        <Cell key={entry.status} fill={entry.color} />
                                     ))}
                                 </Pie>
                                 <Tooltip
@@ -217,8 +218,8 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
                         </ResponsiveContainer>
                     </div>
                     <div className="w-1/2 space-y-2">
-                        {chartData.slice(0, 5).map((item) => (
-                            <div key={item.name} className="flex items-center gap-2">
+                        {data.slice(0, 5).map((item) => (
+                            <div key={item.status} className="flex items-center gap-2">
                                 <div
                                     className="h-3 w-3 rounded-full"
                                     style={{ backgroundColor: item.color }}
@@ -234,18 +235,4 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
             </CardContent>
         </Card>
     );
-}
-
-function formatStatus(status: string): string {
-    const labels: Record<string, string> = {
-        QUEUED: "Queued",
-        PLANNING: "Planning",
-        AWAITING_PLAN_APPROVAL: "Awaiting Approval",
-        AWAITING_USER_FEEDBACK: "Needs Feedback",
-        IN_PROGRESS: "In Progress",
-        PAUSED: "Paused",
-        COMPLETED: "Completed",
-        FAILED: "Failed",
-    };
-    return labels[status] || status;
 }
