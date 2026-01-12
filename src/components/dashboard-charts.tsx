@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { Session } from "@/lib/jules-api";
@@ -32,7 +32,17 @@ const STATUS_COLORS = {
 } as const;
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
     const chartData = useMemo(() => {
+        // Prevent hydration mismatch by returning empty data on server/initial render
+        // because 'new Date()' is different on server vs client.
+        if (!mounted) return [];
+
         // Optimization: Single pass processing
         // Instead of filtering the session array 7 times (O(7n)),
         // we iterate once over sessions (O(n)) and bucket them.
@@ -75,10 +85,12 @@ export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
                 ...bucket
             };
         });
-    }, [sessions]);
+    }, [sessions, mounted]);
 
     const hasData = chartData.some((d) => d.sessions > 0);
 
+    // Initial server render will always show "No session data" because chartData is empty.
+    // Client will re-render with data after mount.
     if (!hasData) {
         return (
             <Card>
