@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Layers, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -34,6 +34,7 @@ export default function NewSessionPage() {
     const [sourceFilter, setSourceFilter] = useState("");
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
+    const [showErrors, setShowErrors] = useState(false);
     const titleCountId = "session-title-count";
     const promptCountId = "session-prompt-count";
     const sourceFilterCountId = "session-source-filter-count";
@@ -45,13 +46,12 @@ export default function NewSessionPage() {
             Promise.resolve({ sources: [] }),
         getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
         enabled: !!client,
-        initialPageParam: undefined,
+        initialPageParam: undefined as string | undefined,
     });
 
     const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? [];
     const sourcesLoading = sourcesQuery.isLoading;
     const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage;
-    const sourcesEmpty = !sourcesLoading && sources.length === 0;
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
     const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
 
@@ -75,12 +75,13 @@ export default function NewSessionPage() {
     const trimmedTitle = title.trim();
     const trimmedNewBranch = newBranchName.trim();
 
-    const branchValidation = useMemo(() => {
+    const getBranchValidation = () => {
         if (branchMode === "existing") {
             return branch || defaultBranchName;
         }
         return trimmedNewBranch;
-    }, [branchMode, branch, defaultBranchName, trimmedNewBranch]);
+    };
+    const branchValidation = getBranchValidation();
 
     const validateBranchName = (value: string) => {
         if (!value) return "Enter a branch name.";
@@ -95,7 +96,7 @@ export default function NewSessionPage() {
         return "";
     };
 
-    const validationErrors = useMemo(() => {
+    const getValidationErrors = () => {
         const errors: Record<string, string> = {};
         if (!trimmedTitle && title.length > 0) {
             errors.title = "Title cannot be only whitespace.";
@@ -134,18 +135,8 @@ export default function NewSessionPage() {
                 "Auto-create PR requires working on a non-default branch.";
         }
         return errors;
-    }, [
-        autoCreatePR,
-        branchMode,
-        branchValidation,
-        defaultBranchName,
-        existingBranchNames,
-        selectedSource,
-        title,
-        trimmedNewBranch,
-        trimmedPrompt,
-        trimmedTitle,
-    ]);
+    };
+    const validationErrors = getValidationErrors();
 
     const isFormValid = Object.keys(validationErrors).length === 0;
 
@@ -295,11 +286,28 @@ export default function NewSessionPage() {
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
                                             }`}
                                     >
+                                        <Layers className="h-5 w-5 text-white/50" />
+                                        <div className="flex-1 truncate">
+                                            <div className="font-medium text-white">{source.name}</div>
+                                            {source.githubRepo?.owner && (
+                                                <div className="text-xs text-white/50">{source.githubRepo.owner}</div>
+                                            )}
+                                        </div>
+                                    </button>
+                                ))}
+                                {(sourcesQuery.hasNextPage || sourcesQuery.isFetchingNextPage) && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="w-full mt-2 text-white/50"
+                                        onClick={() => sourcesQuery.fetchNextPage()}
+                                        disabled={sourcesQuery.isFetchingNextPage}
+                                    >
                                         {sourcesQuery.isFetchingNextPage ? "Loading more..." : "Load more repositories"}
                                     </Button>
                                 )}
                             </div>
-                        ) : sourcesEmpty ? (
+                        ) : (
                             <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
                                 <div>
                                     <p className="text-white/70 text-sm font-medium">
