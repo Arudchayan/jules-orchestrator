@@ -12,6 +12,7 @@ export function JobRunner() {
 
     useEffect(() => {
         // Initialize lastCheckRef inside effect to avoid impure render
+        // This is not necessary for hydration but good practice
         if (lastCheckRef.current === null) {
             lastCheckRef.current = Date.now();
         }
