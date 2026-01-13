@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import {
     Card,
     CardContent,
@@ -18,11 +18,19 @@ export default function SessionsPage() {
     const client = getJulesClient();
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
+    const [sessions, setSessions] = useState<Session[]>([]);
+    const [pagination, setPagination] = useState({
+        page: 1,
+        limit: 50,
+        nextPageToken: undefined as string | undefined,
+    });
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
     const queryClient = useQueryClient();
 
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions"],
-        queryFn: () => client?.listSessions(100) || Promise.resolve({ sessions: [] }),
+        queryFn: () => client?.listSessions(pagination.limit) || Promise.resolve({ sessions: [] }),
         enabled: !!client,
         refetchInterval: 15000,
     });
@@ -39,6 +47,7 @@ export default function SessionsPage() {
             const previousSessions = queryClient.getQueryData<{ sessions: Session[] }>([
                 "sessions",
             ]);
+            const previousLocalSessions = sessions;
             queryClient.setQueryData<{ sessions: Session[] }>(["sessions"], (old) => {
                 if (!old) return old;
                 return {
@@ -48,11 +57,17 @@ export default function SessionsPage() {
                     ),
                 };
             });
-            return { previousSessions };
+            setSessions((current) =>
+                current.filter((session) => getSessionId(session) !== sessionId)
+            );
+            return { previousSessions, previousLocalSessions };
         },
         onError: (_error, _sessionId, context) => {
             if (context?.previousSessions) {
                 queryClient.setQueryData(["sessions"], context.previousSessions);
+            }
+            if (context?.previousLocalSessions) {
+                setSessions(context.previousLocalSessions);
             }
         },
         onSettled: () => {
@@ -60,7 +75,15 @@ export default function SessionsPage() {
         },
     });
 
-    const sessions = data?.sessions || [];
+    useEffect(() => {
+        setSessions(data?.sessions || []);
+        setPagination((prev) => ({
+            ...prev,
+            page: 1,
+            nextPageToken: data?.nextPageToken,
+        }));
+        setLoadMoreError(null);
+    }, [data]);
 
     const filteredSessions = sessions.filter((session) => {
         const matchesFilter =
@@ -93,6 +116,25 @@ export default function SessionsPage() {
     const isNetworkError =
         typeof errorMessage === "string" &&
         /failed to fetch|networkerror|network error|timeout|timed out/i.test(errorMessage);
+
+    const handleLoadMore = async () => {
+        if (!client || !pagination.nextPageToken) return;
+        setIsLoadingMore(true);
+        setLoadMoreError(null);
+        try {
+            const nextPage = await client.listSessions(pagination.limit, pagination.nextPageToken);
+            setSessions((prev) => [...prev, ...(nextPage.sessions || [])]);
+            setPagination((prev) => ({
+                ...prev,
+                page: prev.page + 1,
+                nextPageToken: nextPage.nextPageToken,
+            }));
+        } catch (err) {
+            setLoadMoreError(err instanceof Error ? err.message : "Unable to load more sessions.");
+        } finally {
+            setIsLoadingMore(false);
+        }
+    };
 
     return (
         <div className="space-y-6 animate-fade-in">
@@ -197,6 +239,22 @@ export default function SessionsPage() {
                             isDeleting={deleteSessionMutation.isPending}
                         />
                     ))}
+                    <div className="flex flex-col items-center gap-2 pt-2">
+                        {pagination.nextPageToken ? (
+                            <Button
+                                variant="outline"
+                                onClick={handleLoadMore}
+                                disabled={isLoadingMore}
+                            >
+                                {isLoadingMore ? <Spinner className="h-4 w-4" /> : "Load more"}
+                            </Button>
+                        ) : (
+                            <p className="text-sm text-white/50">All sessions loaded.</p>
+                        )}
+                        {loadMoreError && (
+                            <p className="text-sm text-rose-200">{loadMoreError}</p>
+                        )}
+                    </div>
                 </div>
             ) : (
                 <Card>
