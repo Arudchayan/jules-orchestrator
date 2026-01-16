@@ -56,7 +56,7 @@ export default function SourceDetailPage() {
         <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
             <div className="flex items-center gap-4">
                 <Link href="/sessions/new">
-                    <Button variant="ghost" size="icon">
+                    <Button variant="ghost" size="icon" aria-label="Back to new session">
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
                 </Link>

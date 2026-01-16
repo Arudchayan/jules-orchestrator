@@ -63,7 +63,7 @@ export function SessionHeader({
         <div className="flex items-start justify-between">
             <div className="flex items-center gap-4">
                 <Link href="/sessions">
-                    <Button variant="ghost" size="icon">
+                    <Button variant="ghost" size="icon" aria-label="Back to sessions">
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
                 </Link>
@@ -128,6 +128,7 @@ export function SessionHeader({
                     variant="destructive"
                     size="sm"
                     onClick={onDelete}
+                    aria-label="Delete session"
                 >
                     <Trash2 className="h-4 w-4" />
                 </Button>

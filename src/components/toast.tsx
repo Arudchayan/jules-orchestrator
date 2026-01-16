@@ -86,6 +86,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: () => void }) 
                 <button
                     onClick={onRemove}
                     className="flex-shrink-0 rounded-lg p-1 text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                    aria-label="Close notification"
                 >
                     <X className="h-4 w-4" />
                 </button>
