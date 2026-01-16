@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Play, Layers, Sparkles } from "lucide-react";
+import { ArrowLeft, Play, Sparkles } from "lucide-react";
 import Link from "next/link";
 import {
     Card,
@@ -32,6 +32,7 @@ export default function NewSessionPage() {
     const [branchMode, setBranchMode] = useState<"existing" | "new">("existing");
     const [newBranchName, setNewBranchName] = useState("");
     const [sourceFilter, setSourceFilter] = useState("");
+    const [showErrors, setShowErrors] = useState(false);
     const [requireApproval, setRequireApproval] = useState(true);
     const [autoCreatePR, setAutoCreatePR] = useState(true);
     const titleCountId = "session-title-count";
@@ -40,18 +41,17 @@ export default function NewSessionPage() {
 
     const sourcesQuery = useInfiniteQuery({
         queryKey: ["sources", sourceFilter],
-        queryFn: ({ pageParam }) =>
+        queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
             client?.listSources(20, sourceFilter, pageParam) ||
             Promise.resolve({ sources: [] }),
         getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
         enabled: !!client,
-        initialPageParam: undefined,
+        initialPageParam: undefined as string | undefined,
     });
 
     const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? [];
     const sourcesLoading = sourcesQuery.isLoading;
     const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage;
-    const sourcesEmpty = !sourcesLoading && sources.length === 0;
     const selectedSourceObj = sources.find((s) => s.name === selectedSource);
     const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : "";
 
@@ -75,12 +75,8 @@ export default function NewSessionPage() {
     const trimmedTitle = title.trim();
     const trimmedNewBranch = newBranchName.trim();
 
-    const branchValidation = useMemo(() => {
-        if (branchMode === "existing") {
-            return branch || defaultBranchName;
-        }
-        return trimmedNewBranch;
-    }, [branchMode, branch, defaultBranchName, trimmedNewBranch]);
+    const branchValidation =
+        branchMode === "existing" ? branch || defaultBranchName : trimmedNewBranch;
 
     const validateBranchName = (value: string) => {
         if (!value) return "Enter a branch name.";
@@ -95,7 +91,7 @@ export default function NewSessionPage() {
         return "";
     };
 
-    const validationErrors = useMemo(() => {
+    const validationErrors = (() => {
         const errors: Record<string, string> = {};
         if (!trimmedTitle && title.length > 0) {
             errors.title = "Title cannot be only whitespace.";
@@ -134,18 +130,7 @@ export default function NewSessionPage() {
                 "Auto-create PR requires working on a non-default branch.";
         }
         return errors;
-    }, [
-        autoCreatePR,
-        branchMode,
-        branchValidation,
-        defaultBranchName,
-        existingBranchNames,
-        selectedSource,
-        title,
-        trimmedNewBranch,
-        trimmedPrompt,
-        trimmedTitle,
-    ]);
+    })();
 
     const isFormValid = Object.keys(validationErrors).length === 0;
 
@@ -295,11 +280,22 @@ export default function NewSessionPage() {
                                             : "border-white/10 bg-white/5 hover:bg-white/10"
                                             }`}
                                     >
+                                        <span className="truncate">{source.name}</span>
+                                    </button>
+                                ))}
+                                {sourcesQuery.hasNextPage && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => sourcesQuery.fetchNextPage()}
+                                        disabled={sourcesQuery.isFetchingNextPage}
+                                        className="w-full justify-center"
+                                    >
                                         {sourcesQuery.isFetchingNextPage ? "Loading more..." : "Load more repositories"}
                                     </Button>
                                 )}
                             </div>
-                        ) : sourcesEmpty ? (
+                        ) : (
                             <div className="space-y-3 rounded-lg border border-dashed border-white/10 bg-white/5 p-4">
                                 <div>
                                     <p className="text-white/70 text-sm font-medium">

@@ -1,9 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { Session } from "@/lib/jules-api";
-import { buildSessionsOverTimeSeries } from "@/lib/session-aggregation";
 
 // Dynamic import for Recharts to reduce initial bundle size (~500KB)
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
@@ -16,9 +16,15 @@ const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.Pi
 const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
 const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
 
-interface SessionsOverTimeChartProps {
-    data: SessionsOverTimePoint[];
-    hasData: boolean;
+export interface SessionsOverTimePoint {
+    date: string;
+    sessions: number;
+    completed: number;
+    failed: number;
+}
+
+export interface DashboardChartsProps {
+    sessions: Session[];
 }
 
 const STATUS_COLORS = {
@@ -33,11 +39,9 @@ const STATUS_COLORS = {
 } as const;
 
 export function SessionsOverTimeChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
+    const data = useMemo(() => buildSessionsOverTimeData(sessions), [sessions]);
+    const hasData = data.some((d) => d.sessions > 0);
 
-    const hasData = chartData.some((d) => d.sessions > 0);
-
-export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
             <Card>
@@ -119,8 +123,8 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
 export function buildSessionsOverTimeData(
     sessions: Session[],
     now: Date = new Date()
-): { date: string; sessions: number; completed: number; failed: number }[] {
-    const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
+): SessionsOverTimePoint[] {
+    const buckets: SessionsOverTimePoint[] = [];
     const indexByKey = new Map<string, number>();
 
     for (let i = 6; i >= 0; i--) {
@@ -153,8 +157,15 @@ export function buildSessionsOverTimeData(
     return buckets;
 }
 
+function formatStatus(status: string) {
+    return status
+        .split("_")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(" ");
+}
+
 export function SessionStatusChart({ sessions }: DashboardChartsProps) {
-    const chartData = useMemo(() => {
+    const data = useMemo(() => {
         const statusCounts: Record<string, number> = {};
 
         sessions.forEach((session) => {
@@ -163,6 +174,7 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
 
         return Object.entries(statusCounts)
             .map(([status, count]) => ({
+                status,
                 name: formatStatus(status),
                 value: count,
                 color: STATUS_COLORS[status as keyof typeof STATUS_COLORS] || "#64748b",
@@ -170,7 +182,7 @@ export function SessionStatusChart({ sessions }: DashboardChartsProps) {
             .sort((a, b) => b.value - a.value);
     }, [sessions]);
 
-    if (chartData.length === 0) {
+    if (data.length === 0) {
         return (
             <Card>
                 <CardHeader>
