@@ -58,16 +58,26 @@ export function buildSessionChartData(
     last7Days.push(key);
   }
 
+  // Calculate the cutoff time for the 7-day window.
+  // We use local time for the buckets (toDateString), so we find the start of the 7th day ago.
+  const oldestDate = new Date(now);
+  oldestDate.setDate(oldestDate.getDate() - 6);
+  oldestDate.setHours(0, 0, 0, 0);
+  const minIsoString = oldestDate.toISOString();
+
   sessions.forEach((session) => {
     statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
 
-    const created = new Date(session.createTime);
-    const key = created.toDateString();
-    const bucket = buckets.get(key);
-    if (bucket) {
-      bucket.sessions++;
-      if (session.state === "COMPLETED") bucket.completed++;
-      if (session.state === "FAILED") bucket.failed++;
+    // Optimization: Skip expensive Date parsing for sessions older than the window
+    if (session.createTime >= minIsoString) {
+      const created = new Date(session.createTime);
+      const key = created.toDateString();
+      const bucket = buckets.get(key);
+      if (bucket) {
+        bucket.sessions++;
+        if (session.state === "COMPLETED") bucket.completed++;
+        if (session.state === "FAILED") bucket.failed++;
+      }
     }
   });
 
