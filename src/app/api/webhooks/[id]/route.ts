@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
+import { auth } from "@/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -9,6 +10,11 @@ interface RouteParams {
 
 // GET /api/webhooks/[id] - Get webhook details
 export async function GET(request: NextRequest, { params }: RouteParams) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
     
@@ -54,6 +60,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
 // PATCH /api/webhooks/[id] - Update webhook
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -98,6 +109,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
 // DELETE /api/webhooks/[id] - Delete webhook
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await params;
     
