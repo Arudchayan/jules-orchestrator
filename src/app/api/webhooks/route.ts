@@ -2,11 +2,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
+import { auth } from "@/auth";
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
 
 // GET /api/webhooks - List all webhooks
 export async function GET() {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const webhooks = (await prisma.webhook.findMany({
       include: {
@@ -46,6 +52,11 @@ export async function GET() {
 
 // POST /api/webhooks - Create a new webhook
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const { name, workflowId } = body;
