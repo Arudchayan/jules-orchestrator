@@ -56,7 +56,12 @@ export default function WorkflowEditorPage() {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/50 backdrop-blur">
                 <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => router.push("/workflows")}>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => router.push("/workflows")}
+                        aria-label="Back to workflows"
+                    >
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
                     <div>
