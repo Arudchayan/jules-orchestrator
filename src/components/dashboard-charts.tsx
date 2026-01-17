@@ -113,6 +113,12 @@ export function buildSessionsOverTimeData(
     const buckets: { date: string; sessions: number; completed: number; failed: number }[] = [];
     const indexByKey = new Map<string, number>();
 
+    // Calculate cutoff: 6 days ago at 00:00:00 local time
+    const startOfRange = new Date(now);
+    startOfRange.setDate(startOfRange.getDate() - 6);
+    startOfRange.setHours(0, 0, 0, 0);
+    const cutoff = startOfRange.toISOString();
+
     for (let i = 6; i >= 0; i--) {
         const date = new Date(now);
         date.setDate(date.getDate() - i);
@@ -127,7 +133,11 @@ export function buildSessionsOverTimeData(
         });
     }
 
-    sessions.forEach((session) => {
+    for (const session of sessions) {
+        // Optimization: Skip sessions older than the range without parsing Date.
+        // Comparing ISO strings is significantly faster than new Date().
+        if (session.createTime < cutoff) continue;
+
         const created = new Date(session.createTime);
         const key = created.toDateString();
         const index = indexByKey.get(key);
@@ -138,7 +148,7 @@ export function buildSessionsOverTimeData(
             if (session.state === "COMPLETED") bucket.completed += 1;
             if (session.state === "FAILED") bucket.failed += 1;
         }
-    });
+    }
 
     return buckets;
 }
