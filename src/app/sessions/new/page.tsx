@@ -194,6 +194,7 @@ export default function NewSessionPage() {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             aria-describedby={titleCountId}
+                            error={showErrors && !!validationErrors.title}
                         />
                         <p id={titleCountId} className="text-xs text-white/40 text-right">
                             {title.length} characters
@@ -212,6 +213,7 @@ export default function NewSessionPage() {
                             onBlur={() => setShowErrors(true)}
                             className="min-h-[150px]"
                             aria-describedby={promptCountId}
+                            error={showErrors && !!validationErrors.prompt}
                         />
                         <p id={promptCountId} className="text-xs text-white/40 text-right">
                             {prompt.length} characters
@@ -258,6 +260,7 @@ export default function NewSessionPage() {
                             value={sourceFilter}
                             onChange={(e) => setSourceFilter(e.target.value)}
                             aria-describedby={sourceFilterCountId}
+                            error={showErrors && !!validationErrors.source}
                         />
                         <p id={sourceFilterCountId} className="text-xs text-white/40 text-right">
                             {sourceFilter.length} characters
@@ -477,6 +480,7 @@ export default function NewSessionPage() {
                                         value={newBranchName}
                                         onChange={(e) => setNewBranchName(e.target.value)}
                                         onBlur={() => setShowErrors(true)}
+                                        error={showErrors && !!validationErrors.branch}
                                     />
                                     <p className="text-xs text-white/40">
                                         New branches are created from the default branch.

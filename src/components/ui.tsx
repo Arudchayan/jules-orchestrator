@@ -114,40 +114,54 @@ export const CardContent = React.forwardRef<
 CardContent.displayName = "CardContent";
 
 // Input Component
-export const Input = React.forwardRef<
-    HTMLInputElement,
-    React.InputHTMLAttributes<HTMLInputElement>
->(({ className, type, ...props }, ref) => {
-    return (
-        <input
-            type={type}
-            className={cn(
-                "flex h-10 w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all duration-200 backdrop-blur-sm",
-                className
-            )}
-            ref={ref}
-            {...props}
-        />
-    );
-});
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+    error?: boolean;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+    ({ className, type, error, ...props }, ref) => {
+        return (
+            <input
+                type={type}
+                className={cn(
+                    "flex h-10 w-full rounded-lg border bg-white/5 px-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 transition-all duration-200 backdrop-blur-sm",
+                    error
+                        ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/50"
+                        : "border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50",
+                    className
+                )}
+                aria-invalid={!!error}
+                ref={ref}
+                {...props}
+            />
+        );
+    }
+);
 Input.displayName = "Input";
 
 // Textarea Component
-export const Textarea = React.forwardRef<
-    HTMLTextAreaElement,
-    React.TextareaHTMLAttributes<HTMLTextAreaElement>
->(({ className, ...props }, ref) => {
-    return (
-        <textarea
-            className={cn(
-                "flex min-h-[100px] w-full rounded-lg border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all duration-200 backdrop-blur-sm resize-none",
-                className
-            )}
-            ref={ref}
-            {...props}
-        />
-    );
-});
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+    error?: boolean;
+}
+
+export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+    ({ className, error, ...props }, ref) => {
+        return (
+            <textarea
+                className={cn(
+                    "flex min-h-[100px] w-full rounded-lg border bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 transition-all duration-200 backdrop-blur-sm resize-none",
+                    error
+                        ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/50"
+                        : "border-white/10 focus:border-indigo-500 focus:ring-indigo-500/50",
+                    className
+                )}
+                aria-invalid={!!error}
+                ref={ref}
+                {...props}
+            />
+        );
+    }
+);
 Textarea.displayName = "Textarea";
 
 // Badge Component
