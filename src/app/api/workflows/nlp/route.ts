@@ -2,10 +2,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createWorkflowFromDescription, NLP_EXAMPLES } from "@/lib/workflow-nlp";
 import prisma from "@/lib/db";
+import { auth } from "@/auth";
 
 // POST /api/workflows/nlp - Create workflow from natural language
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const { name, description } = body;
 
@@ -83,6 +89,11 @@ export async function POST(request: NextRequest) {
 
 // GET /api/workflows/nlp/examples - Get example descriptions
 export async function GET() {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   return NextResponse.json({
     examples: NLP_EXAMPLES,
     tips: [
