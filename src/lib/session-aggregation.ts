@@ -32,7 +32,15 @@ export function buildSessionsOverTimeSeries(
 
     const indexByKey = new Map(buckets.map((bucket, index) => [bucket.key, index]));
 
+    // Optimization: Calculate cutoff timestamp to avoid parsing dates for old sessions
+    const cutoffDate = new Date(referenceDate);
+    cutoffDate.setDate(cutoffDate.getDate() - (days - 1));
+    cutoffDate.setHours(0, 0, 0, 0);
+    const cutoffIso = cutoffDate.toISOString();
+
     sessions.forEach((session) => {
+        if (session.createTime < cutoffIso) return;
+
         const created = new Date(session.createTime);
         const key = created.toDateString();
         const bucketIndex = indexByKey.get(key);
