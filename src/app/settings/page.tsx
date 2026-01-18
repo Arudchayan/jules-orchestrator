@@ -247,27 +247,42 @@ export default function SettingsPage() {
                     <CardDescription>Customize the look and feel</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex gap-3">
+                    <fieldset className="flex gap-3">
+                        <legend className="sr-only">Select a theme</legend>
                         {[
                             { value: "dark", icon: Moon, label: "Dark" },
                             { value: "light", icon: Sun, label: "Light" },
                             { value: "system", icon: Monitor, label: "System" },
                         ].map(({ value, icon: Icon, label }) => (
-                            <button
+                            <label
                                 key={value}
-                                onClick={() => setTheme(value as "dark" | "light" | "system")}
-                                className={`flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border transition-all ${theme === value
-                                    ? "border-indigo-500 bg-indigo-500/10"
+                                className={`group flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border transition-all cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2 focus-within:ring-offset-slate-900 ${theme === value
+                                    ? "border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10"
                                     : "border-white/10 bg-white/5 hover:bg-white/10"
                                     }`}
                             >
-                                <Icon className={`h-5 w-5 ${theme === value ? "text-indigo-400" : "text-white/60"}`} />
-                                <span className={`text-sm ${theme === value ? "text-indigo-300" : "text-white/60"}`}>
+                                <input
+                                    type="radio"
+                                    name="theme"
+                                    value={value}
+                                    checked={theme === value}
+                                    onChange={() => setTheme(value as "dark" | "light" | "system")}
+                                    className="sr-only"
+                                />
+                                <div className="relative">
+                                    <Icon className={`h-5 w-5 transition-colors ${theme === value ? "text-indigo-400" : "text-white/60 group-hover:text-white/80"}`} />
+                                    {theme === value && (
+                                        <div className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 bg-indigo-500 rounded-full flex items-center justify-center ring-2 ring-slate-900 animate-in zoom-in duration-200">
+                                            <Check className="h-2 w-2 text-white" />
+                                        </div>
+                                    )}
+                                </div>
+                                <span className={`text-sm transition-colors ${theme === value ? "text-indigo-300 font-medium" : "text-white/60 group-hover:text-white/80"}`}>
                                     {label}
                                 </span>
-                            </button>
+                            </label>
                         ))}
-                    </div>
+                    </fieldset>
                 </CardContent>
             </Card>
 

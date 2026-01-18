@@ -2,3 +2,7 @@
 **Learning:** Users with screen readers often navigate forms by tabbing through inputs. If an input is invalid but only shows an error message below it (without `aria-invalid`), the user might not realize there is an error until they navigate further. Visual cues like red borders are also critical for sighted users to quickly scan for errors.
 
 **Action:** Always programmatically associate error states with form controls. Use the `aria-invalid="true"` attribute on the input itself when it has an error. Additionally, ensure the error message is associated with the input using `aria-describedby` (though `aria-invalid` is the most critical first step for identifying the state). Visually, ensure the error state has high enough contrast (e.g., changing border color). We implemented an `error` prop in our base `Input` and `Textarea` components to handle this consistently.
+
+## 2024-05-24 - Semantic Radio Groups
+**Learning:** Using `div`s and `button`s for selection groups (like theme switchers) breaks accessibility expectations. Screen readers treat them as separate buttons rather than a cohesive group where only one option can be selected.
+**Action:** Use `<fieldset>` with `<legend>` for the group, and `<input type="radio">` for options. This provides native keyboard navigation (arrow keys) and correct screen reader announcements ("Radio button, 1 of 3"). Visually hide the radio input and style the label to maintain custom design.
