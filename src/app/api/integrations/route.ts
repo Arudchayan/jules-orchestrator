@@ -1,12 +1,18 @@
 // Integration management API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { auth } from "@/auth";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
 // GET /api/integrations - List all integrations
 export async function GET() {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const integrations = (await prisma.integration.findMany({
       include: {
         _count: {
@@ -58,6 +64,11 @@ export async function GET() {
 // POST /api/integrations - Create a new integration
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const { type, name, config } = body;
 

@@ -13,6 +13,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const session = await auth();
 
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     // Get approval request
     const approval = await prisma.approvalRequest.findUnique({
       where: { id },

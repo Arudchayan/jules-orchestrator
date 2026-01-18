@@ -1,6 +1,7 @@
 // Approval management API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { auth } from "@/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -9,6 +10,11 @@ interface RouteParams {
 // GET /api/approvals/[id] - Get approval details
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
 
     const approval = await prisma.approvalRequest.findUnique({
