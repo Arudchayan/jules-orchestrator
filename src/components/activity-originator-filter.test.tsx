@@ -23,7 +23,9 @@ describe("ActivityOriginatorFilter", () => {
     fireEvent.click(botCheckbox);
     expect(onChange).toHaveBeenLastCalledWith(["user", "system", "bot"]);
 
+    // Since the component is controlled, the prop didn't update.
+    // We are still operating on ["user", "system"].
     fireEvent.click(userCheckbox);
-    expect(onChange).toHaveBeenLastCalledWith(["system", "bot"]);
+    expect(onChange).toHaveBeenLastCalledWith(["system"]);
   });
 });
