@@ -1,5 +1,6 @@
 // Analytics API
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/auth";
 import prisma from "@/lib/db";
 
 type SessionSummary = {
@@ -28,6 +29,10 @@ type WorkflowRunSummary = {
 // GET /api/analytics - Get analytics overview
 export async function GET(request: NextRequest) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const searchParams = request.nextUrl.searchParams;
     const days = parseInt(searchParams.get("days") || "30", 10);
     const startDate = new Date();
