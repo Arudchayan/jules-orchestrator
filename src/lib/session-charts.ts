@@ -46,20 +46,22 @@ export function buildSessionChartData(
   sessions: Session[],
   now: Date = new Date()
 ): SessionChartData {
-  const buckets = new Map<string, { sessions: number; completed: number; failed: number }>();
-  const last7Days: string[] = [];
+  // Use number (timestamp) keys instead of strings to avoid allocation and improve lookup speed
+  const buckets = new Map<number, { sessions: number; completed: number; failed: number }>();
+  const last7Days: number[] = [];
   const statusCounts: Record<string, number> = {};
 
   for (let i = 6; i >= 0; i--) {
     const date = new Date(now);
     date.setDate(date.getDate() - i);
-    const key = date.toDateString();
+    // setHours returns the timestamp of the date at midnight, which is a faster key than toDateString()
+    const key = date.setHours(0, 0, 0, 0);
     buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
     last7Days.push(key);
   }
 
   // Calculate the cutoff time for the 7-day window.
-  // We use local time for the buckets (toDateString), so we find the start of the 7th day ago.
+  // We use local time for the buckets, so we find the start of the 7th day ago.
   const oldestDate = new Date(now);
   oldestDate.setDate(oldestDate.getDate() - 6);
   oldestDate.setHours(0, 0, 0, 0);
@@ -71,7 +73,8 @@ export function buildSessionChartData(
     // Optimization: Skip expensive Date parsing for sessions older than the window
     if (session.createTime >= minIsoString) {
       const created = new Date(session.createTime);
-      const key = created.toDateString();
+      // setHours(0,0,0,0) returns the timestamp number, avoiding string allocation
+      const key = created.setHours(0, 0, 0, 0);
       const bucket = buckets.get(key);
       if (bucket) {
         bucket.sessions++;
