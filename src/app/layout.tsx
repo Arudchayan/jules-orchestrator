@@ -27,9 +27,15 @@ export default function RootLayout({
         className={`${inter.variable} font-sans antialiased bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white min-h-screen`}
       >
         <Providers>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-md focus:shadow-lg focus:font-medium focus:ring-2 focus:ring-white/20"
+          >
+            Skip to main content
+          </a>
           <Sidebar />
           <JobRunner />
-          <main className="lg:ml-64 min-h-screen">
+          <main id="main-content" className="lg:ml-64 min-h-screen">
             <div className="p-4 pt-20 lg:pt-8 lg:p-8">{children}</div>
           </main>
           <Toaster theme="dark" position="top-right" richColors />
