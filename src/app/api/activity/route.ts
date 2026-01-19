@@ -2,9 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 
+import { auth } from "@/auth";
+
 // GET /api/activity - Get activity feed
 export async function GET(request: NextRequest) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const searchParams = request.nextUrl.searchParams;
     const limit = parseInt(searchParams.get("limit") || "50", 10);
     const offset = parseInt(searchParams.get("offset") || "0", 10);
@@ -64,6 +70,10 @@ export async function GET(request: NextRequest) {
 // POST /api/activity - Log an activity
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const body = await request.json();
     const { type, action, entityType, entityId, metadata, userId, sessionId } = body;
 

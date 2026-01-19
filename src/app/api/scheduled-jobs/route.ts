@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { createScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
 
 export async function GET() {
+    const session = await auth();
+    if (!session) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     return NextResponse.json({ jobs: listScheduledJobs() });
 }
 
 export async function POST(request: Request) {
+    const session = await auth();
+    if (!session) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = (await request.json()) as Partial<ScheduledJob>;
 
     if (!body.workflowId || !body.cron) {
