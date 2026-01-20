@@ -40,20 +40,26 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    // Verify signature if provided
+    // Verify signature
     const signature = request.headers.get("x-webhook-signature") ||
                       request.headers.get("x-hub-signature-256") ||
                       request.headers.get("x-signature");
 
-    if (signature) {
-      const isValid = verifyHmacSignature(payload, signature, webhook.secret);
-      if (!isValid) {
-        await logInvocation(webhookId, payload, request.headers, "failed", "Invalid signature");
-        return NextResponse.json(
-          { error: "Invalid signature" },
-          { status: 401 }
-        );
-      }
+    if (!signature) {
+      await logInvocation(webhookId, payload, request.headers, "failed", "Missing signature");
+      return NextResponse.json(
+        { error: "Missing signature" },
+        { status: 401 }
+      );
+    }
+
+    const isValid = verifyHmacSignature(payload, signature, webhook.secret);
+    if (!isValid) {
+      await logInvocation(webhookId, payload, request.headers, "failed", "Invalid signature");
+      return NextResponse.json(
+        { error: "Invalid signature" },
+        { status: 401 }
+      );
     }
 
     // Parse payload

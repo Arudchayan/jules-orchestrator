@@ -32,7 +32,7 @@ describe('Webhooks API Security', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Default to unauthenticated
-    vi.mocked(auth).mockResolvedValue(null);
+    vi.mocked(auth).mockResolvedValue(null as never);
   });
 
   it('GET /api/webhooks should return 401 when unauthenticated', async () => {
