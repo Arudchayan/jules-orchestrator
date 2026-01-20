@@ -94,7 +94,11 @@ export function Sidebar() {
                 )}
             >
                 {/* Logo */}
-                <div className="flex h-16 items-center gap-3 border-b border-white/10 px-6">
+                <Link
+                    href="/"
+                    className="flex h-16 items-center gap-3 border-b border-white/10 px-6 hover:bg-white/5 transition-colors"
+                    aria-label="Jules Orchestrator Dashboard"
+                >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/25">
                         <Zap className="h-5 w-5 text-white" />
                     </div>
@@ -102,7 +106,7 @@ export function Sidebar() {
                         <h1 className="text-lg font-bold text-white">Jules</h1>
                         <p className="text-xs text-white/50">Orchestrator</p>
                     </div>
-                </div>
+                </Link>
 
                 {/* Navigation */}
                 <nav className="flex flex-col gap-1 p-4 overflow-y-auto max-h-[calc(100vh-12rem)]">
@@ -115,6 +119,7 @@ export function Sidebar() {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                aria-current={isActive ? "page" : undefined}
                                 className={cn(
                                     "group flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-200",
                                     isActive
