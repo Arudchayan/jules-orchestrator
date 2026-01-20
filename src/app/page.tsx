@@ -19,6 +19,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+// Optimization: Define active states constant outside component to avoid reallocation
+const ACTIVE_STATES = new Set([
+  "QUEUED",
+  "PLANNING",
+  "IN_PROGRESS",
+  "AWAITING_PLAN_APPROVAL",
+  "AWAITING_USER_FEEDBACK"
+]);
+
 function MetricCard({
   title,
   value,
@@ -232,12 +241,31 @@ export default function DashboardPage() {
       setIsLoadingMore(false);
     }
   };
-  const activeSessions = sessions.filter((s) =>
-    ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(s.state)
-  );
-  const completedSessions = sessions.filter((s) => s.state === "COMPLETED");
-  const failedSessions = sessions.filter((s) => s.state === "FAILED");
-  const prsCreated = sessions.filter((s) => s.outputs?.[0]?.pullRequest).length;
+
+  // Optimization: Calculate derived stats in a single pass O(N) instead of 4 passes O(4N)
+  const { activeSessions, completedCount, failedCount, prsCreated } = useMemo(() => {
+    const active: Session[] = [];
+    let completed = 0;
+    let failed = 0;
+    let prs = 0;
+
+    for (const s of sessions) {
+      if (ACTIVE_STATES.has(s.state)) {
+        active.push(s);
+      }
+      if (s.state === "COMPLETED") completed++;
+      if (s.state === "FAILED") failed++;
+      if (s.outputs?.[0]?.pullRequest) prs++;
+    }
+
+    return {
+      activeSessions: active,
+      completedCount: completed,
+      failedCount: failed,
+      prsCreated: prs
+    };
+  }, [sessions]);
+
   const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions]);
 
   if (!hasKey) {
@@ -327,13 +355,13 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Completed"
-          value={completedSessions.length}
+          value={completedCount}
           icon={CheckCircle2}
           color="emerald"
         />
         <MetricCard
           title="Failed"
-          value={failedSessions.length}
+          value={failedCount}
           icon={XCircle}
           color="rose"
         />
