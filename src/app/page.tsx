@@ -28,6 +28,9 @@ const ACTIVE_STATES = new Set([
   "AWAITING_USER_FEEDBACK"
 ]);
 
+// Optimization: Use shared Intl.DateTimeFormat for faster date formatting
+const dateFormatter = new Intl.DateTimeFormat("en-US");
+
 function MetricCard({
   title,
   value,
@@ -105,7 +108,7 @@ function SessionCard({ session }: { session: Session }) {
           <div className="flex items-center gap-4 text-xs text-white/40">
             <span className="flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {new Date(session.createTime).toLocaleDateString()}
+              {dateFormatter.format(new Date(session.createTime))}
             </span>
             {session.state === "IN_PROGRESS" && (
               <span className="flex items-center gap-1.5 text-indigo-400">
@@ -174,9 +177,14 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!data?.sessions) return;
 
-    data.sessions.forEach(session => {
-      const prevSession = prevSessionsRef.current[getSessionId(session)];
+    const newSessionMap: Record<string, Session> = {};
 
+    // Optimization: Combine loops to process sessions in a single pass O(N)
+    data.sessions.forEach(session => {
+      const sessionId = getSessionId(session);
+      const prevSession = prevSessionsRef.current[sessionId];
+
+      // Check for state changes
       if (prevSession && prevSession.state !== session.state) {
         // State changed
         if (session.state === "COMPLETED") {
@@ -197,11 +205,10 @@ export default function DashboardPage() {
           });
         }
       }
+
+      newSessionMap[sessionId] = session;
     });
 
-    // Update ref
-    const newSessionMap: Record<string, Session> = {};
-    data.sessions.forEach(s => newSessionMap[getSessionId(s)] = s);
     prevSessionsRef.current = newSessionMap;
 
   }, [data?.sessions]);
