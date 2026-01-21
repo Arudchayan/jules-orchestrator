@@ -2,9 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { codebaseHealthService, type HealthMetrics } from "@/lib/codebase-health";
+import { auth } from "@/auth";
 
 // GET /api/health - Get health overview for all repos
 export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const repoOwner = searchParams.get("owner");
@@ -90,6 +96,11 @@ export async function GET(request: NextRequest) {
 
 // POST /api/health - Record new health measurement
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const { repoOwner, repoName, branch, metrics } = body as {
