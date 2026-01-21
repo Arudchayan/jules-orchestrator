@@ -388,13 +388,20 @@ export function Modal({
 }
 
 // Loading Spinner
-export function Spinner({ className }: { className?: string }) {
+export interface SpinnerProps extends React.SVGProps<SVGSVGElement> {
+    label?: string;
+}
+
+export function Spinner({ className, label = "Loading", ...props }: SpinnerProps) {
     return (
         <svg
+            role="status"
+            aria-label={label}
             className={cn("animate-spin h-5 w-5 text-white", className)}
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
+            {...props}
         >
             <circle
                 className="opacity-25"
