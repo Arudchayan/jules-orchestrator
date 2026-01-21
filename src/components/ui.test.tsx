@@ -243,10 +243,18 @@ describe("Modal", () => {
 });
 
 describe("Spinner", () => {
-    it("renders a spinner", () => {
+    it("renders a spinner with default accessibility attributes", () => {
         const { container } = render(<Spinner />);
         const svg = container.querySelector("svg");
         expect(svg).toBeDefined();
+        expect(svg).toHaveAttribute("role", "status");
+        expect(svg).toHaveAttribute("aria-label", "Loading");
+    });
+
+    it("accepts custom label", () => {
+        const { container } = render(<Spinner label="Processing..." />);
+        const svg = container.querySelector("svg");
+        expect(svg).toHaveAttribute("aria-label", "Processing...");
     });
 
     it("accepts className prop", () => {
@@ -254,5 +262,11 @@ describe("Spinner", () => {
         const svg = container.querySelector("svg");
         expect(svg?.classList.contains("h-8")).toBe(true);
         expect(svg?.classList.contains("w-8")).toBe(true);
+    });
+
+    it("forwards other svg props", () => {
+        const { container } = render(<Spinner data-testid="test-spinner" />);
+        const svg = container.querySelector("svg");
+        expect(svg).toHaveAttribute("data-testid", "test-spinner");
     });
 });

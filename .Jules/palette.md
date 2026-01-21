@@ -6,3 +6,7 @@
 ## 2024-05-24 - Semantic Radio Groups
 **Learning:** Using `div`s and `button`s for selection groups (like theme switchers) breaks accessibility expectations. Screen readers treat them as separate buttons rather than a cohesive group where only one option can be selected.
 **Action:** Use `<fieldset>` with `<legend>` for the group, and `<input type="radio">` for options. This provides native keyboard navigation (arrow keys) and correct screen reader announcements ("Radio button, 1 of 3"). Visually hide the radio input and style the label to maintain custom design.
+
+## 2024-05-25 - Accessible Loading Indicators
+**Learning:** Visual-only loading spinners (SVGs) leave screen reader users in the dark about process status. When a button's content is replaced by a spinner, the button might become "unlabeled" or silence the screen reader.
+**Action:** Always add `role="status"` and a meaningful `aria-label` (defaulting to "Loading") to spinner components. This ensures that when they appear, assistive technologies announce the change in state.
