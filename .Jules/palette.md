@@ -10,3 +10,7 @@
 ## 2024-05-25 - Accessible Loading Indicators
 **Learning:** Visual-only loading spinners (SVGs) leave screen reader users in the dark about process status. When a button's content is replaced by a spinner, the button might become "unlabeled" or silence the screen reader.
 **Action:** Always add `role="status"` and a meaningful `aria-label` (defaulting to "Loading") to spinner components. This ensures that when they appear, assistive technologies announce the change in state.
+
+## 2024-05-26 - Semantic Checkbox Groups
+**Learning:** Groups of checkboxes acting as a single filter or related set of options often lack semantic grouping. Using simple `div`s leaves screen reader users without context when navigating into the group.
+**Action:** Use `<fieldset>` to group the related inputs and `<legend>` (can be `sr-only`) to provide the group label. This allows assistive technology to announce the group name when entering (e.g., "Filter by originator, group"). Maintain existing visual layout by resetting fieldset styles (`border-none`, `p-0`, `m-0`).
