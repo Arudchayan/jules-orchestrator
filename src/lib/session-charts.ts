@@ -1,5 +1,8 @@
 import type { Session } from "@/lib/jules-api";
 
+// Optimization: Shared formatter instance to avoid reallocation in render loops
+const dateFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
 const STATUS_COLORS = {
   COMPLETED: "#10b981",
   FAILED: "#ef4444",
@@ -51,21 +54,23 @@ export function buildSessionChartData(
   const last7Days: number[] = [];
   const statusCounts: Record<string, number> = {};
 
-  for (let i = 6; i >= 0; i--) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    // setHours returns the timestamp of the date at midnight, which is a faster key than toDateString()
-    const key = date.setHours(0, 0, 0, 0);
-    buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
-    last7Days.push(key);
-  }
+  // Optimization: Reuse a single Date object for iteration to reduce allocations
+  const iteratorDate = new Date(now);
+  iteratorDate.setHours(0, 0, 0, 0);
+  iteratorDate.setDate(iteratorDate.getDate() - 6);
 
   // Calculate the cutoff time for the 7-day window.
   // We use local time for the buckets, so we find the start of the 7th day ago.
-  const oldestDate = new Date(now);
-  oldestDate.setDate(oldestDate.getDate() - 6);
-  oldestDate.setHours(0, 0, 0, 0);
-  const minIsoString = oldestDate.toISOString();
+  const minIsoString = iteratorDate.toISOString();
+
+  for (let i = 0; i < 7; i++) {
+    const key = iteratorDate.getTime();
+    buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
+    last7Days.push(key);
+
+    // Move to next day
+    iteratorDate.setDate(iteratorDate.getDate() + 1);
+  }
 
   sessions.forEach((session) => {
     statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
@@ -86,9 +91,9 @@ export function buildSessionChartData(
 
   const overTime = last7Days.map((key) => {
     const bucket = buckets.get(key)!;
-    const date = new Date(key);
     return {
-      date: date.toLocaleDateString("en-US", { weekday: "short" }),
+      // Optimization: Use shared Intl.DateTimeFormat instead of toLocaleDateString
+      date: dateFormatter.format(key),
       ...bucket,
     };
   });
