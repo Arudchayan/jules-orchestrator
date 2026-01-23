@@ -14,3 +14,8 @@
 **Vulnerability:** The `/api/health` endpoint was exposed without authentication, allowing potential information disclosure (repository stats) and data tampering (posting fake metrics).
 **Learning:** API routes are not covered by middleware auth checks by default and must implement `auth()` explicitly. The Health API was likely overlooked as "low sensitivity" but still exposed write access (POST).
 **Prevention:** Audit all new API routes for `auth()` presence. Use the `auth()` wrapper or explicit check at the start of every route handler.
+
+## 2025-05-24 - [Conditional Signature Verification Bypass]
+**Vulnerability:** The GitHub webhook handler skipped signature verification if the `x-hub-signature-256` header was missing, even when a `webhookSecret` was configured. This occurred because the check `if (config.webhookSecret && signature)` evaluated to false when `signature` was empty, bypassing the verification block.
+**Learning:** Combined conditional checks can be dangerous when enforcing security controls dependent on user input (headers). If the input is missing, the control is skipped.
+**Prevention:** Use nested checks or explicit guard clauses. If a secret is configured, explicitly check for the presence of the signature and reject the request if missing (`if (secret) { if (!signature) return 401; ... }`).
