@@ -1,183 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import type { SessionsOverTimePoint } from "./dashboard-charts-client";
 
-// Dynamic import for Recharts to reduce initial bundle size (~500KB)
-const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false });
-const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false });
-const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false });
-const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false });
-const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false });
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false });
-const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), { ssr: false });
-const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false });
-const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false });
+// Re-export types used by consumers
+export type { SessionsOverTimePoint };
 
-export interface SessionsOverTimePoint {
-    date: string;
-    sessions: number;
-    completed: number;
-    failed: number;
-}
+// Dynamic imports for the charts to ensure Recharts (heavy library) is lazy-loaded
+// and bundled in a separate chunk, rather than being part of the main bundle.
+// This wrapper approach prevents multiple internal dynamic imports which can cause waterfalls.
+export const SessionsOverTimeChart = dynamic(
+  () => import("./dashboard-charts-client").then((mod) => mod.SessionsOverTimeChart),
+  { ssr: false }
+);
 
-interface SessionsOverTimeChartProps {
-    data: SessionsOverTimePoint[];
-    hasData: boolean;
-}
-
-export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
-    if (!hasData) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Sessions This Week</CardTitle>
-                </CardHeader>
-                <CardContent className="h-[200px] flex items-center justify-center">
-                    <p className="text-white/50 text-sm">No session data for the last 7 days</p>
-                </CardContent>
-            </Card>
-        );
-    }
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Sessions This Week</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="h-[200px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data}>
-                            <defs>
-                                <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <XAxis
-                                dataKey="date"
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 12 }}
-                            />
-                            <YAxis
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 12 }}
-                                allowDecimals={false}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                                    border: "1px solid rgba(255,255,255,0.1)",
-                                    borderRadius: "8px",
-                                    boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
-                                }}
-                                labelStyle={{ color: "white" }}
-                                itemStyle={{ color: "rgba(255,255,255,0.8)" }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="sessions"
-                                stroke="#6366f1"
-                                strokeWidth={2}
-                                fill="url(#colorSessions)"
-                                name="Total"
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="completed"
-                                stroke="#10b981"
-                                strokeWidth={2}
-                                fill="url(#colorCompleted)"
-                                name="Completed"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
-
-interface SessionStatusData {
-    name: string;
-    value: number;
-    color: string;
-    status: string;
-    [key: string]: string | number | undefined;
-}
-
-export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
-    if (!data || data.length === 0) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Status Distribution</CardTitle>
-                </CardHeader>
-                <CardContent className="h-[200px] flex items-center justify-center">
-                    <p className="text-white/50 text-sm">No sessions to display</p>
-                </CardContent>
-            </Card>
-        );
-    }
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">Status Distribution</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="h-[200px] flex items-center">
-                    <div className="w-1/2 h-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={data}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={40}
-                                    outerRadius={70}
-                                    paddingAngle={2}
-                                    dataKey="value"
-                                >
-                                    {data.map((entry) => (
-                                        <Cell key={entry.status} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "rgba(15, 23, 42, 0.9)",
-                                        border: "1px solid rgba(255,255,255,0.1)",
-                                        borderRadius: "8px",
-                                    }}
-                                    labelStyle={{ color: "white" }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                    <div className="w-1/2 space-y-2">
-                        {data.slice(0, 5).map((item) => (
-                            <div key={item.status} className="flex items-center gap-2">
-                                <div
-                                    className="h-3 w-3 rounded-full"
-                                    style={{ backgroundColor: item.color }}
-                                />
-                                <span className="text-sm text-white/70 flex-1 truncate">
-                                    {item.name}
-                                </span>
-                                <span className="text-sm font-medium">{item.value}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
+export const SessionStatusChart = dynamic(
+  () => import("./dashboard-charts-client").then((mod) => mod.SessionStatusChart),
+  { ssr: false }
+);
