@@ -14,3 +14,7 @@
 ## 2024-05-26 - Semantic Checkbox Groups
 **Learning:** Groups of checkboxes acting as a single filter or related set of options often lack semantic grouping. Using simple `div`s leaves screen reader users without context when navigating into the group.
 **Action:** Use `<fieldset>` to group the related inputs and `<legend>` (can be `sr-only`) to provide the group label. This allows assistive technology to announce the group name when entering (e.g., "Filter by originator, group"). Maintain existing visual layout by resetting fieldset styles (`border-none`, `p-0`, `m-0`).
+
+## 2024-05-27 - Confirmation for Destructive Actions
+**Learning:** Immediate deletion of data (like sessions) on button click is a dangerous pattern. Users may accidentally click the wrong button, especially in lists.
+**Action:** Implement a confirmation modal for all destructive actions. Ensure the modal clearly states what is being deleted and that it cannot be undone. Use `disabled` states and loading indicators on the confirm button to prevent double-submissions.

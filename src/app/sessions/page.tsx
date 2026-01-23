@@ -11,6 +11,7 @@ import {
     Input,
     SessionStatus,
     Spinner,
+    Modal,
 } from "@/components/ui";
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api";
 
@@ -19,6 +20,7 @@ export default function SessionsPage() {
     const [filter, setFilter] = useState<string>("all");
     const [search, setSearch] = useState("");
     const [sessions, setSessions] = useState<Session[]>([]);
+    const [sessionToDelete, setSessionToDelete] = useState<string | null>(null);
     const [pagination, setPagination] = useState({
         page: 1,
         limit: 50,
@@ -71,6 +73,7 @@ export default function SessionsPage() {
             }
         },
         onSettled: () => {
+            setSessionToDelete(null);
             queryClient.invalidateQueries({ queryKey: ["sessions"] });
         },
     });
@@ -235,8 +238,8 @@ export default function SessionsPage() {
                         <SessionRow
                             key={getSessionId(session) || session.name}
                             session={session}
-                            onDelete={(sessionId) => deleteSessionMutation.mutate(sessionId)}
-                            isDeleting={deleteSessionMutation.isPending}
+                            onDelete={(sessionId) => setSessionToDelete(sessionId)}
+                            isDeleting={deleteSessionMutation.isPending && sessionToDelete === getSessionId(session)}
                         />
                     ))}
                     <div className="flex flex-col items-center gap-2 pt-2">
@@ -270,6 +273,43 @@ export default function SessionsPage() {
                     </CardContent>
                 </Card>
             )}
+
+            <Modal
+                isOpen={!!sessionToDelete}
+                onClose={() => !deleteSessionMutation.isPending && setSessionToDelete(null)}
+                title="Delete Session"
+            >
+                <div className="space-y-4">
+                    <p className="text-sm text-white/70">
+                        Are you sure you want to permanently delete this session? This action cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={() => setSessionToDelete(null)}
+                            disabled={deleteSessionMutation.isPending}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                if (sessionToDelete) deleteSessionMutation.mutate(sessionToDelete);
+                            }}
+                            disabled={deleteSessionMutation.isPending}
+                        >
+                            {deleteSessionMutation.isPending ? (
+                                <>
+                                    <Spinner className="mr-2 h-4 w-4" />
+                                    Deleting...
+                                </>
+                            ) : (
+                                "Delete"
+                            )}
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 }

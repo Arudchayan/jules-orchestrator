@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import SessionsPage from "./page";
 
 const listSessionsMock = vi.fn();
+const deleteSessionMock = vi.fn();
 
 vi.mock("next/link", () => ({
     default: ({
@@ -24,7 +25,7 @@ vi.mock("@/lib/jules-api", async () => {
         ...actual,
         getJulesClient: () => ({
             listSessions: listSessionsMock,
-            deleteSession: vi.fn(),
+            deleteSession: deleteSessionMock,
         }),
         getSessionId: (session: { id?: string; name: string }) =>
             session.id || session.name,
@@ -53,9 +54,10 @@ const renderWithClient = () => {
     );
 };
 
-describe("SessionsPage pagination", () => {
+describe("SessionsPage", () => {
     beforeEach(() => {
         listSessionsMock.mockReset();
+        deleteSessionMock.mockReset();
     });
 
     it("loads additional sessions and shows end-of-list state", async () => {
@@ -84,6 +86,50 @@ describe("SessionsPage pagination", () => {
         await waitFor(() => {
             expect(listSessionsMock).toHaveBeenCalledWith(50);
             expect(listSessionsMock).toHaveBeenCalledWith(50, "next-page");
+        });
+    });
+
+    it("opens delete confirmation modal and deletes session upon confirmation", async () => {
+        listSessionsMock.mockResolvedValue({
+            sessions: [createSession("1", "Session to Delete")],
+            nextPageToken: undefined,
+        });
+        deleteSessionMock.mockResolvedValue({});
+
+        renderWithClient();
+
+        // Wait for session to load
+        expect(await screen.findByText("Session to Delete")).toBeInTheDocument();
+
+        // Find and click the delete button (trash icon)
+        const deleteButtons = screen.getAllByRole("button", { name: /delete session/i });
+        fireEvent.click(deleteButtons[0]);
+
+        // Verify modal appears
+        expect(await screen.findByText("Delete Session")).toBeInTheDocument();
+        expect(screen.getByText(/permanently delete this session/i)).toBeInTheDocument();
+
+        // Click Cancel
+        fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+
+        // Verify modal disappears (using waitFor because it might animate or take a tick)
+        await waitFor(() => {
+            expect(screen.queryByText(/permanently delete this session/i)).not.toBeInTheDocument();
+        });
+
+        // Click delete again
+        fireEvent.click(deleteButtons[0]);
+
+        // Click Confirm Delete inside modal
+        // The modal has a "Delete" button. The row also has a "Delete" button (trash icon).
+        // The modal's Delete button is typically "destructive" variant.
+        // We can find it by text "Delete" which is inside the button.
+        // Note: The row delete button has aria-label "Delete session". The modal button has text "Delete".
+        const confirmButton = screen.getByRole("button", { name: "Delete" });
+        fireEvent.click(confirmButton);
+
+        await waitFor(() => {
+            expect(deleteSessionMock).toHaveBeenCalledWith("1");
         });
     });
 });
