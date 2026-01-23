@@ -37,7 +37,10 @@ describe('GitHub Webhook Security', () => {
       type: 'github_actions',
       isActive: true,
       config: JSON.stringify({ webhookSecret: 'super-secret' }),
-    } as any);
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      name: 'GitHub',
+    } as unknown as never);
 
     // Request WITHOUT signature header
     const req = new NextRequest('http://localhost:3000/api/integrations/github/webhook', {
