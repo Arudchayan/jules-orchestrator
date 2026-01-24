@@ -10,6 +10,7 @@ import {
     CardDescription,
     Button,
     Input,
+    Modal,
 } from "@/components/ui";
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
@@ -21,6 +22,7 @@ export default function SettingsPage() {
     const [isValidating, setIsValidating] = useState(false);
     const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
     const [hasKey, setHasKey] = useState(false);
+    const [isClearDataModalOpen, setIsClearDataModalOpen] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [errorDetails, setErrorDetails] = useState<string | null>(null);
     const [errorLog, setErrorLog] = useState<string[]>([]);
@@ -295,18 +297,39 @@ export default function SettingsPage() {
                 <CardContent>
                     <Button
                         variant="destructive"
-                        onClick={() => {
-                            if (confirm("This will clear all local data. Are you sure?")) {
-                                localStorage.clear();
-                                window.location.reload();
-                            }
-                        }}
+                        onClick={() => setIsClearDataModalOpen(true)}
                     >
                         <Trash2 className="h-4 w-4" />
                         Clear All Data
                     </Button>
                 </CardContent>
             </Card>
+
+            <Modal
+                isOpen={isClearDataModalOpen}
+                onClose={() => setIsClearDataModalOpen(false)}
+                title="Clear All Data?"
+            >
+                <div className="space-y-4">
+                    <p className="text-white/70">
+                        This will permanently remove all locally stored settings and cached data. This action cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button variant="ghost" onClick={() => setIsClearDataModalOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                localStorage.clear();
+                                window.location.reload();
+                            }}
+                        >
+                            Confirm Clear
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 }
