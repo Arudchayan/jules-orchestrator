@@ -194,38 +194,43 @@ export function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 // Status indicator for session states
-export function SessionStatus({ state }: { state: string }) {
-    const variants: Record<string, VariantProps<typeof badgeVariants>["variant"]> = {
-        QUEUED: "secondary",
-        PLANNING: "default",
-        AWAITING_PLAN_APPROVAL: "warning",
-        AWAITING_USER_FEEDBACK: "warning",
-        IN_PROGRESS: "default",
-        PAUSED: "secondary",
-        COMPLETED: "success",
-        FAILED: "error",
-    };
+// Optimization: Constants hoisted outside component to prevent reallocation on every render
+const SESSION_STATUS_VARIANTS: Record<string, VariantProps<typeof badgeVariants>["variant"]> = {
+    QUEUED: "secondary",
+    PLANNING: "default",
+    AWAITING_PLAN_APPROVAL: "warning",
+    AWAITING_USER_FEEDBACK: "warning",
+    IN_PROGRESS: "default",
+    PAUSED: "secondary",
+    COMPLETED: "success",
+    FAILED: "error",
+};
 
-    const labels: Record<string, string> = {
-        QUEUED: "Queued",
-        PLANNING: "Planning",
-        AWAITING_PLAN_APPROVAL: "Awaiting Approval",
-        AWAITING_USER_FEEDBACK: "Needs Feedback",
-        IN_PROGRESS: "Running",
-        PAUSED: "Paused",
-        COMPLETED: "Completed",
-        FAILED: "Failed",
-    };
+const SESSION_STATUS_LABELS: Record<string, string> = {
+    QUEUED: "Queued",
+    PLANNING: "Planning",
+    AWAITING_PLAN_APPROVAL: "Awaiting Approval",
+    AWAITING_USER_FEEDBACK: "Needs Feedback",
+    IN_PROGRESS: "Running",
+    PAUSED: "Paused",
+    COMPLETED: "Completed",
+    FAILED: "Failed",
+};
 
+export interface SessionStatusProps {
+    state: string;
+}
+
+export function SessionStatus({ state }: SessionStatusProps) {
     return (
-        <Badge variant={variants[state] || "secondary"}>
+        <Badge variant={SESSION_STATUS_VARIANTS[state] || "secondary"}>
             <span className="relative flex h-2 w-2 mr-1.5">
                 {["IN_PROGRESS", "PLANNING"].includes(state) && (
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
                 )}
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-current" />
             </span>
-            {labels[state] || state}
+            {SESSION_STATUS_LABELS[state] || state}
         </Badge>
     );
 }
