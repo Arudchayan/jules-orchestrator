@@ -30,7 +30,11 @@ describe('Integration API', () => {
       // Setup: auth returns null (unauthenticated)
       vi.mocked(auth).mockResolvedValue(null);
 
-      const response = await GET();
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
       expect(response.status).toBe(401);
     });
   });

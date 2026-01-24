@@ -2,11 +2,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
+import { createIntegrationSchema, validateBody } from "@/lib/validations";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
 // GET /api/integrations - List all integrations
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Rate limiting
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`integrations:get:${ip}`, RATE_LIMITS.api);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   try {
     const session = await auth();
     if (!session) {
@@ -51,7 +63,10 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ integrations: sanitized });
+    return NextResponse.json(
+      { integrations: sanitized },
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to fetch integrations:", error);
     return NextResponse.json(
@@ -63,6 +78,16 @@ export async function GET() {
 
 // POST /api/integrations - Create a new integration
 export async function POST(request: NextRequest) {
+  // Rate limiting (stricter for write operations)
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`integrations:post:${ip}`, RATE_LIMITS.write);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   try {
     const session = await auth();
     if (!session) {
@@ -70,40 +95,17 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { type, name, config } = body;
 
-    if (!type || !name || !config) {
+    // Validate with Zod
+    const validation = validateBody(createIntegrationSchema, body);
+    if (!validation.success) {
       return NextResponse.json(
-        { error: "Type, name, and config are required" },
+        { error: validation.error },
         { status: 400 }
       );
     }
 
-    // Validate the integration type
-    const validTypes = [
-      "vercel",
-      "github_actions",
-      "slack",
-      "discord",
-      "sentry",
-      "railway",
-      "render",
-      "flyio",
-      "jira",
-      "linear",
-      "teams",
-      "email",
-      "datadog",
-      "snyk",
-      "dependabot",
-    ];
-
-    if (!validTypes.includes(type)) {
-      return NextResponse.json(
-        { error: `Invalid integration type. Valid types: ${validTypes.join(", ")}` },
-        { status: 400 }
-      );
-    }
+    const { type, name, config } = validation.data;
 
     const integration = await prisma.integration.create({
       data: {
@@ -114,7 +116,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ integration });
+    return NextResponse.json(
+      { integration },
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to create integration:", error);
     return NextResponse.json(

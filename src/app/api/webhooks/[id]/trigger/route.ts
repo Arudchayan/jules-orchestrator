@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { verifyHmacSignature } from "@/lib/integrations/utils";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -9,6 +10,16 @@ interface RouteParams {
 
 // POST /api/webhooks/[id]/trigger - Trigger a webhook
 export async function POST(request: NextRequest, { params }: RouteParams) {
+  // Rate limiting for webhook endpoints
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`webhook:trigger:${ip}`, RATE_LIMITS.webhook);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   const startTime = Date.now();
   let webhookId: string;
   let payload: string;
@@ -104,8 +115,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 async function processWebhook(
   webhook: { id: string; workflowId: string | null; workflow: { id: string; name: string } | null },
   payload: Record<string, unknown>,
-  headers: Headers
-): Promise<{ workflowTriggered?: boolean; sessionCreated?: boolean; message: string }> {
+  _headers: Headers  // Reserved for future use (e.g., forwarding headers)
+): Promise<{ workflowTriggered?: boolean; workflowRunId?: string; sessionCreated?: boolean; message: string }> {
   // Extract common fields from payload
   const event = payload.event as string | undefined;
   const action = payload.action as string | undefined;
@@ -132,9 +143,9 @@ async function processWebhook(
 
     // Queue the workflow for execution
     // In a production app, this would be handled by a job queue
-    // For now, we'll just mark it as pending
     return {
       workflowTriggered: true,
+      workflowRunId: run.id,
       message: `Workflow "${webhook.workflow.name}" queued for execution`,
     };
   }

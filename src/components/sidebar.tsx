@@ -68,12 +68,14 @@ export function Sidebar() {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="fixed top-4 left-4 z-50 lg:hidden h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25"
-                aria-label="Toggle menu"
+                aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+                aria-expanded={isOpen}
+                aria-controls="sidebar-nav"
             >
                 {isOpen ? (
-                    <X className="h-5 w-5 text-white" />
+                    <X className="h-5 w-5 text-white" aria-hidden="true" />
                 ) : (
-                    <Menu className="h-5 w-5 text-white" />
+                    <Menu className="h-5 w-5 text-white" aria-hidden="true" />
                 )}
             </button>
 
@@ -82,6 +84,7 @@ export function Sidebar() {
                 <div
                     className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
                     onClick={() => setIsOpen(false)}
+                    aria-hidden="true"
                 />
             )}
 
@@ -109,7 +112,7 @@ export function Sidebar() {
                 </Link>
 
                 {/* Navigation */}
-                <nav className="flex flex-col gap-1 p-4 overflow-y-auto max-h-[calc(100vh-12rem)]">
+                <nav id="sidebar-nav" aria-label="Main navigation" className="flex flex-col gap-1 p-4 overflow-y-auto max-h-[calc(100vh-12rem)]">
                     {navItems.map((item) => {
                         const isActive =
                             pathname === item.href ||

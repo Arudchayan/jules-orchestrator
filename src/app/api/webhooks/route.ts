@@ -3,11 +3,23 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
 import { auth } from "@/auth";
+import { createWebhookSchema, validateBody } from "@/lib/validations";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
 
 // GET /api/webhooks - List all webhooks
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Rate limiting
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`webhooks:get:${ip}`, RATE_LIMITS.api);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -40,7 +52,10 @@ export async function GET() {
       secretPreview: webhook.secret.slice(0, 8),
     }));
 
-    return NextResponse.json({ webhooks: sanitized });
+    return NextResponse.json(
+      { webhooks: sanitized },
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to fetch webhooks:", error);
     return NextResponse.json(
@@ -52,6 +67,16 @@ export async function GET() {
 
 // POST /api/webhooks - Create a new webhook
 export async function POST(request: NextRequest) {
+  // Rate limiting (stricter for write operations)
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`webhooks:post:${ip}`, RATE_LIMITS.write);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -59,14 +84,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, workflowId } = body;
 
-    if (!name) {
+    // Validate with Zod
+    const validation = validateBody(createWebhookSchema, body);
+    if (!validation.success) {
       return NextResponse.json(
-        { error: "Webhook name is required" },
+        { error: validation.error },
         { status: 400 }
       );
     }
+
+    const { name, workflowId } = validation.data;
 
     const webhook = await prisma.webhook.create({
       data: {
@@ -85,11 +113,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      webhook,
-      // Return full secret only on creation
-      triggerUrl: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
-    });
+    return NextResponse.json(
+      {
+        webhook,
+        // Return full secret only on creation
+        triggerUrl: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
+      },
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to create webhook:", error);
     return NextResponse.json(

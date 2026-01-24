@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/sidebar";
 import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
 import { JobRunner } from "@/components/job-runner";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -36,7 +37,9 @@ export default function RootLayout({
           <Sidebar />
           <JobRunner />
           <main id="main-content" className="lg:ml-64 min-h-screen">
-            <div className="p-4 pt-20 lg:pt-8 lg:p-8">{children}</div>
+            <div className="p-4 pt-20 lg:pt-8 lg:p-8">
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </div>
           </main>
           <Toaster theme="dark" position="top-right" richColors />
         </Providers>

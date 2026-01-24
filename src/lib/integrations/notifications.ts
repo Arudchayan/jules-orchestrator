@@ -1,14 +1,53 @@
 // Unified notification service
 import prisma from "@/lib/db";
 import type { NotificationPayload } from "./types";
-import { createSlackClient, buildSlackMessage } from "./slack/handler";
-import { createDiscordClient, buildDiscordMessage } from "./discord/handler";
+import { createSlackClient } from "./slack/handler";
+import { createDiscordClient } from "./discord/handler";
 
 interface NotificationChannel {
   id: string;
   type: "slack" | "discord" | "email" | "teams" | "webhook";
   config: Record<string, unknown>;
   isActive: boolean;
+}
+
+interface RetryConfig {
+  maxRetries: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+}
+
+const DEFAULT_RETRY_CONFIG: RetryConfig = {
+  maxRetries: 3,
+  baseDelayMs: 1000,
+  maxDelayMs: 10000,
+};
+
+// Retry helper with exponential backoff
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  config: RetryConfig = DEFAULT_RETRY_CONFIG
+): Promise<T> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      if (attempt < config.maxRetries) {
+        // Exponential backoff with jitter
+        const delay = Math.min(
+          config.baseDelayMs * Math.pow(2, attempt) + Math.random() * 1000,
+          config.maxDelayMs
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 class NotificationService {
@@ -47,37 +86,41 @@ class NotificationService {
   async send(notification: NotificationPayload, userId?: string) {
     await this.initialize();
 
-    const results: Array<{ channel: string; success: boolean; error?: string }> = [];
+    const results: Array<{ channel: string; success: boolean; error?: string; retries?: number }> = [];
 
     // Get channels to send to
     const targetChannels = Array.from(this.channels.values()).filter((ch) =>
       notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams")
     );
 
-    // Send to each channel
+    // Send to each channel with retry
     for (const channel of targetChannels) {
+      let retries = 0;
       try {
-        switch (channel.type) {
-          case "slack":
-            await this.sendSlack(channel, notification);
-            break;
-          case "discord":
-            await this.sendDiscord(channel, notification);
-            break;
-          case "email":
-            await this.sendEmail(channel, notification);
-            break;
-          case "teams":
-            await this.sendTeams(channel, notification);
-            break;
-          case "webhook":
-            await this.sendWebhook(channel, notification);
-            break;
-        }
-        results.push({ channel: channel.type, success: true });
+        await withRetry(async () => {
+          retries++;
+          switch (channel.type) {
+            case "slack":
+              await this.sendSlack(channel, notification);
+              break;
+            case "discord":
+              await this.sendDiscord(channel, notification);
+              break;
+            case "email":
+              await this.sendEmail(channel, notification);
+              break;
+            case "teams":
+              await this.sendTeams(channel, notification);
+              break;
+            case "webhook":
+              await this.sendWebhook(channel, notification);
+              break;
+          }
+        });
+        results.push({ channel: channel.type, success: true, retries: retries - 1 });
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        results.push({ channel: channel.type, success: false, error: errorMessage });
+        results.push({ channel: channel.type, success: false, error: errorMessage, retries: retries - 1 });
       }
     }
 
@@ -94,7 +137,7 @@ class NotificationService {
           sentAt: new Date(),
           error: results
             .filter((r) => !r.success)
-            .map((r) => `${r.channel}: ${r.error}`)
+            .map((r) => `${r.channel}: ${r.error} (retries: ${r.retries})`)
             .join("; ") || null,
           userId,
         },

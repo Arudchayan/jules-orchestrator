@@ -1,19 +1,34 @@
 // Activity Feed API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-
 import { auth } from "@/auth";
+import { createActivitySchema, paginationSchema, validateBody, validateQuery } from "@/lib/validations";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 // GET /api/activity - Get activity feed
 export async function GET(request: NextRequest) {
+  // Rate limiting
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`activity:get:${ip}`, RATE_LIMITS.api);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   try {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
     const searchParams = request.nextUrl.searchParams;
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
-    const offset = parseInt(searchParams.get("offset") || "0", 10);
+
+    // Validate pagination
+    const paginationResult = validateQuery(paginationSchema, searchParams);
+    const limit = paginationResult.success ? paginationResult.data.limit : 50;
+    const offset = paginationResult.success ? paginationResult.data.offset : 0;
     const type = searchParams.get("type");
 
     const where: Record<string, unknown> = {};
@@ -26,7 +41,7 @@ export async function GET(request: NextRequest) {
       orderBy: {
         createdAt: "desc",
       },
-      take: limit,
+      take: Math.min(limit, 100), // Enforce max limit
       skip: offset,
       include: {
         user: {
@@ -49,15 +64,18 @@ export async function GET(request: NextRequest) {
 
     const total = await prisma.activityLog.count({ where });
 
-    return NextResponse.json({
-      activities,
-      pagination: {
-        total,
-        limit,
-        offset,
-        hasMore: offset + activities.length < total,
+    return NextResponse.json(
+      {
+        activities,
+        pagination: {
+          total,
+          limit,
+          offset,
+          hasMore: offset + activities.length < total,
+        },
       },
-    });
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to fetch activity:", error);
     return NextResponse.json(
@@ -69,20 +87,34 @@ export async function GET(request: NextRequest) {
 
 // POST /api/activity - Log an activity
 export async function POST(request: NextRequest) {
+  // Rate limiting (stricter for write operations)
+  const ip = getClientIp(request.headers);
+  const rateLimit = checkRateLimit(`activity:post:${ip}`, RATE_LIMITS.write);
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
   try {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const body = await request.json();
-    const { type, action, entityType, entityId, metadata, userId, sessionId } = body;
 
-    if (!type || !action || !entityType || !entityId) {
+    const body = await request.json();
+
+    // Validate with Zod
+    const validation = validateBody(createActivitySchema, body);
+    if (!validation.success) {
       return NextResponse.json(
-        { error: "type, action, entityType, and entityId are required" },
+        { error: validation.error },
         { status: 400 }
       );
     }
+
+    const { type, action, entityType, entityId, metadata, userId, sessionId } = validation.data;
 
     const activity = await prisma.activityLog.create({
       data: {
@@ -96,7 +128,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ activity });
+    return NextResponse.json(
+      { activity },
+      { headers: rateLimitHeaders(rateLimit) }
+    );
   } catch (error) {
     console.error("Failed to log activity:", error);
     return NextResponse.json(

@@ -36,11 +36,11 @@ describe('Webhooks API Security', () => {
   });
 
   it('GET /api/webhooks should return 401 when unauthenticated', async () => {
-    // req is not used in GET, so we can omit it or pass undefined if possible,
-    // but the handler doesn't take args.
-    const response = await GET();
+    const req = new NextRequest('http://localhost:3000/api/webhooks', {
+      method: 'GET',
+    });
+    const response = await GET(req);
 
-    // In the vulnerable state, this will fail (it returns 200 or 500 depending on prisma mock, likely 200)
     expect(response.status).toBe(401);
   });
 
