@@ -19,3 +19,8 @@
 **Vulnerability:** The GitHub webhook handler skipped signature verification if the `x-hub-signature-256` header was missing, even when a `webhookSecret` was configured. This occurred because the check `if (config.webhookSecret && signature)` evaluated to false when `signature` was empty, bypassing the verification block.
 **Learning:** Combined conditional checks can be dangerous when enforcing security controls dependent on user input (headers). If the input is missing, the control is skipped.
 **Prevention:** Use nested checks or explicit guard clauses. If a secret is configured, explicitly check for the presence of the signature and reject the request if missing (`if (secret) { if (!signature) return 401; ... }`).
+
+## 2025-05-24 - [HMAC Verification DoS]
+**Vulnerability:** `crypto.timingSafeEqual` throws a `RangeError` if input buffers have different lengths, causing an unhandled exception (500 Error) when processing webhooks with malformed signatures.
+**Learning:** `timingSafeEqual` is strict about input length. While this prevents timing attacks, it can become a Denial of Service vector if not wrapped in a length check or try-catch block.
+**Prevention:** Always check `bufferA.length === bufferB.length` before calling `crypto.timingSafeEqual`, or catch exceptions. Return `false` on mismatch.
