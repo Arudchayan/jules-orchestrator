@@ -1,6 +1,8 @@
 // In-memory rate limiter for API routes
 // For production, consider using Redis-based rate limiting
 
+import { NextRequest } from "next/server";
+
 interface RateLimitEntry {
   count: number;
   resetTime: number;
@@ -91,24 +93,34 @@ export function checkRateLimit(
   };
 }
 
-// Get client IP from request headers
-export function getClientIp(headers: Headers): string {
-  // Try common proxy headers
-  const forwardedFor = headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    // x-forwarded-for can contain multiple IPs; first is the client
-    return forwardedFor.split(",")[0].trim();
+// Get client IP from request or headers
+export function getClientIp(req: NextRequest | Headers): string {
+  // 1. Try Next.js request IP (most reliable if available)
+  // We use a type guard to check if it's a NextRequest
+  if ("ip" in req && (req as NextRequest).ip) {
+    return (req as NextRequest).ip!;
   }
 
+  const headers = "headers" in req ? (req as NextRequest).headers : (req as Headers);
+
+  // 2. Try x-real-ip (standard for Vercel/Cloudflare, hard to spoof if proxy sets it)
   const realIp = headers.get("x-real-ip");
   if (realIp) {
     return realIp;
   }
 
-  // Cloudflare
+  // 3. Try cf-connecting-ip (Cloudflare)
   const cfIp = headers.get("cf-connecting-ip");
   if (cfIp) {
     return cfIp;
+  }
+
+  // 4. Fallback to x-forwarded-for
+  // Note: blindly taking the first IP is risky if not behind a trusted proxy that overwrites it.
+  const forwardedFor = headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    // x-forwarded-for can contain multiple IPs; first is the client
+    return forwardedFor.split(",")[0].trim();
   }
 
   // Fallback - in local dev, we won't have IP

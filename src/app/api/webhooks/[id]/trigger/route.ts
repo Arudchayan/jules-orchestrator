@@ -11,7 +11,7 @@ interface RouteParams {
 // POST /api/webhooks/[id]/trigger - Trigger a webhook
 export async function POST(request: NextRequest, { params }: RouteParams) {
   // Rate limiting for webhook endpoints
-  const ip = getClientIp(request.headers);
+  const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhook:trigger:${ip}`, RATE_LIMITS.webhook);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -202,7 +202,7 @@ async function logInvocation(
         webhookId,
         payload: payload.slice(0, 10000), // Limit payload size
         headers: JSON.stringify(headerObj),
-        source: headers.get("x-forwarded-for") || headers.get("x-real-ip") || undefined,
+        source: getClientIp(headers),
         status,
         response: response.slice(0, 5000),
       },
