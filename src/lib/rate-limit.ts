@@ -97,8 +97,9 @@ export function checkRateLimit(
 export function getClientIp(req: NextRequest | Headers): string {
   // 1. Try Next.js request IP (most reliable if available)
   // We use a type guard to check if it's a NextRequest
-  if ("ip" in req && (req as NextRequest).ip) {
-    return (req as NextRequest).ip!;
+  if ("ip" in req) {
+    const reqWithIp = req as unknown as { ip?: string };
+    if (reqWithIp.ip) return reqWithIp.ip;
   }
 
   const headers = "headers" in req ? (req as NextRequest).headers : (req as Headers);
