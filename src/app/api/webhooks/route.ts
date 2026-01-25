@@ -11,7 +11,7 @@ type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number
 // GET /api/webhooks - List all webhooks
 export async function GET(request: NextRequest) {
   // Rate limiting
-  const ip = getClientIp(request.headers);
+  const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhooks:get:${ip}`, RATE_LIMITS.api);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
 // POST /api/webhooks - Create a new webhook
 export async function POST(request: NextRequest) {
   // Rate limiting (stricter for write operations)
-  const ip = getClientIp(request.headers);
+  const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhooks:post:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
     return NextResponse.json(

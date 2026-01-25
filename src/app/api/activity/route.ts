@@ -8,7 +8,7 @@ import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/li
 // GET /api/activity - Get activity feed
 export async function GET(request: NextRequest) {
   // Rate limiting
-  const ip = getClientIp(request.headers);
+  const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`activity:get:${ip}`, RATE_LIMITS.api);
   if (!rateLimit.success) {
     return NextResponse.json(
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
 // POST /api/activity - Log an activity
 export async function POST(request: NextRequest) {
   // Rate limiting (stricter for write operations)
-  const ip = getClientIp(request.headers);
+  const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`activity:post:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
     return NextResponse.json(

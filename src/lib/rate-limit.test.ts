@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 import {
   checkRateLimit,
   resetRateLimit,
@@ -124,14 +125,36 @@ describe("rate-limit", () => {
       expect(ip).toBe("unknown");
     });
 
-    it("prefers x-forwarded-for over other headers", () => {
+    it("prefers x-real-ip over x-forwarded-for", () => {
       const headers = new Headers();
       headers.set("x-forwarded-for", "1.1.1.1");
       headers.set("x-real-ip", "2.2.2.2");
       headers.set("cf-connecting-ip", "3.3.3.3");
 
       const ip = getClientIp(headers);
-      expect(ip).toBe("1.1.1.1");
+      expect(ip).toBe("2.2.2.2");
+    });
+
+    it("prioritizes NextRequest.ip", () => {
+      // Mock NextRequest-like object
+      const req = {
+        ip: "127.0.0.1",
+        headers: new Headers(),
+      } as unknown as NextRequest;
+
+      const ip = getClientIp(req);
+      expect(ip).toBe("127.0.0.1");
+    });
+
+    it("falls back to headers if NextRequest.ip is missing", () => {
+      // Mock NextRequest-like object without ip
+      const req = {
+        headers: new Headers(),
+      } as unknown as NextRequest;
+      req.headers.set("x-real-ip", "10.0.0.5");
+
+      const ip = getClientIp(req);
+      expect(ip).toBe("10.0.0.5");
     });
   });
 
