@@ -217,6 +217,9 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
     FAILED: "Failed",
 };
 
+// Optimization: Define constant outside component to avoid reallocation on every render
+const ANIMATING_STATES = ["IN_PROGRESS", "PLANNING"];
+
 export interface SessionStatusProps {
     state: string;
 }
@@ -225,7 +228,7 @@ export function SessionStatus({ state }: SessionStatusProps) {
     return (
         <Badge variant={SESSION_STATUS_VARIANTS[state] || "secondary"}>
             <span className="relative flex h-2 w-2 mr-1.5">
-                {["IN_PROGRESS", "PLANNING"].includes(state) && (
+                {ANIMATING_STATES.includes(state) && (
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75" />
                 )}
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-current" />
