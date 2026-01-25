@@ -35,6 +35,7 @@ export default function SessionDetailPage() {
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
     const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     // Fetch session
     const {
@@ -211,7 +212,7 @@ export default function SessionDetailPage() {
                     canPause={isActive}
                     onPause={() => pauseMutation.mutate()}
                     onResume={() => resumeMutation.mutate()}
-                    onDelete={() => { if (confirm("Permanently delete this session?")) deleteMutation.mutate(); }}
+                    onDelete={() => setIsDeleteModalOpen(true)}
                     pausePending={pauseMutation.isPending}
                     resumePending={resumeMutation.isPending}
                 />
@@ -263,6 +264,36 @@ export default function SessionDetailPage() {
                         <p className="text-sm">Information payload missing or unavailable.</p>
                     </div>
                 )}
+            </Modal>
+
+            {/* Delete Confirmation Modal */}
+            <Modal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                title="Delete Session?"
+            >
+                <div className="space-y-4">
+                    <p className="text-white/70">
+                        Are you sure you want to permanently delete this session? This action cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button
+                            variant="ghost"
+                            onClick={() => setIsDeleteModalOpen(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                deleteMutation.mutate();
+                                setIsDeleteModalOpen(false);
+                            }}
+                        >
+                            Delete
+                        </Button>
+                    </div>
+                </div>
             </Modal>
         </div>
     );
