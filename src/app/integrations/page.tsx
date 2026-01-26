@@ -219,6 +219,7 @@ export default function IntegrationsPage() {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [integrationName, setIntegrationName] = useState("");
+  const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null);
 
   const { data } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -366,11 +367,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         size="sm"
                         className="text-red-400"
-                        onClick={() => {
-                          if (confirm("Delete this integration?")) {
-                            deleteMutation.mutate(integration.id);
-                          }
-                        }}
+                        onClick={() => setIntegrationToDelete(integration)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -539,6 +536,38 @@ export default function IntegrationsPage() {
               </div>
             </button>
           ))}
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={!!integrationToDelete}
+        onClose={() => setIntegrationToDelete(null)}
+        title="Delete Integration"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-white/60">
+            Are you sure you want to delete <strong>{integrationToDelete?.name}</strong>?
+            This action cannot be undone.
+          </p>
+          <div className="flex gap-2 justify-end pt-4">
+            <Button variant="outline" onClick={() => setIntegrationToDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (integrationToDelete) {
+                  deleteMutation.mutate(integrationToDelete.id, {
+                    onSuccess: () => setIntegrationToDelete(null),
+                  });
+                }
+              }}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? <Spinner className="h-4 w-4" /> : "Delete"}
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>
