@@ -99,7 +99,8 @@ describe("rate-limit", () => {
       headers.set("x-forwarded-for", "192.168.1.1, 10.0.0.1");
 
       const ip = getClientIp(headers);
-      expect(ip).toBe("192.168.1.1");
+      // Should pick the last IP (trusted proxy)
+      expect(ip).toBe("10.0.0.1");
     });
 
     it("extracts IP from x-real-ip", () => {

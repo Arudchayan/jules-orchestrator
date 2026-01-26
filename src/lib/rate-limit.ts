@@ -117,11 +117,12 @@ export function getClientIp(req: NextRequest | Headers): string {
   }
 
   // 4. Fallback to x-forwarded-for
-  // Note: blindly taking the first IP is risky if not behind a trusted proxy that overwrites it.
+  // Note: we take the last IP in the list as it's the one appended by the immediate proxy.
+  // Taking the first IP allows spoofing if the client sends a fake X-Forwarded-For header.
   const forwardedFor = headers.get("x-forwarded-for");
   if (forwardedFor) {
-    // x-forwarded-for can contain multiple IPs; first is the client
-    return forwardedFor.split(",")[0].trim();
+    const ips = forwardedFor.split(",");
+    return ips[ips.length - 1].trim();
   }
 
   // Fallback - in local dev, we won't have IP
