@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState, useMemo, type MouseEvent } from "react";
 import {
     Card,
     CardContent,
@@ -14,6 +14,21 @@ import {
     Modal,
 } from "@/components/ui";
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api";
+
+// Optimization: Define constant lookup set outside component to prevent reallocation
+const ACTIVE_STATES = new Set([
+  "QUEUED",
+  "PLANNING",
+  "IN_PROGRESS",
+  "AWAITING_PLAN_APPROVAL",
+  "AWAITING_USER_FEEDBACK"
+]);
+
+// Optimization: Use shared Intl.DateTimeFormat for faster date formatting
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
 
 export default function SessionsPage() {
     const client = getJulesClient();
@@ -88,22 +103,22 @@ export default function SessionsPage() {
         setLoadMoreError(null);
     }, [data]);
 
-    const filteredSessions = sessions.filter((session) => {
-        const matchesFilter =
-            filter === "all" ||
-            (filter === "active" &&
-                ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"].includes(
-                    session.state
-                )) ||
-            session.state === filter;
+    // Optimization: Memoize filtered results to prevent re-calculation on every render
+    const filteredSessions = useMemo(() => {
+        return sessions.filter((session) => {
+            const matchesFilter =
+                filter === "all" ||
+                (filter === "active" && ACTIVE_STATES.has(session.state)) ||
+                session.state === filter;
 
-        const matchesSearch =
-            !search ||
-            session.title?.toLowerCase().includes(search.toLowerCase()) ||
-            session.prompt?.toLowerCase().includes(search.toLowerCase());
+            const matchesSearch =
+                !search ||
+                session.title?.toLowerCase().includes(search.toLowerCase()) ||
+                session.prompt?.toLowerCase().includes(search.toLowerCase());
 
-        return matchesFilter && matchesSearch;
-    });
+            return matchesFilter && matchesSearch;
+        });
+    }, [sessions, filter, search]);
 
     const filterOptions = [
         { value: "all", label: "All" },
@@ -349,7 +364,7 @@ function SessionRow({
                         </p>
                     </div>
                     <div className="text-sm text-white/40 whitespace-nowrap">
-                        {new Date(session.createTime).toLocaleString()}
+                        {dateFormatter.format(new Date(session.createTime))}
                     </div>
                     <Button
                         variant="ghost"
