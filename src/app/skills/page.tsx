@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Button, Input, Spinner } from "@/components/ui";
+import { Button, Input, Spinner, Modal } from "@/components/ui";
 
 // Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
 const Editor = dynamic(() => import("@monaco-editor/react"), {
@@ -34,6 +34,7 @@ export default function SkillsPage() {
     const { skills, addSkill, updateSkill, removeSkill } = useAppStore();
     const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null);
     const [isCreating, setIsCreating] = useState(false);
+    const [skillToDelete, setSkillToDelete] = useState<string | null>(null);
 
     // Form State
     const [name, setName] = useState("");
@@ -90,13 +91,18 @@ export default function SkillsPage() {
     };
 
     const handleDelete = (id: string) => {
-        if (confirm("Are you sure you want to delete this skill?")) {
-            removeSkill(id);
-            if (selectedSkillId === id) {
+        setSkillToDelete(id);
+    };
+
+    const confirmDelete = () => {
+        if (skillToDelete) {
+            removeSkill(skillToDelete);
+            if (selectedSkillId === skillToDelete) {
                 setSelectedSkillId(null);
                 setIsCreating(false);
             }
             toast.success("Skill deleted");
+            setSkillToDelete(null);
         }
     };
 
@@ -146,6 +152,8 @@ export default function SkillsPage() {
                             <div className="text-xs text-white/50 truncate mt-1">{skill.description}</div>
 
                             <button
+                                type="button"
+                                aria-label="Delete skill"
                                 onClick={(e) => { e.stopPropagation(); handleDelete(skill.id); }}
                                 className="absolute right-2 top-2 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition-all"
                             >
@@ -155,6 +163,26 @@ export default function SkillsPage() {
                     ))}
                 </div>
             </div>
+
+            <Modal
+                isOpen={!!skillToDelete}
+                onClose={() => setSkillToDelete(null)}
+                title="Delete Skill"
+            >
+                <div className="space-y-4">
+                    <p className="text-sm text-white/70">
+                        Are you sure you want to delete this skill? This action cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-2">
+                        <Button variant="ghost" onClick={() => setSkillToDelete(null)}>
+                            Cancel
+                        </Button>
+                        <Button variant="destructive" onClick={confirmDelete}>
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
 
             {/* Editor Area */}
             {(selectedSkillId || isCreating) ? (
