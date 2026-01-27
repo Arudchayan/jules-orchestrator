@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, POST } from './route';
 import { NextRequest } from 'next/server';
+import prisma from '@/lib/db';
 
 // Mock the auth module
 vi.mock('@/auth', () => ({
@@ -51,6 +52,46 @@ describe('Integration API', () => {
       const response = await POST(req);
 
       expect(response.status).toBe(401);
+    });
+
+    it('should sanitize secrets in the response', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+
+      const config = { apiKey: 'secret-123', name: 'public' };
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'slack',
+          name: 'Slack Integration',
+          config,
+        }),
+      });
+
+      // Mock prisma response
+      // @ts-ignore
+      vi.mocked(prisma.integration.create).mockResolvedValue({
+        id: '1',
+        type: 'slack',
+        name: 'Slack Integration',
+        config: JSON.stringify(config),
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        userId: 'user-1',
+        teamId: null,
+        lastSyncAt: null,
+      });
+
+      const response = await POST(req);
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.integration).toBeDefined();
+      expect(data.integration.config).toBeDefined();
+
+      // This expectation should fail until the fix is implemented
+      expect(data.integration.config.apiKey).toBe('••••••••');
+      expect(data.integration.config.name).toBe('public');
     });
   });
 });
