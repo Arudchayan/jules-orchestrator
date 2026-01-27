@@ -55,7 +55,7 @@ describe('Integration API', () => {
     });
 
     it('should sanitize secrets in the response', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
 
       const config = { apiKey: 'secret-123', name: 'public' };
       const req = new NextRequest(new URL('http://localhost/api/integrations'), {
@@ -68,7 +68,7 @@ describe('Integration API', () => {
       });
 
       // Mock prisma response
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return type
       vi.mocked(prisma.integration.create).mockResolvedValue({
         id: '1',
         type: 'slack',
