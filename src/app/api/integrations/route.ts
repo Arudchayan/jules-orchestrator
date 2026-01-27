@@ -116,8 +116,28 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Don't expose sensitive config data in response
+    const safeConfig: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(config)) {
+      if (
+        key.toLowerCase().includes("secret") ||
+        key.toLowerCase().includes("token") ||
+        key.toLowerCase().includes("password") ||
+        key.toLowerCase().includes("key")
+      ) {
+        safeConfig[key] = "••••••••";
+      } else {
+        safeConfig[key] = value;
+      }
+    }
+
     return NextResponse.json(
-      { integration },
+      {
+        integration: {
+          ...integration,
+          config: safeConfig,
+        },
+      },
       { headers: rateLimitHeaders(rateLimit) }
     );
   } catch (error) {
