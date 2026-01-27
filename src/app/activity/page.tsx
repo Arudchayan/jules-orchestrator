@@ -32,6 +32,7 @@ interface ActivityItem {
   entityType: string;
   entityId: string;
   metadata: string | null;
+  parsedMetadata?: Record<string, unknown>;
   originator?: ActivityOriginator;
   createdAt: string;
   user: {
@@ -88,23 +89,26 @@ const ACTION_BADGES: Record<string, { variant: "success" | "error" | "warning" |
   rejected: { variant: "error", label: "Rejected" },
 };
 
-function formatTimeAgo(dateString: string): string {
+const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+});
+
+function formatTimeAgo(dateString: string, nowMs: number): string {
   const date = new Date(dateString);
-  const now = new Date();
-  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const seconds = Math.floor((nowMs - date.getTime()) / 1000);
 
   if (seconds < 60) return "just now";
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
-  return date.toLocaleDateString();
+  return DATE_FORMATTER.format(date);
 }
 
-function ActivityCard({ activity }: { activity: ActivityItem }) {
+function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }) {
   const Icon = ACTIVITY_ICONS[activity.type] || Activity;
   const iconColor = ACTIVITY_COLORS[activity.type] || "text-white/60";
   const actionBadge = ACTION_BADGES[activity.action];
-  const metadata = activity.metadata ? JSON.parse(activity.metadata) : {};
+  const metadata = activity.parsedMetadata ?? (activity.metadata ? JSON.parse(activity.metadata) : {});
   const originator = activity.originator ?? resolveActivityOriginator(activity);
   const originatorLabel = getOriginatorLabel(originator);
   const originatorVariant =
@@ -157,7 +161,7 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
       </div>
 
       <div className="flex flex-col items-end gap-2">
-        <span className="text-xs text-white/40">{formatTimeAgo(activity.createdAt)}</span>
+        <span className="text-xs text-white/40">{formatTimeAgo(activity.createdAt, now)}</span>
         {activity.user && (
           <div className="flex items-center gap-1">
             {activity.user.image ? (
@@ -223,6 +227,7 @@ export default function ActivityPage() {
       data?.activities.map((activity) => ({
         ...activity,
         originator: resolveActivityOriginator(activity),
+        parsedMetadata: activity.metadata ? JSON.parse(activity.metadata) : {},
       })) ?? []
     );
   }, [data?.activities]);
@@ -340,7 +345,7 @@ export default function ActivityPage() {
       ) : (
         <div className="space-y-3">
           {visibleActivities.map((activity) => (
-            <ActivityCard key={activity.id} activity={activity} />
+            <ActivityCard key={activity.id} activity={activity} now={now} />
           ))}
 
           {data?.pagination.hasMore && (
