@@ -16,7 +16,7 @@ import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboar
 import { buildSessionChartData } from "@/lib/session-charts";
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, memo } from "react";
 import { toast } from "sonner";
 
 // Optimization: Define active states constant outside component to avoid reallocation
@@ -31,7 +31,17 @@ const ACTIVE_STATES = new Set([
 // Optimization: Use shared Intl.DateTimeFormat for faster date formatting
 const dateFormatter = new Intl.DateTimeFormat("en-US");
 
-function MetricCard({
+// Optimization: Define constant outside component to avoid reallocation on every render
+const METRIC_CARD_COLORS = {
+  indigo: "from-indigo-500 to-purple-600 shadow-indigo-500/25",
+  emerald: "from-emerald-500 to-teal-600 shadow-emerald-500/25",
+  amber: "from-amber-500 to-orange-600 shadow-amber-500/25",
+  rose: "from-rose-500 to-pink-600 shadow-rose-500/25",
+};
+
+// Optimization: Memoize MetricCard to prevent re-renders when parent fetches new data
+// but the specific metrics haven't changed.
+const MetricCard = memo(function MetricCard({
   title,
   value,
   icon: Icon,
@@ -44,13 +54,6 @@ function MetricCard({
   trend?: string;
   color: "indigo" | "emerald" | "amber" | "rose";
 }) {
-  const colors = {
-    indigo: "from-indigo-500 to-purple-600 shadow-indigo-500/25",
-    emerald: "from-emerald-500 to-teal-600 shadow-emerald-500/25",
-    amber: "from-amber-500 to-orange-600 shadow-amber-500/25",
-    rose: "from-rose-500 to-pink-600 shadow-rose-500/25",
-  };
-
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-6">
@@ -66,7 +69,7 @@ function MetricCard({
             )}
           </div>
           <div
-            className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${colors[color]} shadow-lg flex items-center justify-center`}
+            className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${METRIC_CARD_COLORS[color]} shadow-lg flex items-center justify-center`}
           >
             <Icon className="h-7 w-7 text-white" />
           </div>
@@ -74,9 +77,13 @@ function MetricCard({
       </CardContent>
     </Card>
   );
-}
+});
 
-function SessionCard({ session }: { session: Session }) {
+// Optimization: Memoize SessionCard with a custom comparator.
+// The session list is polled frequently (every 30s). The `useQuery` hook often returns
+// new object references even if the data hasn't changed. By checking `updateTime`,
+// we avoid re-rendering heavy card components (and re-parsing dates) when the session state is stable.
+const SessionCard = memo(function SessionCard({ session }: { session: Session }) {
   const sessionId = getSessionId(session);
   const promptText = session.prompt ?? "";
   const promptPreview = promptText.length > 80 ? `${promptText.slice(0, 80)}...` : promptText;
@@ -130,7 +137,14 @@ function SessionCard({ session }: { session: Session }) {
       </Card>
     </Link>
   );
-}
+}, (prev, next) => {
+  // Only re-render if the session has actually been updated.
+  // We check ID equality (sanity check) and updateTime.
+  return (
+    getSessionId(prev.session) === getSessionId(next.session) &&
+    prev.session.updateTime === next.session.updateTime
+  );
+});
 
 function NoApiKeyState() {
   return (
