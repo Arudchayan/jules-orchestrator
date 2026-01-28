@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAppStore, ScheduledJob } from "@/lib/store";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Modal } from "@/components/ui";
 import { Plus, Trash2, Save, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { v4 as uuidv4 } from "uuid";
@@ -17,6 +17,7 @@ export default function SchedulerPage() {
     } = useAppStore();
 
     const [isCreating, setIsCreating] = useState(false);
+    const [jobToDelete, setJobToDelete] = useState<string | null>(null);
     const [workflowId, setWorkflowId] = useState("");
     const [cron, setCron] = useState("0 0 * * *");
     const [enabled, setEnabled] = useState(true);
@@ -45,9 +46,14 @@ export default function SchedulerPage() {
     };
 
     const handleDelete = (id: string) => {
-        if (confirm("Are you sure?")) {
-            removeScheduledJob(id);
+        setJobToDelete(id);
+    };
+
+    const confirmDelete = () => {
+        if (jobToDelete) {
+            removeScheduledJob(jobToDelete);
             toast.success("Job deleted");
+            setJobToDelete(null);
         }
     };
 
@@ -168,6 +174,31 @@ export default function SchedulerPage() {
                     </div>
                 ))}
             </div>
+            <Modal
+                isOpen={!!jobToDelete}
+                onClose={() => setJobToDelete(null)}
+                title="Delete Scheduled Job"
+            >
+                <div className="space-y-4">
+                    <p className="text-sm text-white/70">
+                        Are you sure you want to delete this scheduled job? This action cannot be undone.
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button
+                            variant="ghost"
+                            onClick={() => setJobToDelete(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={confirmDelete}
+                        >
+                            Delete
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
         </div>
     );
 }
