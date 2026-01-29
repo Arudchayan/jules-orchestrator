@@ -1,7 +1,7 @@
 "use client";
 
 import { Send, Mic, MicOff } from "lucide-react";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Spinner } from "@/components/ui";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 
 interface ChatInputProps {
@@ -16,6 +16,8 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
     const { isListening, isSupported, toggleListening } = useSpeechRecognition({
         onResult: (transcript) => onChange(value ? `${value} ${transcript}` : transcript),
     });
+
+    const micLabel = isListening ? "Stop voice input" : "Start voice input";
 
     return (
         <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black via-black/90 to-transparent pointer-events-none">
@@ -35,7 +37,8 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
                         variant="ghost"
                         className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${isListening ? "bg-red-500/20 text-red-500 animate-pulse ring-2 ring-red-500/50" : "hover:bg-white/5 text-white/50"
                             }`}
-                        title={isListening ? "Stop Listening" : "Start Voice Input"}
+                        title={micLabel}
+                        aria-label={micLabel}
                     >
                         {isListening ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
                     </Button>
@@ -45,9 +48,10 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
                     onClick={onSend}
                     disabled={!value || disabled || isPending}
                     className="h-12 w-12 rounded-xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-lg"
+                    aria-label="Send message"
                 >
                     {isPending ? (
-                        <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <Spinner className="h-4 w-4" label="Sending..." />
                     ) : (
                         <Send className="h-5 w-5" />
                     )}
