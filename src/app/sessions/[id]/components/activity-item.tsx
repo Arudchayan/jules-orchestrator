@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { DiffViewer } from "./diff-viewer";
 import { useAppStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
+import { MarkdownRenderer } from "@/components/markdown-renderer";
 
 const ORIGINATOR_ICONS = {
     user: User,
@@ -113,16 +114,20 @@ export function ActivityItem({
                                     : "bg-white/5 border-white/10 hover:bg-white/10 rounded-tl-none text-white/90 backdrop-blur-md shadow-xl"
                         )}
                     >
-                        <p className={cn("text-sm whitespace-pre-wrap leading-relaxed", isSystem && "text-center")}>
+                        <MarkdownRenderer className={cn(isSystem && "text-center")}>
                             {activity.description}
-                        </p>
+                        </MarkdownRenderer>
 
                         {/* Special Content */}
                         {activity.userMessaged && (
-                            <p className="mt-2 text-sm text-white/90">{activity.userMessaged.userMessage}</p>
+                            <div className="mt-2 text-white/90">
+                                <MarkdownRenderer>{activity.userMessaged.userMessage}</MarkdownRenderer>
+                            </div>
                         )}
                         {activity.agentMessaged && (
-                            <p className="mt-2 text-sm text-white/90">{activity.agentMessaged.agentMessage}</p>
+                            <div className="mt-2 text-white/90">
+                                <MarkdownRenderer>{activity.agentMessaged.agentMessage}</MarkdownRenderer>
+                            </div>
                         )}
 
                         {activity.planGenerated && (

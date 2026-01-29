@@ -1,0 +1,84 @@
+import React from 'react';
+import ReactMarkdown from 'react-markdown';
+import RemarkGfm from 'remark-gfm';
+import RemarkBreaks from 'remark-breaks';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { cn } from '@/lib/utils';
+
+interface MarkdownRendererProps {
+    children: string;
+    className?: string;
+}
+
+export function MarkdownRenderer({ children, className }: MarkdownRendererProps) {
+    return (
+        <div className={cn("text-sm leading-relaxed", className)}>
+            <ReactMarkdown
+                remarkPlugins={[RemarkGfm, RemarkBreaks]}
+                components={{
+                    p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                a: ({ href, children }) => (
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-current/50 hover:decoration-current hover:opacity-80 transition-opacity"
+                    >
+                        {children}
+                    </a>
+                ),
+                ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
+                ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
+                li: ({ children }) => <li>{children}</li>,
+                h1: ({ children }) => <h1 className="text-lg font-bold mt-4 mb-2">{children}</h1>,
+                h2: ({ children }) => <h2 className="text-base font-bold mt-3 mb-2">{children}</h2>,
+                h3: ({ children }) => <h3 className="text-sm font-bold mt-3 mb-1">{children}</h3>,
+                h4: ({ children }) => <h4 className="text-xs font-bold mt-2 mb-1 uppercase tracking-wider opacity-80">{children}</h4>,
+                blockquote: ({ children }) => (
+                    <blockquote className="border-l-2 border-white/20 pl-4 italic my-2 opacity-80">
+                        {children}
+                    </blockquote>
+                ),
+                code: ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
+                    const match = /language-(\w+)/.exec(className || '');
+                    // Extract node to avoid passing it to DOM elements
+                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
+
+                    return !inline && match ? (
+                        <div className="relative group rounded-lg overflow-hidden my-3 border border-white/10 bg-[#1e1e1e]">
+                            <SyntaxHighlighter
+                                {...rest}
+                                style={vscDarkPlus}
+                                language={match[1]}
+                                PreTag="div"
+                                customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+                            >
+                                {String(children).replace(/\n$/, '')}
+                            </SyntaxHighlighter>
+                        </div>
+                    ) : (
+                        <code className={cn("px-1.5 py-0.5 rounded bg-black/20 font-mono text-[0.9em]", className)} {...rest}>
+                            {children}
+                        </code>
+                    );
+                },
+                table: ({ children }) => (
+                    <div className="overflow-x-auto my-4 border border-white/10 rounded-lg">
+                        <table className="w-full text-left border-collapse">{children}</table>
+                    </div>
+                ),
+                thead: ({ children }) => <thead className="bg-white/5 border-b border-white/10">{children}</thead>,
+                tbody: ({ children }) => <tbody>{children}</tbody>,
+                tr: ({ children }) => <tr className="border-b border-white/5 last:border-0">{children}</tr>,
+                th: ({ children }) => <th className="p-2 font-medium text-xs uppercase tracking-wider opacity-70">{children}</th>,
+                td: ({ children }) => <td className="p-2 border-r border-white/5 last:border-0 align-top">{children}</td>,
+                hr: () => <hr className="my-4 border-white/10" />,
+                }}
+            >
+                {children}
+            </ReactMarkdown>
+        </div>
+    );
+}
