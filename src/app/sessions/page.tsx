@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useMemo, type MouseEvent } from "react";
+import { useEffect, useState, useMemo, useCallback, memo, type MouseEvent } from "react";
 import {
     Card,
     CardContent,
@@ -135,6 +135,11 @@ export default function SessionsPage() {
         typeof errorMessage === "string" &&
         /failed to fetch|networkerror|network error|timeout|timed out/i.test(errorMessage);
 
+    // Optimization: Stable callback to prevent re-renders of SessionRow
+    const handleDeleteSession = useCallback((sessionId: string) => {
+        setSessionToDelete(sessionId);
+    }, []);
+
     const handleLoadMore = async () => {
         if (!client || !pagination.nextPageToken) return;
         setIsLoadingMore(true);
@@ -253,7 +258,7 @@ export default function SessionsPage() {
                         <SessionRow
                             key={getSessionId(session) || session.name}
                             session={session}
-                            onDelete={(sessionId) => setSessionToDelete(sessionId)}
+                            onDelete={handleDeleteSession}
                             isDeleting={deleteSessionMutation.isPending && sessionToDelete === getSessionId(session)}
                         />
                     ))}
@@ -329,7 +334,9 @@ export default function SessionsPage() {
     );
 }
 
-function SessionRow({
+// Optimization: Memoize SessionRow to prevent re-renders when parent list changes
+// but specific session data hasn't changed (e.g. during filtering or polling).
+const SessionRow = memo(function SessionRow({
     session,
     onDelete,
     isDeleting,
@@ -380,4 +387,14 @@ function SessionRow({
             </Card>
         </Link>
     );
-}
+}, (prev, next) => {
+    // Only re-render if:
+    // 1. Session identity changed (unlikely for same key)
+    // 2. Session updateTime changed (data updated)
+    // 3. Deleting state changed for this specific row
+    return (
+        getSessionId(prev.session) === getSessionId(next.session) &&
+        prev.session.updateTime === next.session.updateTime &&
+        prev.isDeleting === next.isDeleting
+    );
+});
