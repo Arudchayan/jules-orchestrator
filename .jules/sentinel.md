@@ -2,3 +2,8 @@
 **Vulnerability:** The rate limiter blindly trusted the first IP in the `X-Forwarded-For` header, allowing attackers to spoof their IP by prepending a fake IP.
 **Learning:** When using `X-Forwarded-For`, the standard behavior is that proxies *append* the client IP. Therefore, the first IP is the client's original IP, but if the client sends a header, it becomes the first one. Relying on the first element without verification allows spoofing.
 **Prevention:** Use platform-specific IP detection (like `req.ip` in Next.js) or prioritize headers set by trusted proxies (like `X-Real-IP`) which overwrite user input.
+
+## 2025-05-27 - Optional Webhook Secret Vulnerability
+**Vulnerability:** The GitHub integration webhook endpoint skipped signature verification if the `webhookSecret` was missing from the configuration, allowing anyone to spoof events if the integration was misconfigured.
+**Learning:** Verification logic should never be conditional on the presence of the secret it validates. If the secret is missing, the system is in an insecure state and should reject requests rather than failing open.
+**Prevention:** Enforce secret existence before verification. If a required secret is missing, return a 401/500 immediately. "Trust nothing, verify everything."

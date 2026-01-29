@@ -61,4 +61,28 @@ describe('GitHub Webhook Security', () => {
         console.log('Response body:', body);
     }
   });
+
+  it('should reject webhook when secret is NOT configured', async () => {
+    // Setup: Integration WITHOUT webhookSecret
+    vi.mocked(prisma.integration.findFirst).mockResolvedValue({
+      id: 'int-1',
+      type: 'github_actions',
+      isActive: true,
+      config: JSON.stringify({ }), // Empty config
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      name: 'GitHub',
+    } as unknown as never);
+
+    const req = new NextRequest('http://localhost:3000/api/integrations/github/webhook', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'completed' }),
+    });
+
+    const response = await POST(req);
+
+    expect(response.status).toBe(401);
+    const body = await response.json();
+    expect(body.error).toBe('Webhook secret not configured');
+  });
 });
