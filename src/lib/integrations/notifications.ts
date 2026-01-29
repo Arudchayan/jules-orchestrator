@@ -93,8 +93,8 @@ class NotificationService {
       notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams")
     );
 
-    // Send to each channel with retry
-    for (const channel of targetChannels) {
+    // Send to each channel with retry in parallel
+    const promises = targetChannels.map(async (channel) => {
       let retries = 0;
       try {
         await withRetry(async () => {
@@ -117,12 +117,14 @@ class NotificationService {
               break;
           }
         });
-        results.push({ channel: channel.type, success: true, retries: retries - 1 });
+        return { channel: channel.type, success: true, retries: retries - 1 };
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        results.push({ channel: channel.type, success: false, error: errorMessage, retries: retries - 1 });
+        return { channel: channel.type, success: false, error: errorMessage, retries: retries - 1 };
       }
-    }
+    });
+
+    results.push(...(await Promise.all(promises)));
 
     // Log the notification
     try {
