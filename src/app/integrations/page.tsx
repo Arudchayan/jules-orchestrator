@@ -1,44 +1,48 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  Plus,
-  Plug,
-  Check,
-  X,
-  Trash2,
-  Settings2,
-  RefreshCw,
   Bell,
-  GitBranch,
-  Shield,
   Bug,
-  Users, // Fallback for MS Teams
-} from "lucide-react";
-// Actual brand icons for software/services
+  Check,
+  GitBranch,
+  Plug,
+  Plus,
+  RefreshCw,
+  Settings2,
+  Shield,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react"
+import { useState } from "react"
 import {
-  SiVercel,
-  SiGithubactions,
-  SiSlack,
+  SiDatadog,
   SiDiscord,
-  SiSentry,
+  SiGithubactions,
+  SiJira,
+  SiLinear,
   SiRailway,
   SiRender,
-  SiLinear,
-  SiJira,
+  SiSlack,
+  SiSentry,
   SiSnyk,
-  SiDatadog,
-} from "react-icons/si";
+  SiVercel,
+} from "react-icons/si"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import {
-  Card,
-  CardContent,
-  Button,
-  Input,
-  Modal,
-  Spinner,
-  Badge,
-} from "@/components/ui";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 
 // Icon mapping for integrations (using actual brand icons for proper recognition)
 const INTEGRATION_ICONS: Record<string, React.ElementType> = {
@@ -54,17 +58,17 @@ const INTEGRATION_ICONS: Record<string, React.ElementType> = {
   teams: Users, // Using lucide fallback (no dedicated Teams icon in simple-icons)
   snyk: SiSnyk,
   datadog: SiDatadog,
-};
+}
 
 interface Integration {
-  id: string;
-  type: string;
-  name: string;
-  config: Record<string, unknown>;
-  isActive: boolean;
-  lastSyncAt: string | null;
-  createdAt: string;
-  _count: { events: number };
+  id: string
+  type: string
+  name: string
+  config: Record<string, unknown>
+  isActive: boolean
+  lastSyncAt: string | null
+  createdAt: string
+  _count: { events: number }
 }
 
 const INTEGRATION_TYPES = [
@@ -188,11 +192,11 @@ const INTEGRATION_TYPES = [
       { key: "appKey", label: "Application Key", type: "password", required: true },
     ],
   },
-];
+]
 
 // Helper function to get icon for integration type
 function getIntegrationIcon(type: string): React.ElementType {
-  return INTEGRATION_ICONS[type] || Plug;
+  return INTEGRATION_ICONS[type] || Plug
 }
 
 const CATEGORY_ICONS: Record<string, React.ElementType> = {
@@ -202,7 +206,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   monitoring: Bug,
   issue: Settings2,
   security: Shield,
-};
+}
 
 const CATEGORY_COLORS: Record<string, string> = {
   deployment: "from-blue-500 to-cyan-600",
@@ -211,24 +215,24 @@ const CATEGORY_COLORS: Record<string, string> = {
   monitoring: "from-red-500 to-rose-600",
   issue: "from-green-500 to-emerald-600",
   security: "from-indigo-500 to-violet-600",
-};
+}
 
 export default function IntegrationsPage() {
-  const queryClient = useQueryClient();
-  const [isAddingNew, setIsAddingNew] = useState(false);
-  const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [formData, setFormData] = useState<Record<string, string>>({});
-  const [integrationName, setIntegrationName] = useState("");
-  const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null);
+  const queryClient = useQueryClient()
+  const [isAddingNew, setIsAddingNew] = useState(false)
+  const [selectedType, setSelectedType] = useState<string | null>(null)
+  const [formData, setFormData] = useState<Record<string, string>>({})
+  const [integrationName, setIntegrationName] = useState("")
+  const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null)
 
   const { data } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
     queryFn: async () => {
-      const response = await fetch("/api/integrations");
-      if (!response.ok) throw new Error("Failed to fetch integrations");
-      return response.json();
+      const response = await fetch("/api/integrations")
+      if (!response.ok) throw new Error("Failed to fetch integrations")
+      return response.json()
     },
-  });
+  })
 
   const createMutation = useMutation({
     mutationFn: async (payload: { type: string; name: string; config: Record<string, string> }) => {
@@ -236,25 +240,25 @@ export default function IntegrationsPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      });
-      if (!response.ok) throw new Error("Failed to create integration");
-      return response.json();
+      })
+      if (!response.ok) throw new Error("Failed to create integration")
+      return response.json()
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["integrations"] });
-      resetForm();
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
+      resetForm()
     },
-  });
+  })
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Failed to delete integration");
+      const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" })
+      if (!response.ok) throw new Error("Failed to delete integration")
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
     },
-  });
+  })
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
@@ -262,52 +266,52 @@ export default function IntegrationsPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
-      });
-      if (!response.ok) throw new Error("Failed to update integration");
+      })
+      if (!response.ok) throw new Error("Failed to update integration")
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
     },
-  });
+  })
 
   const resetForm = () => {
-    setIsAddingNew(false);
-    setSelectedType(null);
-    setFormData({});
-    setIntegrationName("");
-  };
+    setIsAddingNew(false)
+    setSelectedType(null)
+    setFormData({})
+    setIntegrationName("")
+  }
 
   const handleCreate = () => {
-    if (!selectedType || !integrationName) return;
+    if (!selectedType || !integrationName) return
     createMutation.mutate({
       type: selectedType,
       name: integrationName,
       config: formData,
-    });
-  };
+    })
+  }
 
-  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType);
+  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
 
-  const integrations = data?.integrations ?? [];
+  const integrations = data?.integrations ?? []
   const groupedByCategory = INTEGRATION_TYPES.reduce(
     (acc, type) => {
-      if (!acc[type.category]) acc[type.category] = [];
-      acc[type.category].push(type);
-      return acc;
+      if (!acc[type.category]) acc[type.category] = []
+      acc[type.category].push(type)
+      return acc
     },
     {} as Record<string, typeof INTEGRATION_TYPES>
-  );
+  )
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="flex flex-col gap-8 p-0">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Integrations</h1>
-          <p className="text-white/50 mt-1">Connect external services to automate workflows</p>
+          <h1 className="text-3xl font-bold tracking-tight">Integrations</h1>
+          <p className="text-muted-foreground mt-1">Connect external services to automate workflows</p>
         </div>
         <Button onClick={() => setIsAddingNew(true)}>
-          <Plus className="h-5 w-5" />
+          <Plus className="mr-2 h-4 w-4" />
           Add Integration
         </Button>
       </div>
@@ -318,8 +322,8 @@ export default function IntegrationsPage() {
           <h2 className="text-xl font-semibold">Active Integrations</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {integrations.map((integration) => {
-              const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type);
-              const category = typeInfo?.category || "other";
+              const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
+              const category = typeInfo?.category || "other"
 
               return (
                 <Card key={integration.id} className="group">
@@ -327,46 +331,46 @@ export default function IntegrationsPage() {
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
                         {(() => {
-                          const IconComponent = getIntegrationIcon(integration.type);
+                          const IconComponent = getIntegrationIcon(integration.type)
                           return (
                             <div
-                              className={`h-10 w-10 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"} flex items-center justify-center`}
+                              className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"}`}
                             >
                               <IconComponent className="h-5 w-5 text-white" />
                             </div>
-                          );
+                          )
                         })()}
                         <div>
                           <h3 className="font-medium">{integration.name}</h3>
-                          <p className="text-xs text-white/50">{typeInfo?.name || integration.type}</p>
+                          <p className="text-xs text-muted-foreground">{typeInfo?.name || integration.type}</p>
                         </div>
                       </div>
-                      <Badge variant={integration.isActive ? "success" : "secondary"}>
+                      <Badge variant={integration.isActive ? "default" : "secondary"}>
                         {integration.isActive ? "Active" : "Inactive"}
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-white/40">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>{integration._count.events} events</span>
                       {integration.lastSyncAt && (
                         <span>Last sync: {new Date(integration.lastSyncAt).toLocaleDateString()}</span>
                       )}
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-white/10 flex gap-2">
+                    <div className="mt-4 flex gap-2 pt-4 border-t">
                       <Button
                         variant="outline"
                         size="sm"
                         className="flex-1"
                         onClick={() => toggleMutation.mutate({ id: integration.id, isActive: !integration.isActive })}
                       >
-                        {integration.isActive ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+                        {integration.isActive ? <X className="mr-2 h-3 w-3" /> : <Check className="mr-2 h-3 w-3" />}
                         {integration.isActive ? "Disable" : "Enable"}
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-red-400"
+                        className="text-destructive hover:text-destructive"
                         onClick={() => setIntegrationToDelete(integration)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -374,7 +378,7 @@ export default function IntegrationsPage() {
                     </div>
                   </CardContent>
                 </Card>
-              );
+              )
             })}
           </div>
         </div>
@@ -385,10 +389,10 @@ export default function IntegrationsPage() {
         <h2 className="text-xl font-semibold">Available Integrations</h2>
 
         {Object.entries(groupedByCategory).map(([category, types]) => {
-          const Icon = CATEGORY_ICONS[category] || Plug;
+          const Icon = CATEGORY_ICONS[category] || Plug
           return (
             <div key={category} className="space-y-3">
-              <div className="flex items-center gap-2 text-white/60">
+              <div className="flex items-center gap-2 text-muted-foreground">
                 <Icon className="h-4 w-4" />
                 <span className="text-sm font-medium uppercase tracking-wider">
                   {category.replace(/_/g, " ")}
@@ -396,180 +400,179 @@ export default function IntegrationsPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {types.map((type) => {
-                  const isConnected = integrations.some((i) => i.type === type.type);
+                  const isConnected = integrations.some((i) => i.type === type.type)
                   return (
                     <Card
                       key={type.type}
-                      className={`cursor-pointer transition-all hover:border-indigo-500/30 ${isConnected ? "opacity-60" : ""
-                        }`}
+                      className={`cursor-pointer transition-all hover:border-primary/50 ${isConnected ? "opacity-60" : ""}`}
                       onClick={() => {
                         if (!isConnected) {
-                          setSelectedType(type.type);
-                          setIntegrationName(type.name);
-                          setIsAddingNew(true);
+                          setSelectedType(type.type)
+                          setIntegrationName(type.name)
+                          setIsAddingNew(true)
                         }
                       }}
                     >
                       <CardContent className="p-5">
                         <div className="flex items-start gap-3">
                           {(() => {
-                            const IconComponent = getIntegrationIcon(type.type);
+                            const IconComponent = getIntegrationIcon(type.type)
                             return (
                               <div
-                                className={`h-12 w-12 rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]} flex items-center justify-center`}
+                                className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]}`}
                               >
                                 <IconComponent className="h-6 w-6 text-white" />
                               </div>
-                            );
+                            )
                           })()}
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
                               <h3 className="font-medium">{type.name}</h3>
                               {isConnected && (
-                                <Badge variant="success" className="text-[10px]">
+                                <Badge variant="secondary" className="text-[10px]">
                                   Connected
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-sm text-white/50 mt-1">{type.description}</p>
+                            <p className="text-sm text-muted-foreground mt-1">{type.description}</p>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
-                  );
+                  )
                 })}
               </div>
             </div>
-          );
+          )
         })}
       </div>
 
-      {/* Add Integration Modal */}
-      <Modal
-        isOpen={isAddingNew && !!selectedType}
-        onClose={resetForm}
-        title={`Connect ${selectedTypeInfo?.name || "Integration"}`}
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-white/60">{selectedTypeInfo?.description}</p>
+      {/* Add Integration Dialog */}
+      <Dialog open={isAddingNew && !!selectedType} onOpenChange={(open) => !open && resetForm()}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Connect {selectedTypeInfo?.name || "Integration"}</DialogTitle>
+                <DialogDescription>{selectedTypeInfo?.description}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                    <label className="text-sm font-medium">Name</label>
+                    <Input
+                    placeholder="Integration name..."
+                    value={integrationName}
+                    onChange={(e) => setIntegrationName(e.target.value)}
+                    />
+                </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-white/80">Name</label>
-            <Input
-              placeholder="Integration name..."
-              value={integrationName}
-              onChange={(e) => setIntegrationName(e.target.value)}
-            />
-          </div>
+                {selectedTypeInfo?.fields.map((field) => (
+                    <div key={field.key} className="space-y-2">
+                    <label className="text-sm font-medium">
+                        {field.label}
+                        {field.required && <span className="text-destructive ml-1">*</span>}
+                    </label>
+                    <Input
+                        type={field.type}
+                        placeholder={field.label}
+                        value={formData[field.key] || ""}
+                        onChange={(e) =>
+                        setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                        }
+                    />
+                    </div>
+                ))}
 
-          {selectedTypeInfo?.fields.map((field) => (
-            <div key={field.key} className="space-y-2">
-              <label className="text-sm font-medium text-white/80">
-                {field.label}
-                {field.required && <span className="text-red-400 ml-1">*</span>}
-              </label>
-              <Input
-                type={field.type}
-                placeholder={field.label}
-                value={formData[field.key] || ""}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
-                }
-              />
+                {selectedTypeInfo?.type && (
+                    <div className="p-3 rounded-lg bg-muted border">
+                    <p className="text-xs text-muted-foreground">
+                        <strong>Webhook URL:</strong>
+                    </p>
+                    <code className="text-xs text-primary">
+                        {typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/
+                        {selectedTypeInfo.type}/webhook
+                    </code>
+                    </div>
+                )}
             </div>
-          ))}
+            <DialogFooter>
+                <Button variant="outline" onClick={resetForm}>
+                    Cancel
+                </Button>
+                <Button
+                    onClick={handleCreate}
+                    disabled={
+                        !integrationName ||
+                        createMutation.isPending ||
+                        selectedTypeInfo?.fields.some((f) => f.required && !formData[f.key])
+                    }
+                >
+                    {createMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}
+                    Connect
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-          {selectedTypeInfo?.type && (
-            <div className="p-3 rounded-lg bg-white/5 border border-white/10">
-              <p className="text-xs text-white/60">
-                <strong>Webhook URL:</strong>
-              </p>
-              <code className="text-xs text-indigo-300">
-                {typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/
-                {selectedTypeInfo.type}/webhook
-              </code>
+      {/* Type Selection Dialog */}
+      <Dialog open={isAddingNew && !selectedType} onOpenChange={(open) => !open && resetForm()}>
+        <DialogContent className="max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>Select Integration</DialogTitle>
+                <DialogDescription>Choose a service to connect.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto p-1">
+            {INTEGRATION_TYPES.map((type) => (
+                <button
+                key={type.type}
+                onClick={() => {
+                    setSelectedType(type.type)
+                    setIntegrationName(type.name)
+                }}
+                className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/50 transition-all text-left"
+                >
+                {(() => {
+                    const IconComponent = getIntegrationIcon(type.type)
+                    return <IconComponent className="h-6 w-6 text-muted-foreground" />
+                })()}
+                <div>
+                    <p className="font-medium">{type.name}</p>
+                    <p className="text-xs text-muted-foreground">{type.category}</p>
+                </div>
+                </button>
+            ))}
             </div>
-          )}
+        </DialogContent>
+      </Dialog>
 
-          <div className="flex gap-2 justify-end pt-4">
-            <Button variant="outline" onClick={resetForm}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={
-                !integrationName ||
-                createMutation.isPending ||
-                selectedTypeInfo?.fields.some((f) => f.required && !formData[f.key])
-              }
-            >
-              {createMutation.isPending ? <Spinner className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
-              Connect
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Type Selection Modal */}
-      <Modal
-        isOpen={isAddingNew && !selectedType}
-        onClose={resetForm}
-        title="Select Integration"
-      >
-        <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto">
-          {INTEGRATION_TYPES.map((type) => (
-            <button
-              key={type.type}
-              onClick={() => {
-                setSelectedType(type.type);
-                setIntegrationName(type.name);
-              }}
-              className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-indigo-500/30 transition-all text-left"
-            >
-              {(() => {
-                const IconComponent = getIntegrationIcon(type.type);
-                return <IconComponent className="h-6 w-6 text-white/70" />;
-              })()}
-              <div>
-                <p className="font-medium">{type.name}</p>
-                <p className="text-xs text-white/50">{type.category}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Modal>
-
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={!!integrationToDelete}
-        onClose={() => setIntegrationToDelete(null)}
-        title="Delete Integration"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-white/60">
-            Are you sure you want to delete <strong>{integrationToDelete?.name}</strong>?
-            This action cannot be undone.
-          </p>
-          <div className="flex gap-2 justify-end pt-4">
-            <Button variant="outline" onClick={() => setIntegrationToDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (integrationToDelete) {
-                  deleteMutation.mutate(integrationToDelete.id, {
-                    onSuccess: () => setIntegrationToDelete(null),
-                  });
-                }
-              }}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? <Spinner className="h-4 w-4" /> : "Delete"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!integrationToDelete} onOpenChange={(open) => !open && setIntegrationToDelete(null)}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Delete Integration</DialogTitle>
+                <DialogDescription>
+                    Are you sure you want to delete <strong>{integrationToDelete?.name}</strong>?
+                    This action cannot be undone.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIntegrationToDelete(null)}>
+                    Cancel
+                </Button>
+                <Button
+                    variant="destructive"
+                    onClick={() => {
+                        if (integrationToDelete) {
+                        deleteMutation.mutate(integrationToDelete.id, {
+                            onSuccess: () => setIntegrationToDelete(null),
+                        })
+                        }
+                    }}
+                    disabled={deleteMutation.isPending}
+                >
+                    {deleteMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : "Delete"}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
-  );
+  )
 }

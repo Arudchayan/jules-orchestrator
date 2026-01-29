@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Sidebar } from "@/components/sidebar";
 import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
 import { JobRunner } from "@/components/job-runner";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
+import { Separator } from "@/components/ui/separator";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,23 +26,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body
-        className={`${inter.variable} font-sans antialiased bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white min-h-screen`}
-      >
+      <body className={`${inter.variable} font-sans antialiased bg-background text-foreground min-h-screen`}>
         <Providers>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-md focus:shadow-lg focus:font-medium focus:ring-2 focus:ring-white/20"
-          >
-            Skip to main content
-          </a>
-          <Sidebar />
-          <JobRunner />
-          <main id="main-content" className="lg:ml-64 min-h-screen">
-            <div className="p-4 pt-20 lg:pt-8 lg:p-8">
-              <ErrorBoundary>{children}</ErrorBoundary>
-            </div>
-          </main>
+          <SidebarProvider>
+            <AppSidebar />
+            <SidebarInset>
+              <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+                 <SidebarTrigger className="-ml-1" />
+                 <Separator orientation="vertical" className="mr-2 h-4" />
+                 <div className="font-semibold">Jules Orchestrator</div>
+              </header>
+              <div className="flex flex-1 flex-col gap-4 p-4 lg:p-6">
+                <JobRunner />
+                <ErrorBoundary>{children}</ErrorBoundary>
+              </div>
+            </SidebarInset>
+          </SidebarProvider>
           <Toaster theme="dark" position="top-right" richColors />
         </Providers>
       </body>
