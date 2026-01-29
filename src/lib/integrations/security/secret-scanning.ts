@@ -259,24 +259,24 @@ export async function recordSecretIncident(
   secrets: DetectedSecret[],
   sessionId?: string
 ): Promise<void> {
-  for (const secret of secrets) {
-    await prisma.activityLog.create({
-      data: {
-        type: "security",
-        action: "secret_detected",
-        entityType: "secret",
-        entityId: `${repoOwner}/${repoName}/${secret.file}:${secret.line}`,
-        metadata: JSON.stringify({
-          secretType: secret.type,
-          file: secret.file,
-          line: secret.line,
-          confidence: secret.confidence,
-          commit: secret.commit,
-        }),
-        sessionId,
-      },
-    });
-  }
+  if (secrets.length === 0) return;
+
+  await prisma.activityLog.createMany({
+    data: secrets.map((secret) => ({
+      type: "security",
+      action: "secret_detected",
+      entityType: "secret",
+      entityId: `${repoOwner}/${repoName}/${secret.file}:${secret.line}`,
+      metadata: JSON.stringify({
+        secretType: secret.type,
+        file: secret.file,
+        line: secret.line,
+        confidence: secret.confidence,
+        commit: secret.commit,
+      }),
+      sessionId,
+    })),
+  });
 }
 
 export const secretScanningService = {
