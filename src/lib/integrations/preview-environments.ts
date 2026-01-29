@@ -103,20 +103,13 @@ export async function checkPreviewStatus(
 export async function cleanupStalePreviewEnvironments(): Promise<number> {
   const now = new Date();
   
-  // Find deployments that have exceeded their expiry
-  const staleDeployments = await prisma.deployment.findMany({
+  // Mark as deleted (actual cleanup would depend on the platform API)
+  const deleted = await prisma.deployment.updateMany({
     where: {
       status: "ready",
       createdAt: {
         lt: new Date(now.getTime() - 7 * 24 * 3600000), // 7 days old
       },
-    },
-  });
-
-  // Mark as deleted (actual cleanup would depend on the platform API)
-  const deleted = await prisma.deployment.updateMany({
-    where: {
-      id: { in: staleDeployments.map((d) => d.id) },
     },
     data: {
       status: "deleted",
