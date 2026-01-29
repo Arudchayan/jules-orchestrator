@@ -1,7 +1,7 @@
 "use client";
 
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export interface SessionsOverTimePoint {
     date: string;
@@ -23,7 +23,7 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
                     <CardTitle className="text-base">Sessions This Week</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[200px] flex items-center justify-center">
-                    <p className="text-white/50 text-sm">No session data for the last 7 days</p>
+                    <p className="text-muted-foreground text-sm">No session data for the last 7 days</p>
                 </CardContent>
             </Card>
         );
@@ -40,40 +40,40 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
                         <AreaChart data={data}>
                             <defs>
                                 <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                                 </linearGradient>
                                 <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                    <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
                             <XAxis
                                 dataKey="date"
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 12 }}
+                                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fill: "rgba(255,255,255,0.5)", fontSize: 12 }}
+                                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
                                 allowDecimals={false}
                             />
                             <Tooltip
                                 contentStyle={{
-                                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                                    border: "1px solid rgba(255,255,255,0.1)",
+                                    backgroundColor: "hsl(var(--popover))",
+                                    border: "1px solid hsl(var(--border))",
                                     borderRadius: "8px",
-                                    boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
+                                    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
                                 }}
-                                labelStyle={{ color: "white" }}
-                                itemStyle={{ color: "rgba(255,255,255,0.8)" }}
+                                labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+                                itemStyle={{ color: "hsl(var(--popover-foreground))" }}
                             />
                             <Area
                                 type="monotone"
                                 dataKey="sessions"
-                                stroke="#6366f1"
+                                stroke="hsl(var(--primary))"
                                 strokeWidth={2}
                                 fill="url(#colorSessions)"
                                 name="Total"
@@ -81,7 +81,7 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
                             <Area
                                 type="monotone"
                                 dataKey="completed"
-                                stroke="#10b981"
+                                stroke="hsl(var(--chart-2))"
                                 strokeWidth={2}
                                 fill="url(#colorCompleted)"
                                 name="Completed"
@@ -111,7 +111,7 @@ export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
                     <CardTitle className="text-base">Status Distribution</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[200px] flex items-center justify-center">
-                    <p className="text-white/50 text-sm">No sessions to display</p>
+                    <p className="text-muted-foreground text-sm">No sessions to display</p>
                 </CardContent>
             </Card>
         );
@@ -136,17 +136,17 @@ export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
                                     paddingAngle={2}
                                     dataKey="value"
                                 >
-                                    {data.map((entry) => (
-                                        <Cell key={entry.status} fill={entry.color} />
+                                    {data.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.color} />
                                     ))}
                                 </Pie>
                                 <Tooltip
                                     contentStyle={{
-                                        backgroundColor: "rgba(15, 23, 42, 0.9)",
-                                        border: "1px solid rgba(255,255,255,0.1)",
+                                        backgroundColor: "hsl(var(--popover))",
+                                        border: "1px solid hsl(var(--border))",
                                         borderRadius: "8px",
                                     }}
-                                    labelStyle={{ color: "white" }}
+                                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
                                 />
                             </PieChart>
                         </ResponsiveContainer>
@@ -158,7 +158,7 @@ export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
                                     className="h-3 w-3 rounded-full"
                                     style={{ backgroundColor: item.color }}
                                 />
-                                <span className="text-sm text-white/70 flex-1 truncate">
+                                <span className="text-sm text-muted-foreground flex-1 truncate">
                                     {item.name}
                                 </span>
                                 <span className="text-sm font-medium">{item.value}</span>

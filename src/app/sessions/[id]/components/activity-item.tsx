@@ -2,7 +2,8 @@
 
 import { User, Bot, Cog, ChevronDown, ChevronUp, Code, Terminal, Image as ImageIcon } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/lib/jules-api";
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "./diff-viewer";
@@ -37,11 +38,12 @@ export function ActivityItem({
     const artifacts = activity.artifacts ?? [];
 
     // Time Travel / Debugging
-    const { debugMode: _debugMode } = useAppStore();
+    const { debugMode } = useAppStore();
     const router = useRouter();
     const client = getJulesClient();
-    const [forking, setForking] = useState(false); // eslint-disable-line @typescript-eslint/no-unused-vars
+    const [forking, setForking] = useState(false);
 
+    // handleFork is intentionally unused for now (future time-travel feature)
     const handleFork = async (e: React.MouseEvent) => {
         e.stopPropagation();
         if (!client) return;
@@ -62,8 +64,6 @@ export function ActivityItem({
             setForking(false);
         }
     };
-    // handleFork is intentionally unused for now (future time-travel feature)
-    const _handleFork = handleFork;
 
     return (
         <div className={cn(
@@ -81,8 +81,8 @@ export function ActivityItem({
                     <div className={cn(
                         "h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border shadow-sm",
                         isUser
-                            ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-400"
-                            : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                            ? "bg-primary/10 border-primary/30 text-primary"
+                            : "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
                     )}>
                         <Icon className="h-4 w-4" />
                     </div>
@@ -96,7 +96,7 @@ export function ActivityItem({
                     {/* Timestamp & Name */}
                     {!isSystem && (
                         <div className="flex items-center gap-2 mb-1 px-1">
-                            <span className="text-[10px] font-medium uppercase tracking-wider text-white/40">
+                            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                                 {isUser ? "You" : "Jules"} • {new Date(activity.createTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                             </span>
                         </div>
@@ -108,10 +108,10 @@ export function ActivityItem({
                         className={cn(
                             "group relative rounded-2xl px-4 py-3 transition-all duration-200 cursor-pointer border",
                             isUser
-                                ? "bg-indigo-600/20 border-indigo-500/30 hover:bg-indigo-600/30 rounded-tr-none text-indigo-50 shadow-lg shadow-indigo-500/5"
+                                ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
                                 : isSystem
-                                    ? "bg-white/5 border-white/10 hover:bg-white/10 text-white/50 text-xs py-2 px-6 backdrop-blur-sm"
-                                    : "bg-white/5 border-white/10 hover:bg-white/10 rounded-tl-none text-white/90 backdrop-blur-md shadow-xl"
+                                    ? "bg-muted/50 border-muted-foreground/10 hover:bg-muted/80 text-muted-foreground text-xs py-2 px-6 backdrop-blur-sm"
+                                    : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm"
                         )}
                     >
                         <MarkdownRenderer className={cn(isSystem && "text-center")}>
@@ -120,20 +120,20 @@ export function ActivityItem({
 
                         {/* Special Content */}
                         {activity.userMessaged && (
-                            <div className="mt-2 text-white/90">
+                            <div className="mt-2 text-foreground/90">
                                 <MarkdownRenderer>{activity.userMessaged.userMessage}</MarkdownRenderer>
                             </div>
                         )}
                         {activity.agentMessaged && (
-                            <div className="mt-2 text-white/90">
+                            <div className="mt-2 text-foreground/90">
                                 <MarkdownRenderer>{activity.agentMessaged.agentMessage}</MarkdownRenderer>
                             </div>
                         )}
 
                         {activity.planGenerated && (
-                            <div className="mt-3 p-3 rounded-xl bg-white/5 border border-white/10 space-y-3" onClick={(e) => e.stopPropagation()}>
+                            <div className="mt-3 p-3 rounded-xl bg-muted/30 border border-border space-y-3" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-semibold text-white/50 uppercase tracking-tight">Proposed Plan</span>
+                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-tight">Proposed Plan</span>
                                     {canApprove && (
                                         <Button
                                             size="sm"
@@ -148,13 +148,13 @@ export function ActivityItem({
                                 </div>
                                 <ol className="space-y-2">
                                     {activity.planGenerated.plan.steps.slice(0, 3).map((step, idx) => (
-                                        <li key={step.id} className="text-xs text-white/70 flex gap-2">
-                                            <span className="text-white/30 font-mono">{idx + 1}.</span>
+                                        <li key={step.id} className="text-xs text-foreground/80 flex gap-2">
+                                            <span className="text-muted-foreground font-mono">{idx + 1}.</span>
                                             <span>{step.title}</span>
                                         </li>
                                     ))}
                                     {activity.planGenerated.plan.steps.length > 3 && (
-                                        <li className="text-[10px] text-white/40 italic ml-6">
+                                        <li className="text-[10px] text-muted-foreground italic ml-6">
                                             + {activity.planGenerated.plan.steps.length - 3} more steps...
                                         </li>
                                     )}
@@ -163,9 +163,15 @@ export function ActivityItem({
                         )}
 
                         {activity.sessionFailed && (
-                            <Badge variant="error" className="mt-2">
+                            <Badge variant="destructive" className="mt-2">
                                 Failed: {activity.sessionFailed.reason}
                             </Badge>
+                        )}
+
+                        {debugMode && (
+                            <Button variant="ghost" size="sm" className="mt-2 h-6 text-[10px]" onClick={handleFork}>
+                                {forking ? "Forking..." : "Debug Fork"}
+                            </Button>
                         )}
                     </div>
 
@@ -195,19 +201,19 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
 
     return (
         <div className={cn(
-            "rounded-xl border border-white/10 bg-white/5 overflow-hidden transition-all duration-300",
+            "rounded-xl border bg-card overflow-hidden transition-all duration-300",
             isOpen ? "max-h-[1000px]" : "max-h-10 shadow-sm",
             isUser ? "ml-auto" : "mr-auto"
         )}>
             <button
                 onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
-                className="w-full flex items-center justify-between px-3 py-2 hover:bg-white/10 transition-colors text-xs font-medium text-white/60"
+                className="w-full flex items-center justify-between px-3 py-2 hover:bg-accent transition-colors text-xs font-medium text-muted-foreground"
             >
                 <div className="flex items-center gap-2">
                     <Icon className="h-3.5 w-3.5" />
                     <span>{title}</span>
                     {artifact.bashOutput && (
-                        <Badge variant={artifact.bashOutput.exitCode === 0 ? "default" : "error"} className="h-4 px-1 text-[8px]">
+                        <Badge variant={artifact.bashOutput.exitCode === 0 ? "secondary" : "destructive"} className="h-4 px-1 text-[8px]">
                             {artifact.bashOutput.exitCode}
                         </Badge>
                     )}
@@ -215,21 +221,21 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
                 {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
             {isOpen && (
-                <div className="p-3 bg-black/40 border-t border-white/5 animate-in fade-in zoom-in-95 duration-200">
+                <div className="p-3 bg-muted/30 border-t animate-in fade-in zoom-in-95 duration-200">
                     {artifact.bashOutput && (
                         <div className="space-y-2">
-                            <div className="rounded-md bg-black/60 p-2 font-mono text-[10px]">
-                                <span className="text-emerald-400 mr-2">$</span>
-                                <span className="text-white/80">{artifact.bashOutput.command}</span>
+                            <div className="rounded-md bg-black/80 dark:bg-black/40 p-2 font-mono text-[10px]">
+                                <span className="text-emerald-500 mr-2">$</span>
+                                <span className="text-white/90">{artifact.bashOutput.command}</span>
                             </div>
-                            <pre className="whitespace-pre-wrap text-[10px] text-white/50 font-mono overflow-x-auto max-h-60 custom-scrollbar">
+                            <pre className="whitespace-pre-wrap text-[10px] text-muted-foreground font-mono overflow-x-auto max-h-60 custom-scrollbar">
                                 {artifact.bashOutput.output || "No output"}
                             </pre>
                         </div>
                     )}
                     {artifact.changeSet && (
                         <div className="space-y-2">
-                            <p className="text-[10px] text-white/40 italic break-all">{artifact.changeSet.source}</p>
+                            <p className="text-[10px] text-muted-foreground italic break-all">{artifact.changeSet.source}</p>
                             {artifact.changeSet.gitPatch?.unidiffPatch && (
                                 <DiffViewer diff={artifact.changeSet.gitPatch.unidiffPatch} className="max-h-96" />
                             )}
@@ -242,10 +248,10 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
                                 <img
                                     src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
                                     alt="Artifact content"
-                                    className="max-h-80 w-auto rounded-lg shadow-2xl border border-white/10"
+                                    className="max-h-80 w-auto rounded-lg shadow-lg border"
                                 />
                             ) : (
-                                <div className="text-xs text-white/40 p-4 bg-white/5 rounded-lg border border-white/5">
+                                <div className="text-xs text-muted-foreground p-4 bg-muted/30 rounded-lg border">
                                     Media: {artifact.media.mimeType} ({artifact.media.data.length.toLocaleString()} bytes)
                                 </div>
                             )}

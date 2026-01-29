@@ -3,15 +3,17 @@
 import { useMemo, useState } from "react";
 import { Check, Copy, GitPullRequest } from "lucide-react";
 import { toast } from "sonner";
-import { Badge, Button, Card, CardContent } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { type SessionOutput } from "@/lib/jules-api";
 import { cn } from "@/lib/utils";
 
-const STATUS_VARIANTS: Record<string, "success" | "warning" | "error" | "default"> = {
-  open: "success",
-  merged: "success",
-  closed: "error",
-  draft: "warning",
+const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  open: "default",
+  merged: "default",
+  closed: "destructive",
+  draft: "secondary",
 };
 
 function formatDate(value?: string) {
@@ -50,7 +52,7 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
   return (
     <Card className="border border-emerald-500/20 bg-emerald-500/5">
       <CardContent className="p-4 space-y-4">
-        <div className="flex items-center gap-2 text-emerald-200">
+        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
           <GitPullRequest className="h-4 w-4" />
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">PR Outputs</h2>
         </div>
@@ -64,12 +66,12 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
             return (
               <div
                 key={`${pullRequest.url}-${index}`}
-                className="rounded-xl border border-white/10 bg-black/30 p-4 space-y-3"
+                className="rounded-xl border bg-card p-4 space-y-3"
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-white">{pullRequest.title}</p>
-                    <p className="text-xs text-white/60 line-clamp-2">
+                    <p className="text-sm font-semibold">{pullRequest.title}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-2">
                       {pullRequest.description || "No description provided."}
                     </p>
                   </div>
@@ -79,7 +81,7 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopy(pullRequest.url)}
-                      className={cn("h-8 text-[11px]", isCopied && "border-emerald-400 text-emerald-200")}
+                      className={cn("h-8 text-[11px]", isCopied && "border-emerald-500 text-emerald-600")}
                       aria-label="Copy pull request URL"
                     >
                       {isCopied ? (
@@ -97,28 +99,28 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 text-xs text-white/60 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                    <p className="text-[10px] uppercase tracking-wider text-white/40">Author</p>
-                    <p className="mt-1 text-white/80">
+                <div className="grid grid-cols-1 gap-3 text-xs text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">Author</p>
+                    <p className="mt-1 font-medium text-foreground">
                       {pullRequest.author || "Unknown"}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                    <p className="text-[10px] uppercase tracking-wider text-white/40">Created</p>
-                    <p className="mt-1 text-white/80">{formatDate(pullRequest.createdAt)}</p>
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">Created</p>
+                    <p className="mt-1 font-medium text-foreground">{formatDate(pullRequest.createdAt)}</p>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                    <p className="text-[10px] uppercase tracking-wider text-white/40">Updated</p>
-                    <p className="mt-1 text-white/80">{formatDate(pullRequest.updatedAt)}</p>
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">Updated</p>
+                    <p className="mt-1 font-medium text-foreground">{formatDate(pullRequest.updatedAt)}</p>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                    <p className="text-[10px] uppercase tracking-wider text-white/40">URL</p>
+                  <div className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">URL</p>
                     <a
                       href={pullRequest.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 block truncate text-indigo-300 hover:text-indigo-200"
+                      className="mt-1 block truncate text-primary hover:underline"
                     >
                       {pullRequest.url}
                     </a>
