@@ -36,14 +36,18 @@ export async function POST(request: NextRequest) {
     const config = JSON.parse(integration.config);
 
     // Verify signature
-    if (config.webhookSecret) {
-      if (!signature) {
-        return NextResponse.json({ error: "Missing signature" }, { status: 401 });
-      }
-      const isValid = githubActionsHandler.verifySignature(payload, signature, config.webhookSecret);
-      if (!isValid) {
-        return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
-      }
+    if (!config.webhookSecret) {
+      console.warn("GitHub webhook received but no webhookSecret configured");
+      return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
+    }
+
+    if (!signature) {
+      return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+    }
+
+    const isValid = githubActionsHandler.verifySignature(payload, signature, config.webhookSecret);
+    if (!isValid) {
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
 
     // Parse the webhook event
