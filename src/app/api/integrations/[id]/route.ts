@@ -1,6 +1,8 @@
 // Individual integration management
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { sanitizeConfig } from "@/lib/security";
+import { auth } from "@/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -9,6 +11,11 @@ interface RouteParams {
 // GET /api/integrations/[id] - Get integration details
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
 
     const integration = await prisma.integration.findUnique({
@@ -30,7 +37,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    return NextResponse.json({ integration });
+    return NextResponse.json({
+      integration: {
+        ...integration,
+        config: sanitizeConfig(integration.config as string),
+      },
+    });
   } catch (error) {
     console.error("Failed to fetch integration:", error);
     return NextResponse.json(
@@ -43,6 +55,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 // PATCH /api/integrations/[id] - Update integration
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { name, config, isActive } = body;
@@ -57,7 +74,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       data: updateData,
     });
 
-    return NextResponse.json({ integration });
+    return NextResponse.json({
+      integration: {
+        ...integration,
+        config: sanitizeConfig(integration.config as string),
+      },
+    });
   } catch (error) {
     console.error("Failed to update integration:", error);
     return NextResponse.json(
@@ -70,6 +92,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 // DELETE /api/integrations/[id] - Delete integration
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
 
     await prisma.integration.delete({

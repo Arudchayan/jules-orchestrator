@@ -56,3 +56,27 @@ export function isSafeUrl(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * Sanitizes a configuration object by masking sensitive values.
+ * Masks values for keys containing 'secret', 'token', 'password', or 'key'.
+ */
+export function sanitizeConfig(config: Record<string, unknown> | string): Record<string, unknown> {
+  const configObj = typeof config === 'string' ? JSON.parse(config) : config;
+  const safeConfig: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(configObj)) {
+    if (
+      key.toLowerCase().includes("secret") ||
+      key.toLowerCase().includes("token") ||
+      key.toLowerCase().includes("password") ||
+      key.toLowerCase().includes("key")
+    ) {
+      safeConfig[key] = "••••••••";
+    } else {
+      safeConfig[key] = value;
+    }
+  }
+
+  return safeConfig;
+}
