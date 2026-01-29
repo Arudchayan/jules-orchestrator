@@ -187,24 +187,32 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
-  // Sessions
-  const sessions = await prisma.session.findMany({
+  // Sessions Aggregation
+  const sessionStats = await prisma.session.groupBy({
+    by: ['state'],
     where: {
       createdAt: { gte: yesterday },
     },
-    select: {
-      state: true,
-      prUrl: true,
+    _count: {
+      _all: true,
     },
   });
 
-  // Workflows
-  const workflowRuns = await prisma.workflowRun.findMany({
+  const prsCreated = await prisma.session.count({
+    where: {
+      createdAt: { gte: yesterday },
+      prUrl: { not: null },
+    },
+  });
+
+  // Workflows Aggregation
+  const workflowStats = await prisma.workflowRun.groupBy({
+    by: ['status'],
     where: {
       startedAt: { gte: yesterday },
     },
-    select: {
-      status: true,
+    _count: {
+      _all: true,
     },
   });
 
@@ -222,10 +230,18 @@ export async function collectDailyDigestData(): Promise<DigestData> {
     },
   });
 
+  // Process aggregated data
+  const sessionsCreated = sessionStats.reduce((acc, curr) => acc + curr._count._all, 0);
+  const sessionsCompleted = sessionStats.find(s => s.state === "COMPLETED")?._count._all || 0;
+  const sessionsFailed = sessionStats.find(s => s.state === "FAILED")?._count._all || 0;
+
+  const workflowsRuns = workflowStats.reduce((acc, curr) => acc + curr._count._all, 0);
+  const workflowsCompleted = workflowStats.find(s => s.status === "completed")?._count._all || 0;
+  const workflowsFailed = workflowStats.find(s => s.status === "failed")?._count._all || 0;
+
   // Build highlights
   const highlights: string[] = [];
 
-  const prsCreated = sessions.filter((s) => s.prUrl).length;
   if (prsCreated > 0) {
     highlights.push(`${prsCreated} pull request${prsCreated > 1 ? "s" : ""} created`);
   }
@@ -237,15 +253,15 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   return {
     period: "daily",
     sessions: {
-      created: sessions.length,
-      completed: sessions.filter((s) => s.state === "COMPLETED").length,
-      failed: sessions.filter((s) => s.state === "FAILED").length,
+      created: sessionsCreated,
+      completed: sessionsCompleted,
+      failed: sessionsFailed,
       prsCreated,
     },
     workflows: {
-      runs: workflowRuns.length,
-      completed: workflowRuns.filter((r) => r.status === "completed").length,
-      failed: workflowRuns.filter((r) => r.status === "failed").length,
+      runs: workflowsRuns,
+      completed: workflowsCompleted,
+      failed: workflowsFailed,
     },
     integrations: {
       events,
