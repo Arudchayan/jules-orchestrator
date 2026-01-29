@@ -44,7 +44,7 @@ export function MarkdownRenderer({ children, className }: MarkdownRendererProps)
                     const match = /language-(\w+)/.exec(className || '');
                     // Extract node to avoid passing it to DOM elements
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                    const { node, ...rest } = props as any;
+                    const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
 
                     return !inline && match ? (
                         <div className="relative group rounded-lg overflow-hidden my-3 border border-white/10 bg-[#1e1e1e]">
