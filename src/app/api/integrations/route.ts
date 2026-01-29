@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { sanitizeConfig } from "@/lib/security";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
@@ -40,26 +41,9 @@ export async function GET(request: NextRequest) {
 
     // Don't expose sensitive config data
     const sanitized = integrations.map((integration) => {
-      const config = JSON.parse(integration.config);
-      const safeConfig: Record<string, unknown> = {};
-
-      // Only expose non-sensitive fields
-      for (const [key, value] of Object.entries(config)) {
-        if (
-          key.toLowerCase().includes("secret") ||
-          key.toLowerCase().includes("token") ||
-          key.toLowerCase().includes("password") ||
-          key.toLowerCase().includes("key")
-        ) {
-          safeConfig[key] = "••••••••";
-        } else {
-          safeConfig[key] = value;
-        }
-      }
-
       return {
         ...integration,
-        config: safeConfig,
+        config: sanitizeConfig(integration.config),
       };
     });
 
@@ -117,25 +101,11 @@ export async function POST(request: NextRequest) {
     });
 
     // Don't expose sensitive config data in response
-    const safeConfig: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(config)) {
-      if (
-        key.toLowerCase().includes("secret") ||
-        key.toLowerCase().includes("token") ||
-        key.toLowerCase().includes("password") ||
-        key.toLowerCase().includes("key")
-      ) {
-        safeConfig[key] = "••••••••";
-      } else {
-        safeConfig[key] = value;
-      }
-    }
-
     return NextResponse.json(
       {
         integration: {
           ...integration,
-          config: safeConfig,
+          config: sanitizeConfig(config),
         },
       },
       { headers: rateLimitHeaders(rateLimit) }
