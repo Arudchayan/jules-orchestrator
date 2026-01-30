@@ -13,3 +13,7 @@ This journal records CRITICAL learnings about performance in this codebase.
 ## 2024-05-21 - [Filtering Optimization]
 **Learning:** Filtering lists on every render (even when data hasn't changed) causes unnecessary CPU usage, especially with derived state.
 **Action:** Use `useMemo` for filtered lists and hoist constant lookup sets (like `ACTIVE_STATES`) outside the component to avoid O(N) allocations.
+
+## 2026-01-30 - [Markdown Rendering Optimization]
+**Learning:** `react-markdown` re-mounts the entire component tree if the `components` prop reference changes, causing massive DOM thrashing in chat feeds.
+**Action:** Always define `components` and `remarkPlugins` outside the component or use `useMemo` to ensure referential stability.
