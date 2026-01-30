@@ -1,5 +1,36 @@
 // Security utilities
 import { isIP } from "net";
+import { lookup } from "dns/promises";
+
+/**
+ * Validates if an IP address is safe (not private/loopback)
+ */
+function isIpSafe(ip: string): boolean {
+  if (!isIP(ip)) return false;
+
+  // IPv4 checks
+  if (ip.startsWith("10.")) return false;
+  if (ip.startsWith("192.168.")) return false;
+  if (ip.startsWith("169.254.")) return false;
+  if (ip.startsWith("127.")) return false;
+  if (ip === "0.0.0.0") return false;
+
+  // 172.16.x.x - 172.31.x.x
+  if (ip.startsWith("172.")) {
+    const parts = ip.split(".");
+    if (parts.length === 4) {
+      const second = parseInt(parts[1], 10);
+      if (second >= 16 && second <= 31) return false;
+    }
+  }
+
+  // IPv6 checks (basic)
+  if (ip.startsWith("fc") || ip.startsWith("fd")) return false; // Unique local
+  if (ip.startsWith("fe80")) return false; // Link-local
+  if (ip === "::1") return false; // Loopback
+
+  return true;
+}
 
 /**
  * Validates if a URL is safe to request (prevents SSRF)
@@ -8,8 +39,9 @@ import { isIP } from "net";
  * - Localhost / Loopback
  * - Private IP ranges
  * - Link-local addresses
+ * - DNS names resolving to private IPs
  */
-export function isSafeUrl(url: string): boolean {
+export async function validateUrlSafety(url: string): Promise<boolean> {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
@@ -23,32 +55,29 @@ export function isSafeUrl(url: string): boolean {
       hostname = hostname.slice(1, -1);
     }
 
-    // Block localhost
+    // Block localhost explicitly
     if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1") {
       return false;
     }
 
-    // Check if hostname is an IP
+    // If hostname is already an IP, validate directly
     if (isIP(hostname)) {
-      // IPv4 checks
-      if (hostname.startsWith("10.")) return false;
-      if (hostname.startsWith("192.168.")) return false;
-      if (hostname.startsWith("169.254.")) return false;
-      if (hostname.startsWith("127.")) return false;
-      if (hostname === "0.0.0.0") return false;
+      return isIpSafe(hostname);
+    }
 
-      // 172.16.x.x - 172.31.x.x
-      if (hostname.startsWith("172.")) {
-        const parts = hostname.split(".");
-        if (parts.length === 4) {
-          const second = parseInt(parts[1], 10);
-          if (second >= 16 && second <= 31) return false;
+    // Resolve DNS
+    try {
+        const addresses = await lookup(hostname, { all: true });
+        // Check all resolved addresses
+        for (const addr of addresses) {
+            if (!isIpSafe(addr.address)) {
+                return false;
+            }
         }
-      }
-
-      // IPv6 checks (basic)
-      if (hostname.startsWith("fc") || hostname.startsWith("fd")) return false; // Unique local
-      if (hostname.startsWith("fe80")) return false; // Link-local
+    } catch {
+        // DNS lookup failed - could be invalid domain or network issue
+        // Treat as unsafe/invalid to be safe
+        return false;
     }
 
     return true;

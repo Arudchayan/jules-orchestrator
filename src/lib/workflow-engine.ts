@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 import { getJulesClient, getSessionId, type Session } from "./jules-api";
 import { notify } from "./integrations/notifications";
 import { calculateBackoff } from "./integrations/utils";
-import { isSafeUrl } from "@/lib/security";
+import { validateUrlSafety } from "@/lib/security";
 
 // Types
 export interface WorkflowContext {
@@ -368,7 +368,7 @@ async function executeWebhookStep(
   }
 
   // Security check: Validate URL to prevent SSRF
-  if (!isSafeUrl(url)) {
+  if (!await validateUrlSafety(url)) {
     throw new Error(`Invalid or unsafe URL: ${url}`);
   }
 

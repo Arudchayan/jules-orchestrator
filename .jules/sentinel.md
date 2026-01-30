@@ -7,3 +7,8 @@
 **Vulnerability:** The GitHub integration webhook endpoint skipped signature verification if the `webhookSecret` was missing from the configuration, allowing anyone to spoof events if the integration was misconfigured.
 **Learning:** Verification logic should never be conditional on the presence of the secret it validates. If the secret is missing, the system is in an insecure state and should reject requests rather than failing open.
 **Prevention:** Enforce secret existence before verification. If a required secret is missing, return a 401/500 immediately. "Trust nothing, verify everything."
+
+## 2025-05-28 - SSRF Bypass via DNS Resolution
+**Vulnerability:** The SSRF protection `isSafeUrl` only validated the URL string for private IP patterns, allowing attackers to bypass it by using domain names (e.g., `localtest.me`) that resolve to loopback or private IP addresses.
+**Learning:** Validating a URL string is insufficient because the HTTP client performs DNS resolution. An attacker can use a public-looking domain that resolves to a restricted internal IP.
+**Prevention:** Always resolve the hostname to its IP address(es) using `dns.lookup` and validate the resolved IP against the blocklist before allowing the request. Ensure the validation covers all resolved addresses.
