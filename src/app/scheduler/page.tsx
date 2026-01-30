@@ -5,6 +5,8 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
+import { PageHeader } from "@/components/page-header"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -73,18 +75,15 @@ export default function SchedulerPage() {
 
   return (
     <div className="flex flex-col gap-6 p-0">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Autonomous Scheduler</h1>
-          <p className="text-muted-foreground mt-1">
-            Configure &quot;Nightly&quot; agents to run checks while you sleep.
-          </p>
-        </div>
+      <PageHeader
+        title="Autonomous Scheduler"
+        description='Configure "Nightly" agents to run checks while you sleep.'
+      >
         <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
           <Plus className="mr-2 h-4 w-4" />
           New Job
         </Button>
-      </div>
+      </PageHeader>
 
       {isCreating && (
         <div className="p-6 rounded-xl border bg-card text-card-foreground shadow-sm space-y-4 animate-in fade-in slide-in-from-top-4">
@@ -137,13 +136,12 @@ export default function SchedulerPage() {
 
       <div className="space-y-3">
         {scheduledJobs.length === 0 && !isCreating && (
-          <div className="flex flex-col items-center justify-center py-12 text-center rounded-xl border border-dashed">
-            <Clock className="h-8 w-8 text-muted-foreground/50 mb-3" />
-            <h3 className="text-sm font-medium">No scheduled jobs</h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-              Add a job to run a workflow automatically on a schedule.
-            </p>
-          </div>
+          <EmptyState
+            icon={Clock}
+            title="No scheduled jobs"
+            description="Add a job to run a workflow automatically on a schedule."
+            className="border-dashed"
+          />
         )}
 
         {scheduledJobs.map((job) => (

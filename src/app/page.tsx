@@ -15,6 +15,7 @@ import { toast } from "sonner"
 
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts"
 import { SessionStatus } from "@/components/session-status"
+import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -57,7 +58,7 @@ function MetricCard({
   description?: string
 }) {
   return (
-    <Card>
+    <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         <Icon className="h-4 w-4 text-muted-foreground" />
@@ -74,7 +75,7 @@ function MetricCard({
 
 function NoApiKeyState() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4">
+    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4 animate-in fade-in-50">
       <div className="rounded-full bg-muted p-4">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
@@ -170,22 +171,17 @@ export default function DashboardPage() {
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
 
   return (
-    <div className="flex flex-col gap-8 p-0">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-muted-foreground">
-            Overview of your automation activity.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-           <Link href="/sessions/new">
-            <Button>
-              <Play className="mr-2 h-4 w-4" /> New Session
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <div className="flex flex-col gap-6 p-0">
+      <PageHeader
+        title="Dashboard"
+        description="Overview of your automation activity."
+      >
+        <Link href="/sessions/new">
+          <Button>
+            <Play className="mr-2 h-4 w-4" /> New Session
+          </Button>
+        </Link>
+      </PageHeader>
 
       {isError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">

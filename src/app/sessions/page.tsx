@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   AlertCircle,
+  Bot,
   MoreHorizontal,
   Plus,
   Search,
@@ -12,6 +13,8 @@ import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { SessionStatus } from "@/components/session-status"
+import { PageHeader } from "@/components/page-header"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -174,17 +177,13 @@ export default function SessionsPage() {
 
   return (
     <div className="flex flex-col gap-6 p-0">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sessions</h1>
-          <p className="text-muted-foreground">Manage your Jules coding sessions</p>
-        </div>
+      <PageHeader title="Sessions" description="Manage your Jules coding sessions">
         <Link href="/sessions/new">
           <Button>
             <Plus className="mr-2 h-4 w-4" /> New Session
           </Button>
         </Link>
-      </div>
+      </PageHeader>
 
       {isError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
@@ -243,7 +242,7 @@ export default function SessionsPage() {
               </TableHeader>
               <TableBody>
                 {filteredSessions.map((session) => (
-                  <TableRow key={getSessionId(session)}>
+                  <TableRow key={getSessionId(session)} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="font-mono text-xs text-muted-foreground">
                        {getSessionId(session).substring(0, 8)}
                     </TableCell>
@@ -292,16 +291,25 @@ export default function SessionsPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-muted-foreground mb-4">
-                {search || filter !== "all"
-                  ? "No sessions match your filters"
-                  : "No sessions yet"}
-              </p>
-              <Link href="/sessions/new">
-                <Button variant="outline">Create Session</Button>
-              </Link>
-            </div>
+            <EmptyState
+              icon={search || filter !== "all" ? Search : Bot}
+              title={search || filter !== "all" ? "No matches found" : "No sessions found"}
+              description={
+                search || filter !== "all"
+                  ? "Try adjusting your filters or search query."
+                  : "Start your first automation session to get things moving."
+              }
+              action={
+                (search || filter !== "all") ? (
+                  <Button variant="outline" onClick={() => { setSearch(""); setFilter("all"); }}>Clear Filters</Button>
+                ) : (
+                  <Link href="/sessions/new">
+                    <Button>Create Session</Button>
+                  </Link>
+                )
+              }
+              className="border-none shadow-none"
+            />
           )}
         </CardContent>
       </Card>
