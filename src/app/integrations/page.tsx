@@ -33,6 +33,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -371,6 +372,7 @@ export default function IntegrationsPage() {
                         variant="ghost"
                         size="sm"
                         className="text-destructive hover:text-destructive"
+                        aria-label="Delete integration"
                         onClick={() => setIntegrationToDelete(integration)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -456,8 +458,9 @@ export default function IntegrationsPage() {
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Name</label>
+                    <Label htmlFor="integration-name">Name</Label>
                     <Input
+                    id="integration-name"
                     placeholder="Integration name..."
                     value={integrationName}
                     onChange={(e) => setIntegrationName(e.target.value)}
@@ -466,11 +469,12 @@ export default function IntegrationsPage() {
 
                 {selectedTypeInfo?.fields.map((field) => (
                     <div key={field.key} className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <Label htmlFor={`config-${field.key}`}>
                         {field.label}
                         {field.required && <span className="text-destructive ml-1">*</span>}
-                    </label>
+                    </Label>
                     <Input
+                        id={`config-${field.key}`}
                         type={field.type}
                         placeholder={field.label}
                         value={formData[field.key] || ""}
