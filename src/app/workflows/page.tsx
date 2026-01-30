@@ -4,6 +4,8 @@ import { GitBranch, Play, Plus, Settings2, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 
+import { PageHeader } from "@/components/page-header"
+import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -162,16 +164,15 @@ export default function WorkflowsPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Workflows</h1>
-          <p className="text-muted-foreground mt-1">Chain tasks together for automation</p>
-        </div>
+      <PageHeader
+        title="Workflows"
+        description="Chain tasks together for automation"
+      >
         <Button onClick={() => setIsCreating(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Workflow
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Create Form */}
       {isCreating && (
@@ -358,20 +359,17 @@ export default function WorkflowsPage() {
           })}
         </div>
       ) : !isCreating ? (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <GitBranch className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground mb-4">No workflows yet</p>
-            <p className="text-sm text-muted-foreground/80 max-w-md mx-auto mb-6">
-              Create workflows to chain multiple Jules sessions together with
-              conditional logic, delays, and notifications.
-            </p>
-            <Button onClick={() => setIsCreating(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Your First Workflow
-            </Button>
-          </CardContent>
-        </Card>
+         <EmptyState
+            icon={GitBranch}
+            title="No workflows yet"
+            description="Create workflows to chain multiple Jules sessions together with conditional logic, delays, and notifications."
+            action={
+               <Button onClick={() => setIsCreating(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Your First Workflow
+              </Button>
+            }
+          />
       ) : null}
 
       {/* Step Editor Dialog */}

@@ -5,6 +5,7 @@ import { Key, Check, AlertCircle, Trash2, Moon, Sun, Monitor, User } from "lucid
 import { useSession, signIn, signOut } from "next-auth/react"
 import Image from "next/image"
 
+import { PageHeader } from "@/components/page-header"
 import {
     Card,
     CardContent,
@@ -92,11 +93,11 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-2xl mx-auto space-y-8 p-0">
-            <div>
-                <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-                <p className="text-muted-foreground mt-1">Configure your Jules Orchestrator</p>
-            </div>
+        <div className="max-w-2xl mx-auto flex flex-col gap-6 p-0">
+            <PageHeader
+                title="Settings"
+                description="Configure your Jules Orchestrator"
+            />
 
             {/* Account */}
             <Card>

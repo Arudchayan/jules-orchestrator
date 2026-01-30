@@ -30,6 +30,7 @@ import {
   SiVercel,
 } from "react-icons/si"
 
+import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -304,18 +305,16 @@ export default function IntegrationsPage() {
   )
 
   return (
-    <div className="flex flex-col gap-8 p-0">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Integrations</h1>
-          <p className="text-muted-foreground mt-1">Connect external services to automate workflows</p>
-        </div>
+    <div className="flex flex-col gap-6 p-0">
+      <PageHeader
+        title="Integrations"
+        description="Connect external services to automate workflows"
+      >
         <Button onClick={() => setIsAddingNew(true)}>
           <Plus className="mr-2 h-4 w-4" />
           Add Integration
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Active Integrations */}
       {integrations.length > 0 && (
