@@ -405,9 +405,20 @@ export default function IntegrationsPage() {
                   return (
                     <Card
                       key={type.type}
-                      className={`cursor-pointer transition-all hover:border-primary/50 ${isConnected ? "opacity-60" : ""}`}
+                      role="button"
+                      tabIndex={isConnected ? -1 : 0}
+                      aria-disabled={isConnected}
+                      className={`transition-all hover:border-primary/50 ${isConnected ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                       onClick={() => {
                         if (!isConnected) {
+                          setSelectedType(type.type)
+                          setIntegrationName(type.name)
+                          setIsAddingNew(true)
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (!isConnected && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault()
                           setSelectedType(type.type)
                           setIntegrationName(type.name)
                           setIsAddingNew(true)
