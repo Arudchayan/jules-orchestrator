@@ -116,6 +116,7 @@ interface AppState {
 
     // Workflows
     workflows: Workflow[];
+    setWorkflows: (workflows: Workflow[]) => void;
     addWorkflow: (workflow: Workflow) => void;
     updateWorkflow: (id: string, workflow: Partial<Workflow>) => void;
     removeWorkflow: (id: string) => void;
@@ -130,6 +131,7 @@ interface AppState {
 
     // AI Models
     models: AIModel[];
+    setModels: (models: AIModel[]) => void;
     updateModel: (id: string, model: Partial<AIModel>) => void;
     setDefaultModel: (id: string) => void;
 
@@ -143,6 +145,7 @@ interface AppState {
 
     // Custom Skills
     skills: CustomSkill[];
+    setSkills: (skills: CustomSkill[]) => void;
     addSkill: (skill: CustomSkill) => void;
     updateSkill: (id: string, skill: Partial<CustomSkill>) => void;
     removeSkill: (id: string) => void;
@@ -188,6 +191,7 @@ export const useAppStore = create<AppState>()(
 
             // Workflows
             workflows: [],
+            setWorkflows: (workflows) => set({ workflows }),
             addWorkflow: (workflow) =>
                 set((state) => ({ workflows: [...state.workflows, workflow] })),
             updateWorkflow: (id, updates) =>
@@ -355,6 +359,7 @@ export const useAppStore = create<AppState>()(
                     contextWindow: "128k",
                 }
             ],
+            setModels: (models) => set({ models }),
             updateModel: (id, updates) =>
                 set((state) => ({
                     models: state.models.map((m) =>
@@ -412,6 +417,7 @@ export const useAppStore = create<AppState>()(
 
             // Custom Skills
             skills: [],
+            setSkills: (skills) => set({ skills }),
             addSkill: (skill) =>
                 set((state) => ({ skills: [skill, ...state.skills] })),
             updateSkill: (id, updates) =>
