@@ -94,4 +94,38 @@ describe("IntegrationsPage Accessibility", () => {
         // And for dynamic fields:
         expect(screen.getByLabelText(/API Token/i)).toBeInTheDocument();
     });
+
+    it("has accessible available integration cards", async () => {
+        (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: true,
+            json: async () => ({ integrations: [] }),
+        });
+
+        renderWithClient(<IntegrationsPage />);
+
+        // Wait for available integrations to be visible
+        await waitFor(() => {
+            expect(screen.getByText("Available Integrations")).toBeInTheDocument();
+        });
+
+        // Find the Vercel card. It should now be a button (role="button").
+        // Since the card contains multiple text nodes, we look for one containing Vercel
+        const vercelCards = screen.getAllByRole("button").filter(
+            (btn) => btn.textContent?.includes("Vercel")
+        );
+        // There might be multiple (e.g. if one is in the list and one is a 'Connected' badge? no badge is secondary).
+        // But "Available Integrations" shows cards.
+        const vercelCard = vercelCards[0];
+
+        expect(vercelCard).toBeInTheDocument();
+        expect(vercelCard).toHaveAttribute("tabIndex", "0");
+
+        // Simulate pressing Enter on the card
+        fireEvent.keyDown(vercelCard!, { key: "Enter", code: "Enter" });
+
+        // It should open the dialog
+        await waitFor(() => {
+            expect(screen.getByText("Connect Vercel")).toBeInTheDocument();
+        });
+    });
 });
