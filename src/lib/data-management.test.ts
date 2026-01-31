@@ -52,7 +52,7 @@ describe("Data Management", () => {
                 theme: "dark",
                 debugMode: false,
             };
-            // @ts-ignore
+            // @ts-expect-error - mockReturnValue is not on the original type but added by vi.mock
             useAppStore.getState.mockReturnValue(mockState);
 
             // Mock browser APIs
@@ -96,7 +96,7 @@ describe("Data Management", () => {
             const setTheme = vi.fn();
             const setDebugMode = vi.fn();
 
-            // @ts-ignore
+            // @ts-expect-error - mockReturnValue is not on the original type but added by vi.mock
             useAppStore.getState.mockReturnValue({
                 setWorkflows,
                 setTemplates,
