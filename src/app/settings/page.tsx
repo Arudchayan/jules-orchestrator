@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Key, Check, AlertCircle, Trash2, Moon, Sun, Monitor, User } from "lucide-react"
+import { useState, useEffect, useRef } from "react"
+import { Key, Check, AlertCircle, Trash2, Moon, Sun, Monitor, User, Download, Upload } from "lucide-react"
 import { useSession, signIn, signOut } from "next-auth/react"
 import Image from "next/image"
+import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/dialog"
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
+import { exportData, importData } from "@/lib/data-management"
 
 export default function SettingsPage() {
     const [apiKeyInput, setApiKeyInput] = useState("")
@@ -37,6 +39,11 @@ export default function SettingsPage() {
     const [errorLog, setErrorLog] = useState<string[]>([])
     const { theme, setTheme } = useAppStore()
     const { data: session } = useSession()
+
+    // Import state
+    const fileInputRef = useRef<HTMLInputElement>(null)
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false)
+    const [pendingImportFile, setPendingImportFile] = useState<File | null>(null)
 
     useEffect(() => {
         setHasKey(hasApiKey())
@@ -90,6 +97,41 @@ export default function SettingsPage() {
         clearApiKey()
         setHasKey(false)
         setStatus("idle")
+    }
+
+    const handleImportClick = () => {
+        fileInputRef.current?.click()
+    }
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (file) {
+            setPendingImportFile(file)
+            setIsImportModalOpen(true)
+        }
+        // Reset input value so same file can be selected again if needed
+        e.target.value = ""
+    }
+
+    const confirmImport = async () => {
+        if (!pendingImportFile) return
+
+        try {
+            const text = await pendingImportFile.text()
+            const result = importData(text)
+
+            if (result.success) {
+                toast.success(result.message)
+                setIsImportModalOpen(false)
+                setPendingImportFile(null)
+            } else {
+                toast.error(result.message)
+                setIsImportModalOpen(false)
+            }
+        } catch (error) {
+            toast.error("Failed to read file")
+            console.error(error)
+        }
     }
 
     return (
@@ -245,6 +287,36 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
+            {/* Data Management */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                            <Upload className="h-5 w-5 text-primary" />
+                        </div>
+                        Data Management
+                    </CardTitle>
+                    <CardDescription>Backup and restore your configuration</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4 sm:flex-row">
+                    <Button variant="outline" className="flex-1" onClick={exportData}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Export Data
+                    </Button>
+                    <Button variant="outline" className="flex-1" onClick={handleImportClick}>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Import Data
+                    </Button>
+                    <input
+                        type="file"
+                        ref={fileInputRef}
+                        className="hidden"
+                        accept=".json"
+                        onChange={handleFileChange}
+                    />
+                </CardContent>
+            </Card>
+
             {/* Theme */}
             <Card>
                 <CardHeader>
@@ -312,6 +384,32 @@ export default function SettingsPage() {
                     </Button>
                 </CardContent>
             </Card>
+
+            {/* Import Confirmation Dialog */}
+            <Dialog open={isImportModalOpen} onOpenChange={setIsImportModalOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Import Data?</DialogTitle>
+                        <DialogDescription>
+                            This will overwrite your current configuration (workflows, skills, settings).
+                            This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <p className="text-sm text-muted-foreground">
+                            File: <span className="font-medium text-foreground">{pendingImportFile?.name}</span>
+                        </p>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsImportModalOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={confirmImport}>
+                            Confirm Import
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Dialog open={isClearDataModalOpen} onOpenChange={setIsClearDataModalOpen}>
                 <DialogContent>
