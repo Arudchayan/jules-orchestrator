@@ -26,6 +26,7 @@ import {
   ActivityOriginator,
   filterActivitiesByOriginators,
   getOriginatorLabel,
+  normalizeOriginator,
   resolveActivityOriginator,
 } from "@/lib/activity"
 
@@ -201,6 +202,15 @@ export default function ActivityPage() {
   ])
   const [limit, setLimit] = useState(50)
   const [now, setNow] = useState<number>(() => Date.now())
+  // Use a stable cache map to avoid re-parsing JSON for existing activities
+  const cache = useMemo(
+    () =>
+      new Map<
+        string,
+        { originator: ActivityOriginator; parsedMetadata: Record<string, unknown> }
+      >(),
+    []
+  )
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -233,13 +243,35 @@ export default function ActivityPage() {
 
   const activitiesWithOriginator = useMemo(() => {
     return (
-      data?.activities.map((activity) => ({
-        ...activity,
-        originator: resolveActivityOriginator(activity),
-        parsedMetadata: activity.metadata ? JSON.parse(activity.metadata) : {},
-      })) ?? []
+      data?.activities.map((activity) => {
+        if (cache.has(activity.id)) {
+          return { ...activity, ...cache.get(activity.id)! }
+        }
+
+        const parsedMetadata = activity.metadata
+          ? JSON.parse(activity.metadata)
+          : {}
+        let originator: ActivityOriginator = "system"
+
+        if (activity.user) {
+          originator = "user"
+        } else if (
+          parsedMetadata.originator &&
+          typeof parsedMetadata.originator === "string"
+        ) {
+          originator = normalizeOriginator(parsedMetadata.originator)
+        }
+
+        const processed = { originator, parsedMetadata }
+        cache.set(activity.id, processed)
+
+        return {
+          ...activity,
+          ...processed,
+        }
+      }) ?? []
     )
-  }, [data?.activities])
+  }, [data?.activities, cache])
 
   const visibleActivities = useMemo(() => {
     return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters)
