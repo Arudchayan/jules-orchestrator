@@ -31,13 +31,21 @@ export class DiscordHandler implements IntegrationHandler {
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {
     const webhookUrl = config.webhookUrl as string;
-    if (!webhookUrl || !webhookUrl.includes("discord.com/api/webhooks")) {
+    if (!webhookUrl) return false;
+
+    try {
+      const url = new URL(webhookUrl);
+      if (url.protocol !== "https:") return false;
+      // Allow both discord.com and discordapp.com
+      if (url.hostname !== "discord.com" && url.hostname !== "discordapp.com") return false;
+      if (!url.pathname.startsWith("/api/webhooks")) return false;
+    } catch {
       return false;
     }
 
     // Test the webhook by fetching its info
     try {
-      const response = await fetch(webhookUrl);
+      const response = await fetch(webhookUrl, { redirect: "error" });
       return response.ok;
     } catch {
       return false;
@@ -142,6 +150,7 @@ export function createDiscordClient(webhookUrl: string) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(message),
+        redirect: "error",
       });
 
       if (!response.ok) {
@@ -159,6 +168,7 @@ export function createDiscordClient(webhookUrl: string) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ content }),
+        redirect: "error",
       });
 
       return response.ok;
@@ -172,6 +182,7 @@ export function createDiscordClient(webhookUrl: string) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ embeds: [embed] }),
+        redirect: "error",
       });
 
       return response.ok;

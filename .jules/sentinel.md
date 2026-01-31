@@ -12,3 +12,8 @@
 **Vulnerability:** The SSRF protection `isSafeUrl` only validated the URL string for private IP patterns, allowing attackers to bypass it by using domain names (e.g., `localtest.me`) that resolve to loopback or private IP addresses.
 **Learning:** Validating a URL string is insufficient because the HTTP client performs DNS resolution. An attacker can use a public-looking domain that resolves to a restricted internal IP.
 **Prevention:** Always resolve the hostname to its IP address(es) using `dns.lookup` and validate the resolved IP against the blocklist before allowing the request. Ensure the validation covers all resolved addresses.
+
+## 2025-05-29 - TOCTOU SSRF via Redirects
+**Vulnerability:** The notification service validated URLs against private IPs but allowed `fetch` to follow redirects. An attacker could bypass the check by using a public URL that redirects to a private IP (Time-of-Check to Time-of-Use).
+**Learning:** Initial URL validation is insufficient if the HTTP client automatically follows redirects to unsafe destinations. The validation only checks the first hop.
+**Prevention:** Explicitly disable redirects in `fetch` calls (`redirect: 'error'`) for user-provided URLs, or implement a custom HTTP agent that validates every hop (more complex).
