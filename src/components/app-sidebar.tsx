@@ -65,6 +65,10 @@ const data = {
           title: "Analytics",
           url: "/analytics",
         },
+        {
+          title: "Codebase Health",
+          url: "/health",
+        },
       ],
     },
     {
