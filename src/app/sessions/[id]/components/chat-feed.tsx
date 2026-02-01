@@ -93,7 +93,7 @@ export function ChatFeed({
                             onApprovePlan={onApprovePlan}
                             approvePending={approvePending}
                             canApprove={canApprove}
-                            onClick={() => onActivityClick(activity.id)}
+                            onActivityClick={onActivityClick}
                         />
                     ))}
                 </div>

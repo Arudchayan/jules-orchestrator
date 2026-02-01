@@ -1,7 +1,7 @@
 "use client";
 
 import { User, Bot, Cog, ChevronDown, ChevronUp, Code, Terminal, Image as ImageIcon } from "lucide-react";
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/lib/jules-api";
@@ -22,15 +22,35 @@ interface ActivityItemProps {
     onApprovePlan?: () => void;
     approvePending?: boolean;
     canApprove?: boolean;
-    onClick: () => void;
+    onActivityClick: (id: string) => void;
 }
 
-export function ActivityItem({
+function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
+    if (prev.activity.id !== next.activity.id) return false;
+    if (prev.approvePending !== next.approvePending) return false;
+    if (prev.canApprove !== next.canApprove) return false;
+    if (prev.onApprovePlan !== next.onApprovePlan) return false;
+    if (prev.onActivityClick !== next.onActivityClick) return false;
+
+    // Check mutable fields
+    if (prev.activity.planApproved?.planId !== next.activity.planApproved?.planId) return false;
+    if (prev.activity.description !== next.activity.description) return false;
+    if ((prev.activity.artifacts?.length ?? 0) !== (next.activity.artifacts?.length ?? 0)) return false;
+
+    // Check message content updates
+    if (prev.activity.userMessaged?.userMessage !== next.activity.userMessaged?.userMessage) return false;
+    if (prev.activity.agentMessaged?.agentMessage !== next.activity.agentMessaged?.agentMessage) return false;
+    if (prev.activity.sessionFailed?.reason !== next.activity.sessionFailed?.reason) return false;
+
+    return true;
+}
+
+export const ActivityItem = memo(function ActivityItem({
     activity,
     onApprovePlan,
     approvePending,
     canApprove,
-    onClick,
+    onActivityClick,
 }: ActivityItemProps) {
     const isUser = activity.originator === "user";
     const isSystem = activity.originator === "system";
@@ -104,7 +124,7 @@ export function ActivityItem({
 
                     {/* Bubble */}
                     <div
-                        onClick={onClick}
+                        onClick={() => onActivityClick(activity.id)}
                         className={cn(
                             "group relative rounded-2xl px-4 py-3 transition-all duration-200 cursor-pointer border",
                             isUser
@@ -191,7 +211,7 @@ export function ActivityItem({
             </div>
         </div>
     );
-}
+}, arePropsEqual);
 
 function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser: boolean }) {
     const [isOpen, setIsOpen] = useState(false);

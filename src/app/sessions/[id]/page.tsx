@@ -123,7 +123,7 @@ export default function SessionDetailPage() {
     },
   })
 
-  const approveMutation = useMutation({
+  const { mutate: approvePlan, isPending: approvePending } = useMutation({
     mutationFn: async () => {
       if (!client) return
       await client.approvePlan(`sessions/${sessionId}`)
@@ -239,10 +239,10 @@ export default function SessionDetailPage() {
           isLoadingMore={isLoadingMore}
           hasMore={!!nextPageToken}
           onLoadMore={handleLoadMore}
-          onApprovePlan={() => approveMutation.mutate()}
-          approvePending={approveMutation.isPending}
+          onApprovePlan={approvePlan}
+          approvePending={approvePending}
           canApprove={needsApproval}
-          onActivityClick={(id) => setSelectedActivityId(id)}
+          onActivityClick={setSelectedActivityId}
         />
 
         {/* Sticky Input Bar */}
