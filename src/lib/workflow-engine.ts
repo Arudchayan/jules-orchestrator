@@ -376,6 +376,7 @@ async function executeWebhookStep(
     method,
     headers,
     body: body ? body : undefined,
+    redirect: "error",
   });
 
   let responseBody: unknown;
