@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -36,6 +38,7 @@ export default function WorkflowsPage() {
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
+  const [deletingWorkflowId, setDeletingWorkflowId] = useState<string | null>(null)
   const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null)
   const [runStateByWorkflowId, setRunStateByWorkflowId] = useState<
     Record<string, WorkflowRunState>
@@ -272,18 +275,20 @@ export default function WorkflowsPage() {
                         variant="ghost"
                         size="icon"
                         className="text-destructive hover:text-destructive"
-                        onClick={() => removeWorkflow(workflow.id)}
+                        aria-label="Delete workflow"
+                        onClick={() => setDeletingWorkflowId(workflow.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                       <Link href={`/workflows/${workflow.id}`}>
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" aria-label="Open visual editor">
                           <Settings2 className="mr-2 h-4 w-4" />
                           Visual Editor
                         </Button>
                       </Link>
                       <Button
                         size="sm"
+                        aria-label="Run workflow"
                         onClick={() => handleRunWorkflow(workflow.id)}
                         disabled={runStatuses[workflow.id]?.state === "running"}
                       >
@@ -327,6 +332,7 @@ export default function WorkflowsPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-7 w-7"
+                                  aria-label="Edit step"
                                   onClick={() => {
                                     setEditingWorkflowId(workflow.id)
                                     setEditingStep(step)
@@ -338,6 +344,7 @@ export default function WorkflowsPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-7 w-7 text-destructive hover:text-destructive"
+                                  aria-label="Delete step"
                                   onClick={() => handleRemoveStep(workflow.id, step.id)}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -371,6 +378,40 @@ export default function WorkflowsPage() {
             }
           />
       ) : null}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={!!deletingWorkflowId}
+        onOpenChange={(open) => !open && setDeletingWorkflowId(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Workflow?</DialogTitle>
+            <DialogDescription>
+              This action cannot be undone. This will permanently delete the workflow and all its steps.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeletingWorkflowId(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deletingWorkflowId) {
+                  removeWorkflow(deletingWorkflowId)
+                  setDeletingWorkflowId(null)
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Step Editor Dialog */}
       <Dialog open={!!editingStep} onOpenChange={(open) => {
