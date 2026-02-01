@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type MockedFunction } from "vitest";
 import { executeWorkflow, type Workflow } from "./workflow-engine";
 
 // Mock Prisma
@@ -40,6 +40,7 @@ vi.mock("./integrations/notifications", () => ({
 
 // Mock Global Fetch
 global.fetch = vi.fn();
+const mockedFetch = global.fetch as MockedFunction<typeof fetch>;
 
 describe("Workflow Engine Security", () => {
   beforeEach(() => {
@@ -64,7 +65,7 @@ describe("Workflow Engine Security", () => {
     };
 
     // Mock fetch response
-    (global.fetch as any).mockResolvedValue({
+    mockedFetch.mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({}),
