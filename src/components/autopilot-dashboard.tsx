@@ -22,15 +22,9 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAutopilotStore } from "@/lib/autopilot";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
+import { getJulesClient, type Source } from "@/lib/jules-api";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown, FileCode2, GitBranch } from "lucide-react";
 
 export function AutopilotDashboard() {
   const {
@@ -41,12 +35,49 @@ export function AutopilotDashboard() {
     queue,
     history,
     logs,
+    sourceId,
+    model,
+    selectedBranch,
+    analysisSessionId,
+    repoSummary,
     setIsActive,
     setGoal,
     setGeminiKey,
+    setSourceId,
+    setModel,
+    setSelectedBranch,
     clearQueue,
     tick
   } = useAutopilotStore();
+
+  const [sources, setSources] = React.useState<Source[]>([]);
+  const [loadingSources, setLoadingSources] = React.useState(false);
+  const [manualSourceMode, setManualSourceMode] = React.useState(false);
+
+  // Fetch Sources on Mount
+  useEffect(() => {
+      async function fetchSources() {
+          const client = getJulesClient();
+          if (!client) return;
+
+          setLoadingSources(true);
+          try {
+              const { sources } = await client.listSources(50);
+              setSources(sources || []);
+              if ((!sources || sources.length === 0) && !sourceId) {
+                  setManualSourceMode(true);
+              }
+          } catch (e) {
+              console.error("Failed to fetch sources:", e);
+              // Fallback to manual mode if auth fails or no sources
+              setManualSourceMode(true);
+          } finally {
+              setLoadingSources(false);
+          }
+      }
+      fetchSources();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The Heartbeat
   useEffect(() => {
@@ -69,6 +100,10 @@ export function AutopilotDashboard() {
     }
     if (!goal) {
       toast.error("Please define a high-level goal.");
+      return;
+    }
+    if (!sourceId) {
+      toast.error("Please select a repository.");
       return;
     }
     setIsActive(!isActive);
@@ -107,6 +142,12 @@ export function AutopilotDashboard() {
                     THINKING
                   </Badge>
                 )}
+                {analysisSessionId && (
+                    <Badge variant="secondary" className="animate-pulse bg-blue-500/10 text-blue-500 border-blue-500/20">
+                        <FileCode2 className="mr-1 h-3 w-3" />
+                        ANALYZING REPO
+                    </Badge>
+                )}
               </div>
               <Button
                 size="sm"
@@ -135,6 +176,27 @@ export function AutopilotDashboard() {
                     disabled={isActive}
                 />
             </div>
+
+            {repoSummary && (
+                <Collapsible className="group">
+                    <div className="flex items-center justify-between">
+                         <label className="text-sm font-medium flex items-center gap-2">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                            Context Loaded
+                         </label>
+                        <CollapsibleTrigger asChild>
+                             <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                <ChevronDown className="h-4 w-4 transition-transform group-data-[state=closed]:-rotate-90" />
+                            </Button>
+                        </CollapsibleTrigger>
+                    </div>
+                    <CollapsibleContent>
+                        <ScrollArea className="h-[150px] w-full rounded-md border p-2 mt-2 text-xs text-muted-foreground bg-muted/30">
+                            <div className="whitespace-pre-wrap font-mono">{repoSummary}</div>
+                        </ScrollArea>
+                    </CollapsibleContent>
+                </Collapsible>
+            )}
           </CardContent>
         </Card>
 
@@ -146,6 +208,69 @@ export function AutopilotDashboard() {
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+                <div className="space-y-2">
+                    <label className="text-sm font-medium">Model</label>
+                    <select
+                        className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        value={model}
+                        onChange={(e) => setModel(e.target.value)}
+                        disabled={isActive}
+                    >
+                        <option value="gemini-2.0-flash">Gemini 2.0 Flash (Recommended)</option>
+                        <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+                        <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                    </select>
+                </div>
+
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                         <label className="text-sm font-medium">Repository</label>
+                         {!loadingSources && sources.length > 0 && (
+                             <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setManualSourceMode(!manualSourceMode)}>
+                                 {manualSourceMode ? "Select from list" : "Enter manually"}
+                             </Button>
+                         )}
+                    </div>
+                    {loadingSources ? (
+                        <div className="h-9 w-full rounded-md border border-input bg-muted animate-pulse" />
+                    ) : manualSourceMode ? (
+                        <Input
+                            placeholder="owner/repo"
+                            value={sourceId}
+                            onChange={(e) => setSourceId(e.target.value)}
+                            disabled={isActive}
+                        />
+                    ) : (
+                        <select
+                            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            value={sourceId}
+                            onChange={(e) => setSourceId(e.target.value)}
+                            disabled={isActive}
+                        >
+                            <option value="" disabled>Select a repository...</option>
+                            {sources.map((source) => (
+                                <option key={source.name} value={source.name}>
+                                    {source.githubRepo ? `${source.githubRepo.owner}/${source.githubRepo.repo}` : source.name}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                </div>
+
+                <div className="space-y-2">
+                    <label className="text-sm font-medium">Branch (Optional)</label>
+                    <div className="relative">
+                        <GitBranch className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            className="pl-9"
+                            placeholder="main"
+                            value={selectedBranch}
+                            onChange={(e) => setSelectedBranch(e.target.value)}
+                            disabled={isActive}
+                        />
+                    </div>
+                </div>
+
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Gemini API Key</label>
                     <Input

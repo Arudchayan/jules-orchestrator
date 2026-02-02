@@ -1,8 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { GeminiClient, type GeneratedTask } from "./gemini";
-import { getJulesClient, type Session } from "./jules-api";
-import { useAppStore } from "./store";
+import { getJulesClient } from "./jules-api";
 
 // Configuration limits
 const HISTORY_LIMIT = 20;
@@ -21,6 +20,12 @@ interface AutopilotState {
   geminiKey: string;
   sourceId: string;
   maxConcurrent: number;
+  model: string;
+  selectedBranch: string;
+
+  // Analysis State
+  analysisSessionId: string | null;
+  repoSummary: string | null;
 
   // State
   isThinking: boolean; // True when querying Gemini
@@ -33,8 +38,11 @@ interface AutopilotState {
   setGoal: (goal: string) => void;
   setGeminiKey: (key: string) => void;
   setSourceId: (sourceId: string) => void;
+  setModel: (model: string) => void;
+  setSelectedBranch: (branch: string) => void;
   clearQueue: () => void;
   addLog: (message: string) => void;
+  resetAnalysis: () => void;
 
   // The "Loop"
   tick: () => Promise<void>;
@@ -48,6 +56,12 @@ export const useAutopilotStore = create<AutopilotState>()(
       geminiKey: "",
       sourceId: "",
       maxConcurrent: 1,
+      model: "gemini-2.0-flash",
+      selectedBranch: "",
+
+      analysisSessionId: null,
+      repoSummary: null,
+
       isThinking: false,
       queue: [],
       history: [],
@@ -60,7 +74,11 @@ export const useAutopilotStore = create<AutopilotState>()(
 
       setGoal: (goal) => set({ goal }),
       setGeminiKey: (geminiKey) => set({ geminiKey }),
-      setSourceId: (sourceId) => set({ sourceId }),
+      setSourceId: (sourceId) => set({ sourceId, repoSummary: null, analysisSessionId: null }), // Reset analysis on source change
+      setModel: (model) => set({ model }),
+      setSelectedBranch: (selectedBranch) => set({ selectedBranch }),
+
+      resetAnalysis: () => set({ repoSummary: null, analysisSessionId: null }),
 
       clearQueue: () => set({ queue: [] }),
 
@@ -72,7 +90,6 @@ export const useAutopilotStore = create<AutopilotState>()(
         const state = get();
         if (!state.isActive || !state.geminiKey || !state.goal) return;
 
-        // 1. Check Active Sessions (Concurrency Limit)
         const julesClient = getJulesClient();
         if (!julesClient) {
           state.addLog("Error: Jules Client not available (missing API key?)");
@@ -81,19 +98,117 @@ export const useAutopilotStore = create<AutopilotState>()(
         }
 
         try {
-          // Note: In a real implementation, we'd filter for *our* specific sessions,
-          // but for now we just count all active sessions to be safe.
+          // 0. Poll Running Sessions
+          const runningTasks = state.history.filter(t => t.status === "running");
+          if (runningTasks.length > 0) {
+            let historyUpdated = false;
+            const newHistory = [...state.history];
+
+            for (const task of runningTasks) {
+                if (!task.sessionId) continue;
+                try {
+                    const session = await julesClient.getSession(task.sessionId);
+                    if (session.state === "COMPLETED") {
+                        const index = newHistory.findIndex(t => t.id === task.id);
+                        if (index !== -1) {
+                            newHistory[index] = { ...task, status: "completed" };
+                            historyUpdated = true;
+                            state.addLog(`Task completed: ${task.title}`);
+                        }
+                    } else if (session.state === "FAILED") {
+                         const index = newHistory.findIndex(t => t.id === task.id);
+                        if (index !== -1) {
+                            newHistory[index] = { ...task, status: "failed" };
+                            historyUpdated = true;
+                            state.addLog(`Task failed: ${task.title}`);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to poll session", task.sessionId, e);
+                }
+            }
+
+            if (historyUpdated) {
+                set({ history: newHistory });
+            }
+          }
+
+          // 1. Check Active Sessions (Concurrency Limit)
+          // We can't filter server-side easily without fetching all, so we fetch recent 50
           const { sessions } = await julesClient.listSessions(50);
           const activeCount = sessions.filter(s =>
             ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL"].includes(s.state)
           ).length;
 
           if (activeCount >= state.maxConcurrent) {
-            // Capacity full, wait.
             return;
           }
 
-          // 2. Check Queue
+          // Resolve Source (Must be set for any operation)
+          const sourceToUse = state.sourceId;
+          if (!sourceToUse) {
+             state.addLog("Error: No repository selected. Please configure a source.");
+             set({ isActive: false });
+             return;
+          }
+
+          const sourceContext = {
+             source: sourceToUse,
+             ...(state.selectedBranch ? { githubRepoContext: { startingBranch: state.selectedBranch } } : {})
+          };
+
+          // 2. Analysis Phase (If queue is empty, before brainstorming)
+          if (state.queue.length === 0 && !state.repoSummary) {
+             if (!state.analysisSessionId) {
+                 // Start Analysis
+                 state.addLog("Starting repository analysis...");
+                 try {
+                     const session = await julesClient.createSession({
+                         prompt: "Analyze this repository. Explain the architecture, key technologies, and what features are implemented. Be concise but technical.",
+                         title: "[Auto-Analysis] Repository Context",
+                         sourceContext,
+                         requirePlanApproval: false,
+                         automationMode: undefined // Default mode for analysis
+                     });
+                     set({ analysisSessionId: session.id || session.name.split("/").pop() });
+                 } catch (e) {
+                     state.addLog(`Analysis start failed: ${e}`);
+                     set({ isActive: false });
+                 }
+                 return;
+             } else {
+                 // Poll Analysis
+                 try {
+                     const session = await julesClient.getSession(state.analysisSessionId);
+                     if (session.state === "COMPLETED") {
+                         state.addLog("Analysis completed. Retrieving summary...");
+                         const { activities } = await julesClient.listActivities(state.analysisSessionId);
+                         // Find the last agent message or useful output
+                         const lastMessage = activities
+                            .filter(a => a.agentMessaged)
+                            .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime())[0];
+
+                         if (lastMessage?.agentMessaged?.agentMessage) {
+                             set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });
+                             state.addLog("Repository summary acquired.");
+                         } else {
+                             // Fallback if no message found
+                             set({ repoSummary: "Analysis completed but no summary found.", analysisSessionId: null });
+                         }
+                     } else if (session.state === "FAILED") {
+                         state.addLog("Analysis failed. Proceeding without context.");
+                         set({ repoSummary: "Analysis failed.", analysisSessionId: null });
+                     }
+                     // If still running, just wait
+                     return;
+                 } catch (e) {
+                     state.addLog(`Analysis polling failed: ${e}`);
+                     return;
+                 }
+             }
+          }
+
+          // 3. Check Queue
           if (state.queue.length > 0) {
             // Process next task
             const task = state.queue[0];
@@ -102,27 +217,11 @@ export const useAutopilotStore = create<AutopilotState>()(
             state.addLog(`Starting task: ${task.title}`);
 
             try {
-              // Resolve Source
-              let sourceToUse = state.sourceId;
-              if (!sourceToUse) {
-                  // Try to auto-discover if not set
-                  const sources = await julesClient.listSources(1);
-                  if (sources.sources && sources.sources.length > 0) {
-                      sourceToUse = sources.sources[0].name;
-                      set({ sourceId: sourceToUse });
-                      state.addLog(`Auto-selected source: ${sourceToUse}`);
-                  } else {
-                      throw new Error("No source repository selected or available.");
-                  }
-              }
-
               // Create Session
               const session = await julesClient.createSession({
                 prompt: task.prompt,
                 title: `[Auto] ${task.title}`,
-                sourceContext: {
-                    source: sourceToUse,
-                },
+                sourceContext,
                 requirePlanApproval: false, // Autopilot implies autonomy!
                 automationMode: "AUTO_CREATE_PR"
               });
@@ -142,31 +241,31 @@ export const useAutopilotStore = create<AutopilotState>()(
 
             } catch (error) {
               state.addLog(`Failed to start task "${task.title}": ${error}`);
-              // Move to failed history? Or retry? For now, drop it to avoid blockage.
             }
             return;
           }
 
-          // 3. Queue Empty? Brainstorm!
+          // 4. Queue Empty & Analysis Done? Brainstorm!
           if (!state.isThinking) {
              set({ isThinking: true });
              state.addLog("Queue empty. Brainstorming new tasks...");
 
              try {
-               const gemini = new GeminiClient(state.geminiKey);
+               const gemini = new GeminiClient(state.geminiKey, state.model);
 
-               // Get context from history
                const completedTasks = state.history
-                 .filter(t => t.status === "completed") // We need to check actual session status later, assuming completed for now
+                 .filter(t => t.status === "completed")
                  .map(t => t.title);
 
-               // We should actually check the session status of history items here
-               // to accurately report "failed" vs "completed" to Gemini.
-               // For MVP, we pass the titles.
+               const failedTasks = state.history
+                  .filter(t => t.status === "failed")
+                  .map(t => t.title);
 
                const newTasks = await gemini.generateTasks(
                  state.goal,
-                 completedTasks
+                 completedTasks,
+                 failedTasks,
+                 state.repoSummary || undefined
                );
 
                if (newTasks.length === 0) {
@@ -205,6 +304,9 @@ export const useAutopilotStore = create<AutopilotState>()(
         sourceId: state.sourceId,
         maxConcurrent: state.maxConcurrent,
         history: state.history,
+        model: state.model,
+        selectedBranch: state.selectedBranch,
+        repoSummary: state.repoSummary, // Persist analysis
       }),
     }
   )
