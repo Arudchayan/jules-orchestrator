@@ -211,7 +211,17 @@ const Sidebar = React.forwardRef<
     return (
       <div
         ref={ref}
-        className="group peer hidden md:block text-sidebar-foreground"
+        className="group peer hidden md:block text-sidebar-foreground transition-[width] ease-linear duration-200"
+        style={{
+          width:
+            state === "expanded"
+              ? "var(--sidebar-width)"
+              : collapsible === "offcanvas"
+              ? "0"
+              : variant === "floating" || variant === "inset"
+              ? "calc(var(--sidebar-width-icon) + 16px)"
+              : "var(--sidebar-width-icon)",
+        }}
         data-state={state}
         data-collapsible={state === "collapsed" ? collapsible : ""}
         data-variant={variant}
