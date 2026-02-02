@@ -33,6 +33,7 @@ function checkStorageSize(state: unknown): void {
 // Workflow Types
 export interface WorkflowStep {
     id: string;
+    name?: string;
     type: "session" | "condition" | "delay" | "notification";
     config: Record<string, unknown>;
     nextStepId?: string;

@@ -10,32 +10,192 @@ import {
     type Node,
     type Edge,
     addEdge,
-    Connection
+    Connection,
+    MarkerType,
+    Panel
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useParams, useRouter } from "next/navigation";
-import { useAppStore } from "@/lib/store";
+import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Plus, Save } from "lucide-react";
+import { useCallback, useEffect, useMemo } from "react";
+import dagre from "dagre";
+import { toast } from "sonner";
 
-// Initial nodes for a new workflow
-const initialNodes: Node[] = [
-    { id: '1', position: { x: 100, y: 100 }, data: { label: 'Start' }, type: 'input' },
-];
+const nodeWidth = 172;
+const nodeHeight = 36;
+
+const getLayoutedElements = (nodes: Node[], edges: Edge[]) => {
+  const dagreGraph = new dagre.graphlib.Graph();
+  dagreGraph.setDefaultEdgeLabel(() => ({}));
+
+  dagreGraph.setGraph({ rankdir: 'TB' });
+
+  nodes.forEach((node) => {
+    dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight });
+  });
+
+  edges.forEach((edge) => {
+    dagreGraph.setEdge(edge.source, edge.target);
+  });
+
+  dagre.layout(dagreGraph);
+
+  const layoutedNodes = nodes.map((node) => {
+    const nodeWithPosition = dagreGraph.node(node.id);
+    return {
+      ...node,
+      position: {
+        x: nodeWithPosition.x - nodeWidth / 2,
+        y: nodeWithPosition.y - nodeHeight / 2,
+      },
+    };
+  });
+
+  return { nodes: layoutedNodes, edges };
+};
 
 export default function WorkflowEditorPage() {
     const params = useParams();
     const router = useRouter();
-    const { workflows, updateWorkflow: _updateWorkflow } = useAppStore();
+    const { workflows, updateWorkflow } = useAppStore();
     const workflowId = params.id as string;
 
-    // In a real app, we'd load this from the store/backend
     const workflow = workflows.find(w => w.id === workflowId);
 
-    const [nodes, _setNodes, onNodesChange] = useNodesState(initialNodes);
+    const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-    const onConnect = (params: Connection) => setEdges((eds) => addEdge(params, eds));
+    // 1. Load Workflow -> Graph
+    useEffect(() => {
+        if (!workflow) return;
+
+        const initialNodes: Node[] = workflow.steps.map((step) => ({
+            id: step.id,
+            data: { label: step.name || step.type, stepType: step.type },
+            position: { x: 0, y: 0 },
+            style: {
+                background: '#1e293b',
+                color: '#f8fafc',
+                border: '1px solid #334155',
+                padding: '10px',
+                borderRadius: '5px',
+                minWidth: '150px',
+                textAlign: 'center'
+            }
+        }));
+
+        const initialEdges: Edge[] = [];
+
+        workflow.steps.forEach((step) => {
+            if (step.nextStepId) {
+                initialEdges.push({
+                    id: `${step.id}-${step.nextStepId}`,
+                    source: step.id,
+                    target: step.nextStepId,
+                    type: 'smoothstep',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                });
+            }
+            if (step.conditionTrueStepId) {
+                initialEdges.push({
+                    id: `${step.id}-true-${step.conditionTrueStepId}`,
+                    source: step.id,
+                    target: step.conditionTrueStepId,
+                    label: 'True',
+                    type: 'smoothstep',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#10b981' }
+                });
+            }
+            if (step.conditionFalseStepId) {
+                initialEdges.push({
+                    id: `${step.id}-false-${step.conditionFalseStepId}`,
+                    source: step.id,
+                    target: step.conditionFalseStepId,
+                    label: 'False',
+                    type: 'smoothstep',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#ef4444' }
+                });
+            }
+        });
+
+        if (initialNodes.length > 0) {
+            const layouted = getLayoutedElements(initialNodes, initialEdges);
+            setNodes(layouted.nodes);
+            setEdges(layouted.edges);
+        } else {
+             setNodes([{
+                 id: 'start',
+                 type: 'input',
+                 data: { label: 'Start' },
+                 position: { x: 250, y: 5 },
+                 style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
+             }]);
+        }
+    }, [workflow, setNodes, setEdges]);
+
+    const onConnect = useCallback(
+        (params: Connection) => setEdges((eds) => addEdge({ ...params, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } }, eds)),
+        [setEdges],
+    );
+
+    const handleSave = () => {
+        if (!workflow) return;
+
+        // Convert Graph -> Workflow Steps
+        // This is a simplified conversion. It assumes the graph structure is valid.
+        // In a real app, we'd need complex validation.
+
+        const newSteps: WorkflowStep[] = nodes
+            .filter(n => n.id !== 'start') // Exclude dummy start node
+            .map((node) => {
+                const existingStep = workflow.steps.find(s => s.id === node.id);
+                const outEdges = edges.filter(e => e.source === node.id);
+
+                const nextStepId = outEdges.find(e => !e.label)?.target;
+                const conditionTrueStepId = outEdges.find(e => e.label === 'True')?.target;
+                const conditionFalseStepId = outEdges.find(e => e.label === 'False')?.target;
+
+                return {
+                    id: node.id,
+                    type: (node.data.stepType as WorkflowStep['type']) || 'session',
+                    name: (node.data.label as string) || 'New Step',
+                    config: existingStep?.config || {}, // Preserve existing config
+                    nextStepId: nextStepId,
+                    conditionTrueStepId: conditionTrueStepId,
+                    conditionFalseStepId: conditionFalseStepId
+                };
+            });
+
+        updateWorkflow(workflow.id, {
+            steps: newSteps,
+            updatedAt: new Date().toISOString()
+        });
+
+        toast.success("Workflow saved!");
+    };
+
+    const handleAddStep = () => {
+        const id = crypto.randomUUID();
+        const newNode: Node = {
+            id,
+            position: { x: 100, y: 100 },
+            data: { label: 'New Session', stepType: 'session' },
+            style: {
+                background: '#1e293b',
+                color: '#f8fafc',
+                border: '1px solid #334155',
+                padding: '10px',
+                borderRadius: '5px',
+                minWidth: '150px',
+                textAlign: 'center'
+            }
+        };
+        setNodes((nds) => [...nds, newNode]);
+    };
 
     if (!workflow) {
         return (
@@ -52,9 +212,9 @@ export default function WorkflowEditorPage() {
     }
 
     return (
-        <div className="h-screen flex flex-col bg-slate-950">
+        <div className="h-[calc(100vh-64px)] flex flex-col bg-slate-950">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/50 backdrop-blur">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
                 <div className="flex items-center gap-4">
                     <Button
                         variant="ghost"
@@ -70,10 +230,7 @@ export default function WorkflowEditorPage() {
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
-                        Discard info
-                    </Button>
-                    <Button size="sm">
+                    <Button size="sm" onClick={handleSave}>
                         <Save className="h-4 w-4 mr-2" />
                         Save Changes
                     </Button>
@@ -94,6 +251,11 @@ export default function WorkflowEditorPage() {
                     <Background color="#334155" gap={16} />
                     <Controls className="bg-slate-800 border-slate-700 fill-slate-300" />
                     <MiniMap className="bg-slate-800 border-slate-700" nodeColor="#64748b" />
+                    <Panel position="top-right">
+                        <Button size="sm" onClick={handleAddStep} variant="secondary">
+                            <Plus className="h-4 w-4 mr-2" /> Add Step
+                        </Button>
+                    </Panel>
                 </ReactFlow>
             </div>
         </div>
