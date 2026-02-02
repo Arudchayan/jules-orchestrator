@@ -441,7 +441,7 @@ export function AutopilotDashboard() {
                                                 <div>
                                                     <h4 className="font-medium text-sm line-through">{task.title}</h4>
                                                     <p className="text-xs text-muted-foreground">
-                                                        Session: {task.sessionId}
+                                                        Session: {task.sessionId?.split("/").pop()}
                                                     </p>
                                                 </div>
                                                 <Badge variant="secondary">Completed</Badge>
