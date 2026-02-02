@@ -35,6 +35,9 @@ function generateSignature(payload: string, secret: string) {
   return crypto.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
 }
 
+const mockedWebhookFindUnique = vi.mocked(prisma.webhook.findUnique);
+const mockedWebhookInvocationCreate = vi.mocked(prisma.webhookInvocation.create);
+
 describe("Webhook Trigger Security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,7 +47,7 @@ describe("Webhook Trigger Security", () => {
     const webhookId = "test-webhook-id";
     const largePayload = "x".repeat(5000);
 
-    (prisma.webhook.findUnique as any).mockResolvedValue({
+    mockedWebhookFindUnique.mockResolvedValue({
       id: webhookId,
       secret: "correct-secret",
       isActive: true,
@@ -64,7 +67,7 @@ describe("Webhook Trigger Security", () => {
 
     expect(response.status).toBe(401);
 
-    const createCallArgs = (prisma.webhookInvocation.create as any).mock.calls[0][0];
+    const createCallArgs = mockedWebhookInvocationCreate.mock.calls[0][0];
     expect(createCallArgs.data.status).toBe("failed");
     expect(createCallArgs.data.payload).toBe("");
   });
@@ -73,7 +76,7 @@ describe("Webhook Trigger Security", () => {
     const webhookId = "test-webhook-id";
     const largePayload = "y".repeat(5000);
 
-    (prisma.webhook.findUnique as any).mockResolvedValue({
+    mockedWebhookFindUnique.mockResolvedValue({
       id: webhookId,
       secret: "correct-secret",
       isActive: true,
@@ -92,7 +95,7 @@ describe("Webhook Trigger Security", () => {
 
     expect(response.status).toBe(401);
 
-    const createCallArgs = (prisma.webhookInvocation.create as any).mock.calls[0][0];
+    const createCallArgs = mockedWebhookInvocationCreate.mock.calls[0][0];
     expect(createCallArgs.data.status).toBe("failed");
     expect(createCallArgs.data.payload).toBe("");
   });
@@ -104,7 +107,7 @@ describe("Webhook Trigger Security", () => {
     const payloadStr = JSON.stringify(payloadObj);
     const signature = generateSignature(payloadStr, secret);
 
-    (prisma.webhook.findUnique as any).mockResolvedValue({
+    mockedWebhookFindUnique.mockResolvedValue({
       id: webhookId,
       secret: secret,
       isActive: true,
@@ -126,7 +129,7 @@ describe("Webhook Trigger Security", () => {
     expect(response.status).toBe(200);
 
     // Verify successful log contains payload
-    const createCallArgs = (prisma.webhookInvocation.create as any).mock.calls[0][0];
+    const createCallArgs = mockedWebhookInvocationCreate.mock.calls[0][0];
     expect(createCallArgs.data.status).toBe("success");
     expect(createCallArgs.data.payload).toBe(payloadStr);
   });
