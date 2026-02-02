@@ -49,3 +49,4 @@ prisma/dev.db-journal
 /blob-report/
 /playwright/.cache/
 /test-results/
+.env*.local

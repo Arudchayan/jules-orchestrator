@@ -121,6 +121,7 @@ async function processWebhook(
   _headers: Headers  // Reserved for future use (e.g., forwarding headers)
 ): Promise<{ workflowTriggered?: boolean; workflowRunId?: string; sessionCreated?: boolean; message: string }> {
   // Extract common fields from payload
+  void _headers;
   const event = payload.event as string | undefined;
   const action = payload.action as string | undefined;
   const variables = (payload.variables || payload.data || {}) as Record<string, unknown>;

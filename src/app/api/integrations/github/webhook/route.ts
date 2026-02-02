@@ -109,6 +109,7 @@ async function handleCIFailure(
   eventId: string,
   integrationId: string
 ) {
+  void integrationId;
   const meta = event.metadata || {};
 
   // Check if there's a CI watch for this repo
@@ -191,6 +192,7 @@ async function handleIssue(
   eventId: string,
   integrationId: string
 ) {
+  void integrationId;
   const meta = event.metadata || {};
   const issuePayload = event.payload as { issue?: { id?: number; number?: number; title?: string; body?: string; labels?: Array<{ name: string }> } };
   const issue = issuePayload.issue;
@@ -274,6 +276,7 @@ async function handleVulnerability(
   eventId: string,
   integrationId: string
 ) {
+  void integrationId;
   const meta = event.metadata || {};
   const alertPayload = event.payload as {
     alert?: {
