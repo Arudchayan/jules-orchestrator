@@ -40,6 +40,7 @@ interface ActivityItem {
   parsedMetadata?: Record<string, unknown>
   originator?: ActivityOriginator
   createdAt: string
+  timestamp?: number
   user: {
     id: string
     name: string | null
@@ -101,15 +102,14 @@ const DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
 })
 
-function formatTimeAgo(dateString: string, nowMs: number): string {
-  const date = new Date(dateString)
-  const seconds = Math.floor((nowMs - date.getTime()) / 1000)
+function formatTimeAgo(timestamp: number, nowMs: number): string {
+  const seconds = Math.floor((nowMs - timestamp) / 1000)
 
   if (seconds < 60) return "just now"
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
-  return DATE_FORMATTER.format(date)
+  return DATE_FORMATTER.format(timestamp)
 }
 
 function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }) {
@@ -170,7 +170,9 @@ function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }
       </div>
 
       <div className="flex flex-col items-end gap-2 shrink-0">
-        <span className="text-xs text-muted-foreground">{formatTimeAgo(activity.createdAt, now)}</span>
+        <span className="text-xs text-muted-foreground">
+          {formatTimeAgo(activity.timestamp ?? new Date(activity.createdAt).getTime(), now)}
+        </span>
         {activity.user && (
           <div className="flex items-center gap-1">
             {activity.user.image ? (
@@ -207,7 +209,11 @@ export default function ActivityPage() {
     () =>
       new Map<
         string,
-        { originator: ActivityOriginator; parsedMetadata: Record<string, unknown> }
+        {
+          originator: ActivityOriginator
+          parsedMetadata: Record<string, unknown>
+          timestamp: number
+        }
       >(),
     []
   )
@@ -262,7 +268,8 @@ export default function ActivityPage() {
           originator = normalizeOriginator(parsedMetadata.originator)
         }
 
-        const processed = { originator, parsedMetadata }
+        const timestamp = new Date(activity.createdAt).getTime()
+        const processed = { originator, parsedMetadata, timestamp }
         cache.set(activity.id, processed)
 
         return {
@@ -276,6 +283,32 @@ export default function ActivityPage() {
   const visibleActivities = useMemo(() => {
     return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters)
   }, [activitiesWithOriginator, originatorFilters])
+
+  const stats = useMemo(() => {
+    let completed = 0
+    let failed = 0
+    for (const activity of visibleActivities) {
+      if (activity.action === "completed") completed++
+      if (activity.action === "failed") failed++
+    }
+    return {
+      total: visibleActivities.length,
+      completed,
+      failed,
+    }
+  }, [visibleActivities])
+
+  const lastHourCount = useMemo(() => {
+    if (!now) return 0
+    const oneHourAgo = now - 3600000
+    let count = 0
+    for (const activity of visibleActivities) {
+      if ((activity.timestamp ?? 0) > oneHourAgo) {
+        count++
+      }
+    }
+    return count
+  }, [visibleActivities, now])
 
   return (
     <div className="flex flex-col gap-6 p-0">
@@ -317,7 +350,7 @@ export default function ActivityPage() {
                 <ActivityIcon className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{visibleActivities.length}</p>
+                <p className="text-2xl font-bold">{stats.total}</p>
                 <p className="text-xs text-muted-foreground">Total Events</p>
               </div>
             </CardContent>
@@ -329,7 +362,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {visibleActivities.filter((activity) => activity.action === "completed").length}
+                  {stats.completed}
                 </p>
                 <p className="text-xs text-muted-foreground">Completed</p>
               </div>
@@ -342,7 +375,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {visibleActivities.filter((activity) => activity.action === "failed").length}
+                  {stats.failed}
                 </p>
                 <p className="text-xs text-muted-foreground">Failed</p>
               </div>
@@ -355,11 +388,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold">
-                  {now
-                    ? visibleActivities.filter(
-                        (activity) => activity.createdAt > new Date(now - 3600000).toISOString()
-                      ).length
-                    : "--"}
+                  {now ? lastHourCount : "--"}
                 </p>
                 <p className="text-xs text-muted-foreground">Last Hour</p>
               </div>
