@@ -341,7 +341,7 @@ export default function SettingsPage() {
                                 className={`group flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border transition-all cursor-pointer hover:bg-muted ${theme === value
                                     ? "border-primary bg-primary/5 ring-1 ring-primary"
                                     : "border-border"
-                                    }`}
+                                    } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2`}
                             >
                                 <input
                                     type="radio"
