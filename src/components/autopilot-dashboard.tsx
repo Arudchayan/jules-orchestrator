@@ -22,8 +22,16 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAutopilotStore } from "@/lib/autopilot";
+import { GeminiClient } from "@/lib/gemini";
 import { getJulesClient, type Source } from "@/lib/jules-api";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ChevronDown, FileCode2, GitBranch } from "lucide-react";
 
 export function AutopilotDashboard() {
@@ -53,30 +61,46 @@ export function AutopilotDashboard() {
   const [sources, setSources] = React.useState<Source[]>([]);
   const [loadingSources, setLoadingSources] = React.useState(false);
   const [manualSourceMode, setManualSourceMode] = React.useState(false);
+  const [availableModels, setAvailableModels] = React.useState<
+    { name: string; displayName: string }[]
+  >([]);
+
+  // Fetch Models
+  useEffect(() => {
+    async function fetchModels() {
+      if (!geminiKey) return;
+      const client = new GeminiClient(geminiKey);
+      const models = await client.listModels();
+      if (models.length > 0) {
+        setAvailableModels(models);
+      }
+    }
+    fetchModels();
+  }, [geminiKey]);
 
   // Fetch Sources on Mount
   useEffect(() => {
-      async function fetchSources() {
-          const client = getJulesClient();
-          if (!client) return;
+    async function fetchSources() {
+      const client = getJulesClient();
+      if (!client) return;
 
-          setLoadingSources(true);
-          try {
-              const { sources } = await client.listSources(50);
-              setSources(sources || []);
-              if ((!sources || sources.length === 0) && !sourceId) {
-                  setManualSourceMode(true);
-              }
-          } catch (e) {
-              console.error("Failed to fetch sources:", e);
-              // Fallback to manual mode if auth fails or no sources
-              setManualSourceMode(true);
-          } finally {
-              setLoadingSources(false);
-          }
+      setLoadingSources(true);
+      try {
+        const { sources } = await client.listSources(50);
+        setSources(sources || []);
+        if ((!sources || sources.length === 0) && !sourceId) {
+          setManualSourceMode(true);
+        }
+      } catch (e) {
+        console.error("Failed to fetch sources:", e);
+        // Fallback to manual mode if auth fails or no sources
+        setManualSourceMode(true);
+      } finally {
+        setLoadingSources(false);
       }
-      fetchSources();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }
+    fetchSources();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The Heartbeat
@@ -210,16 +234,26 @@ export function AutopilotDashboard() {
             <CardContent className="space-y-4">
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Model</label>
-                    <select
-                        className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        value={model}
-                        onChange={(e) => setModel(e.target.value)}
-                        disabled={isActive}
-                    >
-                        <option value="gemini-2.0-flash">Gemini 2.0 Flash (Recommended)</option>
-                        <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
-                        <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
-                    </select>
+                    <Select value={model} onValueChange={setModel} disabled={isActive}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select model" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {availableModels.length > 0 ? (
+                                availableModels.map((m) => (
+                                    <SelectItem key={m.name} value={m.name}>
+                                        {m.displayName}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                <>
+                                    <SelectItem value="gemini-2.0-flash">Gemini 2.0 Flash (Recommended)</SelectItem>
+                                    <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
+                                    <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash</SelectItem>
+                                </>
+                            )}
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 <div className="space-y-2">
@@ -241,33 +275,53 @@ export function AutopilotDashboard() {
                             disabled={isActive}
                         />
                     ) : (
-                        <select
-                            className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                            value={sourceId}
-                            onChange={(e) => setSourceId(e.target.value)}
-                            disabled={isActive}
-                        >
-                            <option value="" disabled>Select a repository...</option>
-                            {sources.map((source) => (
-                                <option key={source.name} value={source.name}>
-                                    {source.githubRepo ? `${source.githubRepo.owner}/${source.githubRepo.repo}` : source.name}
-                                </option>
-                            ))}
-                        </select>
+                        <Select value={sourceId} onValueChange={setSourceId} disabled={isActive}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a repository..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sources.map((source) => (
+                                    <SelectItem key={source.name} value={source.name}>
+                                        {source.githubRepo ? `${source.githubRepo.owner}/${source.githubRepo.repo}` : source.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     )}
                 </div>
 
                 <div className="space-y-2">
                     <label className="text-sm font-medium">Branch (Optional)</label>
                     <div className="relative">
-                        <GitBranch className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            className="pl-9"
-                            placeholder="main"
-                            value={selectedBranch}
-                            onChange={(e) => setSelectedBranch(e.target.value)}
-                            disabled={isActive}
-                        />
+                        {!manualSourceMode && sources.find((s) => s.name === sourceId)?.githubRepo?.branches &&
+                        sources.find((s) => s.name === sourceId)!.githubRepo!.branches!.length > 0 ? (
+                            <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={isActive}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select branch (default: main)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="main">main (Default)</SelectItem>
+                                    {sources
+                                        .find((s) => s.name === sourceId)
+                                        ?.githubRepo?.branches?.map((b) => (
+                                            <SelectItem key={b.displayName} value={b.displayName}>
+                                                {b.displayName}
+                                            </SelectItem>
+                                        ))}
+                                </SelectContent>
+                            </Select>
+                        ) : (
+                            <>
+                                <GitBranch className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    className="pl-9"
+                                    placeholder="main"
+                                    value={selectedBranch}
+                                    onChange={(e) => setSelectedBranch(e.target.value)}
+                                    disabled={isActive}
+                                />
+                            </>
+                        )}
                     </div>
                 </div>
 
