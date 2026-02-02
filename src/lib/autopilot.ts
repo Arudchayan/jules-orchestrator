@@ -107,7 +107,8 @@ export const useAutopilotStore = create<AutopilotState>()(
             for (const task of runningTasks) {
                 if (!task.sessionId) continue;
                 try {
-                    const session = await julesClient.getSession(task.sessionId);
+                    const sessionId = task.sessionId.includes("/") ? task.sessionId : `sessions/${task.sessionId}`;
+                    const session = await julesClient.getSession(sessionId);
                     if (session.state === "COMPLETED") {
                         const index = newHistory.findIndex(t => t.id === task.id);
                         if (index !== -1) {
@@ -170,7 +171,7 @@ export const useAutopilotStore = create<AutopilotState>()(
                          requirePlanApproval: false,
                          automationMode: undefined // Default mode for analysis
                      });
-                     set({ analysisSessionId: session.id || session.name.split("/").pop() });
+                     set({ analysisSessionId: session.name });
                  } catch (e) {
                      state.addLog(`Analysis start failed: ${e}`);
                      set({ isActive: false });
@@ -179,10 +180,11 @@ export const useAutopilotStore = create<AutopilotState>()(
              } else {
                  // Poll Analysis
                  try {
-                     const session = await julesClient.getSession(state.analysisSessionId);
+                     const sessionId = state.analysisSessionId.includes("/") ? state.analysisSessionId : `sessions/${state.analysisSessionId}`;
+                     const session = await julesClient.getSession(sessionId);
                      if (session.state === "COMPLETED") {
                          state.addLog("Analysis completed. Retrieving summary...");
-                         const { activities } = await julesClient.listActivities(state.analysisSessionId);
+                         const { activities } = await julesClient.listActivities(sessionId);
                          // Find the last agent message or useful output
                          const lastMessage = activities
                             .filter(a => a.agentMessaged)
@@ -229,7 +231,7 @@ export const useAutopilotStore = create<AutopilotState>()(
               const updatedTask: AutopilotTask = {
                 ...task,
                 status: "running",
-                sessionId: session.id || session.name.split("/").pop(), // Handle both ID formats
+                sessionId: session.name, // Handle both ID formats
               };
 
               set((s) => ({

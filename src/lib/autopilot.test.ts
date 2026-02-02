@@ -66,7 +66,7 @@ describe('Autopilot Store Logic', () => {
         }));
 
         // Check state update
-        expect(useAutopilotStore.getState().analysisSessionId).toBe('analysis-session-123');
+        expect(useAutopilotStore.getState().analysisSessionId).toBe('projects/p/sessions/analysis-session-123');
     });
 
     it('should poll analysis and update summary on completion', async () => {
@@ -92,7 +92,8 @@ describe('Autopilot Store Logic', () => {
 
         await store.tick();
 
-        expect(mockJulesClient.getSession).toHaveBeenCalledWith('analysis-session-123');
+        expect(mockJulesClient.getSession).toHaveBeenCalledWith('sessions/analysis-session-123');
+        expect(mockJulesClient.listActivities).toHaveBeenCalledWith('sessions/analysis-session-123');
         expect(useAutopilotStore.getState().repoSummary).toBe('This is the repo summary.');
         expect(useAutopilotStore.getState().analysisSessionId).toBeNull();
     });
