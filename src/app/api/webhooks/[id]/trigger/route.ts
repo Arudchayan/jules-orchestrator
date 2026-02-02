@@ -44,7 +44,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     if (!webhook.isActive) {
-      await logInvocation(webhookId, payload, request.headers, "ignored", "Webhook is disabled");
+      // Don't log payload for disabled webhooks to prevent storage exhaustion
+      await logInvocation(webhookId, "", request.headers, "ignored", "Webhook is disabled");
       return NextResponse.json(
         { error: "Webhook is disabled" },
         { status: 403 }
@@ -57,7 +58,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
                       request.headers.get("x-signature");
 
     if (!signature) {
-      await logInvocation(webhookId, payload, request.headers, "failed", "Missing signature");
+      // Security: Don't log payload for unauthenticated requests
+      await logInvocation(webhookId, "", request.headers, "failed", "Missing signature");
       return NextResponse.json(
         { error: "Missing signature" },
         { status: 401 }
@@ -66,7 +68,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const isValid = verifyHmacSignature(payload, signature, webhook.secret);
     if (!isValid) {
-      await logInvocation(webhookId, payload, request.headers, "failed", "Invalid signature");
+      // Security: Don't log payload for unauthenticated requests
+      await logInvocation(webhookId, "", request.headers, "failed", "Invalid signature");
       return NextResponse.json(
         { error: "Invalid signature" },
         { status: 401 }

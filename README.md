@@ -2,7 +2,7 @@
 
 A powerful orchestration platform for managing Jules AI coding sessions, workflows, and integrations.
 
-## Redesign & Architecture
+## Redesign & Architecture 
 
 This project has been redesigned with a modern, enterprise-grade frontend architecture using **Context7** for library intelligence and **Stitch** for design generation.
 
