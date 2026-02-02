@@ -103,4 +103,43 @@ export class GeminiClient {
       throw error;
     }
   }
+
+  async listModels(): Promise<{ name: string; displayName: string }[]> {
+    try {
+      const response = await fetch(`${GEMINI_API_BASE}?key=${this.apiKey}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        // If key is invalid or empty, we might get an error.
+        // We should just return empty list to avoid breaking UI.
+        console.warn(`Gemini API Error when listing models: ${response.status}`);
+        return [];
+      }
+
+      const data = await response.json();
+      // Filter for gemini models that support generateContent
+      const models = (data.models || []) as {
+        name: string;
+        displayName: string;
+        supportedGenerationMethods?: string[];
+      }[];
+      return models
+        .filter(
+          (m) =>
+            m.name.includes("gemini") &&
+            m.supportedGenerationMethods?.includes("generateContent")
+        )
+        .map((m) => ({
+          name: m.name.split("/").pop() || m.name, // "models/gemini-1.5-flash" -> "gemini-1.5-flash"
+          displayName: m.displayName,
+        }));
+    } catch (error) {
+      console.error("Failed to list models:", error);
+      return [];
+    }
+  }
 }

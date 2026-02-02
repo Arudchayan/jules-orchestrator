@@ -307,6 +307,9 @@ export const useAutopilotStore = create<AutopilotState>()(
         model: state.model,
         selectedBranch: state.selectedBranch,
         repoSummary: state.repoSummary, // Persist analysis
+        isActive: state.isActive,
+        queue: state.queue,
+        logs: state.logs,
       }),
     }
   )
