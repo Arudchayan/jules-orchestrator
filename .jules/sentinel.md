@@ -17,3 +17,8 @@
 **Vulnerability:** The notification service validated URLs against private IPs but allowed `fetch` to follow redirects. An attacker could bypass the check by using a public URL that redirects to a private IP (Time-of-Check to Time-of-Use).
 **Learning:** Initial URL validation is insufficient if the HTTP client automatically follows redirects to unsafe destinations. The validation only checks the first hop.
 **Prevention:** Explicitly disable redirects in `fetch` calls (`redirect: 'error'`) for user-provided URLs, or implement a custom HTTP agent that validates every hop (more complex).
+
+## 2025-05-30 - Unauthenticated Log Injection / Storage Exhaustion in Webhooks
+**Vulnerability:** The webhook trigger endpoint logged the full request payload to the database even when authentication failed (missing or invalid signature) or the webhook was disabled.
+**Learning:** Logging unauthenticated input in its entirety allows attackers to exhaust storage or inject malicious data into logs/databases simply by sending large payloads with invalid credentials.
+**Prevention:** Sanitize or omit the payload from logs when authentication fails. Only log metadata (IP, headers) or a truncated failure message for unauthenticated requests.
