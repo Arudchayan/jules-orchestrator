@@ -6,6 +6,7 @@ import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
+import { CommandMenu } from "@/components/command-menu";
 
 function ThemeController() {
     const theme = useAppStore((state) => state.theme);
@@ -113,6 +114,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 <ToastProvider>
                     <ThemeController />
                     <SchedulerController />
+                    <CommandMenu />
                     {children}
                 </ToastProvider>
             </QueryClientProvider>
