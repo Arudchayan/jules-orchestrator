@@ -43,6 +43,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    // Rate limiting by Webhook ID (prevent targeted flooding/log exhaustion)
+    const webhookRateLimit = checkRateLimit(`webhook:trigger:${webhook.id}`, RATE_LIMITS.webhook);
+    if (!webhookRateLimit.success) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: rateLimitHeaders(webhookRateLimit) }
+      );
+    }
+
     if (!webhook.isActive) {
       // Don't log payload for disabled webhooks to prevent storage exhaustion
       await logInvocation(webhookId, "", request.headers, "ignored", "Webhook is disabled");

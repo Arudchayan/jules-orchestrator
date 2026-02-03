@@ -25,6 +25,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Rate limiting by user (prevent IP rotation bypass)
+  const userId = session.user?.email || session.user?.id;
+  if (userId) {
+    const userRateLimit = checkRateLimit(`webhooks:get:user:${userId}`, RATE_LIMITS.api);
+    if (!userRateLimit.success) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+      );
+    }
+  }
+
   try {
     const webhooks = (await prisma.webhook.findMany({
       include: {
@@ -80,6 +92,18 @@ export async function POST(request: NextRequest) {
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Rate limiting by user (prevent IP rotation bypass)
+  const userId = session.user?.email || session.user?.id;
+  if (userId) {
+    const userRateLimit = checkRateLimit(`webhooks:post:user:${userId}`, RATE_LIMITS.write);
+    if (!userRateLimit.success) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+      );
+    }
   }
 
   try {

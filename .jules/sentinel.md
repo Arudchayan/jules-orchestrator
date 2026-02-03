@@ -22,3 +22,8 @@
 **Vulnerability:** The webhook trigger endpoint logged the full request payload to the database even when authentication failed (missing or invalid signature) or the webhook was disabled.
 **Learning:** Logging unauthenticated input in its entirety allows attackers to exhaust storage or inject malicious data into logs/databases simply by sending large payloads with invalid credentials.
 **Prevention:** Sanitize or omit the payload from logs when authentication fails. Only log metadata (IP, headers) or a truncated failure message for unauthenticated requests.
+
+## 2025-05-31 - Rate Limiting Granularity
+**Vulnerability:** Broad IP-based rate limiting allows distributed attacks (botnets) to exhaust resources and creates collateral damage for users behind shared IPs (NAT).
+**Learning:** Rate limiting should be multi-layered. IP limits are good for initial defense (anonymous traffic), but authenticated traffic should be limited by User ID. Specific resources (like Webhooks) should also be limited by their ID to prevent targeted flooding.
+**Prevention:** Implemented user-based rate limiting for authenticated API routes and resource-based rate limiting for webhook triggers, in addition to existing IP-based limits.

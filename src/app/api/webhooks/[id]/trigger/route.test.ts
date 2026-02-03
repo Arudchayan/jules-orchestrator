@@ -3,6 +3,7 @@ import { POST } from "./route";
 import { NextRequest } from "next/server";
 import prisma from "@/lib/db";
 import crypto from "crypto";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 // Mock Prisma
 vi.mock("@/lib/db", () => ({
@@ -132,5 +133,35 @@ describe("Webhook Trigger Security", () => {
     const createCallArgs = mockedWebhookInvocationCreate.mock.calls[0][0];
     expect(createCallArgs.data.status).toBe("success");
     expect(createCallArgs.data.payload).toBe(payloadStr);
+  });
+
+  it("PROTECTION: applies rate limit by webhook ID", async () => {
+    const webhookId = "test-webhook-id";
+    const secret = "correct-secret";
+    const payloadStr = "{}";
+    const signature = generateSignature(payloadStr, secret);
+
+    mockedWebhookFindUnique.mockResolvedValue({
+      id: webhookId,
+      secret: secret,
+      isActive: true,
+      workflowId: null,
+    });
+
+    const req = new NextRequest(`http://localhost/api/webhooks/${webhookId}/trigger`, {
+      method: "POST",
+      body: payloadStr,
+      headers: {
+        "x-webhook-signature": signature,
+      },
+    });
+
+    const params = Promise.resolve({ id: webhookId });
+    await POST(req, { params });
+
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      `webhook:trigger:${webhookId}`,
+      expect.anything()
+    );
   });
 });
