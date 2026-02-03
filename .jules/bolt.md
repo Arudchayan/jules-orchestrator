@@ -17,3 +17,7 @@ This journal records CRITICAL learnings about performance in this codebase.
 ## 2026-01-30 - [Markdown Rendering Optimization]
 **Learning:** `react-markdown` re-mounts the entire component tree if the `components` prop reference changes, causing massive DOM thrashing in chat feeds.
 **Action:** Always define `components` and `remarkPlugins` outside the component or use `useMemo` to ensure referential stability.
+
+## 2025-05-22 - [Consolidated Derived State]
+**Learning:** Redundant loops over the same dataset (e.g. `sessions`) for different UI components (charts vs stats) are common.
+**Action:** Fusion of derived state calculations into a single pass returns a comprehensive data object, reducing O(N) operations and intermediate allocations.

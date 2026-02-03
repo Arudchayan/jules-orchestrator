@@ -10,7 +10,7 @@ import {
   Zap,
 } from "lucide-react"
 import Link from "next/link"
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts"
@@ -31,15 +31,6 @@ import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jul
 import { buildSessionChartData } from "@/lib/session-charts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AutopilotDashboard } from "@/components/autopilot-dashboard"
-
-// Constants
-const ACTIVE_STATES = new Set([
-  "QUEUED",
-  "PLANNING",
-  "IN_PROGRESS",
-  "AWAITING_PLAN_APPROVAL",
-  "AWAITING_USER_FEEDBACK",
-])
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -140,30 +131,9 @@ function DashboardContent() {
         prevSessionsRef.current = newSessionMap
     }, [data?.sessions])
 
-    const { activeSessions, completedCount, failedCount, prsCreated } = useMemo(() => {
-        const active: Session[] = []
-        let completed = 0
-        let failed = 0
-        let prs = 0
-
-        for (const s of sessions) {
-        if (ACTIVE_STATES.has(s.state)) {
-            active.push(s)
-        }
-        if (s.state === "COMPLETED") completed++
-        if (s.state === "FAILED") failed++
-        if (s.outputs?.[0]?.pullRequest) prs++
-        }
-
-        return {
-        activeSessions: active,
-        completedCount: completed,
-        failedCount: failed,
-        prsCreated: prs,
-        }
-    }, [sessions])
-
+    // Optimization: Calculate stats and chart data in one pass inside buildSessionChartData
     const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions])
+    const { activeCount, completedCount, failedCount, prsCreatedCount } = sessionChartData.summary
 
     return (
         <div className="flex flex-col gap-6">
@@ -181,7 +151,7 @@ function DashboardContent() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <MetricCard
                     title="Active Sessions"
-                    value={activeSessions.length}
+                    value={activeCount}
                     icon={Zap}
                     description="Currently running"
                 />
@@ -199,7 +169,7 @@ function DashboardContent() {
                 />
                 <MetricCard
                     title="PRs Created"
-                    value={prsCreated}
+                    value={prsCreatedCount}
                     icon={GitPullRequest}
                     description="Total contributions"
                 />
