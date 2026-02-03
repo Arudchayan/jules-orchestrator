@@ -25,6 +25,14 @@ const STATUS_LABELS: Record<string, string> = {
   FAILED: "Failed",
 };
 
+export const ACTIVE_STATES = new Set([
+  "QUEUED",
+  "PLANNING",
+  "IN_PROGRESS",
+  "AWAITING_PLAN_APPROVAL",
+  "AWAITING_USER_FEEDBACK",
+]);
+
 export type SessionsOverTimePoint = {
   date: string;
   sessions: number;
@@ -43,6 +51,12 @@ export type SessionChartData = {
   overTime: SessionsOverTimePoint[];
   statusDistribution: SessionStatusPoint[];
   hasOverTimeData: boolean;
+  summary: {
+    activeCount: number;
+    completedCount: number;
+    failedCount: number;
+    prsCreatedCount: number;
+  };
 };
 
 export function buildSessionChartData(
@@ -53,6 +67,12 @@ export function buildSessionChartData(
   const buckets = new Map<number, { sessions: number; completed: number; failed: number }>();
   const last7Days: number[] = [];
   const statusCounts: Record<string, number> = {};
+
+  // Summary stats
+  let activeCount = 0;
+  let completedCount = 0;
+  let failedCount = 0;
+  let prsCreatedCount = 0;
 
   // Optimization: Reuse a single Date object for iteration to reduce allocations
   const iteratorDate = new Date(now);
@@ -73,7 +93,21 @@ export function buildSessionChartData(
   }
 
   sessions.forEach((session) => {
+    // Global stats
     statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
+
+    if (ACTIVE_STATES.has(session.state)) {
+      activeCount++;
+    }
+    if (session.state === "COMPLETED") {
+      completedCount++;
+    }
+    if (session.state === "FAILED") {
+      failedCount++;
+    }
+    if (session.outputs?.[0]?.pullRequest) {
+      prsCreatedCount++;
+    }
 
     // Optimization: Skip expensive Date parsing for sessions older than the window
     if (session.createTime >= minIsoString) {
@@ -109,5 +143,15 @@ export function buildSessionChartData(
 
   const hasOverTimeData = overTime.some((point) => point.sessions > 0);
 
-  return { overTime, statusDistribution, hasOverTimeData };
+  return {
+    overTime,
+    statusDistribution,
+    hasOverTimeData,
+    summary: {
+      activeCount,
+      completedCount,
+      failedCount,
+      prsCreatedCount,
+    },
+  };
 }

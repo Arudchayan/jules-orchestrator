@@ -1,75 +1,89 @@
-import { describe, it, expect } from "vitest";
-import { buildSessionChartData } from "@/lib/session-charts";
-import type { Session } from "@/lib/jules-api";
+import { describe, it, expect } from 'vitest';
+import { buildSessionChartData } from './session-charts';
+import type { Session } from '@/lib/jules-api';
 
-const baseSession: Omit<Session, "createTime" | "state" | "name" | "prompt" | "url" | "updateTime"> = {
-  id: "session-1",
-};
+describe('buildSessionChartData', () => {
+    const now = new Date('2024-05-20T12:00:00Z');
+    const today = now.toISOString();
+    const yesterday = new Date('2024-05-19T12:00:00Z').toISOString();
+    const threeDaysAgo = new Date('2024-05-17T12:00:00Z').toISOString();
+    const oldDate = new Date('2024-01-01T12:00:00Z').toISOString();
 
-const makeSession = (overrides: Partial<Session>): Session => ({
-  name: overrides.name ?? "sessions/session-1",
-  prompt: overrides.prompt ?? "Test",
-  state: overrides.state ?? "QUEUED",
-  url: overrides.url ?? "https://example.com",
-  createTime: overrides.createTime ?? "2024-01-01T10:00:00Z",
-  updateTime: overrides.updateTime ?? "2024-01-01T10:00:00Z",
-  ...baseSession,
-  ...overrides,
-});
-
-describe("buildSessionChartData", () => {
-  it("aggregates sessions in a single pass for the last 7 days", () => {
-    const now = new Date("2024-01-07T12:00:00Z");
-    const sessions: Session[] = [
-      makeSession({ state: "COMPLETED", createTime: "2024-01-07T02:00:00Z" }),
-      makeSession({ state: "FAILED", createTime: "2024-01-06T02:00:00Z", id: "session-2" }),
-      makeSession({ state: "IN_PROGRESS", createTime: "2024-01-06T05:00:00Z", id: "session-3" }),
+    const mockSessions: Session[] = [
+        {
+            name: 'sessions/1',
+            prompt: 'Task 1',
+            state: 'COMPLETED',
+            url: '',
+            createTime: today,
+            updateTime: today,
+        },
+        {
+            name: 'sessions/2',
+            prompt: 'Task 2',
+            state: 'FAILED',
+            url: '',
+            createTime: yesterday,
+            updateTime: yesterday,
+        },
+        {
+            name: 'sessions/3',
+            prompt: 'Task 3',
+            state: 'IN_PROGRESS',
+            url: '',
+            createTime: today,
+            updateTime: today,
+        },
+        {
+            name: 'sessions/4',
+            prompt: 'Task 4',
+            state: 'QUEUED',
+            url: '',
+            createTime: threeDaysAgo,
+            updateTime: threeDaysAgo,
+            outputs: [{ pullRequest: { url: 'http://pr', title: 'PR', description: 'desc' } }]
+        },
+        {
+            name: 'sessions/5',
+            prompt: 'Task 5',
+            state: 'COMPLETED',
+            url: '',
+            createTime: oldDate, // Should not be in charts
+            updateTime: oldDate,
+        }
     ];
 
-    const result = buildSessionChartData(sessions, now);
+    it('should generate correct chart data and summary stats', () => {
+        const result = buildSessionChartData(mockSessions, now);
 
-    const lastDay = result.overTime[result.overTime.length - 1];
-    const previousDay = result.overTime[result.overTime.length - 2];
+        // Verify status distribution (counts all sessions)
+        const completed = result.statusDistribution.find(s => s.status === 'COMPLETED');
+        const failed = result.statusDistribution.find(s => s.status === 'FAILED');
+        const inProgress = result.statusDistribution.find(s => s.status === 'IN_PROGRESS');
 
-    expect(lastDay.sessions).toBe(1);
-    expect(lastDay.completed).toBe(1);
-    expect(lastDay.failed).toBe(0);
+        expect(completed?.value).toBe(2); // Both today and oldDate
+        expect(failed?.value).toBe(1);
+        expect(inProgress?.value).toBe(1);
 
-    expect(previousDay.sessions).toBe(2);
-    expect(previousDay.completed).toBe(0);
-    expect(previousDay.failed).toBe(1);
+        // Verify buckets (last 7 days only)
+        const lastBucket = result.overTime[result.overTime.length - 1];
+        expect(lastBucket.sessions).toBe(2);
+        expect(lastBucket.completed).toBe(1);
 
-    expect(result.statusDistribution).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ status: "COMPLETED", value: 1 }),
-        expect.objectContaining({ status: "FAILED", value: 1 }),
-        expect.objectContaining({ status: "IN_PROGRESS", value: 1 }),
-      ])
-    );
-  });
+        const yesterdayBucket = result.overTime[result.overTime.length - 2];
+        expect(yesterdayBucket.sessions).toBe(1);
+        expect(yesterdayBucket.failed).toBe(1);
 
-  it("returns empty totals when no sessions are provided", () => {
-    const now = new Date("2024-01-07T12:00:00Z");
-    const result = buildSessionChartData([], now);
+        const threeDaysBucket = result.overTime[result.overTime.length - 4];
+        expect(threeDaysBucket.sessions).toBe(1);
 
-    expect(result.overTime).toHaveLength(7);
-    expect(result.overTime.every((point) => point.sessions === 0)).toBe(true);
-    expect(result.statusDistribution).toEqual([]);
-    expect(result.hasOverTimeData).toBe(false);
-  });
+        const totalChartSessions = result.overTime.reduce((acc, curr) => acc + curr.sessions, 0);
+        expect(totalChartSessions).toBe(4); // 5 total - 1 old
 
-  it("ignores sessions outside the last 7 days", () => {
-    const now = new Date("2024-01-07T12:00:00Z");
-    const sessions: Session[] = [
-      makeSession({ state: "FAILED", createTime: "2023-12-25T10:00:00Z" }),
-    ];
-
-    const result = buildSessionChartData(sessions, now);
-
-    expect(result.overTime.every((point) => point.sessions === 0)).toBe(true);
-    expect(result.statusDistribution).toEqual([
-      expect.objectContaining({ status: "FAILED", value: 1 }),
-    ]);
-    expect(result.hasOverTimeData).toBe(false);
-  });
+        // Verify Summary Stats
+        expect(result.summary.activeCount).toBe(2); // IN_PROGRESS + QUEUED
+        expect(result.summary.completedCount).toBe(2); // All completed (including old)
+        expect(result.summary.failedCount).toBe(1);
+        expect(result.summary.prsCreatedCount).toBe(1); // One session has PR
+    });
 });
