@@ -209,7 +209,7 @@ export function AutopilotDashboard() {
                             Context Loaded
                          </label>
                         <CollapsibleTrigger asChild>
-                             <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                             <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Toggle context details">
                                 <ChevronDown className="h-4 w-4 transition-transform group-data-[state=closed]:-rotate-90" />
                             </Button>
                         </CollapsibleTrigger>
