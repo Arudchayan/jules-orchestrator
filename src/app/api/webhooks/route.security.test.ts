@@ -26,7 +26,16 @@ vi.mock('@/lib/integrations/utils', () => ({
   generateWebhookSecret: vi.fn().mockReturnValue('mock-secret'),
 }));
 
+// Mock rate limit
+vi.mock('@/lib/rate-limit', () => ({
+  checkRateLimit: vi.fn().mockReturnValue({ success: true, remaining: 10, resetTime: Date.now() + 60000 }),
+  getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
+  RATE_LIMITS: { api: {}, write: {} },
+  rateLimitHeaders: vi.fn().mockReturnValue({}),
+}));
+
 import { auth } from '@/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 describe('Webhooks API Security', () => {
   beforeEach(() => {
@@ -78,5 +87,20 @@ describe('Webhooks API Security', () => {
     const response = await DELETE(req, { params: Promise.resolve({ id: '1' }) });
 
     expect(response.status).toBe(401);
+  });
+
+  it('GET /api/webhooks should apply user rate limiting when authenticated', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+
+    const req = new NextRequest('http://localhost:3000/api/webhooks', {
+      method: 'GET',
+    });
+    await GET(req);
+
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      expect.stringContaining('webhooks:get:user:test@example.com'),
+      expect.anything()
+    );
   });
 });
