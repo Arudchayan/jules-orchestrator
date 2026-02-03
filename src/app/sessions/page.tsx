@@ -206,6 +206,7 @@ export default function SessionsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 w-full md:w-[300px]"
+            aria-label="Search sessions"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -215,6 +216,7 @@ export default function SessionsPage() {
               variant={filter === option.value ? "default" : "outline"}
               size="sm"
               onClick={() => setFilter(option.value)}
+              aria-pressed={filter === option.value}
             >
               {option.label}
             </Button>
