@@ -114,7 +114,6 @@ describe("validations", () => {
         entityType: "session",
         entityId: "sess-123",
         metadata: { foo: "bar" },
-        userId: "user-1",
         sessionId: "sess-1",
       };
 

@@ -51,7 +51,6 @@ export const createActivitySchema = z.object({
   entityType: z.string().min(1, "Entity type is required"),
   entityId: z.string().min(1, "Entity ID is required"),
   metadata: z.record(z.string(), z.unknown()).optional(),
-  userId: z.string().optional(),
   sessionId: z.string().optional(),
 });
 
