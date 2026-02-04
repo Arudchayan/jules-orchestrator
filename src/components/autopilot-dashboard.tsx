@@ -87,6 +87,7 @@ export function AutopilotDashboard() {
     tick
   } = useAutopilotStore(
     useShallow((state) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { logs, ...rest } = state;
       return rest;
     })
