@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { sanitizeConfig } from "@/lib/security";
+import { decryptConfig, encryptConfig } from "@/lib/encryption";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
@@ -27,6 +28,9 @@ export async function GET(request: NextRequest) {
     }
 
     const integrations = (await prisma.integration.findMany({
+      where: {
+        deletedAt: null,
+      },
       include: {
         _count: {
           select: {
@@ -41,9 +45,10 @@ export async function GET(request: NextRequest) {
 
     // Don't expose sensitive config data
     const sanitized = integrations.map((integration) => {
+      const decryptedConfig = decryptConfig(integration.config);
       return {
         ...integration,
-        config: sanitizeConfig(integration.config),
+        config: sanitizeConfig(decryptedConfig),
       };
     });
 
@@ -95,7 +100,7 @@ export async function POST(request: NextRequest) {
       data: {
         type,
         name,
-        config: JSON.stringify(config),
+        config: encryptConfig(config),
         isActive: true,
       },
     });

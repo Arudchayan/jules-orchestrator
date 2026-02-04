@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { githubActionsHandler } from "@/lib/integrations/github/handler";
+import { decryptConfig } from "@/lib/encryption";
+import { verifyWebhookSignature } from "@/lib/security";
 
 // POST /api/integrations/github/webhook
 export async function POST(request: NextRequest) {
@@ -24,6 +26,7 @@ export async function POST(request: NextRequest) {
       where: {
         type: "github_actions",
         isActive: true,
+        deletedAt: null,
       },
     });
 
@@ -33,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse integration config
-    const config = JSON.parse(integration.config);
+    const config = decryptConfig(integration.config);
 
     // Verify signature
     if (!config.webhookSecret) {
@@ -45,7 +48,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
 
-    const isValid = githubActionsHandler.verifySignature(payload, signature, config.webhookSecret);
+    const isValid = verifyWebhookSignature("github", payload, request.headers, config.webhookSecret as string);
     if (!isValid) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }

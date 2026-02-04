@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, POST } from './route';
 import { NextRequest } from 'next/server';
 import prisma from '@/lib/db';
+import { encryptConfig } from '@/lib/encryption';
 
 // Mock the auth module
 vi.mock('@/auth', () => ({
@@ -73,7 +74,7 @@ describe('Integration API', () => {
         id: '1',
         type: 'slack',
         name: 'Slack Integration',
-        config: JSON.stringify(config),
+        config: encryptConfig(config),
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),

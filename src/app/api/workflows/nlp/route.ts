@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
             workflowId: savedWorkflow.id,
             type: step.type,
             name: step.name,
-            config: JSON.stringify(step.config),
+            config: step.config,
             order: i,
             nextStepId: step.nextStepId,
             conditionTrueStepId: step.conditionTrueStepId,

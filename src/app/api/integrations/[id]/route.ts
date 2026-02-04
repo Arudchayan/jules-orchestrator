@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { sanitizeConfig } from "@/lib/security";
 import { auth } from "@/auth";
+import { decryptConfig, encryptConfig } from "@/lib/encryption";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -36,11 +37,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         { status: 404 }
       );
     }
+    if (integration.deletedAt) {
+      return NextResponse.json(
+        { error: "Integration not found" },
+        { status: 404 }
+      );
+    }
 
     return NextResponse.json({
       integration: {
         ...integration,
-        config: sanitizeConfig(integration.config as string),
+        config: sanitizeConfig(decryptConfig(integration.config)),
       },
     });
   } catch (error) {
@@ -66,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
-    if (config !== undefined) updateData.config = JSON.stringify(config);
+    if (config !== undefined) updateData.config = encryptConfig(config);
     if (isActive !== undefined) updateData.isActive = isActive;
 
     const integration = await prisma.integration.update({
@@ -77,7 +84,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({
       integration: {
         ...integration,
-        config: sanitizeConfig(integration.config as string),
+        config: sanitizeConfig(decryptConfig(integration.config)),
       },
     });
   } catch (error) {
@@ -99,8 +106,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    await prisma.integration.delete({
+    await prisma.integration.update({
       where: { id },
+      data: {
+        deletedAt: new Date(),
+        isActive: false,
+      },
     });
 
     return NextResponse.json({ success: true });

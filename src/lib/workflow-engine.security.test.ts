@@ -9,6 +9,9 @@ vi.mock("@/lib/db", () => {
         create: vi.fn().mockResolvedValue({ id: "run-1" }),
         update: vi.fn().mockResolvedValue({}),
       },
+      dailyAnalytics: {
+        findUnique: vi.fn().mockResolvedValue({ estimatedCost: 0 }),
+      },
       stepExecution: {
         create: vi.fn().mockResolvedValue({ id: "exec-1" }),
         update: vi.fn().mockResolvedValue({}),

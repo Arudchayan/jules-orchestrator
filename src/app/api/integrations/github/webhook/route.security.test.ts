@@ -18,12 +18,12 @@ vi.mock('@/lib/db', () => ({
 // Mock github handler
 vi.mock('@/lib/integrations/github/handler', () => ({
   githubActionsHandler: {
-    verifySignature: vi.fn().mockReturnValue(true), // Assume signature is valid if checked
     parseWebhook: vi.fn().mockResolvedValue({ type: 'ci.completed', payload: {} }), // Valid event
   },
 }));
 
 import prisma from '@/lib/db';
+import { encryptConfig } from '@/lib/encryption';
 
 describe('GitHub Webhook Security', () => {
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe('GitHub Webhook Security', () => {
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
-      config: JSON.stringify({ webhookSecret: 'super-secret' }),
+      config: encryptConfig({ webhookSecret: 'super-secret' }),
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',
@@ -68,7 +68,7 @@ describe('GitHub Webhook Security', () => {
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
-      config: JSON.stringify({ }), // Empty config
+      config: encryptConfig({ }), // Empty config
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',

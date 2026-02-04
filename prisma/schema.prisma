@@ -19,6 +19,7 @@ model User {
   email         String    @unique
   name          String?
   image         String?
+  maxTokenQuota Int?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -37,6 +38,7 @@ model Team {
   id          String   @id @default(cuid())
   name        String
   slug        String   @unique
+  maxTokenQuota Int?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -104,6 +106,7 @@ model Workflow {
   name        String
   description String?
   isActive    Boolean  @default(true)
+  deletedAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -124,7 +127,7 @@ model WorkflowStep {
   id          String   @id @default(cuid())
   type        String   // session, condition, delay, notification, parallel, approval, retry, webhook
   name        String?
-  config      String   // JSON configuration
+  config      Json     // JSON configuration
   order       Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -137,6 +140,7 @@ model WorkflowStep {
   // Parallel execution
   parallelGroupId      String?  // Steps with same group run in parallel
   waitForAll           Boolean  @default(false) // Wait for all parallel steps
+  compensationStepId   String?  // Optional step to execute on failure
 
   // Relations
   workflowId  String
@@ -150,6 +154,9 @@ model WorkflowRun {
   startedAt   DateTime @default(now())
   completedAt DateTime?
   error       String?
+  currentStepId String?
+  resumeAt    DateTime?
+  pendingApprovalId String?
 
   // Context passing between steps
   context     String?  // JSON object with accumulated context
@@ -225,6 +232,9 @@ model Webhook {
   id          String   @id @default(cuid())
   name        String
   secret      String   // For signature verification
+  provider    String?  // github, slack, vercel, etc.
+  signatureHeader String? // Header to read signature from
+  signatureAlgorithm String? // sha256, sha1, etc.
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -259,9 +269,10 @@ model Integration {
   id          String   @id @default(cuid())
   type        String   // vercel, github_actions, slack, discord, sentry, railway, render, flyio, jira, linear, teams, email, datadog, snyk, dependabot, percy, logrocket
   name        String
-  config      String   // JSON encrypted configuration
+  config      Json     // JSON encrypted configuration
   isActive    Boolean  @default(true)
   lastSyncAt  DateTime?
+  deletedAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -602,6 +613,8 @@ model SessionAnalytics {
   completionTokens Int?
   totalTokens     Int?
   estimatedCost   Float?
+  autoFixMerged   Boolean  @default(false)
+  regressionCIRunId String?
 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -674,4 +687,6 @@ model ActivityLog {
   user        User?    @relation(fields: [userId], references: [id])
   sessionId   String?
   session     Session? @relation(fields: [sessionId], references: [id])
+
+  @@index([entityType, entityId])
 }

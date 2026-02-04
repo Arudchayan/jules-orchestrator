@@ -141,21 +141,43 @@ export class JulesClient {
         endpoint: string,
         options: RequestInit = {}
     ): Promise<T> {
-        const response = await fetch(`${JULES_API_BASE}${endpoint}`, {
-            ...options,
-            headers: {
-                "x-goog-api-key": this.apiKey,
-                "Content-Type": "application/json",
-                ...options.headers,
-            },
-        });
+        const { outboundRateLimiter } = await import("./outbound-rate-limit");
+        const maxRetries = 3;
 
-        if (!response.ok) {
-            const error = await response.text();
-            throw new JulesApiError(response.status, error);
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            await outboundRateLimiter.waitForSlot("jules-api");
+            const response = await fetch(`${JULES_API_BASE}${endpoint}`, {
+                ...options,
+                headers: {
+                    "x-goog-api-key": this.apiKey,
+                    "Content-Type": "application/json",
+                    ...options.headers,
+                },
+            });
+
+            if (response.status === 429) {
+                const retryAfterHeader = response.headers.get("retry-after");
+                const retryAfterSeconds = retryAfterHeader ? Number(retryAfterHeader) : 0;
+                const retryAfterMs = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+                    ? retryAfterSeconds * 1000
+                    : 1000 * attempt;
+                outboundRateLimiter.recordLimit("jules-api", retryAfterMs);
+
+                if (attempt < maxRetries) {
+                    await outboundRateLimiter.waitForSlot("jules-api");
+                    continue;
+                }
+            }
+
+            if (!response.ok) {
+                const error = await response.text();
+                throw new JulesApiError(response.status, error);
+            }
+
+            return response.json();
         }
 
-        return response.json();
+        throw new JulesApiError(429, "Rate limit exceeded");
     }
 
     // Sessions

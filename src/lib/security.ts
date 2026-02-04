@@ -1,6 +1,8 @@
 // Security utilities
 import { isIP } from "net";
 import { lookup } from "dns/promises";
+import crypto from "crypto";
+import { verifyHmacSignature } from "@/lib/integrations/utils";
 
 /**
  * Validates if an IP address is safe (not private/loopback)
@@ -108,4 +110,39 @@ export function sanitizeConfig(config: Record<string, unknown> | string): Record
   }
 
   return safeConfig;
+}
+
+export function verifyWebhookSignature(
+  provider: "github" | "slack" | "vercel",
+  payload: string,
+  headers: Headers,
+  secret: string
+): boolean {
+  if (!secret) return false;
+
+  switch (provider) {
+    case "github": {
+      const signature = headers.get("x-hub-signature-256") || headers.get("x-hub-signature") || "";
+      if (!signature) return false;
+      return verifyHmacSignature(payload, signature, secret, "sha256");
+    }
+    case "vercel": {
+      const signature = headers.get("x-vercel-signature") || "";
+      if (!signature) return false;
+      return verifyHmacSignature(payload, signature, secret, "sha1");
+    }
+    case "slack": {
+      const timestamp = headers.get("x-slack-request-timestamp") || "";
+      const signature = headers.get("x-slack-signature") || "";
+      if (!timestamp || !signature) return false;
+      const baseString = `v0:${timestamp}:${payload}`;
+      const expected = `v0=${crypto.createHmac("sha256", secret).update(baseString).digest("hex")}`;
+      const signatureBuffer = Buffer.from(signature);
+      const expectedBuffer = Buffer.from(expected);
+      if (signatureBuffer.length !== expectedBuffer.length) return false;
+      return crypto.timingSafeEqual(signatureBuffer, expectedBuffer);
+    }
+    default:
+      return false;
+  }
 }

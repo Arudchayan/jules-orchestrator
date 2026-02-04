@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
+import { decryptConfig } from "@/lib/encryption";
+import { verifyWebhookSignature } from "@/lib/security";
 
 // POST /api/integrations/vercel/webhook
 export async function POST(request: NextRequest) {
@@ -22,6 +24,7 @@ export async function POST(request: NextRequest) {
       where: {
         type: "vercel",
         isActive: true,
+        deletedAt: null,
       },
     });
 
@@ -31,11 +34,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse integration config
-    const config = JSON.parse(integration.config);
+    const config = decryptConfig(integration.config);
 
     // Verify signature if secret is configured
     if (config.webhookSecret && signature) {
-      const isValid = vercelHandler.verifySignature(payload, signature, config.webhookSecret);
+      const isValid = verifyWebhookSignature(
+        "vercel",
+        payload,
+        request.headers,
+        config.webhookSecret as string
+      );
       if (!isValid) {
         return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
       }

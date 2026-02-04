@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
+import { resumeWorkflowRun } from "@/lib/workflow-engine";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -80,6 +81,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         }),
       },
     });
+
+    if (approval.workflowRunId) {
+      try {
+        await resumeWorkflowRun(approval.workflowRunId);
+      } catch (resumeError) {
+        console.error("Failed to resume workflow run:", resumeError);
+      }
+    }
 
     return NextResponse.json({
       success: true,
