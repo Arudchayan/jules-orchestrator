@@ -145,7 +145,7 @@ describe("Data Management", () => {
 
     describe("exportWorkflow", () => {
         it("should trigger download with correct workflow data", () => {
-            // @ts-ignore
+            // @ts-expect-error - testing partial mock
             const mockWorkflow: Workflow = {
                 id: "w1",
                 name: "Test Workflow",
