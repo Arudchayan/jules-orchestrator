@@ -5,7 +5,11 @@ import { vi } from "vitest";
 // Mock the store
 const mockUseAutopilotStore = vi.fn();
 vi.mock("@/lib/autopilot", () => ({
-  useAutopilotStore: () => mockUseAutopilotStore(),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  useAutopilotStore: (selector: any) => {
+    const state = mockUseAutopilotStore();
+    return selector ? selector(state) : state;
+  },
 }));
 
 // Mock other dependencies

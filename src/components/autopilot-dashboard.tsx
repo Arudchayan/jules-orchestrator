@@ -34,6 +34,36 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ChevronDown, FileCode2, GitBranch } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
+
+function AutopilotLogs() {
+  const logs = useAutopilotStore((state) => state.logs);
+
+  return (
+    <Card className="h-full bg-slate-950 text-slate-50 border-slate-800 flex flex-col">
+      <CardHeader className="py-3 border-b border-slate-900">
+        <CardTitle className="text-xs font-mono flex items-center gap-2">
+          <Terminal className="h-3 w-3" />
+          System Logs
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex-1 p-0 min-h-0">
+        <ScrollArea className="h-full p-4">
+          <div className="font-mono text-xs space-y-1">
+            {logs.map((log, i) => (
+              <div key={i} className="opacity-80 border-b border-slate-900/50 py-0.5 last:border-0">
+                {log}
+              </div>
+            ))}
+            {logs.length === 0 && (
+              <span className="opacity-50 italic">No logs yet.</span>
+            )}
+          </div>
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function AutopilotDashboard() {
   const {
@@ -43,7 +73,6 @@ export function AutopilotDashboard() {
     geminiKey,
     queue,
     history,
-    logs,
     sourceId,
     model,
     selectedBranch,
@@ -57,7 +86,13 @@ export function AutopilotDashboard() {
     setSelectedBranch,
     clearQueue,
     tick
-  } = useAutopilotStore();
+  } = useAutopilotStore(
+    useShallow((state) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { logs, ...rest } = state;
+      return rest;
+    })
+  );
 
   const [sources, setSources] = React.useState<Source[]>([]);
   const [loadingSources, setLoadingSources] = React.useState(false);
@@ -408,28 +443,7 @@ export function AutopilotDashboard() {
             </TabsContent>
 
             <TabsContent value="logs" className="flex-1 min-h-0">
-                 <Card className="h-full bg-slate-950 text-slate-50 border-slate-800 flex flex-col">
-                    <CardHeader className="py-3 border-b border-slate-900">
-                        <CardTitle className="text-xs font-mono flex items-center gap-2">
-                            <Terminal className="h-3 w-3" />
-                            System Logs
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex-1 p-0 min-h-0">
-                        <ScrollArea className="h-full p-4">
-                            <div className="font-mono text-xs space-y-1">
-                                {logs.map((log, i) => (
-                                    <div key={i} className="opacity-80 border-b border-slate-900/50 py-0.5 last:border-0">
-                                        {log}
-                                    </div>
-                                ))}
-                                {logs.length === 0 && (
-                                    <span className="opacity-50 italic">No logs yet.</span>
-                                )}
-                            </div>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
+                <AutopilotLogs />
             </TabsContent>
 
             <TabsContent value="history" className="flex-1 min-h-0">
