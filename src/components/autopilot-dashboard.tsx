@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { ChevronDown, FileCode2, GitBranch } from "lucide-react";
 
 export function AutopilotDashboard() {
@@ -191,8 +192,9 @@ export function AutopilotDashboard() {
             </div>
 
             <div className="space-y-2">
-                <label className="text-sm font-medium">Current Goal</label>
+                <Label htmlFor="goal-input" className="text-sm font-medium">Current Goal</Label>
                 <Textarea
+                    id="goal-input"
                     placeholder="E.g. Refactor the authentication system and add 90% test coverage."
                     className="min-h-[100px] resize-none"
                     value={goal}
@@ -233,9 +235,9 @@ export function AutopilotDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Model</label>
+                    <Label htmlFor="model-select" className="text-sm font-medium">Model</Label>
                     <Select value={model} onValueChange={setModel} disabled={isActive}>
-                        <SelectTrigger>
+                        <SelectTrigger id="model-select">
                             <SelectValue placeholder="Select model" />
                         </SelectTrigger>
                         <SelectContent>
@@ -258,7 +260,7 @@ export function AutopilotDashboard() {
 
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                         <label className="text-sm font-medium">Repository</label>
+                         <Label htmlFor="repo-input" className="text-sm font-medium">Repository</Label>
                          {!loadingSources && sources.length > 0 && (
                              <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setManualSourceMode(!manualSourceMode)}>
                                  {manualSourceMode ? "Select from list" : "Enter manually"}
@@ -269,6 +271,7 @@ export function AutopilotDashboard() {
                         <div className="h-9 w-full rounded-md border border-input bg-muted animate-pulse" />
                     ) : manualSourceMode ? (
                         <Input
+                            id="repo-input"
                             placeholder="owner/repo"
                             value={sourceId}
                             onChange={(e) => setSourceId(e.target.value)}
@@ -276,7 +279,7 @@ export function AutopilotDashboard() {
                         />
                     ) : (
                         <Select value={sourceId} onValueChange={setSourceId} disabled={isActive}>
-                            <SelectTrigger>
+                            <SelectTrigger id="repo-input">
                                 <SelectValue placeholder="Select a repository..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -291,12 +294,12 @@ export function AutopilotDashboard() {
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Branch (Optional)</label>
+                    <Label htmlFor="branch-input" className="text-sm font-medium">Branch (Optional)</Label>
                     <div className="relative">
                         {!manualSourceMode && sources.find((s) => s.name === sourceId)?.githubRepo?.branches &&
                         sources.find((s) => s.name === sourceId)!.githubRepo!.branches!.length > 0 ? (
                             <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={isActive}>
-                                <SelectTrigger>
+                                <SelectTrigger id="branch-input">
                                     <SelectValue placeholder="Select branch (default: main)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -314,6 +317,7 @@ export function AutopilotDashboard() {
                             <>
                                 <GitBranch className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
+                                    id="branch-input"
                                     className="pl-9"
                                     placeholder="main"
                                     value={selectedBranch}
@@ -326,8 +330,9 @@ export function AutopilotDashboard() {
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium">Gemini API Key</label>
+                    <Label htmlFor="gemini-key" className="text-sm font-medium">Gemini API Key</Label>
                     <Input
+                        id="gemini-key"
                         type="password"
                         placeholder="AIzaSy..."
                         value={geminiKey}
