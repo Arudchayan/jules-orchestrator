@@ -125,7 +125,7 @@ describe('Autopilot Store Logic', () => {
             'Test Goal',
             expect.any(Array),
             expect.any(Array),
-            'Summary exists.'
+            'Summary exists.', 5
         );
         expect(useAutopilotStore.getState().queue).toHaveLength(1);
     });

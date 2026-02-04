@@ -85,7 +85,11 @@ export function AutopilotDashboard() {
     setModel,
     setSelectedBranch,
     clearQueue,
-    tick
+    tick,
+    ideasPerBatch,
+    executionMode,
+    setIdeasPerBatch,
+    setExecutionMode
   } = useAutopilotStore(
     useShallow((state) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -361,6 +365,34 @@ export function AutopilotDashboard() {
                                 />
                             </>
                         )}
+                    </div>
+                </div>
+
+
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="exec-mode" className="text-sm font-medium">Execution Strategy</Label>
+                        <Select value={executionMode} onValueChange={(v: "batch" | "continuous") => setExecutionMode(v)} disabled={isActive}>
+                            <SelectTrigger id="exec-mode">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="batch">Batch (Wait for all)</SelectItem>
+                                <SelectItem value="continuous">Continuous (Queue-based)</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="ideas-count" className="text-sm font-medium">Ideas per Batch</Label>
+                        <Input
+                            id="ideas-count"
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={ideasPerBatch}
+                            onChange={(e) => setIdeasPerBatch(parseInt(e.target.value) || 5)}
+                            disabled={isActive}
+                        />
                     </div>
                 </div>
 

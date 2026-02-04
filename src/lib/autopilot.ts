@@ -21,7 +21,12 @@ interface AutopilotState {
   sourceId: string;
   maxConcurrent: number;
   model: string;
-  selectedBranch: string;
+      selectedBranch: string;
+
+  // Execution Config
+  // Execution Config
+  executionMode: "batch" | "continuous";
+  ideasPerBatch: number;
 
   // Analysis State
   analysisSessionId: string | null;
@@ -39,7 +44,9 @@ interface AutopilotState {
   setGeminiKey: (key: string) => void;
   setSourceId: (sourceId: string) => void;
   setModel: (model: string) => void;
-  setSelectedBranch: (branch: string) => void;
+      setSelectedBranch: (branch: string) => void;
+  setExecutionMode: (mode: "batch" | "continuous") => void;
+  setIdeasPerBatch: (count: number) => void;
   clearQueue: () => void;
   addLog: (message: string) => void;
   resetAnalysis: () => void;
@@ -56,8 +63,10 @@ export const useAutopilotStore = create<AutopilotState>()(
       geminiKey: "",
       sourceId: "",
       maxConcurrent: 1,
-      model: "gemini-2.0-flash",
+                  model: "gemini-2.0-flash",
       selectedBranch: "",
+      executionMode: "batch",
+      ideasPerBatch: 5,
 
       analysisSessionId: null,
       repoSummary: null,
@@ -75,8 +84,10 @@ export const useAutopilotStore = create<AutopilotState>()(
       setGoal: (goal) => set({ goal }),
       setGeminiKey: (geminiKey) => set({ geminiKey }),
       setSourceId: (sourceId) => set({ sourceId, repoSummary: null, analysisSessionId: null }), // Reset analysis on source change
-      setModel: (model) => set({ model }),
+                  setModel: (model) => set({ model }),
       setSelectedBranch: (selectedBranch) => set({ selectedBranch }),
+      setExecutionMode: (executionMode) => set({ executionMode }),
+      setIdeasPerBatch: (ideasPerBatch) => set({ ideasPerBatch }),
 
       resetAnalysis: () => set({ repoSummary: null, analysisSessionId: null }),
 
@@ -165,7 +176,7 @@ export const useAutopilotStore = create<AutopilotState>()(
                  state.addLog("Starting repository analysis...");
                  try {
                      const session = await julesClient.createSession({
-                         prompt: "Analyze this repository. Explain the architecture, key technologies, and what features are implemented. Be concise but technical.",
+                         prompt: "Perform a DEEP ANALYSIS of this repository. 1. List all files recursively (excluding node_modules). 2. Read README.md, package.json, and AGENTS.md. 3. Summarize Tech Stack, File Structure, and Key Patterns. Output a COMPREHENSIVE report.",
                          title: "[Auto-Analysis] Repository Context",
                          sourceContext,
                          requirePlanApproval: false,
@@ -248,9 +259,12 @@ export const useAutopilotStore = create<AutopilotState>()(
           }
 
           // 4. Queue Empty & Analysis Done? Brainstorm!
-          if (!state.isThinking) {
+          const activeTasks = state.history.filter(t => t.status === "running");
+          const shouldBrainstorm = state.queue.length === 0 && !state.isThinking && (state.executionMode === "continuous" || activeTasks.length === 0);
+
+          if (shouldBrainstorm) {
              set({ isThinking: true });
-             state.addLog("Queue empty. Brainstorming new tasks...");
+             state.addLog(`Queue empty (Mode: ${state.executionMode}). Brainstorming new tasks...`);
 
              try {
                const gemini = new GeminiClient(state.geminiKey, state.model);
@@ -267,7 +281,8 @@ export const useAutopilotStore = create<AutopilotState>()(
                  state.goal,
                  completedTasks,
                  failedTasks,
-                 state.repoSummary || undefined
+                 state.repoSummary || undefined,
+                 state.ideasPerBatch
                );
 
                if (newTasks.length === 0) {
@@ -306,8 +321,10 @@ export const useAutopilotStore = create<AutopilotState>()(
         sourceId: state.sourceId,
         maxConcurrent: state.maxConcurrent,
         history: state.history,
-        model: state.model,
+                        model: state.model,
         selectedBranch: state.selectedBranch,
+        executionMode: state.executionMode,
+        ideasPerBatch: state.ideasPerBatch,
         repoSummary: state.repoSummary, // Persist analysis
         isActive: state.isActive,
         queue: state.queue,
