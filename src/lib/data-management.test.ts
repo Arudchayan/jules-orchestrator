@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { exportData, importData, validateImportData } from "./data-management";
+import { exportData, importData, validateImportData, exportWorkflow, importWorkflow } from "./data-management";
 import { useAppStore } from "./store";
 
 // Mock the store module
@@ -12,6 +12,7 @@ vi.mock("./store", () => ({
 describe("Data Management", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        // Reset crypto mock if needed, or rely on individual tests
     });
 
     describe("validateImportData", () => {
@@ -139,6 +140,103 @@ describe("Data Management", () => {
             const result = importData(invalidJson);
             expect(result.success).toBe(false);
             expect(result.message).toContain("Invalid backup file");
+        });
+    });
+
+    describe("exportWorkflow", () => {
+        it("should trigger download with correct workflow data", () => {
+            // @ts-expect-error - testing partial mock
+            const mockWorkflow: Workflow = {
+                id: "w1",
+                name: "Test Workflow",
+                steps: [{ id: "s1", type: "session" as const, config: {} }],
+                createdAt: "2024-01-01",
+                updatedAt: "2024-01-01"
+            };
+
+            // Mock browser APIs
+            const mockUrl = "blob:test-url";
+            global.URL.createObjectURL = vi.fn().mockReturnValue(mockUrl);
+            global.URL.revokeObjectURL = vi.fn();
+
+            const mockLink = {
+                href: "",
+                download: "",
+                click: vi.fn(),
+            } as unknown as HTMLAnchorElement;
+
+            const createElementSpy = vi.spyOn(document, "createElement").mockReturnValue(mockLink);
+            const appendChildSpy = vi.spyOn(document.body, "appendChild").mockImplementation(() => mockLink);
+            const removeChildSpy = vi.spyOn(document.body, "removeChild").mockImplementation(() => mockLink);
+
+            exportWorkflow(mockWorkflow);
+
+            expect(global.URL.createObjectURL).toHaveBeenCalled();
+            expect(createElementSpy).toHaveBeenCalledWith("a");
+            expect(mockLink.href).toBe(mockUrl);
+            expect(mockLink.download).toBe("workflow-test-workflow.json");
+            expect(mockLink.click).toHaveBeenCalled();
+
+            // cleanup
+            createElementSpy.mockRestore();
+            appendChildSpy.mockRestore();
+            removeChildSpy.mockRestore();
+        });
+    });
+
+    describe("importWorkflow", () => {
+        it("should import workflow with regenerated IDs", () => {
+            const addWorkflow = vi.fn();
+             // @ts-expect-error - mockReturnValue is not on the original type but added by vi.mock
+            useAppStore.getState.mockReturnValue({
+                addWorkflow,
+            });
+
+            // Mock crypto.randomUUID
+            const mockUUIDs = ["new-wf-id", "new-step-id-1", "new-step-id-2"];
+            let uuidIndex = 0;
+            global.crypto.randomUUID = vi.fn().mockImplementation(() => mockUUIDs[uuidIndex++] || "fallback-uuid");
+
+            const validWorkflowJson = JSON.stringify({
+                version: 1,
+                type: "workflow",
+                timestamp: "2024-01-01",
+                data: {
+                    id: "old-wf-id",
+                    name: "My Workflow",
+                    steps: [
+                        { id: "old-step-1", type: "session", config: {}, nextStepId: "old-step-2" },
+                        { id: "old-step-2", type: "delay", config: {} }
+                    ],
+                    createdAt: "2024-01-01",
+                    updatedAt: "2024-01-01"
+                }
+            });
+
+            const result = importWorkflow(validWorkflowJson);
+
+            expect(result.success).toBe(true);
+            expect(result.workflowId).toBe("new-wf-id");
+
+            expect(addWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+                id: "new-wf-id",
+                name: "My Workflow (Imported)",
+                steps: [
+                    expect.objectContaining({
+                        id: "new-step-id-1",
+                        nextStepId: "new-step-id-2"
+                    }),
+                    expect.objectContaining({
+                        id: "new-step-id-2"
+                    })
+                ]
+            }));
+        });
+
+        it("should fail validation for invalid workflow file", () => {
+             const result = importWorkflow(JSON.stringify({ version: 1, type: "backup", data: {} }));
+             expect(result.success).toBe(false);
+             expect(result.message).toContain("Invalid workflow file");
         });
     });
 });
