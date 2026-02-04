@@ -47,8 +47,6 @@ interface AutopilotState {
       setSelectedBranch: (branch: string) => void;
   setExecutionMode: (mode: "batch" | "continuous") => void;
   setIdeasPerBatch: (count: number) => void;
-  setExecutionMode: (mode: "batch" | "continuous") => void;
-  setIdeasPerBatch: (count: number) => void;
   clearQueue: () => void;
   addLog: (message: string) => void;
   resetAnalysis: () => void;
