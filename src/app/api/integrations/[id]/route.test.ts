@@ -33,7 +33,7 @@ describe('Integration ID API', () => {
     id: '1',
     type: 'slack',
     name: 'Slack Integration',
-    config: encryptConfig(mockConfig),
+    config: JSON.stringify(encryptConfig(mockConfig)),
     isActive: true,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -111,7 +111,7 @@ describe('Integration ID API', () => {
       // @ts-expect-error - Mocking partial return type
       vi.mocked(prisma.integration.update).mockResolvedValue({
         ...mockIntegration,
-        config: encryptConfig(updateBody.config),
+        config: JSON.stringify(encryptConfig(updateBody.config)),
       });
 
       const response = await PATCH(req, { params: Promise.resolve({ id: '1' }) });

@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
-    if (config !== undefined) updateData.config = encryptConfig(config);
+    if (config !== undefined) updateData.config = JSON.stringify(encryptConfig(config));
     if (isActive !== undefined) updateData.isActive = isActive;
 
     const integration = await prisma.integration.update({

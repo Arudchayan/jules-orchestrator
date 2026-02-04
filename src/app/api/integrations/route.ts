@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       data: {
         type,
         name,
-        config: encryptConfig(config),
+        config: JSON.stringify(encryptConfig(config)),
         isActive: true,
       },
     });

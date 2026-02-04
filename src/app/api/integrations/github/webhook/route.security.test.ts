@@ -36,7 +36,7 @@ describe('GitHub Webhook Security', () => {
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
-      config: encryptConfig({ webhookSecret: 'super-secret' }),
+      config: JSON.stringify(encryptConfig({ webhookSecret: 'super-secret' })),
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',
@@ -68,7 +68,7 @@ describe('GitHub Webhook Security', () => {
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
-      config: encryptConfig({ }), // Empty config
+      config: JSON.stringify(encryptConfig({ })), // Empty config
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',

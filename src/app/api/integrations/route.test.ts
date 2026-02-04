@@ -74,7 +74,7 @@ describe('Integration API', () => {
         id: '1',
         type: 'slack',
         name: 'Slack Integration',
-        config: encryptConfig(config),
+        config: JSON.stringify(encryptConfig(config)),
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),

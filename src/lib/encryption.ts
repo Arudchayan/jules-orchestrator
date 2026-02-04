@@ -48,13 +48,15 @@ export function isEncryptedPayload(value: unknown): value is EncryptedPayload {
 
 export function decryptConfig(payload: unknown): Record<string, unknown> {
   if (!payload) return {};
-  if (!isEncryptedPayload(payload)) {
-    return payload as Record<string, unknown>;
+  const parsedPayload =
+    typeof payload === "string" ? (JSON.parse(payload) as unknown) : payload;
+  if (!isEncryptedPayload(parsedPayload)) {
+    return parsedPayload as Record<string, unknown>;
   }
 
-  const iv = Buffer.from(payload.iv, "base64");
-  const tag = Buffer.from(payload.tag, "base64");
-  const cipherText = Buffer.from(payload.cipherText, "base64");
+  const iv = Buffer.from(parsedPayload.iv, "base64");
+  const tag = Buffer.from(parsedPayload.tag, "base64");
+  const cipherText = Buffer.from(parsedPayload.cipherText, "base64");
 
   const decipher = createDecipheriv(ALGORITHM, getKey(), iv);
   decipher.setAuthTag(tag);
