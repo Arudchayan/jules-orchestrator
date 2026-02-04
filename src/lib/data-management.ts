@@ -14,6 +14,13 @@ interface BackupData {
     };
 }
 
+interface WorkflowExportData {
+    version: number;
+    type: "workflow";
+    timestamp: string;
+    data: Workflow;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -32,11 +39,27 @@ export function exportData(): void {
         },
     };
 
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    downloadJson(backup, `jules-backup-${new Date().toISOString().split("T")[0]}.json`);
+}
+
+export function exportWorkflow(workflow: Workflow): void {
+    const exportData: WorkflowExportData = {
+        version: BACKUP_VERSION,
+        type: "workflow",
+        timestamp: new Date().toISOString(),
+        data: workflow,
+    };
+
+    const filename = `workflow-${workflow.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+function downloadJson(data: unknown, filename: string): void {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `jules-backup-${new Date().toISOString().split("T")[0]}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -53,6 +76,9 @@ export function validateImportData(json: unknown): json is BackupData {
     if (typeof data.version !== "number") return false;
     if (!data.data || typeof data.data !== "object") return false;
 
+    // Check if it's a full backup
+    if (data.type === "workflow") return false;
+
     const d = data.data;
     return (
         Array.isArray(d.workflows) &&
@@ -62,6 +88,21 @@ export function validateImportData(json: unknown): json is BackupData {
         Array.isArray(d.models) &&
         (d.theme === "dark" || d.theme === "light" || d.theme === "system") &&
         typeof d.debugMode === "boolean"
+    );
+}
+
+function validateWorkflowImport(json: unknown): json is WorkflowExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "workflow" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        Array.isArray(data.data.steps)
     );
 }
 
@@ -90,5 +131,57 @@ export function importData(jsonData: string): { success: boolean; message: strin
     } catch (e) {
         console.error("Import failed:", e);
         return { success: false, message: "Failed to parse backup file." };
+    }
+}
+
+export function importWorkflow(jsonData: string): { success: boolean; message: string; workflowId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateWorkflowImport(parsed)) {
+            return { success: false, message: "Invalid workflow file format." };
+        }
+
+        const workflow = parsed.data;
+        const store = useAppStore.getState();
+
+        // Generate new ID for the workflow
+        const newWorkflowId = crypto.randomUUID();
+
+        // Map old step IDs to new step IDs
+        const stepIdMap = new Map<string, string>();
+        workflow.steps.forEach(step => {
+            stepIdMap.set(step.id, crypto.randomUUID());
+        });
+
+        // Clone steps with new IDs and update references
+        const newSteps = workflow.steps.map(step => {
+            const newId = stepIdMap.get(step.id)!;
+
+            return {
+                ...step,
+                id: newId,
+                // Update references if they exist
+                nextStepId: step.nextStepId ? stepIdMap.get(step.nextStepId) || step.nextStepId : undefined,
+                conditionTrueStepId: step.conditionTrueStepId ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId : undefined,
+                conditionFalseStepId: step.conditionFalseStepId ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId : undefined,
+            };
+        });
+
+        const newWorkflow: Workflow = {
+            ...workflow,
+            id: newWorkflowId,
+            name: `${workflow.name} (Imported)`,
+            steps: newSteps,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addWorkflow(newWorkflow);
+
+        return { success: true, message: "Workflow imported successfully.", workflowId: newWorkflowId };
+    } catch (e) {
+        console.error("Workflow import failed:", e);
+        return { success: false, message: "Failed to parse workflow file." };
     }
 }

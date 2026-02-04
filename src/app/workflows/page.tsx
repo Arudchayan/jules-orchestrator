@@ -1,8 +1,9 @@
 "use client"
 
-import { GitBranch, Play, Plus, Settings2, Trash2 } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useRef } from "react"
+import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
@@ -21,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
+import { exportWorkflow, importWorkflow } from "@/lib/data-management"
 
 type WorkflowRunState = {
   status: "idle" | "running" | "success" | "error"
@@ -46,6 +48,34 @@ export default function WorkflowsPage() {
   const [runStatuses, setRunStatuses] = useState<
     Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
   >({})
+
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = importWorkflow(text)
+
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to read workflow file")
+    } finally {
+      // Reset input
+      e.target.value = ""
+    }
+  }
 
   const handleCreate = () => {
     if (!name) return
@@ -171,10 +201,23 @@ export default function WorkflowsPage() {
         title="Workflows"
         description="Chain tasks together for automation"
       >
-        <Button onClick={() => setIsCreating(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Workflow
-        </Button>
+        <div className="flex gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept=".json"
+            onChange={handleFileChange}
+          />
+          <Button variant="outline" onClick={handleImportClick}>
+            <Upload className="mr-2 h-4 w-4" />
+            Import
+          </Button>
+          <Button onClick={() => setIsCreating(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            New Workflow
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Create Form */}
@@ -271,6 +314,15 @@ export default function WorkflowsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-foreground"
+                        aria-label="Export workflow"
+                        onClick={() => exportWorkflow(workflow)}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"

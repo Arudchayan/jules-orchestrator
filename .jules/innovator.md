@@ -4,3 +4,8 @@
 Opportunity: The backend already has a robust `CodebaseHealth` model and service (`src/lib/codebase-health.ts`) with a corresponding API (`src/app/api/health/route.ts`), but there is absolutely no frontend UI to visualize this data. Users are flying blind regarding their technical debt and code quality trends.
 Learning: The application uses `recharts` for visualization, dynamically imported to save bundle size. I should follow this pattern.
 Prevention: Ensure `recharts` components are dynamically imported.
+
+2024-05-23 — Workflow Export/Import & Duplication
+Opportunity: Users needed a way to share workflows or back them up individually. Additionally, there was no "Duplicate Workflow" feature. Implementing Export/Import solves both, as Importing an exported workflow acts as a duplicate operation.
+Learning: When importing complex nested structures like Workflows (with Steps referencing each other), simple ID regeneration is insufficient. One must create a map of OldID -> NewID and update all internal references (e.g. `nextStepId`, `conditionTrueStepId`) to maintain integrity while avoiding collisions.
+Prevention: Always verify referential integrity when regenerating IDs for imported data structures.
