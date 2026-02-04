@@ -30,7 +30,8 @@ export class GeminiClient {
     goal: string,
     completedTasks: string[] = [],
     failedTasks: string[] = [],
-    repoSummary?: string
+    repoSummary?: string,
+    taskCount: number = 5
   ): Promise<GeneratedTask[]> {
     const systemPrompt = `
       You are an expert Technical Project Manager and Software Architect.
@@ -38,7 +39,7 @@ export class GeminiClient {
 
       High-Level Goal: "${goal}"
 
-      Repository Context:
+      Repository Context (USE THIS DEEP ANALYSIS):
       ${repoSummary ? repoSummary : "No repository analysis available."}
 
       Task History:
@@ -47,7 +48,7 @@ export class GeminiClient {
 
       Instructions:
       1. Analyze the goal, repository context, and progress.
-      2. Generate 3-5 next logical steps (tasks).
+      2. Generate exactly ${taskCount} next logical steps (tasks).
       3. Each task must have a detailed 'prompt' that gives the AI agent specific context (e.g., "Create file X", "Refactor function Y", "Write tests for Z").
       4. Avoid vague tasks like "Think about X". Be concrete: "Implement X".
       5. If a previous task failed, propose a fix or a debugging step.
