@@ -99,8 +99,18 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Rate limiting - Layer 2: User-based (Defense in Depth)
+    const email = session.user.email;
+    const userRateLimit = checkRateLimit(`activity:post:user:${email}`, RATE_LIMITS.write);
+    if (!userRateLimit.success) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+      );
     }
 
     const body = await request.json();
@@ -114,7 +124,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { type, action, entityType, entityId, metadata, userId, sessionId } = validation.data;
+    const { type, action, entityType, entityId, metadata, sessionId } = validation.data;
+
+    // Find user in DB to link activity
+    const dbUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
 
     const activity = await prisma.activityLog.create({
       data: {
@@ -123,7 +139,7 @@ export async function POST(request: NextRequest) {
         entityType,
         entityId,
         metadata: metadata ? JSON.stringify(metadata) : null,
-        userId,
+        userId: dbUser?.id, // Securely link to authenticated user
         sessionId,
       },
     });
