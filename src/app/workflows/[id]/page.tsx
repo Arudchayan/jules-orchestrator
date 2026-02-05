@@ -19,9 +19,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
 import { ArrowLeft, Plus, Save } from "lucide-react";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dagre from "dagre";
 import { toast } from "sonner";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { WorkflowStepEditor } from "@/components/workflow-step-editor";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
@@ -67,13 +69,21 @@ export default function WorkflowEditorPage() {
     const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
+    const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [tempStepData, setTempStepData] = useState<Partial<WorkflowStep> | null>(null);
+
     // 1. Load Workflow -> Graph
     useEffect(() => {
         if (!workflow) return;
 
         const initialNodes: Node[] = workflow.steps.map((step) => ({
             id: step.id,
-            data: { label: step.name || step.type, stepType: step.type },
+            data: {
+                label: step.name || step.type,
+                stepType: step.type,
+                step: step // Store full step data
+            },
             position: { x: 0, y: 0 },
             style: {
                 background: '#1e293b',
@@ -142,6 +152,13 @@ export default function WorkflowEditorPage() {
         [setEdges],
     );
 
+    const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+        if (node.id === 'start') return;
+        setSelectedNodeId(node.id);
+        setTempStepData((node.data.step as Partial<WorkflowStep>) || {});
+        setIsSheetOpen(true);
+    }, []);
+
     const handleSave = () => {
         if (!workflow) return;
 
@@ -152,7 +169,7 @@ export default function WorkflowEditorPage() {
         const newSteps: WorkflowStep[] = nodes
             .filter(n => n.id !== 'start') // Exclude dummy start node
             .map((node) => {
-                const existingStep = workflow.steps.find(s => s.id === node.id);
+                const stepData = node.data.step as Partial<WorkflowStep> | undefined;
                 const outEdges = edges.filter(e => e.source === node.id);
 
                 const nextStepId = outEdges.find(e => !e.label)?.target;
@@ -163,7 +180,7 @@ export default function WorkflowEditorPage() {
                     id: node.id,
                     type: (node.data.stepType as WorkflowStep['type']) || 'session',
                     name: (node.data.label as string) || 'New Step',
-                    config: existingStep?.config || {}, // Preserve existing config
+                    config: stepData?.config || {},
                     nextStepId: nextStepId,
                     conditionTrueStepId: conditionTrueStepId,
                     conditionFalseStepId: conditionFalseStepId
@@ -245,6 +262,7 @@ export default function WorkflowEditorPage() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onConnect={onConnect}
+                    onNodeClick={onNodeClick}
                     fitView
                     className="bg-slate-950"
                 >
@@ -258,6 +276,38 @@ export default function WorkflowEditorPage() {
                     </Panel>
                 </ReactFlow>
             </div>
+
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto">
+                    <SheetHeader>
+                        <SheetTitle>Edit Step</SheetTitle>
+                    </SheetHeader>
+                    {selectedNodeId && tempStepData && (
+                        <WorkflowStepEditor
+                            step={tempStepData}
+                            onChange={(step) => setTempStepData((prev) => ({ ...prev, ...step }))}
+                            onSave={() => {
+                                setNodes((nds) => nds.map((node) => {
+                                    if (node.id === selectedNodeId) {
+                                        return {
+                                            ...node,
+                                            data: {
+                                                ...node.data,
+                                                label: tempStepData.name || tempStepData.type,
+                                                stepType: tempStepData.type,
+                                                step: { ...(node.data.step as object), ...tempStepData }
+                                            }
+                                        };
+                                    }
+                                    return node;
+                                }));
+                                setIsSheetOpen(false);
+                            }}
+                            onCancel={() => setIsSheetOpen(false)}
+                        />
+                    )}
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }

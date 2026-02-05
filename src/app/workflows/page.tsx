@@ -23,6 +23,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { exportWorkflow, importWorkflow } from "@/lib/data-management"
+import { WorkflowStepEditor } from "@/components/workflow-step-editor"
 
 type WorkflowRunState = {
   status: "idle" | "running" | "success" | "error"
@@ -476,205 +477,21 @@ export default function WorkflowsPage() {
             <DialogHeader>
                 <DialogTitle>{editingStep && (editingStep.id ? "Edit Step" : "Add Step") || ""}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Step Type</label>
-              <select
-                value={editingStep?.type}
-                onChange={(e) =>
-                  setEditingStep((s) => {
-                    setValidationError(null)
-                    return {
-                      ...s,
-                      type: e.target.value as WorkflowStep["type"],
-                    }
-                  })
-                }
-                className="w-full h-10 rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <option value="session">Jules Session</option>
-                <option value="condition">Condition</option>
-                <option value="delay">Delay</option>
-                <option value="notification">Notification</option>
-              </select>
-            </div>
-
-            {editingStep?.type === "session" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Prompt Template</label>
-                <Textarea
-                  placeholder="Describe the task for this step..."
-                  value={(editingStep?.config?.prompt as string) || ""}
-                  onChange={(e) =>
-                    setEditingStep((s) => ({
-                      ...s,
-                      config: { ...s?.config, prompt: e.target.value },
-                    }))
-                  }
-                />
-                <Input
-                  placeholder="Source ID (e.g. sources/abc123)"
-                  value={(editingStep?.config?.sourceId as string) || ""}
-                  onChange={(e) =>
-                    setEditingStep((s) => ({
-                      ...s,
-                      config: { ...s?.config, sourceId: e.target.value },
-                    }))
-                  }
-                />
-                <Input
-                  placeholder="Starting branch (optional)"
-                  value={(editingStep?.config?.branch as string) || ""}
-                  onChange={(e) =>
-                    setEditingStep((s) => ({
-                      ...s,
-                      config: { ...s?.config, branch: e.target.value },
-                    }))
-                  }
-                />
-              </div>
-            )}
-
-            {editingStep?.type === "condition" && (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Left Value</label>
-                  <Input
-                    placeholder='Use "$lastSessionState", "$lastStepType", or a literal value'
-                    value={(editingStep?.config?.left as string) || ""}
-                    onChange={(e) =>
-                      setEditingStep((s) => ({
-                        ...s,
-                        config: { ...s?.config, left: e.target.value },
-                      }))
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Variables: $lastSessionState, $lastSessionId, $lastStepType, $lastStepId
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Operator</label>
-                  <select
-                    value={(editingStep?.config?.operator as string) || "truthy"}
-                    onChange={(e) =>
-                      setEditingStep((s) => ({
-                        ...s,
-                        config: { ...s?.config, operator: e.target.value },
-                      }))
-                    }
-                    className="w-full h-10 rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <option value="truthy">Truthy (left value exists)</option>
-                    <option value="equals">Equals</option>
-                    <option value="not_equals">Not equals</option>
-                    <option value="contains">Contains</option>
-                    <option value="greater_than">Greater than</option>
-                    <option value="less_than">Less than</option>
-                  </select>
-                </div>
-                {(editingStep?.config?.operator as string) !== "truthy" && (
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Right Value</label>
-                    <Input
-                      placeholder="Value to compare against"
-                      value={(editingStep?.config?.right as string) || ""}
-                      onChange={(e) =>
-                        setEditingStep((s) => ({
-                          ...s,
-                          config: { ...s?.config, right: e.target.value },
-                        }))
-                      }
-                    />
-                  </div>
-                )}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">If True → Step ID</label>
-                    <Input
-                      placeholder="Step ID to jump to if true"
-                      value={(editingStep?.conditionTrueStepId as string) || ""}
-                      onChange={(e) =>
-                        setEditingStep((s) => ({
-                          ...s,
-                          conditionTrueStepId: e.target.value || undefined,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">If False → Step ID</label>
-                    <Input
-                      placeholder="Step ID to jump to if false"
-                      value={(editingStep?.conditionFalseStepId as string) || ""}
-                      onChange={(e) =>
-                        setEditingStep((s) => ({
-                          ...s,
-                          conditionFalseStepId: e.target.value || undefined,
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {editingStep?.type === "delay" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Delay (seconds)</label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={(editingStep?.config?.delay as number) || 0}
-                  onChange={(e) =>
-                    setEditingStep((s) => ({
-                      ...s,
-                      config: { ...s?.config, delay: parseInt(e.target.value) || 0 },
-                    }))
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  Pause workflow execution for this many seconds before continuing
-                </p>
-              </div>
-            )}
-
-            {editingStep?.type === "notification" && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Notification Message</label>
-                <Textarea
-                  placeholder="What should the notification say?"
-                  value={(editingStep?.config?.message as string) || ""}
-                  onChange={(e) =>
-                    setEditingStep((s) => ({
-                      ...s,
-                      config: { ...s?.config, message: e.target.value },
-                    }))
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  This message will appear as a toast notification when the step executes
-                </p>
-              </div>
-            )}
-
-            {validationError && (
-              <p className="text-sm text-destructive">{validationError}</p>
-            )}
-
-            <div className="flex gap-2 justify-end pt-4">
-              <Button
-                variant="outline"
-                onClick={() => {
+            {editingStep && (
+              <WorkflowStepEditor
+                step={editingStep}
+                onChange={(step) => {
+                  setValidationError(null)
+                  setEditingStep((s) => ({ ...s, ...step }))
+                }}
+                onSave={handleSaveStep}
+                onCancel={() => {
                   setEditingStep(null)
                   setValidationError(null)
                 }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleSaveStep}>Save Step</Button>
-            </div>
-          </div>
+                validationError={validationError}
+              />
+            )}
         </DialogContent>
       </Dialog>
     </div>
