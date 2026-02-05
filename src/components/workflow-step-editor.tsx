@@ -1,0 +1,224 @@
+"use client"
+
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Button } from "@/components/ui/button"
+import type { WorkflowStep } from "@/lib/store"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+interface WorkflowStepEditorProps {
+  step: Partial<WorkflowStep>
+  onChange: (step: Partial<WorkflowStep>) => void
+  onSave: () => void
+  onCancel: () => void
+  validationError?: string | null
+}
+
+export function WorkflowStepEditor({
+  step,
+  onChange,
+  onSave,
+  onCancel,
+  validationError,
+}: WorkflowStepEditorProps) {
+  return (
+    <div className="space-y-4 py-4">
+      <div className="space-y-2">
+        <label className="text-sm font-medium">Step Type</label>
+        <Select
+          value={step.type}
+          onValueChange={(value) =>
+            onChange({
+              ...step,
+              type: value as WorkflowStep["type"],
+            })
+          }
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select step type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="session">Jules Session</SelectItem>
+            <SelectItem value="condition">Condition</SelectItem>
+            <SelectItem value="delay">Delay</SelectItem>
+            <SelectItem value="notification">Notification</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {step.type === "session" && (
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Prompt Template</label>
+          <Textarea
+            placeholder="Describe the task for this step..."
+            value={(step.config?.prompt as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, prompt: e.target.value },
+              })
+            }
+          />
+          <Input
+            placeholder="Source ID (e.g. sources/abc123)"
+            value={(step.config?.sourceId as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, sourceId: e.target.value },
+              })
+            }
+          />
+          <Input
+            placeholder="Starting branch (optional)"
+            value={(step.config?.branch as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, branch: e.target.value },
+              })
+            }
+          />
+        </div>
+      )}
+
+      {step.type === "condition" && (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Left Value</label>
+            <Input
+              placeholder='Use "$lastSessionState", "$lastStepType", or a literal value'
+              value={(step.config?.left as string) || ""}
+              onChange={(e) =>
+                onChange({
+                  ...step,
+                  config: { ...step.config, left: e.target.value },
+                })
+              }
+            />
+            <p className="text-xs text-muted-foreground">
+              Variables: $lastSessionState, $lastSessionId, $lastStepType, $lastStepId
+            </p>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Operator</label>
+            <Select
+              value={(step.config?.operator as string) || "truthy"}
+              onValueChange={(value) =>
+                onChange({
+                  ...step,
+                  config: { ...step.config, operator: value },
+                })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="truthy">Truthy (left value exists)</SelectItem>
+                <SelectItem value="equals">Equals</SelectItem>
+                <SelectItem value="not_equals">Not equals</SelectItem>
+                <SelectItem value="contains">Contains</SelectItem>
+                <SelectItem value="greater_than">Greater than</SelectItem>
+                <SelectItem value="less_than">Less than</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(step.config?.operator as string) !== "truthy" && (
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Right Value</label>
+              <Input
+                placeholder="Value to compare against"
+                value={(step.config?.right as string) || ""}
+                onChange={(e) =>
+                  onChange({
+                    ...step,
+                    config: { ...step.config, right: e.target.value },
+                  })
+                }
+              />
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">If True → Step ID</label>
+              <Input
+                placeholder="Step ID to jump to if true"
+                value={(step.conditionTrueStepId as string) || ""}
+                onChange={(e) =>
+                  onChange({
+                    ...step,
+                    conditionTrueStepId: e.target.value || undefined,
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">If False → Step ID</label>
+              <Input
+                placeholder="Step ID to jump to if false"
+                value={(step.conditionFalseStepId as string) || ""}
+                onChange={(e) =>
+                  onChange({
+                    ...step,
+                    conditionFalseStepId: e.target.value || undefined,
+                  })
+                }
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step.type === "delay" && (
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Delay (seconds)</label>
+          <Input
+            type="number"
+            min="0"
+            value={(step.config?.delay as number) || 0}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, delay: parseInt(e.target.value) || 0 },
+              })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            Pause workflow execution for this many seconds before continuing
+          </p>
+        </div>
+      )}
+
+      {step.type === "notification" && (
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Notification Message</label>
+          <Textarea
+            placeholder="What should the notification say?"
+            value={(step.config?.message as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, message: e.target.value },
+              })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            This message will appear as a toast notification when the step executes
+          </p>
+        </div>
+      )}
+
+      {validationError && (
+        <p className="text-sm text-destructive">{validationError}</p>
+      )}
+
+      <div className="flex gap-2 justify-end pt-4">
+        <Button variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button onClick={onSave}>Save Step</Button>
+      </div>
+    </div>
+  )
+}
