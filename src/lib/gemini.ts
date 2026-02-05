@@ -64,11 +64,12 @@ export class GeminiClient {
 
     try {
       const response = await fetch(
-        `${GEMINI_API_BASE}/${this.model}:generateContent?key=${this.apiKey}`,
+        `${GEMINI_API_BASE}/${this.model}:generateContent`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            "x-goog-api-key": this.apiKey,
           },
           body: JSON.stringify({
             contents: [
@@ -107,10 +108,11 @@ export class GeminiClient {
 
   async listModels(): Promise<{ name: string; displayName: string }[]> {
     try {
-      const response = await fetch(`${GEMINI_API_BASE}?key=${this.apiKey}`, {
+      const response = await fetch(`${GEMINI_API_BASE}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
+          "x-goog-api-key": this.apiKey,
         },
       });
 
