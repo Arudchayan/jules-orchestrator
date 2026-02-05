@@ -1,4 +1,6 @@
-import React from 'react';
+"use client";
+
+import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import RemarkGfm from 'remark-gfm';
 import RemarkBreaks from 'remark-breaks';
@@ -6,6 +8,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
+import { Check, Copy } from '@/components/icons';
 
 interface MarkdownRendererProps {
     children: string;
@@ -14,6 +17,50 @@ interface MarkdownRendererProps {
 
 // Optimization: Define plugins outside component to ensure referential stability
 const REMARK_PLUGINS = [RemarkGfm, RemarkBreaks];
+
+const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
+    const match = /language-(\w+)/.exec(className || '');
+    // Extract node to avoid passing it to DOM elements
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
+    const [isCopied, setIsCopied] = useState(false);
+
+    const handleCopy = async () => {
+        const textToCopy = String(children).replace(/\n$/, '');
+        try {
+            await navigator.clipboard.writeText(textToCopy);
+            setIsCopied(true);
+            setTimeout(() => setIsCopied(false), 2000);
+        } catch (err) {
+            console.error('Failed to copy text: ', err);
+        }
+    };
+
+    return !inline && match ? (
+        <div className="relative group rounded-lg overflow-hidden my-3 border border-white/10 bg-[#1e1e1e]">
+            <button
+                onClick={handleCopy}
+                className="absolute right-2 top-2 p-1.5 rounded-md text-white/50 hover:text-white hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/20"
+                aria-label={isCopied ? "Copied" : "Copy code"}
+            >
+                {isCopied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+            </button>
+            <SyntaxHighlighter
+                {...rest}
+                style={vscDarkPlus}
+                language={match[1]}
+                PreTag="div"
+                customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+            >
+                {String(children).replace(/\n$/, '')}
+            </SyntaxHighlighter>
+        </div>
+    ) : (
+        <code className={cn("px-1.5 py-0.5 rounded bg-black/20 font-mono text-[0.9em]", className)} {...rest}>
+            {children}
+        </code>
+    );
+};
 
 // Optimization: Define components map outside to prevent re-creation on every render
 const MARKDOWN_COMPONENTS: Components = {
@@ -40,30 +87,7 @@ const MARKDOWN_COMPONENTS: Components = {
             {children}
         </blockquote>
     ),
-    code: ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
-        const match = /language-(\w+)/.exec(className || '');
-        // Extract node to avoid passing it to DOM elements
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
-
-        return !inline && match ? (
-            <div className="relative group rounded-lg overflow-hidden my-3 border border-white/10 bg-[#1e1e1e]">
-                <SyntaxHighlighter
-                    {...rest}
-                    style={vscDarkPlus}
-                    language={match[1]}
-                    PreTag="div"
-                    customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
-                >
-                    {String(children).replace(/\n$/, '')}
-                </SyntaxHighlighter>
-            </div>
-        ) : (
-            <code className={cn("px-1.5 py-0.5 rounded bg-black/20 font-mono text-[0.9em]", className)} {...rest}>
-                {children}
-            </code>
-        );
-    },
+    code: CodeBlock,
     table: ({ children }) => (
         <div className="overflow-x-auto my-4 border border-white/10 rounded-lg">
             <table className="w-full text-left border-collapse">{children}</table>
