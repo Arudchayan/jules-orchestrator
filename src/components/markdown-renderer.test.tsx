@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MarkdownRenderer } from './markdown-renderer';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 describe('MarkdownRenderer', () => {
     it('renders basic text', () => {
@@ -35,5 +35,33 @@ ${code}
         expect(screen.getByText('console')).toBeInTheDocument();
         expect(screen.getByText('log')).toBeInTheDocument();
         expect(screen.getByText('"hello"')).toBeInTheDocument();
+    });
+
+    it('renders copy button in code blocks and copies text', async () => {
+        const code = 'console.log("hello")';
+        const writeTextMock = vi.fn().mockResolvedValue(undefined);
+
+        // Mock navigator.clipboard
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: writeTextMock,
+            },
+            writable: true,
+        });
+
+        render(
+            <MarkdownRenderer>
+                {`\`\`\`javascript
+${code}
+\`\`\``}
+            </MarkdownRenderer>
+        );
+
+        const copyButton = screen.getByLabelText('Copy code');
+        expect(copyButton).toBeInTheDocument();
+
+        fireEvent.click(copyButton);
+
+        expect(writeTextMock).toHaveBeenCalledWith(code);
     });
 });
