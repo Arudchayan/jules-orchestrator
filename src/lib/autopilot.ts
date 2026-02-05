@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { GeminiClient, type GeneratedTask } from "./gemini";
-import { getJulesClient } from "./jules-api";
+import { getJulesClient, type Session } from "./jules-api";
 
 // Configuration limits
 const HISTORY_LIMIT = 20;
@@ -109,6 +109,13 @@ export const useAutopilotStore = create<AutopilotState>()(
         }
 
         try {
+          // Optimization: Fetch sessions once to use for both status updates and concurrency checking.
+          // This avoids N+1 API calls where N is the number of running tasks.
+          const { sessions } = await julesClient.listSessions(50);
+          const sessionMap = new Map<string, Session>(
+              sessions.map(s => [s.name, s] as [string, Session])
+          );
+
           // 0. Poll Running Sessions
           const runningTasks = state.history.filter(t => t.status === "running");
           if (runningTasks.length > 0) {
@@ -119,7 +126,15 @@ export const useAutopilotStore = create<AutopilotState>()(
                 if (!task.sessionId) continue;
                 try {
                     const sessionId = task.sessionId.includes("/") ? task.sessionId : `sessions/${task.sessionId}`;
-                    const session = await julesClient.getSession(sessionId);
+
+                    // Optimization: Check if session is already in the fetched list
+                    let session = sessionMap.get(sessionId);
+
+                    // If not in the list (e.g. older than 50 sessions), fetch individually
+                    if (!session) {
+                        session = await julesClient.getSession(sessionId);
+                    }
+
                     if (session.state === "COMPLETED") {
                         const index = newHistory.findIndex(t => t.id === task.id);
                         if (index !== -1) {
@@ -146,8 +161,6 @@ export const useAutopilotStore = create<AutopilotState>()(
           }
 
           // 1. Check Active Sessions (Concurrency Limit)
-          // We can't filter server-side easily without fetching all, so we fetch recent 50
-          const { sessions } = await julesClient.listSessions(50);
           const activeCount = sessions.filter(s =>
             ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL"].includes(s.state)
           ).length;
