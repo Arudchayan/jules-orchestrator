@@ -25,7 +25,7 @@ vi.mock("@/lib/jules-api", () => ({
       ]
     })
   }),
-  getSessionId: (s: any) => s.id || s.name.split("/").pop()
+  getSessionId: (s: { id?: string; name: string }) => s.id || s.name.split("/").pop() || ""
 }))
 
 // Mock DOM methods for cmdk

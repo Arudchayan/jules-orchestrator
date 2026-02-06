@@ -14,9 +14,7 @@ import {
   Moon,
   Sun,
   Monitor,
-  PlusCircle,
-  FileCode,
-  Loader2
+  PlusCircle
 } from "lucide-react"
 
 import {
@@ -38,7 +36,7 @@ export function CommandMenu() {
   const { setTheme, workflows } = useAppStore()
 
   // Fetch recent sessions when menu is open
-  const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
+  const { data: sessionsData } = useQuery({
     queryKey: ["recent-sessions-command"],
     queryFn: () => getJulesClient()?.listSessions(10),
     enabled: open && typeof window !== "undefined",

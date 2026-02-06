@@ -31,3 +31,5 @@ https://nextjs.org/telemetry
     at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
     at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
  ✓ Compiled in 846ms (1088 modules)
+ ✓ Compiled in 2.5s (1088 modules)
+ ✓ Compiled in 1322ms (1088 modules)
