@@ -36,6 +36,13 @@ import { Label } from "@/components/ui/label";
 import { ChevronDown, FileCode2, GitBranch } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
+// Optimization: Shared formatter to avoid creation on every render
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+});
+
 function AutopilotLogs() {
   const logs = useAutopilotStore((state) => state.logs);
 
@@ -50,9 +57,12 @@ function AutopilotLogs() {
       <CardContent className="flex-1 p-0 min-h-0">
         <ScrollArea className="h-full p-4">
           <div className="font-mono text-xs space-y-1">
-            {logs.map((log, i) => (
-              <div key={i} className="opacity-80 border-b border-slate-900/50 py-0.5 last:border-0">
-                {log}
+            {logs.map((log) => (
+              <div key={log.id} className="opacity-80 border-b border-slate-900/50 py-0.5 last:border-0 flex gap-2">
+                <span className="opacity-50 shrink-0">
+                  [{timeFormatter.format(log.timestamp)}]
+                </span>
+                <span>{log.message}</span>
               </div>
             ))}
             {logs.length === 0 && (
