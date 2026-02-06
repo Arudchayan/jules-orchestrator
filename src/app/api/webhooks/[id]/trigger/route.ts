@@ -23,6 +23,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const startTime = Date.now();
   let webhookId: string;
   let payload: string;
+  let isVerified = false;
 
   try {
     webhookId = (await params).id;
@@ -85,6 +86,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    isVerified = true;
+
     // Parse payload
     let parsedPayload: Record<string, unknown>;
     try {
@@ -114,7 +117,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
     if (webhookId!) {
-      await logInvocation(webhookId, payload!, request.headers, "failed", errorMessage);
+      const logPayload = isVerified && payload! ? payload! : "[Payload omitted - Unauthenticated]";
+      await logInvocation(webhookId, logPayload, request.headers, "failed", errorMessage);
     }
 
     return NextResponse.json(
