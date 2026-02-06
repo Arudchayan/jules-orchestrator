@@ -9,3 +9,8 @@ Prevention: Ensure `recharts` components are dynamically imported.
 Opportunity: Users needed a way to share workflows or back them up individually. Additionally, there was no "Duplicate Workflow" feature. Implementing Export/Import solves both, as Importing an exported workflow acts as a duplicate operation.
 Learning: When importing complex nested structures like Workflows (with Steps referencing each other), simple ID regeneration is insufficient. One must create a map of OldID -> NewID and update all internal references (e.g. `nextStepId`, `conditionTrueStepId`) to maintain integrity while avoiding collisions.
 Prevention: Always verify referential integrity when regenerating IDs for imported data structures.
+
+2024-05-24 — Command Menu Dynamic Data
+Opportunity: The global `CommandMenu` was static. Integrating it with dynamic data (Sessions, Workflows) transforms it from a simple navigation tool into a powerful search interface.
+Learning: `cmdk` components in `src/components/command-menu.tsx` can seamlessly integrate with `useQuery` hooks. However, simply using `useQuery` can cause fetching on every render if not handled carefully. Disabling the query when the menu is closed (`enabled: open`) is a crucial performance optimization.
+Prevention: Ensure global components that fetch data only do so when active/visible.

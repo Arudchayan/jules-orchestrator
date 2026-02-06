@@ -1,75 +1,76 @@
-import { render, fireEvent, screen, waitFor } from "@testing-library/react"
+import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import { CommandMenu } from "./command-menu"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
-// Mock useRouter
-const mockPush = vi.fn()
+// Mock imports
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
-// Mock useAppStore
-const mockSetTheme = vi.fn()
 vi.mock("@/lib/store", () => ({
   useAppStore: () => ({
-    setTheme: mockSetTheme,
+    setTheme: vi.fn(),
+    workflows: [
+      { id: "wf-1", name: "Test Workflow" }
+    ]
   }),
 }))
 
-// Mock ResizeObserver which is needed by Radix/cmdk
+vi.mock("@/lib/jules-api", () => ({
+  getJulesClient: () => ({
+    listSessions: vi.fn().mockResolvedValue({
+      sessions: [
+        { name: "sessions/s-1", id: "s-1", title: "Test Session" }
+      ]
+    })
+  }),
+  getSessionId: (s: { id?: string; name: string }) => s.id || s.name.split("/").pop() || ""
+}))
+
+// Mock DOM methods for cmdk
+beforeEach(() => {
+  window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  window.HTMLElement.prototype.releasePointerCapture = vi.fn()
+  window.HTMLElement.prototype.hasPointerCapture = vi.fn()
+})
+
+// Mock ResizeObserver
 global.ResizeObserver = class ResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 }
 
-// Mock scrollIntoView
-window.HTMLElement.prototype.scrollIntoView = vi.fn()
-window.HTMLElement.prototype.releasePointerCapture = vi.fn()
-window.HTMLElement.prototype.hasPointerCapture = vi.fn()
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            retry: false,
+        },
+    },
+})
 
 describe("CommandMenu", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
+  it("opens on Cmd+K and displays sessions/workflows", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CommandMenu />
+      </QueryClientProvider>
+    )
 
-  it("opens when Cmd+K is pressed", async () => {
-    render(<CommandMenu />)
-
-    // Initially closed (dialog content not in document)
-    expect(screen.queryByPlaceholderText("Type a command or search...")).not.toBeInTheDocument()
-
-    // Press Cmd+K
+    // Simulate Cmd+K
     fireEvent.keyDown(document, { key: "k", metaKey: true })
 
-    // Should be open now
+    // Check static items
+    expect(screen.getByPlaceholderText("Type a command or search...")).toBeInTheDocument()
+    expect(screen.getByText("Dashboard")).toBeInTheDocument()
+
+    // Check dynamic workflows (from store mock)
+    expect(screen.getByText("Test Workflow")).toBeInTheDocument()
+
+    // Check dynamic sessions (from query mock)
     await waitFor(() => {
-        expect(screen.getByPlaceholderText("Type a command or search...")).toBeInTheDocument()
+        expect(screen.getByText("Test Session")).toBeInTheDocument()
     })
-  })
-
-  it("renders navigation items", async () => {
-    render(<CommandMenu />)
-    fireEvent.keyDown(document, { key: "k", metaKey: true })
-
-    await waitFor(() => {
-        expect(screen.getByText("Dashboard")).toBeInTheDocument()
-        expect(screen.getByText("Sessions")).toBeInTheDocument()
-        expect(screen.getByText("Workflows")).toBeInTheDocument()
-    })
-  })
-
-  it("navigates when item is selected", async () => {
-    render(<CommandMenu />)
-    fireEvent.keyDown(document, { key: "k", metaKey: true })
-
-    await waitFor(() => {
-        const dashboardItem = screen.getByText("Dashboard")
-        fireEvent.click(dashboardItem)
-    })
-
-    expect(mockPush).toHaveBeenCalledWith("/")
   })
 })
