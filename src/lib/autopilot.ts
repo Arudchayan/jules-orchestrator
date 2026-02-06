@@ -13,6 +13,12 @@ export interface AutopilotTask extends GeneratedTask {
   createdAt: string;
 }
 
+export interface LogEntry {
+  id: string;
+  timestamp: number;
+  message: string;
+}
+
 interface AutopilotState {
   // Configuration
   isActive: boolean;
@@ -21,9 +27,8 @@ interface AutopilotState {
   sourceId: string;
   maxConcurrent: number;
   model: string;
-      selectedBranch: string;
+  selectedBranch: string;
 
-  // Execution Config
   // Execution Config
   executionMode: "batch" | "continuous";
   ideasPerBatch: number;
@@ -36,7 +41,7 @@ interface AutopilotState {
   isThinking: boolean; // True when querying Gemini
   queue: AutopilotTask[];
   history: AutopilotTask[];
-  logs: string[];
+  logs: LogEntry[];
 
   // Actions
   setIsActive: (active: boolean) => void;
@@ -44,7 +49,7 @@ interface AutopilotState {
   setGeminiKey: (key: string) => void;
   setSourceId: (sourceId: string) => void;
   setModel: (model: string) => void;
-      setSelectedBranch: (branch: string) => void;
+  setSelectedBranch: (branch: string) => void;
   setExecutionMode: (mode: "batch" | "continuous") => void;
   setIdeasPerBatch: (count: number) => void;
   clearQueue: () => void;
@@ -94,7 +99,11 @@ export const useAutopilotStore = create<AutopilotState>()(
       clearQueue: () => set({ queue: [] }),
 
       addLog: (message) => set((state) => ({
-        logs: [`[${new Date().toLocaleTimeString()}] ${message}`, ...state.logs].slice(0, 100)
+        logs: [{
+          id: crypto.randomUUID(),
+          timestamp: Date.now(),
+          message
+        }, ...state.logs].slice(0, 100)
       })),
 
       tick: async () => {
@@ -328,13 +337,34 @@ export const useAutopilotStore = create<AutopilotState>()(
     }),
     {
       name: "jules-autopilot-storage",
+      version: 1,
+      migrate: (persistedState: unknown, version: number) => {
+        if (version === 0) {
+          // Migration from version 0 (where logs were string[]) to version 1 (LogEntry[])
+          // Safely access properties on unknown state
+          const state = persistedState as { logs?: string[] };
+          const oldLogs = Array.isArray(state.logs) ? state.logs : [];
+
+          const newLogs: LogEntry[] = oldLogs.map((log) => ({
+            id: crypto.randomUUID(),
+            timestamp: Date.now(), // We don't have the original timestamp easily parsed, so use now
+            message: String(log), // The old log string contained the timestamp, keep it as message for now
+          }));
+
+          return {
+            ...(persistedState as object),
+            logs: newLogs,
+          };
+        }
+        return persistedState as AutopilotState;
+      },
       partialize: (state) => ({
         goal: state.goal,
         geminiKey: state.geminiKey,
         sourceId: state.sourceId,
         maxConcurrent: state.maxConcurrent,
         history: state.history,
-                        model: state.model,
+        model: state.model,
         selectedBranch: state.selectedBranch,
         executionMode: state.executionMode,
         ideasPerBatch: state.ideasPerBatch,
