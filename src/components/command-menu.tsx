@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import {
   Calendar,
   Settings,
@@ -12,7 +13,10 @@ import {
   Activity,
   Moon,
   Sun,
-  Monitor
+  Monitor,
+  PlusCircle,
+  FileCode,
+  Loader2
 } from "lucide-react"
 
 import {
@@ -26,11 +30,20 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { useAppStore } from "@/lib/store"
+import { getJulesClient, getSessionId } from "@/lib/jules-api"
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
   const router = useRouter()
-  const { setTheme } = useAppStore()
+  const { setTheme, workflows } = useAppStore()
+
+  // Fetch recent sessions when menu is open
+  const { data: sessionsData, isLoading: isLoadingSessions } = useQuery({
+    queryKey: ["recent-sessions-command"],
+    queryFn: () => getJulesClient()?.listSessions(10),
+    enabled: open && typeof window !== "undefined",
+    staleTime: 10000, // Keep fresh
+  })
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -49,26 +62,83 @@ export function CommandMenu() {
     command()
   }, [])
 
+  const sessions = sessionsData?.sessions || []
+
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput placeholder="Type a command or search..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
-        <CommandGroup heading="Suggestions">
+
+        <CommandGroup heading="Actions">
+          <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            <span>Create New Session</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            <span>Create New Workflow</span>
+          </CommandItem>
+        </CommandGroup>
+
+        <CommandSeparator />
+
+        {sessions.length > 0 && (
+          <>
+            <CommandGroup heading="Recent Sessions">
+              {sessions.map((session) => (
+                <CommandItem
+                  key={getSessionId(session)}
+                  onSelect={() => runCommand(() => router.push(`/sessions/${getSessionId(session)}`))}
+                  value={`session ${session.title || ""} ${getSessionId(session)}`}
+                >
+                  <Bot className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <span className="truncate">{session.title || "Untitled Session"}</span>
+                  <span className="ml-2 text-xs text-muted-foreground truncate opacity-50">
+                    {getSessionId(session).substring(0, 8)}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
+
+        {workflows.length > 0 && (
+          <>
+            <CommandGroup heading="Workflows">
+              {workflows.map((workflow) => (
+                <CommandItem
+                  key={workflow.id}
+                  onSelect={() => runCommand(() => router.push(`/workflows/${workflow.id}`))}
+                  value={`workflow ${workflow.name}`}
+                >
+                  <Workflow className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <span>{workflow.name}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
+
+        <CommandGroup heading="Navigation">
           <CommandItem onSelect={() => runCommand(() => router.push("/"))}>
             <LayoutDashboard className="mr-2 h-4 w-4" />
             <span>Dashboard</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/sessions"))}>
             <Bot className="mr-2 h-4 w-4" />
-            <span>Sessions</span>
+            <span>All Sessions</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
             <Workflow className="mr-2 h-4 w-4" />
-            <span>Workflows</span>
+            <span>All Workflows</span>
           </CommandItem>
         </CommandGroup>
+
         <CommandSeparator />
+
         <CommandGroup heading="Tools">
           <CommandItem onSelect={() => runCommand(() => router.push("/scheduler"))}>
             <Calendar className="mr-2 h-4 w-4" />
@@ -83,7 +153,9 @@ export function CommandMenu() {
             <span>Codebase Health</span>
           </CommandItem>
         </CommandGroup>
+
         <CommandSeparator />
+
         <CommandGroup heading="Settings">
           <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
             <Settings className="mr-2 h-4 w-4" />
@@ -91,7 +163,9 @@ export function CommandMenu() {
             <CommandShortcut>⌘S</CommandShortcut>
           </CommandItem>
         </CommandGroup>
+
         <CommandSeparator />
+
         <CommandGroup heading="Theme">
           <CommandItem onSelect={() => runCommand(() => setTheme("light"))}>
             <Sun className="mr-2 h-4 w-4" />
