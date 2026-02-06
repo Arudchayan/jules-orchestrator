@@ -338,21 +338,25 @@ export const useAutopilotStore = create<AutopilotState>()(
     {
       name: "jules-autopilot-storage",
       version: 1,
-      migrate: (persistedState: any, version: number) => {
+      migrate: (persistedState: unknown, version: number) => {
         if (version === 0) {
           // Migration from version 0 (where logs were string[]) to version 1 (LogEntry[])
-          const oldLogs = persistedState.logs as string[] || [];
+          // Safely access properties on unknown state
+          const state = persistedState as { logs?: string[] };
+          const oldLogs = Array.isArray(state.logs) ? state.logs : [];
+
           const newLogs: LogEntry[] = oldLogs.map((log) => ({
             id: crypto.randomUUID(),
             timestamp: Date.now(), // We don't have the original timestamp easily parsed, so use now
-            message: log, // The old log string contained the timestamp, keep it as message for now
+            message: String(log), // The old log string contained the timestamp, keep it as message for now
           }));
+
           return {
-            ...persistedState,
+            ...(persistedState as object),
             logs: newLogs,
           };
         }
-        return persistedState;
+        return persistedState as AutopilotState;
       },
       partialize: (state) => ({
         goal: state.goal,
