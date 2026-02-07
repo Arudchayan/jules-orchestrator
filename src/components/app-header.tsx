@@ -22,6 +22,7 @@ const ROUTE_LABELS: Record<string, string> = {
   analytics: "Analytics",
   activity: "Activity",
   templates: "Templates",
+  search: "Search",
   sources: "Sources",
   models: "Models",
   memory: "Memory",
