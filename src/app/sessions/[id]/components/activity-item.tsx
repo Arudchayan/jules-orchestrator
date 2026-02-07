@@ -86,11 +86,14 @@ export const ActivityItem = memo(function ActivityItem({
     };
 
     return (
-        <div className={cn(
+        <div
+            id={`activity-${activity.id}`}
+            className={cn(
             "flex w-full mb-6 animate-in slide-in-from-bottom-2 duration-300",
             isUser ? "justify-end" : "justify-start",
             isSystem && "justify-center"
-        )}>
+        )}
+        >
             <div className={cn(
                 "flex max-w-[85%] gap-3",
                 isUser ? "flex-row-reverse" : "flex-row",
