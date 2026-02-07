@@ -16,6 +16,7 @@ import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { AssistantPanel } from "@/components/assistant-panel"
+import { OnboardingTour, type OnboardingStep } from "@/components/onboarding-tour"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -58,6 +59,33 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
 })
+
+const sessionsTourSteps: OnboardingStep[] = [
+  {
+    id: "create-session",
+    title: "Create a new session",
+    description: "Start a new Jules session for your next automation task.",
+    targetSelector: '[data-tour="sessions-new"]',
+  },
+  {
+    id: "search",
+    title: "Search across sessions",
+    description: "Use keywords to quickly find sessions by title or prompt.",
+    targetSelector: '[data-tour="sessions-search"]',
+  },
+  {
+    id: "filter",
+    title: "Filter by status",
+    description: "Narrow down sessions to active, completed, or failed work.",
+    targetSelector: '[data-tour="sessions-filters"]',
+  },
+  {
+    id: "actions",
+    title: "Review session details",
+    description: "Open a session to view progress, or use actions to clean up.",
+    targetSelector: '[data-tour="sessions-table"]',
+  },
+]
 
 export default function SessionsPage() {
   const client = getJulesClient()
@@ -209,8 +237,9 @@ export default function SessionsPage() {
 
   return (
     <div className="flex flex-col gap-6 p-0">
+      <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
       <PageHeader title="Sessions" description="Manage your Jules coding sessions">
-        <Link href="/sessions/new">
+        <Link href="/sessions/new" data-tour="sessions-new">
           <Button>
             <Plus className="mr-2 h-4 w-4" /> New Session
           </Button>
@@ -236,7 +265,7 @@ export default function SessionsPage() {
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+        <div className="relative flex-1" data-tour="sessions-search">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search sessions..."
@@ -246,7 +275,7 @@ export default function SessionsPage() {
             aria-label="Search sessions"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant={groupByRepo ? "default" : "outline"}
             size="sm"
@@ -255,23 +284,25 @@ export default function SessionsPage() {
           >
             {groupByRepo ? "Grouped by Repo" : "Group by Repo"}
           </Button>
-           {filterOptions.map((option) => (
-            <Button
-              key={option.value}
-              variant={filter === option.value ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilter(option.value)}
-              aria-pressed={filter === option.value}
-            >
-              {option.label}
-            </Button>
-          ))}
+          <div className="flex items-center gap-2" data-tour="sessions-filters">
+            {filterOptions.map((option) => (
+              <Button
+                key={option.value}
+                variant={filter === option.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFilter(option.value)}
+                aria-pressed={filter === option.value}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
 
       <Card>
         <CardHeader className="p-0" />
-        <CardContent className="p-0">
+        <CardContent className="p-0" data-tour="sessions-table">
           {isLoading ? (
             <div className="flex h-[300px] items-center justify-center">
               <Spinner />
