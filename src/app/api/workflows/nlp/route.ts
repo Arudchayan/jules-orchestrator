@@ -3,13 +3,43 @@ import { NextRequest, NextResponse } from "next/server";
 import { createWorkflowFromDescription, NLP_EXAMPLES } from "@/lib/workflow-nlp";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+
+const MAX_DESCRIPTION_LENGTH = 1000;
+const MAX_NAME_LENGTH = 100;
 
 // POST /api/workflows/nlp - Create workflow from natural language
 export async function POST(request: NextRequest) {
+  // Rate limiting (IP based)
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`nlp:post:${ip}`, RATE_LIMITS.search); // Using search limit (60/min) as it's computationally heavier
+
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) }
+    );
+  }
+
+  let activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Rate limiting by user
+    const userId = session.user?.email || session.user?.id;
+    if (userId) {
+      const userRateLimit = checkRateLimit(`nlp:post:user:${userId}`, RATE_LIMITS.search);
+      if (!userRateLimit.success) {
+        return NextResponse.json(
+          { error: "Too many requests" },
+          { status: 429, headers: rateLimitHeaders(userRateLimit) }
+        );
+      }
+      activeRateLimit = userRateLimit;
     }
 
     const body = await request.json();
@@ -18,7 +48,22 @@ export async function POST(request: NextRequest) {
     if (!description) {
       return NextResponse.json(
         { error: "Description is required" },
-        { status: 400 }
+        { status: 400, headers: rateLimitHeaders(activeRateLimit) }
+      );
+    }
+
+    // Input validation
+    if (description.length > MAX_DESCRIPTION_LENGTH) {
+      return NextResponse.json(
+        { error: `Description is too long (max ${MAX_DESCRIPTION_LENGTH} characters)` },
+        { status: 400, headers: rateLimitHeaders(activeRateLimit) }
+      );
+    }
+
+    if (name && name.length > MAX_NAME_LENGTH) {
+      return NextResponse.json(
+        { error: `Name is too long (max ${MAX_NAME_LENGTH} characters)` },
+        { status: 400, headers: rateLimitHeaders(activeRateLimit) }
       );
     }
 
@@ -34,7 +79,7 @@ export async function POST(request: NextRequest) {
           errors: result.errors,
           suggestions: result.suggestions,
         },
-        { status: 400 }
+        { status: 400, headers: rateLimitHeaders(activeRateLimit) }
       );
     }
 
@@ -70,19 +115,19 @@ export async function POST(request: NextRequest) {
         workflow: result.workflow,
         savedId: savedWorkflow.id,
         trigger: result.trigger,
-      });
+      }, { headers: rateLimitHeaders(activeRateLimit) });
     }
 
     return NextResponse.json({
       success: true,
       workflow: result.workflow,
       trigger: result.trigger,
-    });
+    }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
     console.error("NLP workflow error:", error);
     return NextResponse.json(
       { error: "Failed to create workflow" },
-      { status: 500 }
+      { status: 500, headers: rateLimitHeaders(activeRateLimit) }
     );
   }
 }
