@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Bot,
   Workflow,
+  ClipboardList,
   Zap,
   Activity,
   Moon,
@@ -132,6 +133,10 @@ export function CommandMenu() {
           <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
             <Workflow className="mr-2 h-4 w-4" />
             <span>All Workflows</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
+            <ClipboardList className="mr-2 h-4 w-4" />
+            <span>Runbooks</span>
           </CommandItem>
         </CommandGroup>
 
