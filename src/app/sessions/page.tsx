@@ -62,6 +62,7 @@ export default function SessionsPage() {
   const client = getJulesClient()
   const [filter, setFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
+  const [groupByRepo, setGroupByRepo] = useState(false)
   const [sessions, setSessions] = useState<Session[]>([])
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
   const [pagination, setPagination] = useState({
@@ -72,6 +73,16 @@ export default function SessionsPage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const queryClient = useQueryClient()
+
+  const getRepoLabel = useCallback((session: Session) => {
+    const source = session.sourceContext?.source
+    if (!source) return "Unknown repository"
+    const parts = source.split("/").filter(Boolean)
+    if (parts.length >= 2) {
+      return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`
+    }
+    return source
+  }, [])
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["sessions"],
@@ -141,11 +152,31 @@ export default function SessionsPage() {
       const matchesSearch =
         !search ||
         session.title?.toLowerCase().includes(search.toLowerCase()) ||
-        session.prompt?.toLowerCase().includes(search.toLowerCase())
+        session.prompt?.toLowerCase().includes(search.toLowerCase()) ||
+        getRepoLabel(session).toLowerCase().includes(search.toLowerCase())
 
       return matchesFilter && matchesSearch
     })
-  }, [sessions, filter, search])
+  }, [sessions, filter, search, getRepoLabel])
+
+  const groupedSessions = useMemo(() => {
+    if (!groupByRepo) return []
+    const groups = new Map<string, Session[]>()
+    filteredSessions.forEach((session) => {
+      const repoLabel = getRepoLabel(session)
+      const group = groups.get(repoLabel)
+      if (group) {
+        group.push(session)
+      } else {
+        groups.set(repoLabel, [session])
+      }
+    })
+    return Array.from(groups.entries()).sort(([a], [b]) => {
+      if (a === "Unknown repository") return 1
+      if (b === "Unknown repository") return -1
+      return a.localeCompare(b)
+    })
+  }, [filteredSessions, getRepoLabel, groupByRepo])
 
   const filterOptions = [
     { value: "all", label: "All" },
@@ -210,6 +241,14 @@ export default function SessionsPage() {
           />
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant={groupByRepo ? "default" : "outline"}
+            size="sm"
+            onClick={() => setGroupByRepo((prev) => !prev)}
+            aria-pressed={groupByRepo}
+          >
+            {groupByRepo ? "Grouped by Repo" : "Group by Repo"}
+          </Button>
            {filterOptions.map((option) => (
             <Button
               key={option.value}
@@ -232,6 +271,98 @@ export default function SessionsPage() {
               <Spinner />
             </div>
           ) : filteredSessions.length > 0 ? (
+            groupByRepo ? (
+              <div className="flex flex-col gap-4 p-4">
+                {groupedSessions.map(([repoLabel, sessionsForRepo]) => (
+                  <div key={repoLabel} className="rounded-lg border bg-background">
+                    <div className="flex items-center justify-between border-b px-4 py-3">
+                      <div>
+                        <h3 className="text-sm font-semibold">{repoLabel}</h3>
+                        <p className="text-xs text-muted-foreground">
+                          {sessionsForRepo.length} session
+                          {sessionsForRepo.length === 1 ? "" : "s"}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSearch(repoLabel === "Unknown repository" ? "" : repoLabel)}
+                      >
+                        Filter
+                      </Button>
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[100px]">ID</TableHead>
+                          <TableHead>Title</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Created</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {sessionsForRepo.map((session) => (
+                          <TableRow
+                            key={getSessionId(session)}
+                            className="hover:bg-muted/50 transition-colors"
+                          >
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {getSessionId(session).substring(0, 8)}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              <div className="flex flex-col">
+                                <Link
+                                  href={`/sessions/${getSessionId(session)}`}
+                                  className="hover:underline"
+                                >
+                                  <span className="truncate max-w-[300px] block">
+                                    {session.title || "Untitled Session"}
+                                  </span>
+                                </Link>
+                                <span className="text-xs text-muted-foreground truncate max-w-[300px] block">
+                                  {session.prompt}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <SessionStatus state={session.state} />
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {dateFormatter.format(new Date(session.createTime))}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                    <span className="sr-only">Actions</span>
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <Link href={`/sessions/${getSessionId(session)}`}>
+                                    <DropdownMenuItem>View Details</DropdownMenuItem>
+                                  </Link>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    className="text-destructive focus:text-destructive"
+                                    onClick={() => setSessionToDelete(getSessionId(session))}
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ))}
+              </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -292,6 +423,7 @@ export default function SessionsPage() {
                 ))}
               </TableBody>
             </Table>
+            )
           ) : (
             <EmptyState
               icon={search || filter !== "all" ? Search : Bot}
