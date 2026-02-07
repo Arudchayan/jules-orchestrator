@@ -187,48 +187,57 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
 
-  // Sessions Aggregation
-  const sessionStats = await prisma.session.groupBy({
-    by: ['state'],
-    where: {
-      createdAt: { gte: yesterday },
-    },
-    _count: {
-      _all: true,
-    },
-  });
+  // Execute independent queries in parallel
+  const [
+    sessionStats,
+    prsCreated,
+    workflowStats,
+    events,
+    autoFixes
+  ] = await Promise.all([
+    // Sessions Aggregation
+    prisma.session.groupBy({
+      by: ['state'],
+      where: {
+        createdAt: { gte: yesterday },
+      },
+      _count: {
+        _all: true,
+      },
+    }),
 
-  const prsCreated = await prisma.session.count({
-    where: {
-      createdAt: { gte: yesterday },
-      prUrl: { not: null },
-    },
-  });
+    prisma.session.count({
+      where: {
+        createdAt: { gte: yesterday },
+        prUrl: { not: null },
+      },
+    }),
 
-  // Workflows Aggregation
-  const workflowStats = await prisma.workflowRun.groupBy({
-    by: ['status'],
-    where: {
-      startedAt: { gte: yesterday },
-    },
-    _count: {
-      _all: true,
-    },
-  });
+    // Workflows Aggregation
+    prisma.workflowRun.groupBy({
+      by: ['status'],
+      where: {
+        startedAt: { gte: yesterday },
+      },
+      _count: {
+        _all: true,
+      },
+    }),
 
-  // Integration events
-  const events = await prisma.integrationEvent.count({
-    where: {
-      createdAt: { gte: yesterday },
-    },
-  });
+    // Integration events
+    prisma.integrationEvent.count({
+      where: {
+        createdAt: { gte: yesterday },
+      },
+    }),
 
-  const autoFixes = await prisma.integrationEvent.count({
-    where: {
-      createdAt: { gte: yesterday },
-      sessionId: { not: null },
-    },
-  });
+    prisma.integrationEvent.count({
+      where: {
+        createdAt: { gte: yesterday },
+        sessionId: { not: null },
+      },
+    })
+  ]);
 
   // Process aggregated data
   const sessionsCreated = sessionStats.reduce((acc, curr) => acc + curr._count._all, 0);
