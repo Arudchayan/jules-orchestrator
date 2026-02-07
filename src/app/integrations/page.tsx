@@ -325,10 +325,14 @@ export default function IntegrationsPage() {
               const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
               const category = typeInfo?.category || "other"
 
+              const lastSyncLabel = integration.lastSyncAt
+                ? new Date(integration.lastSyncAt).toLocaleDateString()
+                : "Never"
+
               return (
                 <Card key={integration.id} className="group">
-                  <CardContent className="p-5">
-                    <div className="flex items-start justify-between mb-3">
+                  <CardContent className="p-5 space-y-4">
+                    <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
                         {(() => {
                           const IconComponent = getIntegrationIcon(integration.type)
@@ -350,14 +354,29 @@ export default function IntegrationsPage() {
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{integration._count.events} events</span>
-                      {integration.lastSyncAt && (
-                        <span>Last sync: {new Date(integration.lastSyncAt).toLocaleDateString()}</span>
-                      )}
+                    <div className="rounded-xl border bg-muted/40 p-3">
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="space-y-1">
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Status</p>
+                          <div className="flex items-center gap-2 text-sm font-medium">
+                            <span
+                              className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-emerald-500" : "bg-slate-400"}`}
+                            />
+                            {integration.isActive ? "Online" : "Paused"}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Events</p>
+                          <p className="text-sm font-medium">{integration._count.events} total</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Last Sync</p>
+                          <p className="text-sm font-medium">{lastSyncLabel}</p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="mt-4 flex gap-2 pt-4 border-t">
+                    <div className="flex gap-2 pt-2 border-t">
                       <Button
                         variant="outline"
                         size="sm"
