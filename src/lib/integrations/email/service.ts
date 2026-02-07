@@ -1,11 +1,8 @@
 // Email Digest & Alerts Service
 import prisma from "@/lib/db";
+import { sendEmail, type EmailTemplate } from "./transport";
 
-interface EmailTemplate {
-  subject: string;
-  html: string;
-  text: string;
-}
+export { sendEmail, type EmailTemplate };
 
 interface DigestData {
   period: "daily" | "weekly";
@@ -271,22 +268,6 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   };
 }
 
-// Email sending (using nodemailer or any email service)
-export async function sendEmail(
-  to: string | string[],
-  template: EmailTemplate
-): Promise<boolean> {
-  // In production, this would use nodemailer, SendGrid, Resend, etc.
-  // For now, just log
-  console.log("Would send email:", {
-    to,
-    subject: template.subject,
-    preview: template.text.slice(0, 100),
-  });
-
-  return true;
-}
-
 // Scheduled digest sender
 export async function sendDailyDigests(): Promise<void> {
   const data = await collectDailyDigestData();
@@ -300,12 +281,12 @@ export async function sendDailyDigests(): Promise<void> {
     },
   });
 
-  for (const channel of channels) {
+  await Promise.all(channels.map(async (channel) => {
     const config = JSON.parse(channel.config);
     if (config.digestEnabled && config.toEmails) {
       await sendEmail(config.toEmails, template);
     }
-  }
+  }));
 }
 
 // Alert sender
@@ -323,10 +304,10 @@ export async function sendAlert(
     },
   });
 
-  for (const channel of channels) {
+  await Promise.all(channels.map(async (channel) => {
     const config = JSON.parse(channel.config);
     if (config.alertsEnabled && config.toEmails) {
       await sendEmail(config.toEmails, template);
     }
-  }
+  }));
 }
