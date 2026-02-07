@@ -14,3 +14,8 @@ Prevention: Always verify referential integrity when regenerating IDs for import
 Opportunity: The global `CommandMenu` was static. Integrating it with dynamic data (Sessions, Workflows) transforms it from a simple navigation tool into a powerful search interface.
 Learning: `cmdk` components in `src/components/command-menu.tsx` can seamlessly integrate with `useQuery` hooks. However, simply using `useQuery` can cause fetching on every render if not handled carefully. Disabling the query when the menu is closed (`enabled: open`) is a crucial performance optimization.
 Prevention: Ensure global components that fetch data only do so when active/visible.
+
+2024-05-24 — Autopilot Queue Management
+Opportunity: The Autopilot queue was a FIFO black box. Users could only clear it entirely. Adding granular control (remove/reorder) empowers users to guide the agent without full resets.
+Learning: The Autopilot `tick` loop snapshots the queue state at the start of its async operation. Concurrent modifications (like reordering) during an active `tick` cycle would be overwritten when the cycle completes and updates state.
+Prevention: Disable queue modification actions in the UI while the Autopilot is active (`isActive` is true) to prevent race conditions and data loss.
