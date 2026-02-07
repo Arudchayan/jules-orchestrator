@@ -64,7 +64,14 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Type a command or search..." />
+      <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-4 py-3">
+        <div className="flex items-center gap-2 font-mono text-sm text-foreground">
+          <span className="text-emerald-500">›</span>
+          <span className="font-semibold">Command Shell</span>
+        </div>
+        <span className="text-xs text-muted-foreground">⌘/Ctrl K</span>
+      </div>
+      <CommandInput className="font-mono" placeholder="Type a command or search..." />
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
 
