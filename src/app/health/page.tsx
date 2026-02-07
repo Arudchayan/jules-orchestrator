@@ -14,10 +14,19 @@ import {
 } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -27,6 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 
 // Dynamic import for Recharts
 const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false })
@@ -77,6 +87,16 @@ interface RepoHealthDetail {
       suggestion?: string
     }>
   } | null
+}
+
+interface CustomMetricDefinition {
+  id: string
+  name: string
+  key: string
+  type: string
+  unit: string
+  aggregation: string
+  description: string
 }
 
 function HealthScoreCard({
@@ -259,6 +279,14 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
 function CodebaseHealthContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
+  const [customMetrics, setCustomMetrics] = useState<CustomMetricDefinition[]>([])
+  const [metricName, setMetricName] = useState("")
+  const [metricKey, setMetricKey] = useState("")
+  const [metricType, setMetricType] = useState("number")
+  const [metricUnit, setMetricUnit] = useState("")
+  const [metricAggregation, setMetricAggregation] = useState("latest")
+  const [metricDescription, setMetricDescription] = useState("")
+  const [keyTouched, setKeyTouched] = useState(false)
 
   const owner = searchParams.get("owner")
   const repo = searchParams.get("repo")
@@ -272,6 +300,41 @@ function CodebaseHealthContent() {
     },
     enabled: !owner || !repo
   })
+
+  const toMetricKey = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ".")
+      .replace(/^\./, "")
+      .replace(/\.$/, "")
+
+  const resetMetricForm = () => {
+    setMetricName("")
+    setMetricKey("")
+    setMetricType("number")
+    setMetricUnit("")
+    setMetricAggregation("latest")
+    setMetricDescription("")
+    setKeyTouched(false)
+  }
+
+  const handleAddMetric = () => {
+    if (!metricName.trim() || !metricKey.trim()) return
+    const newMetric: CustomMetricDefinition = {
+      id: typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `metric-${Date.now()}`,
+      name: metricName.trim(),
+      key: metricKey.trim(),
+      type: metricType,
+      unit: metricUnit.trim() || "unitless",
+      aggregation: metricAggregation,
+      description: metricDescription.trim(),
+    }
+    setCustomMetrics((prev) => [newMetric, ...prev])
+    resetMetricForm()
+  }
 
   if (owner && repo) {
     return (
@@ -298,6 +361,142 @@ function CodebaseHealthContent() {
             Overview of code quality and technical debt across your repositories
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Custom Metric Definitions</CardTitle>
+          <CardDescription>
+            Define bespoke signals to track in your CI payloads. These metrics will appear alongside
+            built-in health signals once ingested.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="metric-name">Metric name</Label>
+              <Input
+                id="metric-name"
+                placeholder="Deployment lead time"
+                value={metricName}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setMetricName(value)
+                  if (!keyTouched) {
+                    setMetricKey(toMetricKey(value))
+                  }
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="metric-key">Metric key</Label>
+              <Input
+                id="metric-key"
+                placeholder="deploy.lead_time"
+                value={metricKey}
+                onChange={(event) => {
+                  setMetricKey(event.target.value)
+                  setKeyTouched(true)
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                Use dot-notation keys to map to values in your CI payload.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Type</Label>
+              <Select value={metricType} onValueChange={setMetricType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="number">Number</SelectItem>
+                  <SelectItem value="percentage">Percentage</SelectItem>
+                  <SelectItem value="duration">Duration</SelectItem>
+                  <SelectItem value="count">Count</SelectItem>
+                  <SelectItem value="score">Score</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="metric-unit">Unit</Label>
+              <Input
+                id="metric-unit"
+                placeholder="minutes, %, ms"
+                value={metricUnit}
+                onChange={(event) => setMetricUnit(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Aggregation</Label>
+              <Select value={metricAggregation} onValueChange={setMetricAggregation}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select aggregation" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="latest">Latest</SelectItem>
+                  <SelectItem value="average">Average</SelectItem>
+                  <SelectItem value="p95">P95</SelectItem>
+                  <SelectItem value="sum">Sum</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="metric-description">Description</Label>
+              <Textarea
+                id="metric-description"
+                placeholder="Explain what this metric represents and how it is calculated."
+                value={metricDescription}
+                onChange={(event) => setMetricDescription(event.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={handleAddMetric} disabled={!metricName.trim() || !metricKey.trim()}>
+              Add metric definition
+            </Button>
+            <Button variant="outline" onClick={resetMetricForm}>
+              Reset
+            </Button>
+          </div>
+          {customMetrics.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              No custom metrics defined yet. Add your first metric to start tracking it in health
+              payloads.
+            </div>
+          ) : (
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Metric</TableHead>
+                    <TableHead>Key</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Aggregation</TableHead>
+                    <TableHead>Unit</TableHead>
+                    <TableHead>Description</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {customMetrics.map((metric) => (
+                    <TableRow key={metric.id}>
+                      <TableCell className="font-medium">{metric.name}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {metric.key}
+                      </TableCell>
+                      <TableCell>{metric.type}</TableCell>
+                      <TableCell>{metric.aggregation}</TableCell>
+                      <TableCell>{metric.unit}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {metric.description || "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {isLoading ? (
         <div className="flex justify-center p-12"><Spinner /></div>
