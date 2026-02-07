@@ -45,6 +45,7 @@ describe("calculateSessionMetrics", () => {
     expect(result.sessions.prsCreated).toBe(0);
     expect(result.usage.totalTokens).toBe(0);
     expect(result.usage.estimatedCost).toBe(0);
+    expect(result.usage.spikeDays).toBe(0);
     expect(result.byTrigger).toEqual({});
     expect(result.dailyBreakdown).toHaveLength(7);
   });
@@ -75,6 +76,7 @@ describe("calculateSessionMetrics", () => {
     // Usage
     expect(result.usage.totalTokens).toBe(3500);
     expect(result.usage.estimatedCost).toBeCloseTo(0.35, 2);
+    expect(result.usage.spikeDays).toBe(0);
 
     // Triggers
     expect(result.byTrigger).toEqual({
@@ -94,6 +96,7 @@ describe("calculateSessionMetrics", () => {
     expect(result.sessions.total).toBe(1);
     expect(result.usage.totalTokens).toBe(0);
     expect(result.usage.estimatedCost).toBe(0);
+    expect(result.usage.spikeDays).toBe(0);
     expect(result.byTrigger).toEqual({ manual: 1 }); // Default to manual
   });
 
@@ -124,9 +127,23 @@ describe("calculateSessionMetrics", () => {
     expect(yesterday).toBeDefined();
     expect(yesterday?.created).toBe(1);
     expect(yesterday?.completed).toBe(1);
+    expect(yesterday?.usageSpike).toBe(false);
 
     // Session from 8 days ago (2024-01-23) should not be in the breakdown if days=2
     const oldDay = result.dailyBreakdown.find(d => d.date === "2024-01-23");
     expect(oldDay).toBeUndefined();
+  });
+
+  it("should flag usage spikes when daily tokens exceed the threshold", () => {
+    const sessions: SessionSummary[] = [
+      createSession("1", "COMPLETED", 0, 60, "manual", 20000),
+      createSession("2", "COMPLETED", 1, 60, "manual", 500),
+    ];
+
+    const result = calculateSessionMetrics(sessions, 7, now);
+
+    expect(result.usage.spikeDays).toBe(1);
+    const today = result.dailyBreakdown.find(d => d.date === "2024-01-31");
+    expect(today?.usageSpike).toBe(true);
   });
 });

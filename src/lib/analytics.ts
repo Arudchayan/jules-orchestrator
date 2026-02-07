@@ -22,6 +22,7 @@ export interface AnalyticsResult {
   usage: {
     totalTokens: number;
     estimatedCost: number;
+    spikeDays: number;
   };
   byTrigger: Record<string, number>;
   dailyBreakdown: {
@@ -30,6 +31,9 @@ export interface AnalyticsResult {
     completed: number;
     failed: number;
     prs: number;
+    tokensUsed: number;
+    estimatedCost: number;
+    usageSpike: boolean;
   }[];
 }
 
@@ -58,6 +62,9 @@ export function calculateSessionMetrics(
       completed: number;
       failed: number;
       prs: number;
+      tokensUsed: number;
+      estimatedCost: number;
+      usageSpike: boolean;
     }
   > = {};
 
@@ -71,6 +78,9 @@ export function calculateSessionMetrics(
       completed: 0,
       failed: 0,
       prs: 0,
+      tokensUsed: 0,
+      estimatedCost: 0,
+      usageSpike: false,
     };
   }
 
@@ -120,6 +130,8 @@ export function calculateSessionMetrics(
       if (session.state === "COMPLETED") dailyData[dateStr].completed++;
       if (session.state === "FAILED") dailyData[dateStr].failed++;
       if (session.prUrl) dailyData[dateStr].prs++;
+      dailyData[dateStr].tokensUsed += session.tokensUsed || 0;
+      dailyData[dateStr].estimatedCost += session.estimatedCost || 0;
     }
   }
 
@@ -130,6 +142,21 @@ export function calculateSessionMetrics(
     completedWithDurationCount > 0
       ? totalDuration / completedWithDurationCount
       : 0;
+
+  const averageDailyTokens = days > 0 ? totalTokens / days : 0;
+  const averageDailyCost = days > 0 ? totalCost / days : 0;
+  const spikeTokenThreshold = Math.max(10000, averageDailyTokens * 2);
+  const spikeCostThreshold = Math.max(5, averageDailyCost * 2);
+
+  let spikeDays = 0;
+  for (const day of Object.values(dailyData)) {
+    day.usageSpike =
+      day.tokensUsed >= spikeTokenThreshold ||
+      day.estimatedCost >= spikeCostThreshold;
+    if (day.usageSpike) {
+      spikeDays++;
+    }
+  }
 
   const dailyBreakdown = Object.values(dailyData).sort((a, b) =>
     a.date.localeCompare(b.date)
@@ -148,6 +175,7 @@ export function calculateSessionMetrics(
     usage: {
       totalTokens,
       estimatedCost: Math.round(totalCost * 100) / 100,
+      spikeDays,
     },
     byTrigger,
     dailyBreakdown,
