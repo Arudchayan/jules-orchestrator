@@ -157,6 +157,10 @@ export function CommandMenu() {
             <Activity className="mr-2 h-4 w-4" />
             <span>Codebase Health</span>
           </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/audit"))}>
+            <Activity className="mr-2 h-4 w-4" />
+            <span>Audit Log</span>
+          </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />

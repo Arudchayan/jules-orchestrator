@@ -21,6 +21,7 @@ const ROUTE_LABELS: Record<string, string> = {
   scheduler: "Scheduler",
   analytics: "Analytics",
   activity: "Activity",
+  audit: "Audit Log",
   templates: "Templates",
   search: "Search",
   sources: "Sources",

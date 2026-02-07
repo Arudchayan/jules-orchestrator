@@ -66,6 +66,10 @@ const data = {
           url: "/search",
         },
         {
+          title: "Audit Log",
+          url: "/audit",
+        },
+        {
           title: "Analytics",
           url: "/analytics",
         },
