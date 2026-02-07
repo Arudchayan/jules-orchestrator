@@ -46,6 +46,24 @@ import {
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 
+const SECRET_SCOPES = [
+  {
+    value: "webhook_verification",
+    label: "Webhook verification",
+    description: "Validate incoming webhooks using signing secrets.",
+  },
+  {
+    value: "api_access",
+    label: "API access",
+    description: "Call third-party APIs for data and actions.",
+  },
+  {
+    value: "notifications",
+    label: "Notifications",
+    description: "Send alerts and summaries to external channels.",
+  },
+]
+
 // Icon mapping for integrations (using actual brand icons for proper recognition)
 const INTEGRATION_ICONS: Record<string, React.ElementType> = {
   vercel: SiVercel,
@@ -72,6 +90,8 @@ interface Integration {
   createdAt: string
   _count: { events: number }
 }
+
+type FormValue = string | string[]
 
 const INTEGRATION_TYPES = [
   {
@@ -223,9 +243,12 @@ export default function IntegrationsPage() {
   const queryClient = useQueryClient()
   const [isAddingNew, setIsAddingNew] = useState(false)
   const [selectedType, setSelectedType] = useState<string | null>(null)
-  const [formData, setFormData] = useState<Record<string, string>>({})
+  const [formData, setFormData] = useState<Record<string, FormValue>>({})
   const [integrationName, setIntegrationName] = useState("")
   const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null)
+  const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({})
+  const [secretScopes, setSecretScopes] = useState<string[]>([])
+  const [rotationReminderDays, setRotationReminderDays] = useState("90")
 
   const { data } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -237,7 +260,7 @@ export default function IntegrationsPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: async (payload: { type: string; name: string; config: Record<string, string> }) => {
+    mutationFn: async (payload: { type: string; name: string; config: Record<string, unknown> }) => {
       const response = await fetch("/api/integrations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -281,14 +304,23 @@ export default function IntegrationsPage() {
     setSelectedType(null)
     setFormData({})
     setIntegrationName("")
+    setRevealedFields({})
+    setSecretScopes([])
+    setRotationReminderDays("90")
   }
 
   const handleCreate = () => {
     if (!selectedType || !integrationName) return
+    const rotationDays = Number(rotationReminderDays)
+    const rotationValue = Number.isFinite(rotationDays) && rotationDays > 0 ? rotationDays : undefined
     createMutation.mutate({
       type: selectedType,
       name: integrationName,
-      config: formData,
+      config: {
+        ...formData,
+        secretScopes,
+        rotationReminderDays: rotationValue,
+      },
     })
   }
 
@@ -376,7 +408,25 @@ export default function IntegrationsPage() {
                       </div>
                     </div>
 
-                    <div className="flex gap-2 pt-2 border-t">
+                    {(Array.isArray(integration.config.secretScopes) ||
+                      typeof integration.config.rotationReminderDays === "number") && (
+                      <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+                        {Array.isArray(integration.config.secretScopes) && integration.config.secretScopes.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {integration.config.secretScopes.map((scope) => (
+                              <Badge key={scope} variant="secondary" className="text-[10px]">
+                                {scope.replace(/_/g, " ")}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                        {typeof integration.config.rotationReminderDays === "number" && (
+                          <div>Rotate secrets every {integration.config.rotationReminderDays} days</div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-4 flex gap-2 pt-4 border-t">
                       <Button
                         variant="outline"
                         size="sm"
@@ -502,17 +552,97 @@ export default function IntegrationsPage() {
                         {field.label}
                         {field.required && <span className="text-destructive ml-1">*</span>}
                     </Label>
-                    <Input
+                    {field.type === "password" ? (
+                      <div className="flex gap-2">
+                        <Input
+                          id={`config-${field.key}`}
+                          type={revealedFields[field.key] ? "text" : "password"}
+                          placeholder={field.label}
+                          value={(formData[field.key] as string) || ""}
+                          onChange={(e) =>
+                            setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                          }
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setRevealedFields((prev) => ({
+                              ...prev,
+                              [field.key]: !prev[field.key],
+                            }))
+                          }
+                        >
+                          {revealedFields[field.key] ? "Hide" : "Show"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Input
                         id={`config-${field.key}`}
                         type={field.type}
                         placeholder={field.label}
-                        value={formData[field.key] || ""}
+                        value={(formData[field.key] as string) || ""}
                         onChange={(e) =>
-                        setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
+                          setFormData((prev) => ({ ...prev, [field.key]: e.target.value }))
                         }
-                    />
+                      />
+                    )}
+                    {field.type === "password" && (
+                      <p className="text-xs text-muted-foreground">
+                        Stored securely. Only masked previews are shown after save.
+                      </p>
+                    )}
                     </div>
                 ))}
+
+                {selectedTypeInfo?.fields.some((field) => field.type === "password") && (
+                  <div className="space-y-4 rounded-lg border bg-muted/40 p-4">
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-medium">Secret scopes</h4>
+                      <p className="text-xs text-muted-foreground">
+                        Limit how each integration can use stored secrets.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {SECRET_SCOPES.map((scope) => (
+                        <div key={scope.value} className="flex items-start justify-between gap-4">
+                          <div>
+                            <p className="text-sm font-medium">{scope.label}</p>
+                            <p className="text-xs text-muted-foreground">{scope.description}</p>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={secretScopes.includes(scope.value) ? "default" : "outline"}
+                            onClick={() => {
+                              setSecretScopes((prev) =>
+                                prev.includes(scope.value)
+                                  ? prev.filter((item) => item !== scope.value)
+                                  : [...prev, scope.value]
+                              )
+                            }}
+                          >
+                            {secretScopes.includes(scope.value) ? "Enabled" : "Enable"}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="rotation-reminder">Rotation reminder (days)</Label>
+                      <Input
+                        id="rotation-reminder"
+                        type="number"
+                        min="7"
+                        max="365"
+                        value={rotationReminderDays}
+                        onChange={(e) => setRotationReminderDays(e.target.value)}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        We'll remind you to rotate secrets on this cadence.
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 {selectedTypeInfo?.type && (
                     <div className="p-3 rounded-lg bg-muted border">
@@ -535,7 +665,11 @@ export default function IntegrationsPage() {
                     disabled={
                         !integrationName ||
                         createMutation.isPending ||
-                        selectedTypeInfo?.fields.some((f) => f.required && !formData[f.key])
+                        selectedTypeInfo?.fields.some((f) => {
+                          if (!f.required) return false
+                          const value = formData[f.key]
+                          return typeof value === "string" ? !value.trim() : !value || value.length === 0
+                        })
                     }
                 >
                     {createMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}
