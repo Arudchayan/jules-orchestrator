@@ -54,6 +54,22 @@ export const createActivitySchema = z.object({
   sessionId: z.string().optional(),
 });
 
+// Incident schemas
+export const createIncidentSchema = z.object({
+  title: z.string().min(1, "Title is required").max(200, "Title too long"),
+  description: z.string().max(2000, "Description too long").optional(),
+  status: z.string().min(1, "Status is required"),
+  severity: z.string().min(1, "Severity is required"),
+  startedAt: z.string().datetime().optional(),
+});
+
+export const createIncidentTimelineEventSchema = z.object({
+  type: z.string().min(1, "Type is required"),
+  summary: z.string().min(1, "Summary is required").max(300, "Summary too long"),
+  details: z.string().max(4000, "Details too long").optional(),
+  occurredAt: z.string().datetime().optional(),
+});
+
 // Approval schemas
 export const approvalActionSchema = z.object({
   comment: z.string().max(1000).optional(),
@@ -109,6 +125,8 @@ export type UpdateIntegrationInput = z.infer<typeof updateIntegrationSchema>;
 export type CreateWebhookInput = z.infer<typeof createWebhookSchema>;
 export type UpdateWebhookInput = z.infer<typeof updateWebhookSchema>;
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
+export type CreateIncidentInput = z.infer<typeof createIncidentSchema>;
+export type CreateIncidentTimelineEventInput = z.infer<typeof createIncidentTimelineEventSchema>;
 export type ApprovalActionInput = z.infer<typeof approvalActionSchema>;
 export type WorkflowNlpInput = z.infer<typeof workflowNlpSchema>;
 export type CreateScheduledJobInput = z.infer<typeof createScheduledJobSchema>;

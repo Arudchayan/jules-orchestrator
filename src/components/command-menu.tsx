@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Zap,
   Activity,
+  AlertTriangle,
   Moon,
   Sun,
   Monitor,
@@ -132,6 +133,10 @@ export function CommandMenu() {
           <CommandItem onSelect={() => runCommand(() => router.push("/"))}>
             <LayoutDashboard className="mr-2 h-4 w-4" />
             <span>Dashboard</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/incidents"))}>
+            <AlertTriangle className="mr-2 h-4 w-4" />
+            <span>Incidents</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/sessions"))}>
             <Bot className="mr-2 h-4 w-4" />
