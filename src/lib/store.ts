@@ -46,6 +46,7 @@ export interface Workflow {
     name: string;
     description?: string;
     steps: WorkflowStep[];
+    layoutJson?: string;
     createdAt: string;
     updatedAt: string;
 }

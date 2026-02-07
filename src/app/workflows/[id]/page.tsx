@@ -18,7 +18,7 @@ import "@xyflow/react/dist/style.css";
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
-import { ArrowLeft, Plus, Save } from "lucide-react";
+import { ArrowLeft, LayoutGrid, Plus, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import dagre from "dagre";
 import { toast } from "sonner";
@@ -195,6 +195,17 @@ export default function WorkflowEditorPage() {
         toast.success("Workflow saved!");
     };
 
+    const handleSaveLayout = () => {
+        if (!workflow) return;
+
+        const layoutJson = JSON.stringify({ nodes, edges });
+        updateWorkflow(workflow.id, {
+            layoutJson,
+            updatedAt: new Date().toISOString()
+        });
+        toast.success("Layout saved!");
+    };
+
     const handleAddStep = () => {
         const id = crypto.randomUUID();
         const newNode: Node = {
@@ -247,6 +258,10 @@ export default function WorkflowEditorPage() {
                     </div>
                 </div>
                 <div className="flex gap-2">
+                    <Button size="sm" variant="secondary" onClick={handleSaveLayout}>
+                        <LayoutGrid className="h-4 w-4 mr-2" />
+                        Save Layout
+                    </Button>
                     <Button size="sm" onClick={handleSave}>
                         <Save className="h-4 w-4 mr-2" />
                         Save Changes
