@@ -8,6 +8,8 @@ import {
   DollarSign,
   GitBranch,
   GitPullRequest,
+  Layers,
+  Lightbulb,
   RefreshCw,
   TrendingDown,
   TrendingUp,
@@ -477,6 +479,65 @@ export default function AnalyticsPage() {
               <p className="text-sm text-muted-foreground">Usage Spikes</p>
               <p className="text-2xl font-bold mt-1">{data.usage.spikeDays}</p>
               <p className="text-xs text-muted-foreground mt-1">Days above threshold</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Cost Insights */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Lightbulb className="h-5 w-5 text-amber-500" />
+            Cost Insights
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="rounded-xl border p-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Zap className="h-5 w-5" />
+                </div>
+                <p className="font-semibold">Model swaps</p>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Route low-complexity sessions to smaller models to reduce spend without
+                impacting throughput.
+              </p>
+              <div className="mt-3 text-xs text-muted-foreground">
+                Suggested: fallback to GPT-4.1 mini for <span className="font-medium">routine PRs</span>.
+              </div>
+            </div>
+            <div className="rounded-xl border p-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <p className="font-semibold">Caching</p>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Cache diff summaries and dependency scans to avoid reprocessing in repeat
+                runs.
+              </p>
+              <div className="mt-3 text-xs text-muted-foreground">
+                Suggested: cache <span className="font-medium">repo context for 24h</span>.
+              </div>
+            </div>
+            <div className="rounded-xl border p-4">
+              <div className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                  <GitPullRequest className="h-5 w-5" />
+                </div>
+                <p className="font-semibold">Batching</p>
+              </div>
+              <p className="text-sm text-muted-foreground mt-2">
+                Group smaller changes into a single analysis pass to amortize context
+                tokens.
+              </p>
+              <div className="mt-3 text-xs text-muted-foreground">
+                Suggested: batch <span className="font-medium">lint + tests</span> in one run.
+              </div>
             </div>
           </div>
         </CardContent>
