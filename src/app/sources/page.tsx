@@ -46,9 +46,9 @@ export default function SourcesPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <p className="text-muted-foreground mb-4">Configure your API key to view sources</p>
-            <Link href="/settings">
-              <Button>Go to Settings</Button>
-            </Link>
+            <Button asChild>
+              <Link href="/settings">Go to Settings</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -111,9 +111,9 @@ export default function SourcesPage() {
           </p>
           <div className="mt-2 flex gap-2">
             {isApiKeyError && (
-              <Link href="/settings">
-                <Button variant="outline" size="sm">Update API Key</Button>
-              </Link>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/settings">Update API Key</Link>
+              </Button>
             )}
             <Button size="sm" onClick={() => refetch()}>Retry</Button>
           </div>

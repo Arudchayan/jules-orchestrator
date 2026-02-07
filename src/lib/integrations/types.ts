@@ -112,7 +112,7 @@ export interface NotificationPayload {
   type: "info" | "success" | "warning" | "error";
   title: string;
   message: string;
-  channels: ("slack" | "discord" | "email" | "teams")[];
+  channels: ("slack" | "discord" | "email" | "teams" | "webhook")[];
   data?: {
     sessionId?: string;
     prUrl?: string;

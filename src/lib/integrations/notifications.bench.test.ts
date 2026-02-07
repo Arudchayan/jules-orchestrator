@@ -3,6 +3,7 @@ import { notificationService } from './notifications';
 import prisma from '@/lib/db';
 import * as slackHandler from './slack/handler';
 import * as discordHandler from './discord/handler';
+import * as security from '@/lib/security';
 
 // Mock dependencies
 vi.mock('@/lib/db', () => ({
@@ -22,6 +23,10 @@ vi.mock('./slack/handler', () => ({
 
 vi.mock('./discord/handler', () => ({
   createDiscordClient: vi.fn(),
+}));
+
+vi.mock('@/lib/security', () => ({
+  validateUrlSafety: vi.fn(async () => true),
 }));
 
 describe('Notification Service Benchmark', () => {
@@ -105,7 +110,7 @@ describe('Notification Service Benchmark', () => {
       type: 'info' as const,
       title: 'Test Notification',
       message: 'This is a test',
-      channels: ['slack', 'discord', 'teams', 'webhook'] as unknown as never,
+      channels: ['slack', 'discord', 'teams', 'webhook'],
     };
 
     // Force refresh channels to ensure we hit the DB mock
@@ -122,5 +127,6 @@ describe('Notification Service Benchmark', () => {
     expect(slackHandler.createSlackClient).toHaveBeenCalled();
     expect(discordHandler.createDiscordClient).toHaveBeenCalled();
     expect(global.fetch).toHaveBeenCalledTimes(2); // Teams and Webhook
+    expect(vi.mocked(security.validateUrlSafety)).toHaveBeenCalled();
   });
 });

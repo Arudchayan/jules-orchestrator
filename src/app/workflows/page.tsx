@@ -333,12 +333,12 @@ export default function WorkflowsPage() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                      <Link href={`/workflows/${workflow.id}`}>
-                        <Button variant="outline" size="sm" aria-label="Open visual editor">
+                      <Button asChild variant="outline" size="sm" aria-label="Open visual editor">
+                        <Link href={`/workflows/${workflow.id}`}>
                           <Settings2 className="mr-2 h-4 w-4" />
                           Visual Editor
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                       <Button
                         size="sm"
                         aria-label="Run workflow"

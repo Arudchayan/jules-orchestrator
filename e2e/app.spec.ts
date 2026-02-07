@@ -2,9 +2,13 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Jules Orchestrator", () => {
     test.beforeEach(async ({ page }) => {
-        // Clear localStorage before each test
+        // Clear persisted state once per test (not on every navigation).
+        // Playwright `addInitScript` runs before each new document, so we guard with sessionStorage.
         await page.addInitScript(() => {
+            const key = "__e2e_storage_cleared__";
+            if (sessionStorage.getItem(key) === "1") return;
             localStorage.clear();
+            sessionStorage.setItem(key, "1");
         });
     });
 
@@ -19,8 +23,10 @@ test.describe("Jules Orchestrator", () => {
         test("navigates to settings when configure button clicked", async ({ page }) => {
             await page.goto("/");
 
-            await page.getByText("Configure API Key").click();
-            await expect(page).toHaveURL("/settings");
+            await Promise.all([
+                page.waitForURL("**/settings"),
+                page.getByRole("link", { name: "Configure API Key" }).click(),
+            ]);
         });
     });
 
@@ -65,65 +71,96 @@ test.describe("Jules Orchestrator", () => {
             await page.setViewportSize({ width: 1280, height: 720 });
             await page.goto("/");
 
-            await expect(page.getByText("Jules")).toBeVisible();
-            await expect(page.getByText("Orchestrator")).toBeVisible();
+            await expect(page.locator('[data-sidebar="sidebar"]').first()).toBeVisible();
+            await expect(page.getByRole("button", { name: "Dashboard" })).toBeVisible();
         });
 
         test("sidebar links work", async ({ page }) => {
             await page.setViewportSize({ width: 1280, height: 720 });
             await page.goto("/");
 
-            // Navigate to Sessions
-            await page.getByRole("link", { name: /Sessions/i }).first().click();
-            await expect(page).toHaveURL("/sessions");
+            const sidebar = page.locator('[data-sidebar="sidebar"]').first();
 
-            // Navigate to Sources
-            await page.getByRole("link", { name: /Sources/i }).click();
-            await expect(page).toHaveURL("/sources");
+            // Sessions -> History
+            const sessionsButton = sidebar.getByRole("button", { name: "Sessions" });
+            await sessionsButton.click();
+            await expect(sessionsButton).toHaveAttribute("aria-expanded", "true");
+            const sessionsHistoryLink = sidebar.getByRole("link", { name: "History" });
+            await expect(sessionsHistoryLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/sessions"), sessionsHistoryLink.click()]);
 
-            // Navigate to Workflows
-            await page.getByRole("link", { name: /Workflows/i }).click();
-            await expect(page).toHaveURL("/workflows");
+            // Configuration -> Sources
+            const configurationButton = sidebar.getByRole("button", { name: "Configuration" });
+            await configurationButton.click();
+            if ((await configurationButton.getAttribute("aria-expanded")) !== "true") {
+                await configurationButton.click();
+            }
+            await expect(configurationButton).toHaveAttribute("aria-expanded", "true");
+            const sourcesLink = sidebar.getByRole("link", { name: "Sources" });
+            await expect(sourcesLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/sources"), sourcesLink.click()]);
 
-            // Navigate to Templates
-            await page.getByRole("link", { name: /Templates/i }).click();
-            await expect(page).toHaveURL("/templates");
+            // Workflows -> Templates
+            const workflowsButton = sidebar.getByRole("button", { name: "Workflows" });
+            await workflowsButton.click();
+            if ((await workflowsButton.getAttribute("aria-expanded")) !== "true") {
+                await workflowsButton.click();
+            }
+            await expect(workflowsButton).toHaveAttribute("aria-expanded", "true");
+            const templatesLink = sidebar.getByRole("link", { name: "Templates" });
+            await expect(templatesLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/templates"), templatesLink.click()]);
 
-            // Navigate to Scheduler
-            await page.getByRole("link", { name: /Scheduler/i }).click();
-            await expect(page).toHaveURL("/scheduler");
+            // Workflows -> Scheduler
+            await workflowsButton.click();
+            if ((await workflowsButton.getAttribute("aria-expanded")) !== "true") {
+                await workflowsButton.click();
+            }
+            await expect(workflowsButton).toHaveAttribute("aria-expanded", "true");
+            const schedulerLink = sidebar.getByRole("link", { name: "Scheduler" });
+            await expect(schedulerLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/scheduler"), schedulerLink.click()]);
 
-            // Navigate to Settings
-            await page.getByRole("link", { name: /Settings/i }).click();
-            await expect(page).toHaveURL("/settings");
+            // Configuration -> Settings
+            await configurationButton.click();
+            if ((await configurationButton.getAttribute("aria-expanded")) !== "true") {
+                await configurationButton.click();
+            }
+            await expect(configurationButton).toHaveAttribute("aria-expanded", "true");
+            const settingsLink = sidebar.getByRole("link", { name: "Settings" });
+            await expect(settingsLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/settings"), settingsLink.click()]);
 
-            // Navigate back to Dashboard
-            await page.getByRole("link", { name: /Dashboard/i }).click();
-            await expect(page).toHaveURL("/");
+            // Dashboard -> Overview
+            const dashboardButton = sidebar.getByRole("button", { name: "Dashboard" });
+            if ((await dashboardButton.getAttribute("aria-expanded")) !== "true") {
+                await dashboardButton.click();
+            }
+            const overviewLink = sidebar.getByRole("link", { name: "Overview" });
+            await expect(overviewLink).toBeVisible();
+            await Promise.all([page.waitForURL("**/"), overviewLink.click()]);
         });
 
         test("mobile menu toggle works", async ({ page }) => {
             await page.setViewportSize({ width: 375, height: 667 });
             await page.goto("/");
 
-            // Sidebar should be hidden initially
-            const sidebar = page.locator("aside");
-            await expect(sidebar).toHaveClass(/-translate-x-full/);
+            const mobileSidebar = page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
+            await expect(mobileSidebar).toHaveCount(0);
 
-            // Click the menu button
-            await page.getByLabel("Toggle menu").click();
+            await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
 
-            // Sidebar should now be visible
-            await expect(sidebar).toHaveClass(/translate-x-0/);
+            await expect(mobileSidebar).toBeVisible();
         });
     });
 
     test.describe("Templates", () => {
-        test("shows empty state when no templates", async ({ page }) => {
+        test("shows seeded templates", async ({ page }) => {
             await page.goto("/templates");
 
-            await expect(page.getByText("No templates yet")).toBeVisible();
-            await expect(page.getByText("Create Your First Template")).toBeVisible();
+            await expect(page.getByText("Unit Test Generator")).toBeVisible();
+            await expect(page.getByText("Security Auditor")).toBeVisible();
+            await expect(page.getByRole("button", { name: "Export" })).toBeEnabled();
         });
 
         test("can create a template", async ({ page }) => {
@@ -153,12 +190,13 @@ test.describe("Jules Orchestrator", () => {
             await page.getByRole("button", { name: "Create" }).click();
 
             // Now delete it
-            const templateCard = page.locator("text=Delete Me").locator("..");
+            const templateHeading = page.getByRole("heading", { name: "Delete Me" });
+            const templateCard = templateHeading.locator("..").locator("..");
             await templateCard.hover();
-            await page.getByRole("button").filter({ has: page.locator("svg") }).last().click();
+            await page.getByRole("button", { name: "Delete template: Delete Me" }).click();
 
             // Verify it's gone
-            await expect(page.getByText("Delete Me")).not.toBeVisible();
+            await expect(templateHeading).toHaveCount(0);
         });
     });
 
@@ -195,18 +233,11 @@ test.describe("Jules Orchestrator", () => {
             await page.getByPlaceholder("Workflow name...").fill("Step Workflow");
             await page.getByRole("button", { name: "Create" }).click();
 
-            // Expand the workflow
-            await page.getByText("Edit Steps").click();
-
-            // Add a step
-            await page.getByText("Add Step").click();
-
-            // Configure the step (it defaults to session)
-            await page.getByPlaceholder("Describe the task for this step...").fill("Test step prompt");
-            await page.getByPlaceholder(/Source ID/).fill("sources/test");
-
-            // Save the step
-            await page.getByRole("button", { name: "Save Step" }).click();
+            // Open visual editor and add a step
+            await page.getByRole("link", { name: "Open visual editor" }).click();
+            await page.getByRole("button", { name: "Add Step" }).click();
+            await page.getByRole("button", { name: "Save Changes" }).click();
+            await page.getByRole("button", { name: "Back to workflows" }).click();
 
             // Verify step was added
             await expect(page.getByText("1 steps")).toBeVisible();
@@ -214,16 +245,16 @@ test.describe("Jules Orchestrator", () => {
     });
 
     test.describe("Scheduler", () => {
-        test("shows message when no workflows exist", async ({ page }) => {
+        test("shows empty state when no jobs exist", async ({ page }) => {
             await page.goto("/scheduler");
 
             await expect(page.getByText("No scheduled jobs")).toBeVisible();
             await expect(
-                page.getByText("Create a workflow first, then schedule it to run automatically.")
+                page.getByText("Add a job to run a workflow automatically on a schedule.")
             ).toBeVisible();
         });
 
-        test("shows New Schedule button when workflows exist", async ({ page }) => {
+        test("can open job creation and see workflows in selector", async ({ page }) => {
             // First create a workflow
             await page.goto("/workflows");
             await page.getByText("New Workflow").click();
@@ -233,8 +264,10 @@ test.describe("Jules Orchestrator", () => {
             // Now go to scheduler
             await page.goto("/scheduler");
 
-            await expect(page.getByText("New Schedule")).toBeVisible();
-            await expect(page.getByText("New Schedule")).toBeEnabled();
+            await page.getByRole("button", { name: "New Job" }).click();
+            const workflowSelect = page.locator("select").first();
+            await expect(workflowSelect).toBeVisible();
+            await expect(workflowSelect.locator("option", { hasText: "Schedulable Workflow" })).toHaveCount(1);
         });
     });
 
