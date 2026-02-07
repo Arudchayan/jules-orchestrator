@@ -16,6 +16,7 @@ import { toast } from "sonner"
 import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts"
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
+import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -137,6 +138,11 @@ function DashboardContent() {
 
     return (
         <div className="flex flex-col gap-6">
+            <AssistantPanel
+                title="Assistant Panel"
+                description="Stay on top of key activity with quick summaries and suggestions."
+                contextLabel="Dashboard"
+            />
             {isError && (
                 <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
                     <div className="flex items-center gap-2 font-medium">

@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
+import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -184,6 +185,11 @@ export default function SessionsPage() {
           </Button>
         </Link>
       </PageHeader>
+      <AssistantPanel
+        title="Sessions Assistant"
+        description="Get quick summaries and suggestions on your active work."
+        contextLabel="Sessions"
+      />
 
       {isError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
