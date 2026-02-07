@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (!webhook.isActive) {
       // Don't log payload for disabled webhooks to prevent storage exhaustion
-      await logInvocation(webhookId, "", request.headers, "ignored", "Webhook is disabled");
+      logInvocation(webhookId, "", request.headers, "ignored", "Webhook is disabled");
       return NextResponse.json(
         { error: "Webhook is disabled" },
         { status: 403 }
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (!signature) {
       // Security: Don't log payload for unauthenticated requests
-      await logInvocation(webhookId, "", request.headers, "failed", "Missing signature");
+      logInvocation(webhookId, "", request.headers, "failed", "Missing signature");
       return NextResponse.json(
         { error: "Missing signature" },
         { status: 401 }
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const isValid = verifyHmacSignature(payload, signature, webhook.secret);
     if (!isValid) {
       // Security: Don't log payload for unauthenticated requests
-      await logInvocation(webhookId, "", request.headers, "failed", "Invalid signature");
+      logInvocation(webhookId, "", request.headers, "failed", "Invalid signature");
       return NextResponse.json(
         { error: "Invalid signature" },
         { status: 401 }
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Process the webhook
     const result = await processWebhook(webhook, parsedPayload, request.headers);
 
-    await logInvocation(
+    logInvocation(
       webhookId,
       payload,
       request.headers,
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (webhookId!) {
       const logPayload = isVerified && payload! ? payload! : "[Payload omitted - Unauthenticated]";
-      await logInvocation(webhookId, logPayload, request.headers, "failed", errorMessage);
+      logInvocation(webhookId, logPayload, request.headers, "failed", errorMessage);
     }
 
     return NextResponse.json(
