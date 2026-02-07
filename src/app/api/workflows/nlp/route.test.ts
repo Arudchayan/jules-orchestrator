@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { POST, GET } from './route';
 import { NextRequest } from 'next/server';
 import { auth } from '@/auth';
+import { resetRateLimit } from '@/lib/rate-limit';
 
 // Mock auth
 vi.mock('@/auth', () => ({
@@ -23,6 +24,7 @@ vi.mock('@/lib/db', () => ({
 describe('NLP Workflow API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRateLimit();
   });
 
   describe('POST /api/workflows/nlp', () => {
@@ -40,7 +42,7 @@ describe('NLP Workflow API', () => {
       expect(data).toEqual({ error: 'Unauthorized' });
     });
 
-    it('should proceed if authenticated', async () => {
+    it('should include rate limit headers', async () => {
       vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
 
       const req = new NextRequest('http://localhost:3000/api/workflows/nlp', {
@@ -49,9 +51,37 @@ describe('NLP Workflow API', () => {
       });
 
       const response = await POST(req);
-      // It might return 200 or 400 depending on workflow creation logic,
-      // but NOT 401.
-      expect(response.status).not.toBe(401);
+      expect(response.headers.get('X-RateLimit-Remaining')).not.toBeNull();
+    });
+
+    it('should reject descriptions that are too long', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
+
+      const longDescription = 'a'.repeat(1001);
+      const req = new NextRequest('http://localhost:3000/api/workflows/nlp', {
+        method: 'POST',
+        body: JSON.stringify({ description: longDescription }),
+      });
+
+      const response = await POST(req);
+      expect(response.status).toBe(400);
+      const data = await response.json();
+      expect(data.error).toMatch(/too long/i);
+    });
+
+    it('should reject names that are too long', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
+
+      const longName = 'a'.repeat(101);
+      const req = new NextRequest('http://localhost:3000/api/workflows/nlp', {
+        method: 'POST',
+        body: JSON.stringify({ name: longName, description: 'valid description' }),
+      });
+
+      const response = await POST(req);
+      expect(response.status).toBe(400);
+      const data = await response.json();
+      expect(data.error).toMatch(/too long/i);
     });
   });
 
