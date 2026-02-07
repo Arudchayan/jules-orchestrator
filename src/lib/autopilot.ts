@@ -55,6 +55,8 @@ interface AutopilotState {
   clearQueue: () => void;
   addLog: (message: string) => void;
   resetAnalysis: () => void;
+  removeTask: (taskId: string) => void;
+  moveTask: (taskId: string, direction: "up" | "down") => void;
 
   // The "Loop"
   tick: () => Promise<void>;
@@ -97,6 +99,27 @@ export const useAutopilotStore = create<AutopilotState>()(
       resetAnalysis: () => set({ repoSummary: null, analysisSessionId: null }),
 
       clearQueue: () => set({ queue: [] }),
+
+      removeTask: (taskId) => set((state) => ({
+        queue: state.queue.filter((t) => t.id !== taskId)
+      })),
+
+      moveTask: (taskId, direction) => set((state) => {
+        const index = state.queue.findIndex((t) => t.id === taskId);
+        if (index === -1) return {};
+
+        const newQueue = [...state.queue];
+        if (direction === "up") {
+          if (index > 0) {
+            [newQueue[index], newQueue[index - 1]] = [newQueue[index - 1], newQueue[index]];
+          }
+        } else {
+          if (index < newQueue.length - 1) {
+            [newQueue[index], newQueue[index + 1]] = [newQueue[index + 1], newQueue[index]];
+          }
+        }
+        return { queue: newQueue };
+      }),
 
       addLog: (message) => set((state) => ({
         logs: [{

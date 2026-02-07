@@ -6,6 +6,8 @@ import {
   BrainCircuit,
   CheckCircle2,
   Loader2,
+  ArrowDown,
+  ArrowUp,
   PauseCircle,
   PlayCircle,
   Settings2,
@@ -99,7 +101,9 @@ export function AutopilotDashboard() {
     ideasPerBatch,
     executionMode,
     setIdeasPerBatch,
-    setExecutionMode
+    setExecutionMode,
+    removeTask,
+    moveTask
   } = useAutopilotStore(
     useShallow((state) => {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -471,9 +475,41 @@ export function AutopilotDashboard() {
                                                     </div>
                                                     <p className="text-sm text-muted-foreground line-clamp-2">{task.prompt}</p>
                                                 </div>
-                                                {i === 0 && isActive && (
-                                                    <Badge className="bg-primary/10 text-primary hover:bg-primary/20">Next</Badge>
-                                                )}
+                                                <div className="flex items-center gap-1">
+                                                    {i === 0 && isActive && (
+                                                        <Badge className="bg-primary/10 text-primary hover:bg-primary/20 mr-2">Next</Badge>
+                                                    )}
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                        disabled={isActive || i === 0}
+                                                        onClick={() => moveTask(task.id, "up")}
+                                                        title="Move Up"
+                                                    >
+                                                        <ArrowUp className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                        disabled={isActive || i === queue.length - 1}
+                                                        onClick={() => moveTask(task.id, "down")}
+                                                        title="Move Down"
+                                                    >
+                                                        <ArrowDown className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                                        disabled={isActive}
+                                                        onClick={() => removeTask(task.id)}
+                                                        title="Remove Task"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
                                             </div>
                                         </div>
                                     ))}
