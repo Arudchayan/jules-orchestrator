@@ -91,7 +91,7 @@ class NotificationService {
 
     // Get channels to send to
     const targetChannels = Array.from(this.channels.values()).filter((ch) =>
-      notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams")
+      notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams" | "webhook")
     );
 
     // Send to each channel with retry in parallel

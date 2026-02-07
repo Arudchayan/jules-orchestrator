@@ -78,9 +78,9 @@ function NoApiKeyState() {
           Connect your Jules API key to start managing sessions and workflows.
         </p>
       </div>
-      <Link href="/settings">
-        <Button size="lg">Configure API Key</Button>
-      </Link>
+      <Button asChild size="lg">
+        <Link href="/settings">Configure API Key</Link>
+      </Button>
     </div>
   )
 }
@@ -256,11 +256,11 @@ export default function DashboardPage() {
         title="Dashboard"
         description="Overview of your automation activity."
       >
-        <Link href="/sessions/new">
-          <Button>
+        <Button asChild>
+          <Link href="/sessions/new">
             <Play className="mr-2 h-4 w-4" /> New Session
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </PageHeader>
 
       <Tabs defaultValue="overview" className="space-y-4">

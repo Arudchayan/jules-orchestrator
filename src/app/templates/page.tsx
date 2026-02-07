@@ -81,12 +81,12 @@ export default function TemplatesPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
           <p className="text-muted-foreground mt-1">Reusable prompts for common tasks</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           <input
             ref={fileInputRef}
             type="file"
@@ -163,6 +163,7 @@ export default function TemplatesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={`Copy template prompt: ${template.name}`}
                       onClick={() => handleCopy(template)}
                     >
                       <Copy className="h-4 w-4" />
@@ -171,6 +172,7 @@ export default function TemplatesPage() {
                       variant="ghost"
                       size="icon"
                       className="text-destructive hover:text-destructive"
+                      aria-label={`Delete template: ${template.name}`}
                       onClick={() => removeTemplate(template.id)}
                     >
                       <Trash2 className="h-4 w-4" />

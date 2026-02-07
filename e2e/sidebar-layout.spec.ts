@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test('Sidebar should not overlap main content', async ({ page }) => {
+  // Force desktop layout even in mobile projects.
+  await page.setViewportSize({ width: 1280, height: 720 });
+
   // Navigate to dashboard
   await page.goto('/');
 

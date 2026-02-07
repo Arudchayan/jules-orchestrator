@@ -50,3 +50,6 @@ prisma/dev.db-journal
 /playwright/.cache/
 /test-results/
 .env*.local
+
+# local tooling outputs
+/output/

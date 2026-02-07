@@ -1,7 +1,7 @@
 import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 
-export default auth((req) => {
+const authMiddleware = auth((req) => {
     const isLoggedIn = !!req.auth
     const isOnLoginPage = req.nextUrl.pathname.startsWith('/login')
 
@@ -17,6 +17,19 @@ export default auth((req) => {
 
     return NextResponse.next()
 })
+
+export default function middleware(...args: Parameters<typeof authMiddleware>) {
+    const [req] = args
+
+    // Allow deterministic local E2E/perf runs without external OAuth.
+    // Guarded by hostname to reduce the risk of accidental use in real deployments.
+    const isLocalhost = req.nextUrl.hostname === "localhost" || req.nextUrl.hostname === "127.0.0.1"
+    if (process.env.E2E_BYPASS_AUTH === "true" && isLocalhost) {
+        return NextResponse.next()
+    }
+
+    return authMiddleware(...args)
+}
 
 export const config = {
     matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],

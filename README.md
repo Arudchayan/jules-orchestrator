@@ -40,7 +40,7 @@ The application uses a cohesive design system defined in `src/app/globals.css`. 
 ### 1. Install dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Set up environment variables
