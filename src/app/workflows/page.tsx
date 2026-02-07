@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-management"
 import { WorkflowStepEditor } from "@/components/workflow-step-editor"
+import { PresenceAvatars } from "@/components/presence-avatars"
 
 type WorkflowRunState = {
   status: "idle" | "running" | "success" | "error"
@@ -340,6 +341,7 @@ export default function WorkflowsPage() {
                             ? ` · Last run ${new Date(runState.lastRunAt).toLocaleTimeString()}`
                             : ""}
                         </p>
+                        <PresenceAvatars seed={workflow.id} max={3} className="mt-2" />
                         {runState?.lastNotification && (
                           <p className="text-xs text-muted-foreground/80">
                             Notification: {runState.lastNotification}
