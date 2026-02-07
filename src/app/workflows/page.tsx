@@ -1,6 +1,6 @@
 "use client"
 
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useState, useRef } from "react"
 import { toast } from "sonner"
@@ -48,6 +48,9 @@ export default function WorkflowsPage() {
   >({})
   const [runStatuses, setRunStatuses] = useState<
     Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
+  >({})
+  const [simulatedOutputByWorkflowId, setSimulatedOutputByWorkflowId] = useState<
+    Record<string, { lines: string[]; finishedAt: string }>
   >({})
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -193,6 +196,44 @@ export default function WorkflowsPage() {
         [workflowId]: { state: "error", message },
       }))
     }
+  }
+
+  const handleSimulateWorkflow = (workflowId: string) => {
+    const workflow = workflows.find((item) => item.id === workflowId)
+    if (!workflow) return
+
+    const now = new Date()
+    const formattedTime = now.toLocaleTimeString()
+    const lines =
+      workflow.steps.length > 0
+        ? workflow.steps.map((step, index) => {
+            const label = step.type.replace(/_/g, " ")
+            return `[${formattedTime}] Step ${index + 1}: ${label} ✓`
+          })
+        : [`[${formattedTime}] No steps defined. Nothing to simulate.`]
+
+    setRunStateByWorkflowId((prev) => ({
+      ...prev,
+      [workflowId]: {
+        status: "success",
+        lastRunAt: now.toISOString(),
+        lastNotification: "Simulation complete",
+      },
+    }))
+    setRunStatuses((prev) => ({
+      ...prev,
+      [workflowId]: {
+        state: "success",
+        message: `Simulation finished. ${workflow.steps.length} step${workflow.steps.length === 1 ? "" : "s"} processed.`,
+      },
+    }))
+    setSimulatedOutputByWorkflowId((prev) => ({
+      ...prev,
+      [workflowId]: {
+        lines,
+        finishedAt: now.toISOString(),
+      },
+    }))
   }
 
   return (
@@ -341,6 +382,15 @@ export default function WorkflowsPage() {
                       </Button>
                       <Button
                         size="sm"
+                        variant="outline"
+                        aria-label="Simulate workflow"
+                        onClick={() => handleSimulateWorkflow(workflow.id)}
+                      >
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Simulate
+                      </Button>
+                      <Button
+                        size="sm"
                         aria-label="Run workflow"
                         onClick={() => handleRunWorkflow(workflow.id)}
                         disabled={runStatuses[workflow.id]?.state === "running"}
@@ -354,6 +404,22 @@ export default function WorkflowsPage() {
                       </Button>
                     </div>
                   </div>
+
+                  {simulatedOutputByWorkflowId[workflow.id]?.lines && (
+                    <div className="px-5 pb-5 border-t bg-muted/10">
+                      <div className="flex items-center justify-between py-4">
+                        <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                          Simulated Output
+                        </h4>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(simulatedOutputByWorkflowId[workflow.id].finishedAt).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
+                        {simulatedOutputByWorkflowId[workflow.id].lines.join("\n")}
+                      </div>
+                    </div>
+                  )}
 
                   {editingWorkflowId === workflow.id && (
                     <div className="px-5 pb-5 border-t bg-muted/20 animate-in slide-in-from-top-4 duration-200">
