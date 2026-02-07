@@ -174,11 +174,7 @@ class NotificationService {
   }
 
   private async sendEmail(channel: NotificationChannel, notification: NotificationPayload) {
-    const { smtpHost, smtpPort, smtpUser, smtpPass, fromEmail, toEmails } = channel.config as {
-      smtpHost: string;
-      smtpPort: number;
-      smtpUser: string;
-      smtpPass: string;
+    const { fromEmail, toEmails } = channel.config as {
       fromEmail: string;
       toEmails: string[];
     };

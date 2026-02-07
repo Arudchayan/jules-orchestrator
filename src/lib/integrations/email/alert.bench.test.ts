@@ -1,4 +1,4 @@
-import { describe, it, vi, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, vi, expect, beforeEach } from 'vitest';
 import { sendAlert } from './service';
 import prisma from '@/lib/db';
 import * as transport from './transport';
@@ -38,7 +38,8 @@ describe('sendAlert Performance Benchmark', () => {
       isActive: true,
     }));
 
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(channels as any);
+    // Fix: Use unknown cast to bypass type checking for mock return value
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(channels as unknown as []);
 
     // Mock sendEmail with delay
     vi.mocked(transport.sendEmail).mockImplementation(async () => {
