@@ -54,6 +54,7 @@ interface AnalyticsData {
   usage: {
     totalTokens: number
     estimatedCost: number
+    spikeDays: number
   }
   byTrigger: Record<string, number>
   dailyBreakdown: Array<{
@@ -442,7 +443,7 @@ export default function AnalyticsPage() {
           <CardTitle>Usage Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
             <div>
               <p className="text-sm text-muted-foreground">Total Tokens Used</p>
               <p className="text-2xl font-bold mt-1">
@@ -466,6 +467,16 @@ export default function AnalyticsPage() {
               <p className="text-2xl font-bold mt-1">
                 ${data.sessions.total > 0 ? (data.usage.estimatedCost / data.sessions.total).toFixed(3) : "0.00"}
               </p>
+            </div>
+            <div
+              className={`rounded-xl border p-4 ${data.usage.spikeDays > 0
+                ? "border-amber-500/40 bg-amber-500/10"
+                : "border-border bg-muted/50"
+                }`}
+            >
+              <p className="text-sm text-muted-foreground">Usage Spikes</p>
+              <p className="text-2xl font-bold mt-1">{data.usage.spikeDays}</p>
+              <p className="text-xs text-muted-foreground mt-1">Days above threshold</p>
             </div>
           </div>
         </CardContent>
