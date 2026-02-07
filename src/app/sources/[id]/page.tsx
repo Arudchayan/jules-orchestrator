@@ -4,10 +4,18 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, ExternalLink, GitBranch, Lock, Unlock, User } from "lucide-react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
+import { useEffect, useMemo, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { getJulesClient, getSourceId, type Source } from "@/lib/jules-api"
 
@@ -20,6 +28,8 @@ export default function SourceDetailPage() {
   const params = useParams()
   const client = getJulesClient()
   const sourceId = params.id as string
+  const [baseBranch, setBaseBranch] = useState<string>("")
+  const [compareBranch, setCompareBranch] = useState<string>("")
 
   const { data: source, isLoading } = useQuery({
     queryKey: ["source", sourceId],
@@ -32,6 +42,34 @@ export default function SourceDetailPage() {
     : source?.name ?? sourceId
   const defaultBranch = source?.githubRepo?.defaultBranch?.displayName ?? "Unknown"
   const branches = source?.githubRepo?.branches ?? []
+  const branchOptions = useMemo(
+    () => branches.map((branch) => branch.displayName),
+    [branches]
+  )
+  const hasBranchOptions = branchOptions.length > 0
+
+  useEffect(() => {
+    if (!hasBranchOptions) return
+
+    if (!baseBranch) {
+      const fallbackBase =
+        branchOptions.find((branch) => branch === defaultBranch) ?? branchOptions[0]
+      setBaseBranch(fallbackBase)
+    }
+
+    if (!compareBranch) {
+      const fallbackBranch =
+        branchOptions.find((branch) => branch !== defaultBranch) ?? branchOptions[0]
+      setCompareBranch(fallbackBranch)
+    }
+  }, [baseBranch, branchOptions, compareBranch, defaultBranch, hasBranchOptions])
+
+  const diffSummary = baseBranch && compareBranch ? {
+    filesChanged: 0,
+    additions: 0,
+    deletions: 0,
+  } : null
+  const changedFiles: Array<{ path: string; status: string }> = []
 
   if (isLoading) {
     return (
@@ -136,6 +174,87 @@ export default function SourceDetailPage() {
           ) : (
             <p className="text-muted-foreground">No branch data available.</p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Compare branches</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Base branch</p>
+              <Select value={baseBranch} onValueChange={setBaseBranch} disabled={!hasBranchOptions}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select base branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branchOptions.map((branch) => (
+                    <SelectItem key={branch} value={branch}>
+                      {branch}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-muted-foreground">Compare to</p>
+              <Select
+                value={compareBranch}
+                onValueChange={setCompareBranch}
+                disabled={!hasBranchOptions}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select compare branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branchOptions.map((branch) => (
+                    <SelectItem key={branch} value={branch}>
+                      {branch}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-lg border px-4 py-3">
+              <p className="text-xs uppercase text-muted-foreground">Files changed</p>
+              <p className="text-2xl font-semibold">{diffSummary?.filesChanged ?? "—"}</p>
+            </div>
+            <div className="rounded-lg border px-4 py-3">
+              <p className="text-xs uppercase text-muted-foreground">Additions</p>
+              <p className="text-2xl font-semibold text-emerald-600">
+                {diffSummary?.additions ?? "—"}
+              </p>
+            </div>
+            <div className="rounded-lg border px-4 py-3">
+              <p className="text-xs uppercase text-muted-foreground">Deletions</p>
+              <p className="text-2xl font-semibold text-rose-600">
+                {diffSummary?.deletions ?? "—"}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-lg border">
+            <div className="border-b px-4 py-2 text-sm font-medium">Changed files</div>
+            <div className="px-4 py-3 text-sm text-muted-foreground">
+              {changedFiles.length > 0 ? (
+                <ul className="space-y-2">
+                  {changedFiles.map((file) => (
+                    <li key={file.path} className="flex items-center justify-between">
+                      <span className="font-mono text-xs text-foreground">{file.path}</span>
+                      <Badge variant="outline">{file.status}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Select two branches to view diff details.</p>
+              )}
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
