@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { ActivityDetail } from "./components/activity-detail"
 import { ChatFeed } from "./components/chat-feed"
 import { ChatInput } from "./components/chat-input"
+import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
 
@@ -210,6 +211,10 @@ export default function SessionDetailPage() {
     "AWAITING_USER_FEEDBACK",
   ].includes(session.state)
   const outputs = session.outputs ?? []
+  const handleTimelineJump = (activityId: string) => {
+    const element = document.getElementById(`activity-${activityId}`)
+    element?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] -m-4 lg:-m-6 overflow-hidden">
@@ -234,6 +239,7 @@ export default function SessionDetailPage() {
             <PullRequestOutputs outputs={outputs} />
           </div>
         )}
+        <MiniTimeline activities={activities} onJump={handleTimelineJump} />
         <ChatFeed
           activities={activities}
           isLoadingMore={isLoadingMore}
