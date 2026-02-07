@@ -12,6 +12,7 @@ import { ChatInput } from "./components/chat-input"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
 
+import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -229,6 +230,16 @@ export default function SessionDetailPage() {
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-h-0 relative">
+        <div className="px-4 lg:px-6 pt-4">
+          <AssistantPanel
+            title="Session Assistant"
+            description="Ask Jules to summarize, explain, or suggest next actions."
+            contextLabel="Session"
+            sessionId={sessionId}
+            sessionTitle={session.title}
+            sessionState={session.state}
+          />
+        </div>
         {outputs.length > 0 && (
           <div className="px-4 lg:px-6 pt-4">
             <PullRequestOutputs outputs={outputs} />
