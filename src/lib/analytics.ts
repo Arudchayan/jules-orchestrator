@@ -1,0 +1,155 @@
+export interface SessionSummary {
+  id: string;
+  state: string;
+  createdAt: Date;
+  completedAt: Date | null;
+  triggeredBy: string | null;
+  tokensUsed: number | null;
+  estimatedCost: number | null;
+  prUrl: string | null;
+}
+
+export interface AnalyticsResult {
+  sessions: {
+    total: number;
+    active: number;
+    completed: number;
+    failed: number;
+    successRate: number;
+    avgDurationSeconds: number;
+    prsCreated: number;
+  };
+  usage: {
+    totalTokens: number;
+    estimatedCost: number;
+  };
+  byTrigger: Record<string, number>;
+  dailyBreakdown: {
+    date: string;
+    created: number;
+    completed: number;
+    failed: number;
+    prs: number;
+  }[];
+}
+
+export function calculateSessionMetrics(
+  sessions: SessionSummary[],
+  days: number,
+  now: Date = new Date()
+): AnalyticsResult {
+  let totalSessions = 0;
+  let activeSessions = 0;
+  let completedSessions = 0;
+  let failedSessions = 0;
+  let prsCreated = 0;
+  let totalTokens = 0;
+  let totalCost = 0;
+  let totalDuration = 0;
+  let completedWithDurationCount = 0;
+  const byTrigger: Record<string, number> = {};
+
+  // Initialize daily breakdown
+  const dailyData: Record<
+    string,
+    {
+      date: string;
+      created: number;
+      completed: number;
+      failed: number;
+      prs: number;
+    }
+  > = {};
+
+  for (let i = 0; i < days; i++) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - i);
+    const dateStr = date.toISOString().substring(0, 10);
+    dailyData[dateStr] = {
+      date: dateStr,
+      created: 0,
+      completed: 0,
+      failed: 0,
+      prs: 0,
+    };
+  }
+
+  // Single pass loop optimization
+  for (const session of sessions) {
+    totalSessions++;
+
+    // State counts
+    if (session.state === "COMPLETED") {
+      completedSessions++;
+    } else if (session.state === "FAILED") {
+      failedSessions++;
+    } else if (
+      ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL"].includes(
+        session.state
+      )
+    ) {
+      activeSessions++;
+    }
+
+    // PRs
+    if (session.prUrl) {
+      prsCreated++;
+    }
+
+    // Usage
+    totalTokens += session.tokensUsed || 0;
+    totalCost += session.estimatedCost || 0;
+
+    // Trigger
+    const trigger = session.triggeredBy || "manual";
+    byTrigger[trigger] = (byTrigger[trigger] || 0) + 1;
+
+    // Duration
+    if (session.state === "COMPLETED" && session.completedAt) {
+      const start = new Date(session.createdAt).getTime();
+      const end = new Date(session.completedAt).getTime();
+      totalDuration += (end - start) / 1000;
+      completedWithDurationCount++;
+    }
+
+    // Daily breakdown
+    // session.createdAt is a Date object
+    const dateStr = session.createdAt.toISOString().substring(0, 10);
+    if (dailyData[dateStr]) {
+      dailyData[dateStr].created++;
+      if (session.state === "COMPLETED") dailyData[dateStr].completed++;
+      if (session.state === "FAILED") dailyData[dateStr].failed++;
+      if (session.prUrl) dailyData[dateStr].prs++;
+    }
+  }
+
+  const completedOrFailed = completedSessions + failedSessions;
+  const successRate =
+    completedOrFailed > 0 ? (completedSessions / completedOrFailed) * 100 : 0;
+  const avgDuration =
+    completedWithDurationCount > 0
+      ? totalDuration / completedWithDurationCount
+      : 0;
+
+  const dailyBreakdown = Object.values(dailyData).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+
+  return {
+    sessions: {
+      total: totalSessions,
+      active: activeSessions,
+      completed: completedSessions,
+      failed: failedSessions,
+      successRate: Math.round(successRate * 10) / 10,
+      avgDurationSeconds: Math.round(avgDuration),
+      prsCreated,
+    },
+    usage: {
+      totalTokens,
+      estimatedCost: Math.round(totalCost * 100) / 100,
+    },
+    byTrigger,
+    dailyBreakdown,
+  };
+}
