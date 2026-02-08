@@ -94,15 +94,6 @@ export default function MemoryPage() {
     [tokens]
   )
 
-  const getRelevanceScore = (node: GraphNode) => {
-    if (!normalizedSearch) return 1
-    const name = node.name.toLowerCase()
-    if (name.includes(normalizedSearch)) return 1
-    if (tokens.length === 0) return 0
-    const matched = tokens.filter((token) => name.includes(token)).length
-    return matched / tokens.length
-  }
-
   const minScore = useMemo(() => {
     switch (relevanceFilter) {
       case "high":
