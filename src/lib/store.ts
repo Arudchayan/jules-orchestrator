@@ -57,6 +57,33 @@ export interface WorkflowRunResult {
     skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[];
 }
 
+// Alert Rules Types
+export interface AlertCondition {
+    id: string;
+    field: string;
+    operator: "equals" | "not_equals" | "contains" | "greater_than" | "less_than";
+    value: string;
+}
+
+export interface AlertEscalationStep {
+    id: string;
+    delayMinutes: number;
+    channels: string[];
+    message?: string;
+}
+
+export interface AlertRule {
+    id: string;
+    name: string;
+    enabled: boolean;
+    conditions: AlertCondition[];
+    channels: string[];
+    message?: string;
+    escalations: AlertEscalationStep[];
+    createdAt: string;
+    updatedAt: string;
+}
+
 export interface ScheduledJob {
     id: string;
     workflowId: string;
@@ -163,6 +190,13 @@ interface AppState {
     updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
     removeScheduledJob: (id: string) => void;
     recalculateScheduledJobs: () => void;
+
+    // Alert Rules
+    alertRules: AlertRule[];
+    setAlertRules: (rules: AlertRule[]) => void;
+    addAlertRule: (rule: AlertRule) => void;
+    updateAlertRule: (id: string, rule: Partial<AlertRule>) => void;
+    removeAlertRule: (id: string) => void;
 
     // Custom Skills
     skills: CustomSkill[];
@@ -442,6 +476,22 @@ export const useAppStore = create<AppState>()(
                         })),
                     };
                 }),
+
+            // Alert Rules
+            alertRules: [],
+            setAlertRules: (rules) => set({ alertRules: rules }),
+            addAlertRule: (rule) =>
+                set((state) => ({ alertRules: [...state.alertRules, rule] })),
+            updateAlertRule: (id, updates) =>
+                set((state) => ({
+                    alertRules: state.alertRules.map((rule) =>
+                        rule.id === id ? { ...rule, ...updates } : rule
+                    ),
+                })),
+            removeAlertRule: (id) =>
+                set((state) => ({
+                    alertRules: state.alertRules.filter((rule) => rule.id !== id),
+                })),
 
             // Custom Skills
             skills: [],

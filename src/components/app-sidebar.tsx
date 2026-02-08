@@ -127,6 +127,10 @@ const data = {
           url: "/integrations",
         },
         {
+          title: "Alerts",
+          url: "/alerts",
+        },
+        {
           title: "Sources",
           url: "/sources",
         },
