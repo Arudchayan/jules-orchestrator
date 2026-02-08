@@ -111,7 +111,9 @@ export default function MemoryPage() {
   const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {
-    setNow(Date.now())
+    // Wrap in setTimeout to avoid synchronous state update warnings
+    const timer = setTimeout(() => setNow(Date.now()), 0)
+    return () => clearTimeout(timer)
   }, [])
 
   const timeCutoff = useMemo(() => {
