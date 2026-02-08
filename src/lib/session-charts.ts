@@ -83,14 +83,23 @@ export function buildSessionChartData(
   // We use local time for the buckets, so we find the start of the 7th day ago.
   const minIsoString = iteratorDate.toISOString();
 
+  // Pre-calculate UTC boundaries for each bucket to avoid Date parsing in the loop
+  const bucketBoundaries: { start: string; key: number }[] = [];
+
   for (let i = 0; i < 7; i++) {
     const key = iteratorDate.getTime();
+    const start = iteratorDate.toISOString();
+
     buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
     last7Days.push(key);
+    bucketBoundaries.push({ start, key });
 
     // Move to next day
     iteratorDate.setDate(iteratorDate.getDate() + 1);
   }
+
+  // The end boundary for the last bucket (start of tomorrow)
+  const maxIsoString = iteratorDate.toISOString();
 
   sessions.forEach((session) => {
     // Global stats
@@ -110,15 +119,21 @@ export function buildSessionChartData(
     }
 
     // Optimization: Skip expensive Date parsing for sessions older than the window
-    if (session.createTime >= minIsoString) {
-      const created = new Date(session.createTime);
-      // setHours(0,0,0,0) returns the timestamp number, avoiding string allocation
-      const key = created.setHours(0, 0, 0, 0);
-      const bucket = buckets.get(key);
-      if (bucket) {
-        bucket.sessions++;
-        if (session.state === "COMPLETED") bucket.completed++;
-        if (session.state === "FAILED") bucket.failed++;
+    // Also skip sessions in the future (relative to the window end)
+    if (session.createTime >= minIsoString && session.createTime < maxIsoString) {
+      // Find the correct bucket using string comparison instead of Date parsing
+      // Since buckets are sorted by time (oldest first), we iterate backwards
+      // to find the first start time that is <= session.createTime
+      for (let i = bucketBoundaries.length - 1; i >= 0; i--) {
+        if (session.createTime >= bucketBoundaries[i].start) {
+          const bucket = buckets.get(bucketBoundaries[i].key);
+          if (bucket) {
+            bucket.sessions++;
+            if (session.state === "COMPLETED") bucket.completed++;
+            if (session.state === "FAILED") bucket.failed++;
+          }
+          break; // Found the bucket, stop searching
+        }
       }
     }
   });
