@@ -104,6 +104,10 @@ const data = {
           url: "/workflows",
         },
         {
+          title: "Runbooks",
+          url: "/runbooks",
+        },
+        {
           title: "Templates",
           url: "/templates",
         },

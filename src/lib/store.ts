@@ -8,6 +8,7 @@ const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
 const MAX_WORKFLOWS = 100;
 const MAX_TEMPLATES = 50;
 const MAX_SKILLS = 50;
+const MAX_RUNBOOKS = 100;
 
 /**
  * Checks if the state is within storage size limits
@@ -96,6 +97,23 @@ export interface CustomSkill {
     updatedAt: string;
 }
 
+export interface RunbookStep {
+    id: string;
+    title: string;
+    detail?: string;
+}
+
+export interface Runbook {
+    id: string;
+    name: string;
+    description?: string;
+    steps: RunbookStep[];
+    alertIds: string[];
+    scheduleIds: string[];
+    createdAt: string;
+    updatedAt: string;
+}
+
 // Store
 interface AppState {
     // Settings
@@ -152,6 +170,13 @@ interface AppState {
     addSkill: (skill: CustomSkill) => void;
     updateSkill: (id: string, skill: Partial<CustomSkill>) => void;
     removeSkill: (id: string) => void;
+
+    // Runbooks
+    runbooks: Runbook[];
+    setRunbooks: (runbooks: Runbook[]) => void;
+    addRunbook: (runbook: Runbook) => void;
+    updateRunbook: (id: string, runbook: Partial<Runbook>) => void;
+    removeRunbook: (id: string) => void;
 }
 
 const computeJobSchedule = (job: ScheduledJob, now: Date) => {
@@ -433,6 +458,22 @@ export const useAppStore = create<AppState>()(
                 set((state) => ({
                     skills: state.skills.filter((s) => s.id !== id),
                 })),
+
+            // Runbooks
+            runbooks: [],
+            setRunbooks: (runbooks) => set({ runbooks }),
+            addRunbook: (runbook) =>
+                set((state) => ({ runbooks: [runbook, ...state.runbooks] })),
+            updateRunbook: (id, updates) =>
+                set((state) => ({
+                    runbooks: state.runbooks.map((r) =>
+                        r.id === id ? { ...r, ...updates } : r
+                    ),
+                })),
+            removeRunbook: (id) =>
+                set((state) => ({
+                    runbooks: state.runbooks.filter((r) => r.id !== id),
+                })),
         }),
         {
             name: "jules-orchestrator-store",
@@ -446,6 +487,7 @@ export const useAppStore = create<AppState>()(
                     scheduledJobs: state.scheduledJobs,
                     models: state.models,
                     skills: state.skills.slice(0, MAX_SKILLS),
+                    runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
                 };
 
                 // Check storage size before persisting
