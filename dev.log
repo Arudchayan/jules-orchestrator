@@ -14,56 +14,19 @@ This information is used to shape Next.js' roadmap and prioritize features.
 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
 https://nextjs.org/telemetry
 
- ✓ Ready in 2.1s
+ ✓ Ready in 2s
  ○ Compiling /middleware ...
- ✓ Compiled /middleware in 1543ms (259 modules)
+ ✓ Compiled /middleware in 1611ms (304 modules)
 [31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
     at assertConfig (webpack-internal:///(middleware)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
     at Auth (webpack-internal:///(middleware)/./node_modules/@auth/core/index.js:91:95)
- ○ Compiling / ...
- ✓ Compiled / in 16.7s (2327 modules)
- GET / 200 in 18400ms
+ ○ Compiling /workflows ...
+ ✓ Compiled /workflows in 11.4s (1231 modules)
+ GET /workflows 200 in 12846ms
  ○ Compiling /api/auth/[...nextauth] ...
- ✓ Compiled /api/auth/[...nextauth] in 4.1s (2493 modules)
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(middleware)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(middleware)/./node_modules/@auth/core/index.js:91:95)
- GET / 200 in 173ms
+ ✓ Compiled /api/auth/[...nextauth] in 2.1s (1397 modules)
 [31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
     at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
     at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
     at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
     at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 5911ms
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
-    at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 59ms
- ✓ Compiled in 601ms (1090 modules)
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(middleware)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(middleware)/./node_modules/@auth/core/index.js:91:95)
- GET / 200 in 695ms
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
-    at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 207ms
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
-    at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 29ms
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
-    at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 83ms
-[31m[auth][error][0m MissingSecret: Please define a `secret`. Read more at https://errors.authjs.dev#missingsecret
-    at assertConfig (webpack-internal:///(rsc)/./node_modules/@auth/core/lib/utils/assert.js:66:16)
-    at Auth (webpack-internal:///(rsc)/./node_modules/@auth/core/index.js:91:95)
-    at async AppRouteRouteModule.do (/app/node_modules/next/dist/compiled/next-server/app-route.runtime.dev.js:5:38696)
- GET /api/auth/session 500 in 28ms
- ✓ Compiled in 949ms (1090 modules)
- ✓ Compiled in 332ms (1090 modules)

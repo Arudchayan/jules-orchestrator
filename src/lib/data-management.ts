@@ -134,6 +134,43 @@ export function importData(jsonData: string): { success: boolean; message: strin
     }
 }
 
+/**
+ * Creates a clone of a workflow with regenerated IDs for the workflow and all steps.
+ */
+function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
+    // Generate new ID for the workflow
+    const newWorkflowId = crypto.randomUUID();
+
+    // Map old step IDs to new step IDs
+    const stepIdMap = new Map<string, string>();
+    workflow.steps.forEach(step => {
+        stepIdMap.set(step.id, crypto.randomUUID());
+    });
+
+    // Clone steps with new IDs and update references
+    const newSteps = workflow.steps.map(step => {
+        const newId = stepIdMap.get(step.id)!;
+
+        return {
+            ...step,
+            id: newId,
+            // Update references if they exist
+            nextStepId: step.nextStepId ? stepIdMap.get(step.nextStepId) || step.nextStepId : undefined,
+            conditionTrueStepId: step.conditionTrueStepId ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId : undefined,
+            conditionFalseStepId: step.conditionFalseStepId ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId : undefined,
+        };
+    });
+
+    return {
+        ...workflow,
+        id: newWorkflowId,
+        name: `${workflow.name}${suffix}`,
+        steps: newSteps,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+    };
+}
+
 export function importWorkflow(jsonData: string): { success: boolean; message: string; workflowId?: string } {
     try {
         const parsed = JSON.parse(jsonData);
@@ -145,43 +182,25 @@ export function importWorkflow(jsonData: string): { success: boolean; message: s
         const workflow = parsed.data;
         const store = useAppStore.getState();
 
-        // Generate new ID for the workflow
-        const newWorkflowId = crypto.randomUUID();
-
-        // Map old step IDs to new step IDs
-        const stepIdMap = new Map<string, string>();
-        workflow.steps.forEach(step => {
-            stepIdMap.set(step.id, crypto.randomUUID());
-        });
-
-        // Clone steps with new IDs and update references
-        const newSteps = workflow.steps.map(step => {
-            const newId = stepIdMap.get(step.id)!;
-
-            return {
-                ...step,
-                id: newId,
-                // Update references if they exist
-                nextStepId: step.nextStepId ? stepIdMap.get(step.nextStepId) || step.nextStepId : undefined,
-                conditionTrueStepId: step.conditionTrueStepId ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId : undefined,
-                conditionFalseStepId: step.conditionFalseStepId ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId : undefined,
-            };
-        });
-
-        const newWorkflow: Workflow = {
-            ...workflow,
-            id: newWorkflowId,
-            name: `${workflow.name} (Imported)`,
-            steps: newSteps,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        };
-
+        const newWorkflow = createWorkflowClone(workflow, " (Imported)");
         store.addWorkflow(newWorkflow);
 
-        return { success: true, message: "Workflow imported successfully.", workflowId: newWorkflowId };
+        return { success: true, message: "Workflow imported successfully.", workflowId: newWorkflow.id };
     } catch (e) {
         console.error("Workflow import failed:", e);
         return { success: false, message: "Failed to parse workflow file." };
+    }
+}
+
+export function duplicateWorkflow(workflow: Workflow): { success: boolean; message: string; workflowId?: string } {
+    try {
+        const store = useAppStore.getState();
+        const newWorkflow = createWorkflowClone(workflow, " (Copy)");
+        store.addWorkflow(newWorkflow);
+
+        return { success: true, message: "Workflow duplicated successfully.", workflowId: newWorkflow.id };
+    } catch (e) {
+        console.error("Workflow duplication failed:", e);
+        return { success: false, message: "Failed to duplicate workflow." };
     }
 }
