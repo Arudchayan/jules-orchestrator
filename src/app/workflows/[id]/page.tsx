@@ -24,6 +24,7 @@ import dagre from "dagre";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { WorkflowStepEditor } from "@/components/workflow-step-editor";
+import { PresenceAvatars } from "@/components/presence-avatars";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
@@ -257,7 +258,8 @@ export default function WorkflowEditorPage() {
                         <p className="text-xs text-white/50">Visual Editor</p>
                     </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex items-center gap-3">
+                    <PresenceAvatars seed={workflow.id} max={4} size="md" />
                     <Button size="sm" variant="secondary" onClick={handleSaveLayout}>
                         <LayoutGrid className="h-4 w-4 mr-2" />
                         Save Layout
