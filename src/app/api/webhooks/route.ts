@@ -21,12 +21,12 @@ export async function GET(request: NextRequest) {
   }
 
   const session = await auth();
-  if (!session) {
+  if (!session || !session.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // Rate limiting by user (prevent IP rotation bypass)
-  const userId = session.user?.email || session.user?.id;
+  const userId = session.user.email || session.user.id;
   if (userId) {
     const userRateLimit = checkRateLimit(`webhooks:get:user:${userId}`, RATE_LIMITS.api);
     if (!userRateLimit.success) {
@@ -38,7 +38,20 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    // Get user from DB
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const webhooks = (await prisma.webhook.findMany({
+      where: {
+        userId: user.id, // Only return webhooks owned by the user
+      },
       include: {
         workflow: {
           select: {
@@ -90,12 +103,12 @@ export async function POST(request: NextRequest) {
   }
 
   const session = await auth();
-  if (!session) {
+  if (!session || !session.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   // Rate limiting by user (prevent IP rotation bypass)
-  const userId = session.user?.email || session.user?.id;
+  const userId = session.user.email || session.user.id;
   if (userId) {
     const userRateLimit = checkRateLimit(`webhooks:post:user:${userId}`, RATE_LIMITS.write);
     if (!userRateLimit.success) {
@@ -118,6 +131,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Get user from DB
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { name, workflowId } = validation.data;
 
     const webhook = await prisma.webhook.create({
@@ -126,6 +149,7 @@ export async function POST(request: NextRequest) {
         secret: generateWebhookSecret(),
         workflowId: workflowId || null,
         isActive: true,
+        userId: user.id, // Assign ownership
       },
       include: {
         workflow: {
