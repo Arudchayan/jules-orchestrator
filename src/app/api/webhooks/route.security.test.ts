@@ -11,10 +11,14 @@ vi.mock('@/auth', () => ({
 // Mock prisma
 vi.mock('@/lib/db', () => ({
   default: {
+    user: {
+      findUnique: vi.fn().mockResolvedValue({ id: 'user-1' }),
+    },
     webhook: {
       findMany: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: '1', secret: 'secret' }),
       findUnique: vi.fn().mockResolvedValue({ id: '1', secret: 'secret' }),
+      findFirst: vi.fn().mockResolvedValue({ id: '1', secret: 'secret' }),
       update: vi.fn().mockResolvedValue({ id: '1', secret: 'secret' }),
       delete: vi.fn().mockResolvedValue({ id: '1' }),
     },

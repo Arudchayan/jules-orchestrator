@@ -8,18 +8,35 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+// Helper to get authenticated user ID
+async function getUserId() {
+  const session = await auth();
+  if (!session || !session.user?.email) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { email: session.user.email },
+    select: { id: true },
+  });
+
+  return user?.id;
+}
+
 // GET /api/webhooks/[id] - Get webhook details
 export async function GET(request: NextRequest, { params }: RouteParams) {
-  const session = await auth();
-  if (!session) {
+  const userId = await getUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const { id } = await params;
     
-    const webhook = await prisma.webhook.findUnique({
-      where: { id },
+    // Find webhook owned by user
+    const webhook = await prisma.webhook.findFirst({
+      where: {
+        id,
+        userId, // Enforce ownership
+      },
       include: {
         workflow: {
           select: {
@@ -60,8 +77,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
 // PATCH /api/webhooks/[id] - Update webhook
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
-  const session = await auth();
-  if (!session) {
+  const userId = await getUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -69,6 +86,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const body = await request.json();
     const { name, workflowId, isActive, regenerateSecret } = body;
+
+    // Verify ownership first
+    const existing = await prisma.webhook.findFirst({
+      where: { id, userId },
+      select: { id: true, secret: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Webhook not found" },
+        { status: 404 }
+      );
+    }
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
@@ -109,14 +139,27 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
 // DELETE /api/webhooks/[id] - Delete webhook
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
-  const session = await auth();
-  if (!session) {
+  const userId = await getUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const { id } = await params;
     
+    // Verify ownership first
+    const existing = await prisma.webhook.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Webhook not found" },
+        { status: 404 }
+      );
+    }
+
     await prisma.webhook.delete({
       where: { id },
     });
