@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { exportData, importData, validateImportData, exportWorkflow, importWorkflow } from "./data-management";
+import { exportData, importData, validateImportData, exportWorkflow, importWorkflow, duplicateWorkflow } from "./data-management";
 import { useAppStore } from "./store";
 
 // Mock the store module
@@ -237,6 +237,52 @@ describe("Data Management", () => {
              const result = importWorkflow(JSON.stringify({ version: 1, type: "backup", data: {} }));
              expect(result.success).toBe(false);
              expect(result.message).toContain("Invalid workflow file");
+        });
+    });
+
+    describe("duplicateWorkflow", () => {
+        it("should duplicate workflow with regenerated IDs and correct suffix", () => {
+            const addWorkflow = vi.fn();
+            // @ts-expect-error - mockReturnValue is not on the original type but added by vi.mock
+            useAppStore.getState.mockReturnValue({
+                addWorkflow,
+            });
+
+            // Mock crypto.randomUUID
+            const mockUUIDs = ["dup-wf-id", "dup-step-id-1", "dup-step-id-2"];
+            let uuidIndex = 0;
+            global.crypto.randomUUID = vi.fn().mockImplementation(() => mockUUIDs[uuidIndex++] || "fallback-uuid");
+
+            // @ts-expect-error - testing partial mock
+            const originalWorkflow: Workflow = {
+                id: "old-wf-id",
+                name: "My Workflow",
+                steps: [
+                    { id: "old-step-1", type: "session" as const, config: {}, nextStepId: "old-step-2" },
+                    { id: "old-step-2", type: "delay" as const, config: {} }
+                ],
+                createdAt: "2024-01-01",
+                updatedAt: "2024-01-01"
+            };
+
+            const result = duplicateWorkflow(originalWorkflow);
+
+            expect(result.success).toBe(true);
+            expect(result.workflowId).toBe("dup-wf-id");
+
+            expect(addWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+                id: "dup-wf-id",
+                name: "My Workflow (Copy)",
+                steps: [
+                    expect.objectContaining({
+                        id: "dup-step-id-1",
+                        nextStepId: "dup-step-id-2"
+                    }),
+                    expect.objectContaining({
+                        id: "dup-step-id-2"
+                    })
+                ]
+            }));
         });
     });
 });

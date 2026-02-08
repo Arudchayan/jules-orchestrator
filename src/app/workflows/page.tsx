@@ -1,6 +1,6 @@
 "use client"
 
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles, Copy } from "lucide-react"
 import Link from "next/link"
 import { useState, useRef } from "react"
 import { toast } from "sonner"
@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
-import { exportWorkflow, importWorkflow } from "@/lib/data-management"
+import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-management"
 import { WorkflowStepEditor } from "@/components/workflow-step-editor"
 
 type WorkflowRunState = {
@@ -364,6 +364,22 @@ export default function WorkflowsPage() {
                         onClick={() => exportWorkflow(workflow)}
                       >
                         <Download className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-foreground"
+                        aria-label="Duplicate workflow"
+                        onClick={() => {
+                          const result = duplicateWorkflow(workflow)
+                          if (result.success) {
+                            toast.success(result.message)
+                          } else {
+                            toast.error(result.message)
+                          }
+                        }}
+                      >
+                        <Copy className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
