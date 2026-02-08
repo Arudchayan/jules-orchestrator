@@ -1,8 +1,7 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { WorkflowStepEditor } from "./workflow-step-editor";
 import { WorkflowStep } from "@/lib/store";
-import userEvent from "@testing-library/user-event";
 
 describe("WorkflowStepEditor", () => {
   const mockStep: Partial<WorkflowStep> = {

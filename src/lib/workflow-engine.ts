@@ -436,7 +436,7 @@ async function executeParallelStep(
 async function executeStepWithRetry(
   step: WorkflowStep,
   executor: () => Promise<unknown>,
-  options: WorkflowRunOptions
+  _options: WorkflowRunOptions
 ): Promise<unknown> {
   const config = step.config;
   const maxRetries = config.maxRetries ?? 3;

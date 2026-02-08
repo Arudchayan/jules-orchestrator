@@ -368,7 +368,7 @@ Please update the dependency to a safe version. Make sure to:
     };
   }
 
-  private async fetchWorkflowLogs(owner: string, repo: string, runId: string): Promise<string> {
+  private async fetchWorkflowLogs(_owner: string, _repo: string, _runId: string): Promise<string> {
     // This would use the GitHub API to fetch logs
     // Requires the integration's access token
     return "";

@@ -94,15 +94,6 @@ export default function MemoryPage() {
     [tokens]
   )
 
-  const getRelevanceScore = (node: GraphNode) => {
-    if (!normalizedSearch) return 1
-    const name = node.name.toLowerCase()
-    if (name.includes(normalizedSearch)) return 1
-    if (tokens.length === 0) return 0
-    const matched = tokens.filter((token) => name.includes(token)).length
-    return matched / tokens.length
-  }
-
   const minScore = useMemo(() => {
     switch (relevanceFilter) {
       case "high":
@@ -116,15 +107,35 @@ export default function MemoryPage() {
     }
   }, [relevanceFilter])
 
+  // Use a stable reference for "now" to avoid impurities in render
+  const [now, setNow] = useState<number | null>(null)
+
+  useEffect(() => {
+    // Wrap in setTimeout to avoid synchronous state update warnings
+    const timer = setTimeout(() => setNow(Date.now()), 0)
+    return () => clearTimeout(timer)
+  }, [])
+
   const timeCutoff = useMemo(() => {
-    if (timeFilter === "all") return null
-    const now = Date.now()
+    if (timeFilter === "all" || now === null) return null
     const dayMs = 86400000
     if (timeFilter === "7d") return now - dayMs * 7
     if (timeFilter === "30d") return now - dayMs * 30
     if (timeFilter === "90d") return now - dayMs * 90
     return null
-  }, [timeFilter])
+  }, [timeFilter, now])
+
+  // Wrap getRelevanceScore in useCallback to stabilize dependencies
+  const getRelevanceScore = useMemo(() => {
+    return (node: GraphNode) => {
+      if (!normalizedSearch) return 1
+      const name = node.name.toLowerCase()
+      if (name.includes(normalizedSearch)) return 1
+      if (tokens.length === 0) return 0
+      const matched = tokens.filter((token) => name.includes(token)).length
+      return matched / tokens.length
+    }
+  }, [normalizedSearch, tokens])
 
   // Compute graph data based on search term (using useMemo instead of setState in effect)
   const graphData = useMemo(() => {

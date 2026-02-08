@@ -52,8 +52,6 @@ export default function SkillsPage() {
   const [description, setDescription] = useState("")
   const [code, setCode] = useState(DEFAULT_SKILL_CODE)
 
-  const _selectedSkill = skills.find((s) => s.id === selectedSkillId)
-
   const handleCreate = () => {
     setIsCreating(true)
     setSelectedSkillId(null)

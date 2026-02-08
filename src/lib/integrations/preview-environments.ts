@@ -122,8 +122,8 @@ export async function cleanupStalePreviewEnvironments(): Promise<number> {
 
 // Run E2E tests against preview environment
 export async function runPreviewTests(
-  previewUrl: string,
-  testCommand?: string
+  _previewUrl: string,
+  _testCommand?: string
 ): Promise<{
   success: boolean;
   results?: {

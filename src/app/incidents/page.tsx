@@ -173,11 +173,15 @@ export default function IncidentsPage() {
     refetchInterval: 60000,
   })
 
-  const incidents = data?.incidents ?? []
+  const incidents = useMemo(() => data?.incidents ?? [], [data])
 
   useEffect(() => {
     if (!selectedIncidentId && incidents.length > 0) {
-      setSelectedIncidentId(incidents[0].id)
+      // Use a timeout to avoid synchronous state updates during render
+      const timer = setTimeout(() => {
+        setSelectedIncidentId(incidents[0].id)
+      }, 0)
+      return () => clearTimeout(timer)
     }
   }, [incidents, selectedIncidentId])
 

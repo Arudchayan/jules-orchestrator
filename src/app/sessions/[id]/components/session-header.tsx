@@ -54,7 +54,7 @@ export function SessionHeader({
         try {
             await copyTextToClipboard(formatSessionAsMarkdown(session));
             toast.success("Session copied", "Markdown copied to clipboard.");
-        } catch (error) {
+        } catch {
             toast.error("Copy failed", "Unable to copy session details.");
         }
     };

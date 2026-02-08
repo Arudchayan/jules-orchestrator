@@ -135,13 +135,12 @@ export default function AlertsPage() {
       <PageHeader
         title="Alert Rules"
         description="Build if/then rules to route alerts, fan out across channels, and escalate when needed."
-        action={
-          <Button onClick={handleAddRule}>
-            <Plus className="mr-2 h-4 w-4" />
-            New rule
-          </Button>
-        }
-      />
+      >
+        <Button onClick={handleAddRule}>
+          <Plus className="mr-2 h-4 w-4" />
+          New rule
+        </Button>
+      </PageHeader>
 
       {alertRules.length === 0 ? (
         <EmptyState

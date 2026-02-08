@@ -90,7 +90,7 @@ export class SentryHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const sentryPayload = payload as SentryIssuePayload;
 

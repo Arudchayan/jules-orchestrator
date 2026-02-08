@@ -69,7 +69,7 @@ export class VercelHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const vercelPayload = payload as VercelDeploymentPayload;
 
@@ -165,14 +165,14 @@ export class VercelHandler implements IntegrationHandler {
     };
   }
 
-  private async fetchBuildLogs(deploymentId: string): Promise<string> {
+  private async fetchBuildLogs(_deploymentId: string): Promise<string> {
     // This would use the Vercel API to fetch build logs
     // Requires the integration's access token
     // For now, return empty - this would be implemented with actual API call
     return "";
   }
 
-  async sendNotification(notification: NotificationPayload): Promise<void> {
+  async sendNotification(_notification: NotificationPayload): Promise<void> {
     // Vercel doesn't receive notifications, this is handled by Slack/Discord/etc.
   }
 }

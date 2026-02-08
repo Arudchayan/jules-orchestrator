@@ -48,7 +48,7 @@ export class SlackHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const slackPayload = payload as SlackInteractionPayload;
 
@@ -69,7 +69,7 @@ export class SlackHandler implements IntegrationHandler {
     return null;
   }
 
-  async sendNotification(notification: NotificationPayload): Promise<void> {
+  async sendNotification(_notification: NotificationPayload): Promise<void> {
     // This would be called by the notification service
     // Implementation is in sendSlackMessage below
   }

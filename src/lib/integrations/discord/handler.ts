@@ -52,20 +52,20 @@ export class DiscordHandler implements IntegrationHandler {
     }
   }
 
-  verifySignature(payload: string, signature: string, secret: string): boolean {
+  verifySignature(_payload: string, _signature: string, _secret: string): boolean {
     // Discord uses Ed25519 signatures for interactions, but webhooks don't need verification
     return true;
   }
 
   async parseWebhook(
-    payload: unknown,
-    headers: Record<string, string>
+    _payload: unknown,
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     // Discord interactions would be handled here
     return null;
   }
 
-  async sendNotification(notification: NotificationPayload): Promise<void> {
+  async sendNotification(_notification: NotificationPayload): Promise<void> {
     // Implementation in sendDiscordMessage
   }
 }
