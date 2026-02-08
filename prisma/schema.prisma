@@ -31,6 +31,7 @@ model User {
   approvalActions ApprovalAction[]
   activityLogs    ActivityLog[]
   teamMemberships TeamMember[]
+  incidentTimelineEvents IncidentTimelineEvent[]
 }
 
 model Team {
@@ -659,6 +660,35 @@ model CodebaseHealth {
 // ============================================
 // ACTIVITY & AUDIT
 // ============================================
+
+model Incident {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  status      String   // open, investigating, monitoring, resolved
+  severity    String   // sev1, sev2, sev3, sev4
+  startedAt   DateTime @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  timelineEvents IncidentTimelineEvent[]
+}
+
+model IncidentTimelineEvent {
+  id          String   @id @default(cuid())
+  type        String   // detection, impact, mitigation, update, resolution
+  summary     String
+  details     String?
+  occurredAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  incidentId  String
+  incident    Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+}
 
 model ActivityLog {
   id          String   @id @default(cuid())

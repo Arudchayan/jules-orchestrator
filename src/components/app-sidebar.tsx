@@ -70,6 +70,10 @@ const data = {
           url: "/audit",
         },
         {
+          title: "Incidents",
+          url: "/incidents",
+        },
+        {
           title: "Analytics",
           url: "/analytics",
         },
