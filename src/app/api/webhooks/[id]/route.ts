@@ -22,7 +22,7 @@ async function getUserId() {
 }
 
 // GET /api/webhooks/[id] - Get webhook details
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   const userId = await getUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -8,7 +8,7 @@ interface RouteParams {
 }
 
 // GET /api/approvals/[id] - Get approval details
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session) {

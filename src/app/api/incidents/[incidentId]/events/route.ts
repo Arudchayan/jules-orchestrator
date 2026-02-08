@@ -14,9 +14,9 @@ import {
 } from "@/lib/rate-limit";
 
 interface RouteParams {
-  params: {
+  params: Promise<{
     incidentId: string;
-  };
+  }>;
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
@@ -35,8 +35,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { incidentId } = await params;
+
     const events = await prisma.incidentTimelineEvent.findMany({
-      where: { incidentId: params.incidentId },
+      where: { incidentId },
       orderBy: { occurredAt: "asc" },
       include: {
         createdBy: {
@@ -96,9 +98,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       select: { id: true },
     });
 
+    const { incidentId } = await params;
+
     const event = await prisma.incidentTimelineEvent.create({
       data: {
-        incidentId: params.incidentId,
+        incidentId,
         type,
         summary,
         details,
