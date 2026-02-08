@@ -18,7 +18,7 @@ import { EmptyState } from "@/components/empty-state"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { OnboardingTour, type OnboardingStep } from "@/components/onboarding-tour"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,

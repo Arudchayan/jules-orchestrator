@@ -42,7 +42,7 @@ export class LogRocketHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const lrPayload = payload as {
       event: string;
@@ -96,7 +96,7 @@ export class FullStoryHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const fsPayload = payload as {
       type: string;
@@ -133,9 +133,9 @@ export class FullStoryHandler implements IntegrationHandler {
 
 // Helper to enrich error context with session replay
 export async function enrichErrorWithReplay(
-  errorId: string,
-  platform: "logrocket" | "fullstory",
-  apiKey: string
+  _errorId: string,
+  _platform: "logrocket" | "fullstory",
+  _apiKey: string
 ): Promise<SessionReplayData | null> {
   // This would fetch session data from the respective API
   // For now, return null as placeholder

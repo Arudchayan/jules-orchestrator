@@ -51,17 +51,21 @@ export default function SourceDetailPage() {
   useEffect(() => {
     if (!hasBranchOptions) return
 
-    if (!baseBranch) {
-      const fallbackBase =
-        branchOptions.find((branch) => branch === defaultBranch) ?? branchOptions[0]
-      setBaseBranch(fallbackBase)
-    }
+    const timer = setTimeout(() => {
+      if (!baseBranch) {
+        const fallbackBase =
+          branchOptions.find((branch) => branch === defaultBranch) ?? branchOptions[0]
+        setBaseBranch(fallbackBase)
+      }
 
-    if (!compareBranch) {
-      const fallbackBranch =
-        branchOptions.find((branch) => branch !== defaultBranch) ?? branchOptions[0]
-      setCompareBranch(fallbackBranch)
-    }
+      if (!compareBranch) {
+        const fallbackBranch =
+          branchOptions.find((branch) => branch !== defaultBranch) ?? branchOptions[0]
+        setCompareBranch(fallbackBranch)
+      }
+    }, 0)
+
+    return () => clearTimeout(timer)
   }, [baseBranch, branchOptions, compareBranch, defaultBranch, hasBranchOptions])
 
   const diffSummary = baseBranch && compareBranch ? {

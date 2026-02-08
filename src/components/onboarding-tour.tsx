@@ -54,7 +54,9 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
   useEffect(() => {
     const hasCompleted = getStorageValue(storageKey) === "completed"
     if (!hasCompleted && steps.length > 0) {
-      setIsOpen(true)
+      // Use setTimeout to avoid synchronous state updates during render
+      const timer = setTimeout(() => setIsOpen(true), 0)
+      return () => clearTimeout(timer)
     }
   }, [storageKey, steps.length])
 

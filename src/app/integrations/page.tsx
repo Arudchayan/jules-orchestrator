@@ -638,7 +638,7 @@ export default function IntegrationsPage() {
                         onChange={(e) => setRotationReminderDays(e.target.value)}
                       />
                       <p className="text-xs text-muted-foreground">
-                        We'll remind you to rotate secrets on this cadence.
+                        We&apos;ll remind you to rotate secrets on this cadence.
                       </p>
                     </div>
                   </div>

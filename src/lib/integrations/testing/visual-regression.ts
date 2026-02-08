@@ -87,7 +87,7 @@ export class PercyHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const percyPayload = payload as PercyWebhookPayload;
 
@@ -183,7 +183,7 @@ export class ChromaticHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const chromaticPayload = payload as ChromaticWebhookPayload;
 

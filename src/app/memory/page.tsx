@@ -116,15 +116,33 @@ export default function MemoryPage() {
     }
   }, [relevanceFilter])
 
+  // Use a stable reference for "now" to avoid impurities in render
+  const [now, setNow] = useState<number | null>(null)
+
+  useEffect(() => {
+    setNow(Date.now())
+  }, [])
+
   const timeCutoff = useMemo(() => {
-    if (timeFilter === "all") return null
-    const now = Date.now()
+    if (timeFilter === "all" || now === null) return null
     const dayMs = 86400000
     if (timeFilter === "7d") return now - dayMs * 7
     if (timeFilter === "30d") return now - dayMs * 30
     if (timeFilter === "90d") return now - dayMs * 90
     return null
-  }, [timeFilter])
+  }, [timeFilter, now])
+
+  // Wrap getRelevanceScore in useCallback to stabilize dependencies
+  const getRelevanceScore = useMemo(() => {
+    return (node: GraphNode) => {
+      if (!normalizedSearch) return 1
+      const name = node.name.toLowerCase()
+      if (name.includes(normalizedSearch)) return 1
+      if (tokens.length === 0) return 0
+      const matched = tokens.filter((token) => name.includes(token)).length
+      return matched / tokens.length
+    }
+  }, [normalizedSearch, tokens])
 
   // Compute graph data based on search term (using useMemo instead of setState in effect)
   const graphData = useMemo(() => {

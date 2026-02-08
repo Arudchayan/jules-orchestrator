@@ -65,7 +65,7 @@ export class LinearHandler implements IntegrationHandler {
 
   async parseWebhook(
     payload: unknown,
-    headers: Record<string, string>
+    _headers: Record<string, string>
   ): Promise<IntegrationEvent | null> {
     const linearPayload = payload as LinearIssuePayload;
 

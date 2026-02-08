@@ -1,7 +1,6 @@
 // Test Coverage Enforcement
 // Monitors test coverage and triggers auto-fix sessions when coverage drops
 
-import prisma from "@/lib/db";
 import type { AutoFixRequest } from "../types";
 
 export interface CoverageReport {
