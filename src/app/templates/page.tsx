@@ -1,7 +1,7 @@
 "use client"
 
 import { Copy, Download, Layers, Plus, Trash2, Upload } from "lucide-react"
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,7 +14,30 @@ export default function TemplatesPage() {
   const [isCreating, setIsCreating] = useState(false)
   const [name, setName] = useState("")
   const [prompt, setPrompt] = useState("")
+  const [category, setCategory] = useState("Uncategorized")
+  const [selectedCategory, setSelectedCategory] = useState("All")
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const normalizedTemplates = useMemo(
+    () =>
+      templates.map((template) => ({
+        ...template,
+        category: template.category?.trim() || "Uncategorized",
+      })),
+    [templates]
+  )
+
+  const categories = useMemo(() => {
+    const unique = new Set(
+      normalizedTemplates.map((template) => template.category ?? "Uncategorized")
+    )
+    return Array.from(unique).sort((a, b) => a.localeCompare(b))
+  }, [normalizedTemplates])
+
+  const filteredTemplates = useMemo(() => {
+    if (selectedCategory === "All") return normalizedTemplates
+    return normalizedTemplates.filter((template) => template.category === selectedCategory)
+  }, [normalizedTemplates, selectedCategory])
 
   const handleCreate = () => {
     if (!name || !prompt) return
@@ -22,10 +45,12 @@ export default function TemplatesPage() {
       id: crypto.randomUUID(),
       name,
       prompt,
+      category: category.trim() || "Uncategorized",
     }
     addTemplate(newTemplate)
     setName("")
     setPrompt("")
+    setCategory("Uncategorized")
     setIsCreating(false)
   }
 
@@ -64,6 +89,7 @@ export default function TemplatesPage() {
                 id: template.id ?? crypto.randomUUID(),
                 name: template.name,
                 prompt: template.prompt,
+                category: template.category ?? "Uncategorized",
                 sourceId: template.sourceId,
                 branch: template.branch,
               }))
@@ -128,6 +154,20 @@ export default function TemplatesPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Category</label>
+              <Input
+                list="template-categories"
+                placeholder="e.g., Debugging"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              />
+              <datalist id="template-categories">
+                {categories.map((option) => (
+                  <option key={option} value={option} />
+                ))}
+              </datalist>
+            </div>
             <Textarea
               placeholder="Prompt template..."
               value={prompt}
@@ -147,42 +187,147 @@ export default function TemplatesPage() {
       )}
 
       {/* Templates Grid */}
-      {templates.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {templates.map((template) => (
-            <Card key={template.id} className="group hover:border-primary/50 transition-all">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
-                      <Layers className="h-5 w-5 text-amber-500" />
-                    </div>
-                    <h3 className="font-medium">{template.name}</h3>
-                  </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Copy template prompt: ${template.name}`}
-                      onClick={() => handleCopy(template)}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive"
-                      aria-label={`Delete template: ${template.name}`}
-                      onClick={() => removeTemplate(template.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground line-clamp-3">{template.prompt}</p>
+      {normalizedTemplates.length > 0 ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={selectedCategory === "All" ? "default" : "outline"}
+              onClick={() => setSelectedCategory("All")}
+            >
+              All
+            </Button>
+            {categories.map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={selectedCategory === option ? "default" : "outline"}
+                onClick={() => setSelectedCategory(option)}
+              >
+                {option}
+              </Button>
+            ))}
+          </div>
+          {filteredTemplates.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <p className="text-sm text-muted-foreground">
+                  No templates in this category yet.
+                </p>
               </CardContent>
             </Card>
-          ))}
+          ) : selectedCategory === "All" ? (
+            <div className="space-y-6">
+              {categories.map((option) => {
+                const categoryTemplates = normalizedTemplates.filter(
+                  (template) => template.category === option
+                )
+                if (!categoryTemplates.length) return null
+                return (
+                  <div key={option} className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-semibold">{option}</h2>
+                      <span className="text-xs text-muted-foreground">
+                        {categoryTemplates.length} template
+                        {categoryTemplates.length === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {categoryTemplates.map((template) => (
+                        <Card
+                          key={template.id}
+                          className="group hover:border-primary/50 transition-all"
+                        >
+                          <CardContent className="p-5">
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
+                                  <Layers className="h-5 w-5 text-amber-500" />
+                                </div>
+                                <div>
+                                  <h3 className="font-medium">{template.name}</h3>
+                                  <p className="text-xs text-muted-foreground">
+                                    {template.category}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Copy template prompt: ${template.name}`}
+                                  onClick={() => handleCopy(template)}
+                                >
+                                  <Copy className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive"
+                                  aria-label={`Delete template: ${template.name}`}
+                                  onClick={() => removeTemplate(template.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-3">
+                              {template.prompt}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredTemplates.map((template) => (
+                <Card
+                  key={template.id}
+                  className="group hover:border-primary/50 transition-all"
+                >
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
+                          <Layers className="h-5 w-5 text-amber-500" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium">{template.name}</h3>
+                          <p className="text-xs text-muted-foreground">{template.category}</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Copy template prompt: ${template.name}`}
+                          onClick={() => handleCopy(template)}
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          aria-label={`Delete template: ${template.name}`}
+                          onClick={() => removeTemplate(template.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-3">
+                      {template.prompt}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       ) : !isCreating ? (
         <Card>

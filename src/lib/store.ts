@@ -80,6 +80,7 @@ export interface Template {
     id: string;
     name: string;
     prompt: string;
+    category?: string;
     sourceId?: string;
     branch?: string;
 }
