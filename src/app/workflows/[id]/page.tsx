@@ -7,7 +7,7 @@ import {
     MiniMap,
     useNodesState,
     useEdgesState,
-    type Node,
+    type Node as FlowNode,
     type Edge,
     addEdge,
     Connection,
@@ -18,18 +18,19 @@ import "@xyflow/react/dist/style.css";
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
-import { ArrowLeft, LayoutGrid, Plus, Save } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, LayoutGrid, Plus, Save, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import dagre from "dagre";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowStepEditor } from "@/components/workflow-step-editor";
 import { PresenceAvatars } from "@/components/presence-avatars";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
 
-const getLayoutedElements = (nodes: Node[], edges: Edge[]) => {
+const getLayoutedElements = (nodes: FlowNode[], edges: Edge[]) => {
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
 
@@ -67,8 +68,11 @@ export default function WorkflowEditorPage() {
 
     const workflow = workflows.find(w => w.id === workflowId);
 
-    const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+    const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+
+    // Track if we've done the initial load to prevent overwriting user drags on subsequent updates
+    const hasInitialized = useRef(false);
 
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -78,13 +82,15 @@ export default function WorkflowEditorPage() {
     useEffect(() => {
         if (!workflow) return;
 
-        const initialNodes: Node[] = workflow.steps.map((step) => ({
+        // Map workflow steps to "fresh" nodes (data/connections)
+        const initialNodes: FlowNode[] = workflow.steps.map((step) => ({
             id: step.id,
             data: {
                 label: step.name || step.type,
                 stepType: step.type,
                 step: step // Store full step data
             },
+            // Default position (will be overridden)
             position: { x: 0, y: 0 },
             style: {
                 background: '#1e293b',
@@ -133,19 +139,77 @@ export default function WorkflowEditorPage() {
             }
         });
 
-        if (initialNodes.length > 0) {
-            const layouted = getLayoutedElements(initialNodes, initialEdges);
-            setNodes(layouted.nodes);
-            setEdges(layouted.edges);
+        // First Load Logic
+        if (!hasInitialized.current) {
+            let useAutoLayout = true;
+
+            // Try to load saved layout
+            if (workflow.layoutJson) {
+                try {
+                    const savedLayout = JSON.parse(workflow.layoutJson);
+                    if (savedLayout.nodes && Array.isArray(savedLayout.nodes)) {
+                        const savedNodes = savedLayout.nodes as FlowNode[];
+                        const savedNodeMap = new Map<string, FlowNode>(savedNodes.map(n => [n.id, n]));
+
+                        // Apply saved positions to fresh nodes
+                        let matchCount = 0;
+                        initialNodes.forEach(node => {
+                            const saved = savedNodeMap.get(node.id);
+                            if (saved) {
+                                node.position = saved.position;
+                                matchCount++;
+                            }
+                        });
+
+                        // If we matched at least one node, assume the layout is valid and don't auto-layout
+                        if (matchCount > 0) {
+                            useAutoLayout = false;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Failed to parse layoutJson", e);
+                }
+            }
+
+            if (useAutoLayout && initialNodes.length > 0) {
+                const layouted = getLayoutedElements(initialNodes, initialEdges);
+                setNodes(layouted.nodes);
+                setEdges(layouted.edges);
+            } else if (initialNodes.length > 0) {
+                // Use the loaded positions (or 0,0 for new/unmatched nodes)
+                setNodes(initialNodes);
+                setEdges(initialEdges);
+            } else {
+                 // Empty state
+                 setNodes([{
+                     id: 'start',
+                     type: 'input',
+                     data: { label: 'Start' },
+                     position: { x: 250, y: 5 },
+                     style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
+                 }]);
+            }
+
+            hasInitialized.current = true;
         } else {
-             setNodes([{
-                 id: 'start',
-                 type: 'input',
-                 data: { label: 'Start' },
-                 position: { x: 250, y: 5 },
-                 style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
-             }]);
+            // Update Logic (Preserve positions)
+            setNodes((currentNodes) => {
+                const currentPosMap = new Map(currentNodes.map(n => [n.id, n.position]));
+
+                return initialNodes.map(node => {
+                    const currentPos = currentPosMap.get(node.id);
+                    if (currentPos) {
+                        return { ...node, position: currentPos };
+                    }
+                    // For new nodes, maybe try to place them intelligently?
+                    // For now, just keep 0,0 or maybe offset slightly?
+                    return { ...node, position: { x: 100, y: 100 } };
+                });
+            });
+            // Always update edges to reflect latest structure
+            setEdges(initialEdges);
         }
+
     }, [workflow, setNodes, setEdges]);
 
     const onConnect = useCallback(
@@ -153,7 +217,7 @@ export default function WorkflowEditorPage() {
         [setEdges],
     );
 
-    const onNodeClick = useCallback((event: React.MouseEvent, node: Node) => {
+    const onNodeClick = useCallback((event: React.MouseEvent, node: FlowNode) => {
         if (node.id === 'start') return;
         setSelectedNodeId(node.id);
         setTempStepData((node.data.step as Partial<WorkflowStep>) || {});
@@ -164,9 +228,6 @@ export default function WorkflowEditorPage() {
         if (!workflow) return;
 
         // Convert Graph -> Workflow Steps
-        // This is a simplified conversion. It assumes the graph structure is valid.
-        // In a real app, we'd need complex validation.
-
         const newSteps: WorkflowStep[] = nodes
             .filter(n => n.id !== 'start') // Exclude dummy start node
             .map((node) => {
@@ -207,9 +268,16 @@ export default function WorkflowEditorPage() {
         toast.success("Layout saved!");
     };
 
+    const handleResetLayout = () => {
+        const layouted = getLayoutedElements(nodes, edges);
+        setNodes([...layouted.nodes]);
+        setEdges([...layouted.edges]);
+        toast.success("Layout reset to default!");
+    };
+
     const handleAddStep = () => {
         const id = crypto.randomUUID();
-        const newNode: Node = {
+        const newNode: FlowNode = {
             id,
             position: { x: 100, y: 100 },
             data: { label: 'New Session', stepType: 'session' },
@@ -260,6 +328,18 @@ export default function WorkflowEditorPage() {
                 </div>
                 <div className="flex items-center gap-3">
                     <PresenceAvatars seed={workflow.id} max={4} size="md" />
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button size="icon" variant="ghost" onClick={handleResetLayout}>
+                                    <RotateCcw className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>Reset to Auto-Layout</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                     <Button size="sm" variant="secondary" onClick={handleSaveLayout}>
                         <LayoutGrid className="h-4 w-4 mr-2" />
                         Save Layout
