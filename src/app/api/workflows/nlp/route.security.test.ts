@@ -41,8 +41,11 @@ describe('NLP Workflow API Security', () => {
   it('POST /api/workflows/nlp should assign userId when creating a workflow', async () => {
     // Setup
     const mockUser = { id: 'user-123', email: 'test@example.com' };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(auth).mockResolvedValue({ user: { email: mockUser.email } } as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(prisma.workflow.create).mockResolvedValue({ id: 'workflow-1' } as any);
 
     const req = new NextRequest('http://localhost:3000/api/workflows/nlp', {
