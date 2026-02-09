@@ -85,11 +85,25 @@ export async function POST(request: NextRequest) {
 
     // Optionally save the workflow
     if (body.save && result.workflow) {
+      if (!session.user?.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      });
+
+      if (!user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
       const savedWorkflow = await prisma.workflow.create({
         data: {
           name: result.workflow.name,
           description: description,
           isActive: true,
+          userId: user.id, // Assign ownership
         },
       });
 

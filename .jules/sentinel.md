@@ -27,3 +27,8 @@
 **Vulnerability:** Broad IP-based rate limiting allows distributed attacks (botnets) to exhaust resources and creates collateral damage for users behind shared IPs (NAT).
 **Learning:** Rate limiting should be multi-layered. IP limits are good for initial defense (anonymous traffic), but authenticated traffic should be limited by User ID. Specific resources (like Webhooks) should also be limited by their ID to prevent targeted flooding.
 **Prevention:** Implemented user-based rate limiting for authenticated API routes and resource-based rate limiting for webhook triggers, in addition to existing IP-based limits.
+
+## 2025-06-01 - Missing Resource Ownership Assignment (IDOR/BAC)
+**Vulnerability:** The NLP workflow creation endpoint (`POST /api/workflows/nlp`) created workflows without assigning the authenticated user's ID (`userId`), resulting in orphaned resources that could be accessed by anyone or no one, depending on the implementation.
+**Learning:** Authentication (checking `session`) is not Authorization. Just because a user is logged in doesn't mean the resources they create are automatically linked to them. Explicitly assigning ownership fields is critical for multi-tenant data models.
+**Prevention:** Always verify that resource creation logic includes the current user's ID. Use database constraints (e.g., non-nullable foreign keys) where possible to enforce this at the schema level.
