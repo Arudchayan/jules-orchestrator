@@ -32,3 +32,8 @@
 **Vulnerability:** The NLP workflow creation endpoint (`POST /api/workflows/nlp`) created workflows without assigning the authenticated user's ID (`userId`), resulting in orphaned resources that could be accessed by anyone or no one, depending on the implementation.
 **Learning:** Authentication (checking `session`) is not Authorization. Just because a user is logged in doesn't mean the resources they create are automatically linked to them. Explicitly assigning ownership fields is critical for multi-tenant data models.
 **Prevention:** Always verify that resource creation logic includes the current user's ID. Use database constraints (e.g., non-nullable foreign keys) where possible to enforce this at the schema level.
+
+## 2025-06-02 - Unchecked Authorization in Nested Relations (IDOR)
+**Vulnerability:** The approval endpoints (`approve`/`reject`) verified authentication but failed to check if the authenticated user owned the workflow associated with the approval request, allowing any user to approve any request.
+**Learning:** Checking `session` only proves *who* the user is, not *what* they can do. Authorization checks must traverse relations (Approval -> WorkflowRun -> Workflow -> User) to verify ownership or permission.
+**Prevention:** Always perform an authorization check against the resource owner or ACL before performing actions. Use Prisma's `include` to fetch ownership context efficiently.

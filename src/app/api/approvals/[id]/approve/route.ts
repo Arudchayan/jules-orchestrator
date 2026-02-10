@@ -13,13 +13,30 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const session = await auth();
 
-    if (!session) {
+    if (!session || !session.user?.email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get approval request
+    // Get user with team memberships for authorization
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      include: { teamMemberships: true },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Get approval request with context
     const approval = await prisma.approvalRequest.findUnique({
       where: { id },
+      include: {
+        workflowRun: {
+          include: {
+            workflow: true,
+          },
+        },
+      },
     });
 
     if (!approval) {
@@ -27,6 +44,22 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         { error: "Approval request not found" },
         { status: 404 }
       );
+    }
+
+    // Security: Check authorization
+    // If the approval is linked to a workflow run, verify ownership or team membership
+    if (approval.workflowRun) {
+      const workflow = approval.workflowRun.workflow;
+      const isOwner = workflow.userId === user.id;
+      const isTeamMember = workflow.teamId && user.teamMemberships.some(m => m.teamId === workflow.teamId);
+
+      if (!isOwner && !isTeamMember) {
+        console.warn(`Unauthorized approval attempt by user ${user.id} for workflow ${workflow.id}`);
+        return NextResponse.json(
+          { error: "Forbidden" },
+          { status: 403 }
+        );
+      }
     }
 
     if (approval.status !== "pending") {
@@ -71,10 +104,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           requestId: id,
           action: "approved",
           comment,
-          // Use a system user ID if no session
-          userId: session?.user?.email
-            ? (await prisma.user.findUnique({ where: { email: session.user.email } }))?.id || "system"
-            : "system",
+          userId: user.id,
         },
       }),
     ]);
@@ -90,6 +120,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           approvalType: approval.type,
           title: approval.title,
         }),
+        userId: user.id,
       },
     });
 
