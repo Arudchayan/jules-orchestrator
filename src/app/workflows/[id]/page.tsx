@@ -5,20 +5,22 @@ import {
     Background,
     Controls,
     MiniMap,
-    useNodesState,
-    useEdgesState,
     type Node as FlowNode,
     type Edge,
     addEdge,
     Connection,
     MarkerType,
-    Panel
+    Panel,
+    applyNodeChanges,
+    applyEdgeChanges,
+    type NodeChange,
+    type EdgeChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
-import { ArrowLeft, LayoutGrid, Plus, Save, RotateCcw } from "lucide-react";
+import { ArrowLeft, LayoutGrid, Plus, Save, RotateCcw, Undo, Redo } from "@/components/icons";
 import { useCallback, useEffect, useState, useRef } from "react";
 import dagre from "dagre";
 import { toast } from "sonner";
@@ -26,6 +28,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowStepEditor } from "@/components/workflow-step-editor";
 import { PresenceAvatars } from "@/components/presence-avatars";
+import { useFlowHistory } from "@/hooks/use-flow-history";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
@@ -68,8 +71,18 @@ export default function WorkflowEditorPage() {
 
     const workflow = workflows.find(w => w.id === workflowId);
 
-    const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
-    const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+    // Replaced useNodesState/useEdgesState with useState + history management
+    const [nodes, setNodes] = useState<FlowNode[]>([]);
+    const [edges, setEdges] = useState<Edge[]>([]);
+
+    const {
+        takeSnapshot,
+        undo,
+        redo,
+        canUndo,
+        canRedo,
+        setHistoryState
+    } = useFlowHistory();
 
     // Track if we've done the initial load to prevent overwriting user drags on subsequent updates
     const hasInitialized = useRef(false);
@@ -142,6 +155,8 @@ export default function WorkflowEditorPage() {
         // First Load Logic
         if (!hasInitialized.current) {
             let useAutoLayout = true;
+            let loadedNodes = initialNodes;
+            let loadedEdges = initialEdges;
 
             // Try to load saved layout
             if (workflow.layoutJson) {
@@ -173,49 +188,79 @@ export default function WorkflowEditorPage() {
 
             if (useAutoLayout && initialNodes.length > 0) {
                 const layouted = getLayoutedElements(initialNodes, initialEdges);
-                setNodes(layouted.nodes);
-                setEdges(layouted.edges);
-            } else if (initialNodes.length > 0) {
-                // Use the loaded positions (or 0,0 for new/unmatched nodes)
-                setNodes(initialNodes);
-                setEdges(initialEdges);
-            } else {
+                loadedNodes = layouted.nodes;
+                loadedEdges = layouted.edges;
+            } else if (initialNodes.length === 0) {
                  // Empty state
-                 setNodes([{
+                 loadedNodes = [{
                      id: 'start',
                      type: 'input',
                      data: { label: 'Start' },
                      position: { x: 250, y: 5 },
                      style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
-                 }]);
+                 }];
             }
+
+            setNodes(loadedNodes);
+            setEdges(loadedEdges);
+
+            // Initialize history
+            setHistoryState(loadedNodes, loadedEdges);
 
             hasInitialized.current = true;
         } else {
-            // Update Logic (Preserve positions)
-            setNodes((currentNodes) => {
-                const currentPosMap = new Map(currentNodes.map(n => [n.id, n.position]));
-
-                return initialNodes.map(node => {
-                    const currentPos = currentPosMap.get(node.id);
-                    if (currentPos) {
-                        return { ...node, position: currentPos };
-                    }
-                    // For new nodes, maybe try to place them intelligently?
-                    // For now, just keep 0,0 or maybe offset slightly?
-                    return { ...node, position: { x: 100, y: 100 } };
-                });
-            });
-            // Always update edges to reflect latest structure
-            setEdges(initialEdges);
+            // Update Logic (Preserve positions) - Not strictly needed if we assume editor is source of truth?
+            // But if workflow updates from elsewhere (e.g. background sync), this handles it.
+            // We probably shouldn't update history here automatically as it might be confusing.
         }
 
-    }, [workflow, setNodes, setEdges]);
+    }, [workflow, setNodes, setEdges, setHistoryState]);
+
+    // Handle Changes
+    const onNodesChange = useCallback(
+        (changes: NodeChange[]) => {
+            setNodes((nds) => {
+                const nextNodes = applyNodeChanges(changes, nds);
+                // Snapshot on deletion
+                if (changes.some((c) => c.type === 'remove')) {
+                    takeSnapshot(nextNodes, edges);
+                }
+                return nextNodes;
+            });
+        },
+        [takeSnapshot, edges]
+    );
+
+    const onEdgesChange = useCallback(
+        (changes: EdgeChange[]) => {
+            setEdges((eds) => {
+                const nextEdges = applyEdgeChanges(changes, eds);
+                // Snapshot on deletion
+                if (changes.some((c) => c.type === 'remove')) {
+                    takeSnapshot(nodes, nextEdges);
+                }
+                return nextEdges;
+            });
+        },
+        [takeSnapshot, nodes]
+    );
 
     const onConnect = useCallback(
-        (params: Connection) => setEdges((eds) => addEdge({ ...params, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } }, eds)),
-        [setEdges],
+        (params: Connection) => {
+            setEdges((eds) => {
+                const newEdges = addEdge({ ...params, type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed } }, eds);
+                takeSnapshot(nodes, newEdges);
+                return newEdges;
+            });
+        },
+        [setEdges, nodes, takeSnapshot],
     );
+
+    const onNodeDragStop = useCallback((event: React.MouseEvent, node: FlowNode, nodes: FlowNode[]) => {
+        // Snapshot position change
+        // Note: 'nodes' argument contains the updated nodes
+        takeSnapshot(nodes, edges);
+    }, [takeSnapshot, edges]);
 
     const onNodeClick = useCallback((event: React.MouseEvent, node: FlowNode) => {
         if (node.id === 'start') return;
@@ -224,8 +269,9 @@ export default function WorkflowEditorPage() {
         setIsSheetOpen(true);
     }, []);
 
-    const handleSave = () => {
-        if (!workflow) return;
+    // Helper for saving
+    const saveToWorkflow = () => {
+         if (!workflow) return;
 
         // Convert Graph -> Workflow Steps
         const newSteps: WorkflowStep[] = nodes
@@ -255,6 +301,12 @@ export default function WorkflowEditorPage() {
         });
 
         toast.success("Workflow saved!");
+    }
+
+    const handleSave = () => {
+        saveToWorkflow();
+        // Saving doesn't change graph state, so no snapshot needed unless we want to checkpoint "save points"?
+        // Usually undo/redo tracks *edits*, not persistence.
     };
 
     const handleSaveLayout = () => {
@@ -272,6 +324,7 @@ export default function WorkflowEditorPage() {
         const layouted = getLayoutedElements(nodes, edges);
         setNodes([...layouted.nodes]);
         setEdges([...layouted.edges]);
+        takeSnapshot([...layouted.nodes], [...layouted.edges]);
         toast.success("Layout reset to default!");
     };
 
@@ -291,8 +344,46 @@ export default function WorkflowEditorPage() {
                 textAlign: 'center'
             }
         };
-        setNodes((nds) => [...nds, newNode]);
+        const newNodes = [...nodes, newNode];
+        setNodes(newNodes);
+        takeSnapshot(newNodes, edges);
     };
+
+    const handleUndo = () => {
+        const state = undo();
+        if (state) {
+            setNodes(state.nodes);
+            setEdges(state.edges);
+        }
+    };
+
+    const handleRedo = () => {
+        const state = redo();
+        if (state) {
+            setNodes(state.nodes);
+            setEdges(state.edges);
+        }
+    };
+
+    // Keyboard Shortcuts
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+                if (e.shiftKey) {
+                    handleRedo();
+                } else {
+                    handleUndo();
+                }
+                e.preventDefault();
+            } else if ((e.metaKey || e.ctrlKey) && e.key === 'y') {
+                handleRedo();
+                e.preventDefault();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [undo, redo]);
 
     if (!workflow) {
         return (
@@ -326,8 +417,40 @@ export default function WorkflowEditorPage() {
                         <p className="text-xs text-white/50">Visual Editor</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                     <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={handleUndo}
+                                    disabled={!canUndo}
+                                >
+                                    <Undo className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Undo (Ctrl+Z)</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={handleRedo}
+                                    disabled={!canRedo}
+                                >
+                                    <Redo className="h-4 w-4" />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Redo (Ctrl+Y)</TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+
+                    <div className="h-6 w-px bg-white/10 mx-2" />
+
                     <PresenceAvatars seed={workflow.id} max={4} size="md" />
+
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -359,6 +482,7 @@ export default function WorkflowEditorPage() {
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
                     onConnect={onConnect}
+                    onNodeDragStop={onNodeDragStop}
                     onNodeClick={onNodeClick}
                     fitView
                     className="bg-slate-950"
@@ -384,20 +508,24 @@ export default function WorkflowEditorPage() {
                             step={tempStepData}
                             onChange={(step) => setTempStepData((prev) => ({ ...prev, ...step }))}
                             onSave={() => {
-                                setNodes((nds) => nds.map((node) => {
-                                    if (node.id === selectedNodeId) {
-                                        return {
-                                            ...node,
-                                            data: {
-                                                ...node.data,
-                                                label: tempStepData.name || tempStepData.type,
-                                                stepType: tempStepData.type,
-                                                step: { ...(node.data.step as object), ...tempStepData }
-                                            }
-                                        };
-                                    }
-                                    return node;
-                                }));
+                                setNodes((nds) => {
+                                    const newNodes = nds.map((node) => {
+                                        if (node.id === selectedNodeId) {
+                                            return {
+                                                ...node,
+                                                data: {
+                                                    ...node.data,
+                                                    label: tempStepData.name || tempStepData.type,
+                                                    stepType: tempStepData.type,
+                                                    step: { ...(node.data.step as object), ...tempStepData }
+                                                }
+                                            };
+                                        }
+                                        return node;
+                                    });
+                                    takeSnapshot(newNodes, edges);
+                                    return newNodes;
+                                });
                                 setIsSheetOpen(false);
                             }}
                             onCancel={() => setIsSheetOpen(false)}

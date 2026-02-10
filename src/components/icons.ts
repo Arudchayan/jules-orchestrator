@@ -13,6 +13,7 @@
 // Navigation & Layout
 export {
     LayoutDashboard,
+    LayoutGrid,
     Menu,
     X,
     ChevronDown,
@@ -39,6 +40,9 @@ export {
     Settings,
     Settings2,
     Send,
+    Undo,
+    Redo,
+    RotateCcw,
 } from "lucide-react";
 
 // Status & Feedback
