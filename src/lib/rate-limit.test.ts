@@ -5,6 +5,7 @@ import {
   resetRateLimit,
   getClientIp,
   rateLimitHeaders,
+  combineRateLimits,
   RATE_LIMITS,
 } from "./rate-limit";
 
@@ -206,6 +207,34 @@ describe("rate-limit", () => {
 
     it("has stricter limits for writes than reads", () => {
       expect(RATE_LIMITS.write.maxRequests).toBeLessThan(RATE_LIMITS.api.maxRequests);
+    });
+  });
+
+  describe("combineRateLimits", () => {
+    it("returns the most restrictive successful result", () => {
+      const r1 = { success: true, remaining: 10, resetTime: 1000 };
+      const r2 = { success: true, remaining: 5, resetTime: 2000 };
+
+      const result = combineRateLimits(r1, r2);
+      expect(result).toBe(r2);
+    });
+
+    it("returns failure if one fails", () => {
+      const r1 = { success: true, remaining: 10, resetTime: 1000 };
+      const r2 = { success: false, remaining: 0, resetTime: 2000, retryAfter: 30 };
+
+      const result = combineRateLimits(r1, r2);
+      expect(result.success).toBe(false);
+      expect(result.retryAfter).toBe(30);
+    });
+
+    it("returns failure with max retry if both fail", () => {
+      const r1 = { success: false, remaining: 0, resetTime: 1000, retryAfter: 10 };
+      const r2 = { success: false, remaining: 0, resetTime: 2000, retryAfter: 30 };
+
+      const result = combineRateLimits(r1, r2);
+      expect(result.success).toBe(false);
+      expect(result.retryAfter).toBe(30);
     });
   });
 });

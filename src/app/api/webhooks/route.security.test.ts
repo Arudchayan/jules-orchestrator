@@ -34,6 +34,11 @@ vi.mock('@/lib/integrations/utils', () => ({
 vi.mock('@/lib/rate-limit', () => ({
   checkRateLimit: vi.fn().mockReturnValue({ success: true, remaining: 10, resetTime: Date.now() + 60000 }),
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
+  combineRateLimits: vi.fn().mockImplementation((r1, r2) => {
+    if (!r1.success) return r1;
+    if (r2 && !r2.success) return r2;
+    return r1;
+  }),
   RATE_LIMITS: { api: {}, write: {} },
   rateLimitHeaders: vi.fn().mockReturnValue({}),
 }));

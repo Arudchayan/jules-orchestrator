@@ -4,7 +4,7 @@ import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
 import { auth } from "@/auth";
 import { createWebhookSchema, validateBody } from "@/lib/validations";
-import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
 
@@ -20,6 +20,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  let activeRateLimit = rateLimit;
+
   const session = await auth();
   if (!session || !session.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -29,10 +31,12 @@ export async function GET(request: NextRequest) {
   const userId = session.user.email || session.user.id;
   if (userId) {
     const userRateLimit = checkRateLimit(`webhooks:get:user:${userId}`, RATE_LIMITS.api);
-    if (!userRateLimit.success) {
+    activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+    if (!activeRateLimit.success) {
       return NextResponse.json(
         { error: "Too many requests" },
-        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+        { status: 429, headers: rateLimitHeaders(activeRateLimit) }
       );
     }
   }
@@ -79,7 +83,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       { webhooks: sanitized },
-      { headers: rateLimitHeaders(rateLimit) }
+      { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
     console.error("Failed to fetch webhooks:", error);
@@ -102,6 +106,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let activeRateLimit = rateLimit;
+
   const session = await auth();
   if (!session || !session.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -111,10 +117,12 @@ export async function POST(request: NextRequest) {
   const userId = session.user.email || session.user.id;
   if (userId) {
     const userRateLimit = checkRateLimit(`webhooks:post:user:${userId}`, RATE_LIMITS.write);
-    if (!userRateLimit.success) {
+    activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+    if (!activeRateLimit.success) {
       return NextResponse.json(
         { error: "Too many requests" },
-        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+        { status: 429, headers: rateLimitHeaders(activeRateLimit) }
       );
     }
   }
@@ -167,7 +175,7 @@ export async function POST(request: NextRequest) {
         // Return full secret only on creation
         triggerUrl: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
       },
-      { headers: rateLimitHeaders(rateLimit) }
+      { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
     console.error("Failed to create webhook:", error);

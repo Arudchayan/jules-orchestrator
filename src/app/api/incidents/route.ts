@@ -13,6 +13,7 @@ import {
   getClientIp,
   RATE_LIMITS,
   rateLimitHeaders,
+  combineRateLimits,
 } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
@@ -94,6 +95,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
@@ -102,10 +105,12 @@ export async function POST(request: NextRequest) {
 
     const email = session.user.email;
     const userRateLimit = checkRateLimit(`incidents:post:user:${email}`, RATE_LIMITS.write);
-    if (!userRateLimit.success) {
+    activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+    if (!activeRateLimit.success) {
       return NextResponse.json(
         { error: "Too many requests" },
-        { status: 429, headers: rateLimitHeaders(userRateLimit) }
+        { status: 429, headers: rateLimitHeaders(activeRateLimit) }
       );
     }
 
@@ -145,7 +150,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { incident },
-      { headers: rateLimitHeaders(rateLimit) }
+      { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
     console.error("Failed to create incident:", error);
