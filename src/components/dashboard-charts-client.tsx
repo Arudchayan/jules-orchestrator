@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -15,7 +16,23 @@ interface SessionsOverTimeChartProps {
     hasData: boolean;
 }
 
-export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
+// Optimization: Extract static gradient definitions to avoid re-creation on every render
+const ChartGradients = React.memo(function ChartGradients() {
+    return (
+        <defs>
+            <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
+                <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
+            </linearGradient>
+        </defs>
+    );
+});
+
+export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
             <Card>
@@ -38,16 +55,7 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
                 <div className="h-[200px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={data}>
-                            <defs>
-                                <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
+                            <ChartGradients />
                             <XAxis
                                 dataKey="date"
                                 axisLine={false}
@@ -92,7 +100,7 @@ export function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartPr
             </CardContent>
         </Card>
     );
-}
+});
 
 
 export interface SessionStatusData {
@@ -103,7 +111,7 @@ export interface SessionStatusData {
     [key: string]: string | number | undefined;
 }
 
-export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
+export const SessionStatusChart = React.memo(function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
     if (!data || data.length === 0) {
         return (
             <Card>
@@ -136,8 +144,8 @@ export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
                                     paddingAngle={2}
                                     dataKey="value"
                                 >
-                                    {data.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
+                                    {data.map((entry) => (
+                                        <Cell key={entry.status} fill={entry.color} />
                                     ))}
                                 </Pie>
                                 <Tooltip
@@ -169,4 +177,4 @@ export function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
             </CardContent>
         </Card>
     );
-}
+});
