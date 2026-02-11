@@ -29,6 +29,7 @@ export {
 export {
     Play,
     Pause,
+    Edit,
     Trash2,
     Plus,
     Save,

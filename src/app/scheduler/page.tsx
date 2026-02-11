@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2 } from "lucide-react"
+import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play } from "@/components/icons"
 import { useState } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { ScheduledJob, useAppStore } from "@/lib/store"
+import { Spinner } from "@/components/ui/spinner"
 
 export default function SchedulerPage() {
   const {
@@ -26,35 +27,75 @@ export default function SchedulerPage() {
     updateScheduledJob,
     removeScheduledJob,
     workflows,
+    runWorkflow,
   } = useAppStore()
 
   const [isCreating, setIsCreating] = useState(false)
+  const [editingJobId, setEditingJobId] = useState<string | null>(null)
   const [jobToDelete, setJobToDelete] = useState<string | null>(null)
   const [workflowId, setWorkflowId] = useState("")
   const [cron, setCron] = useState("0 0 * * *")
   const [enabled, setEnabled] = useState(true)
+  const [runningJobId, setRunningJobId] = useState<string | null>(null)
 
   const handleSave = () => {
     if (!workflowId) return toast.error("Please select a workflow")
     if (!cron) return toast.error("Cron expression is required")
 
-    const newJob: ScheduledJob = {
-      id: uuidv4(),
-      workflowId,
-      cron,
-      enabled,
+    if (editingJobId) {
+        updateScheduledJob(editingJobId, {
+            workflowId,
+            cron,
+            enabled,
+        })
+        toast.success("Job updated")
+    } else {
+        const newJob: ScheduledJob = {
+          id: uuidv4(),
+          workflowId,
+          cron,
+          enabled,
+        }
+        addScheduledJob(newJob)
+        toast.success("Job scheduled")
     }
 
-    addScheduledJob(newJob)
     setIsCreating(false)
     resetForm()
-    toast.success("Job scheduled")
   }
 
   const resetForm = () => {
     setWorkflowId("")
     setCron("0 0 * * *")
     setEnabled(true)
+    setEditingJobId(null)
+  }
+
+  const handleEdit = (job: ScheduledJob) => {
+      setWorkflowId(job.workflowId)
+      setCron(job.cron)
+      setEnabled(job.enabled)
+      setEditingJobId(job.id)
+      setIsCreating(true)
+  }
+
+  const handleRunNow = async (job: ScheduledJob) => {
+      setRunningJobId(job.id)
+      const promise = runWorkflow(job.workflowId)
+
+      toast.promise(promise, {
+          loading: 'Starting workflow...',
+          success: 'Workflow execution started',
+          error: (err) => `Failed to run workflow: ${err.message}`
+      })
+
+      try {
+          await promise
+      } catch {
+          // Toast handles the error
+      } finally {
+          setRunningJobId(null)
+      }
   }
 
   const handleDelete = (id: string) => {
@@ -79,14 +120,28 @@ export default function SchedulerPage() {
         title="Autonomous Scheduler"
         description='Configure "Nightly" agents to run checks while you sleep.'
       >
-        <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Job
+        <Button onClick={() => {
+            if (isCreating) {
+                setIsCreating(false)
+                resetForm()
+            } else {
+                setIsCreating(true)
+            }
+        }} variant={isCreating ? "outline" : "default"}>
+          {isCreating ? "Cancel" : (
+             <>
+               <Plus className="mr-2 h-4 w-4" />
+               New Job
+             </>
+          )}
         </Button>
       </PageHeader>
 
       {isCreating && (
         <div className="p-6 rounded-xl border bg-card text-card-foreground shadow-sm space-y-4 animate-in fade-in slide-in-from-top-4">
+          <div className="flex items-center justify-between">
+              <h3 className="text-lg font-medium">{editingJobId ? "Edit Scheduled Job" : "Schedule New Job"}</h3>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Target Workflow</label>
@@ -128,7 +183,7 @@ export default function SchedulerPage() {
             </Button>
             <Button size="sm" onClick={handleSave}>
               <Save className="mr-2 h-4 w-4" />
-              Schedule Job
+              {editingJobId ? "Update Job" : "Schedule Job"}
             </Button>
           </div>
         </div>
@@ -174,6 +229,25 @@ export default function SchedulerPage() {
             </div>
 
             <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleRunNow(job)}
+                  disabled={runningJobId === job.id}
+                  className="text-primary hover:text-primary hover:bg-primary/10"
+                  title="Run Workflow Now"
+              >
+                  {runningJobId === job.id ? <Spinner className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </Button>
+              <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleEdit(job)}
+                  className="text-muted-foreground hover:text-foreground"
+                  title="Edit Job"
+              >
+                  <Edit className="h-4 w-4" />
+              </Button>
               <Button
                 size="sm"
                 variant="ghost"
