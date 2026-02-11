@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createWorkflowFromDescription, NLP_EXAMPLES } from "@/lib/workflow-nlp";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
-import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_NAME_LENGTH = 100;
@@ -33,13 +33,14 @@ export async function POST(request: NextRequest) {
     const userId = session.user?.email || session.user?.id;
     if (userId) {
       const userRateLimit = checkRateLimit(`nlp:post:user:${userId}`, RATE_LIMITS.search);
-      if (!userRateLimit.success) {
+      activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+      if (!activeRateLimit.success) {
         return NextResponse.json(
           { error: "Too many requests" },
-          { status: 429, headers: rateLimitHeaders(userRateLimit) }
+          { status: 429, headers: rateLimitHeaders(activeRateLimit) }
         );
       }
-      activeRateLimit = userRateLimit;
     }
 
     const body = await request.json();

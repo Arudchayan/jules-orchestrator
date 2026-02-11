@@ -93,6 +93,27 @@ export function checkRateLimit(
   };
 }
 
+// Helper to combine rate limits (taking the most restrictive)
+export function combineRateLimits(
+  r1: RateLimitResult,
+  r2: RateLimitResult
+): RateLimitResult {
+  if (!r1.success || !r2.success) {
+    return {
+      success: false,
+      remaining: 0,
+      resetTime: Math.max(r1.resetTime, r2.resetTime),
+      retryAfter: Math.max(r1.retryAfter || 0, r2.retryAfter || 0),
+    };
+  }
+
+  // Both success, pick the one with fewer remaining
+  if (r1.remaining < r2.remaining) {
+    return r1;
+  }
+  return r2;
+}
+
 // Get client IP from request or headers
 export function getClientIp(req: NextRequest | Headers): string {
   // 1. Try Next.js request IP (most reliable if available)
