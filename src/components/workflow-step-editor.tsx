@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { useAppStore, type WorkflowStep } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getJulesClient, type Source, getSourceId } from "@/lib/jules-api"
+import { getJulesClient, getSourceId } from "@/lib/jules-api"
 import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 
@@ -31,7 +31,7 @@ export function WorkflowStepEditor({
     if (sources.length === 0) {
       const client = getJulesClient()
       if (client) {
-        setIsLoadingSources(true)
+        setTimeout(() => setIsLoadingSources(true), 0)
         client
           .listSources()
           .then((data) => {
