@@ -12,7 +12,16 @@ interface RouteParams {
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      include: { teamMemberships: true },
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -37,6 +46,14 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    // Authorization check
+    if (integration.userId && integration.userId !== user.id) {
+      const isTeamMember = integration.teamId && user.teamMemberships.some(m => m.teamId === integration.teamId);
+      if (!isTeamMember) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+
     return NextResponse.json({
       integration: {
         ...integration,
@@ -56,11 +73,37 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      include: { teamMemberships: true },
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+
+    // Check ownership before update
+    const existing = await prisma.integration.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Integration not found" }, { status: 404 });
+    }
+
+    if (existing.userId && existing.userId !== user.id) {
+      const isTeamMember = existing.teamId && user.teamMemberships.some(m => m.teamId === existing.teamId);
+      if (!isTeamMember) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+
     const body = await request.json();
     const { name, config, isActive } = body;
 
@@ -93,11 +136,36 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      include: { teamMemberships: true },
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+
+    // Check ownership before delete
+    const existing = await prisma.integration.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Integration not found" }, { status: 404 });
+    }
+
+    if (existing.userId && existing.userId !== user.id) {
+      const isTeamMember = existing.teamId && user.teamMemberships.some(m => m.teamId === existing.teamId);
+      if (!isTeamMember) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
 
     await prisma.integration.delete({
       where: { id },
