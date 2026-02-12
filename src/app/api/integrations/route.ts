@@ -22,11 +22,35 @@ export async function GET(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      include: {
+        teamMemberships: {
+          select: {
+            teamId: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const teamIds = user.teamMemberships.map((m) => m.teamId);
+
     const integrations = (await prisma.integration.findMany({
+      where: {
+        OR: [
+          { userId: user.id },
+          { userId: null }, // Support legacy/public integrations
+          { teamId: { in: teamIds } }, // Support team integrations
+        ],
+      },
       include: {
         _count: {
           select: {
@@ -74,7 +98,16 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -97,6 +130,7 @@ export async function POST(request: NextRequest) {
         name,
         config: JSON.stringify(config),
         isActive: true,
+        userId: user.id, // Assign ownership
       },
     });
 

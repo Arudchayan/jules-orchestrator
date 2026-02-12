@@ -3,13 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GET, POST } from './route';
 import { NextRequest } from 'next/server';
 import prisma from '@/lib/db';
+import { auth } from '@/auth';
 
 // Mock the auth module
 vi.mock('@/auth', () => ({
   auth: vi.fn(),
 }));
-
-import { auth } from '@/auth';
 
 // Mock prisma
 vi.mock('@/lib/db', () => ({
@@ -17,6 +16,9 @@ vi.mock('@/lib/db', () => ({
     integration: {
       findMany: vi.fn(),
       create: vi.fn(),
+    },
+    user: {
+      findUnique: vi.fn(),
     },
   },
 }));
@@ -38,6 +40,46 @@ describe('Integration API', () => {
       const response = await GET(req);
       expect(response.status).toBe(401);
     });
+
+    it('should return 401 when user not found in db', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
+      expect(response.status).toBe(401);
+    });
+
+    it('should filter integrations by user ownership', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        id: 'user-1',
+        teamMemberships: [{ teamId: 'team-1' }]
+      } as any);
+
+      // @ts-expect-error - Mocking partial return type
+      vi.mocked(prisma.integration.findMany).mockResolvedValue([]);
+
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
+
+      expect(response.status).toBe(200);
+      expect(prisma.integration.findMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          OR: [
+            { userId: 'user-1' },
+            { userId: null },
+            { teamId: { in: ['team-1'] } },
+          ],
+        },
+      }));
+    });
   });
 
   describe('POST /api/integrations', () => {
@@ -54,8 +96,9 @@ describe('Integration API', () => {
       expect(response.status).toBe(401);
     });
 
-    it('should sanitize secrets in the response', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
+    it('should sanitize secrets in the response and assign ownership', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1' } as any);
 
       const config = { apiKey: 'secret-123', name: 'public' };
       const req = new NextRequest(new URL('http://localhost/api/integrations'), {
@@ -89,9 +132,16 @@ describe('Integration API', () => {
       expect(data.integration).toBeDefined();
       expect(data.integration.config).toBeDefined();
 
-      // This expectation should fail until the fix is implemented
+      // Check sanitization
       expect(data.integration.config.apiKey).toBe('••••••••');
       expect(data.integration.config.name).toBe('public');
+
+      // Check ownership assignment
+      expect(prisma.integration.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({
+          userId: 'user-1',
+        }),
+      }));
     });
   });
 });
