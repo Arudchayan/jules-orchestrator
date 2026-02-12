@@ -42,7 +42,7 @@ describe('Integration API', () => {
     });
 
     it('should return 401 when user not found in db', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 
       const req = new NextRequest(new URL('http://localhost/api/integrations'), {
@@ -54,11 +54,11 @@ describe('Integration API', () => {
     });
 
     it('should filter integrations by user ownership', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue({
         id: 'user-1',
         teamMemberships: [{ teamId: 'team-1' }]
-      } as any);
+      } as unknown as never);
 
       // @ts-expect-error - Mocking partial return type
       vi.mocked(prisma.integration.findMany).mockResolvedValue([]);
@@ -97,8 +97,8 @@ describe('Integration API', () => {
     });
 
     it('should sanitize secrets in the response and assign ownership', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as any);
-      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1' } as any);
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1' } as unknown as never);
 
       const config = { apiKey: 'secret-123', name: 'public' };
       const req = new NextRequest(new URL('http://localhost/api/integrations'), {
