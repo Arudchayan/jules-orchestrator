@@ -3,8 +3,11 @@
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
-import type { WorkflowStep } from "@/lib/store"
+import { useAppStore, type WorkflowStep } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { getJulesClient, getSourceId } from "@/lib/jules-api"
+import { useEffect, useState } from "react"
+import { Loader2 } from "lucide-react"
 
 interface WorkflowStepEditorProps {
   step: Partial<WorkflowStep>
@@ -21,6 +24,31 @@ export function WorkflowStepEditor({
   onCancel,
   validationError,
 }: WorkflowStepEditorProps) {
+  const { sources, setSources } = useAppStore()
+  const [isLoadingSources, setIsLoadingSources] = useState(false)
+
+  useEffect(() => {
+    if (sources.length === 0) {
+      const client = getJulesClient()
+      if (client) {
+        setTimeout(() => setIsLoadingSources(true), 0)
+        client
+          .listSources()
+          .then((data) => {
+            if (data.sources) {
+              setSources(data.sources)
+            }
+          })
+          .catch((err) => {
+            console.error("Failed to fetch sources", err)
+          })
+          .finally(() => {
+            setIsLoadingSources(false)
+          })
+      }
+    }
+  }, [sources.length, setSources])
+
   return (
     <div className="space-y-4 py-4">
       <div className="space-y-2">
@@ -59,16 +87,59 @@ export function WorkflowStepEditor({
               })
             }
           />
-          <Input
-            placeholder="Source ID (e.g. sources/abc123)"
-            value={(step.config?.sourceId as string) || ""}
-            onChange={(e) =>
-              onChange({
-                ...step,
-                config: { ...step.config, sourceId: e.target.value },
-              })
-            }
-          />
+          {sources.length > 0 || isLoadingSources ? (
+            <Select
+              value={
+                (step.config?.source as string) ??
+                sources.find((s) => getSourceId(s) === step.config?.sourceId)?.name ??
+                ""
+              }
+              onValueChange={(value) => {
+                const selectedSource = sources.find((s) => s.name === value)
+                const id = selectedSource ? getSourceId(selectedSource) : ""
+                onChange({
+                  ...step,
+                  config: {
+                    ...step.config,
+                    source: value,
+                    sourceId: id,
+                  },
+                })
+              }}
+              disabled={isLoadingSources}
+            >
+              <SelectTrigger>
+                {isLoadingSources ? (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Loading sources...</span>
+                  </div>
+                ) : (
+                  <SelectValue placeholder="Select a source" />
+                )}
+              </SelectTrigger>
+              <SelectContent>
+                {sources.map((source) => (
+                  <SelectItem key={source.name} value={source.name}>
+                    {source.githubRepo
+                      ? `${source.githubRepo.owner}/${source.githubRepo.repo}`
+                      : source.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Input
+              placeholder="Source ID (e.g. sources/abc123)"
+              value={(step.config?.sourceId as string) || ""}
+              onChange={(e) =>
+                onChange({
+                  ...step,
+                  config: { ...step.config, sourceId: e.target.value },
+                })
+              }
+            />
+          )}
           <Input
             placeholder="Starting branch (optional)"
             value={(step.config?.branch as string) || ""}
