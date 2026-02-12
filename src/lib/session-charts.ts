@@ -69,9 +69,6 @@ export function buildSessionChartData(
   const statusCounts: Record<string, number> = {};
 
   // Summary stats
-  let activeCount = 0;
-  let completedCount = 0;
-  let failedCount = 0;
   let prsCreatedCount = 0;
 
   // Optimization: Reuse a single Date object for iteration to reduce allocations
@@ -105,15 +102,6 @@ export function buildSessionChartData(
     // Global stats
     statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
 
-    if (ACTIVE_STATES.has(session.state)) {
-      activeCount++;
-    }
-    if (session.state === "COMPLETED") {
-      completedCount++;
-    }
-    if (session.state === "FAILED") {
-      failedCount++;
-    }
     if (session.outputs?.[0]?.pullRequest) {
       prsCreatedCount++;
     }
@@ -136,6 +124,14 @@ export function buildSessionChartData(
         }
       }
     }
+  });
+
+  // Calculate summary stats after loop to avoid repetitive checks inside the loop
+  const completedCount = statusCounts["COMPLETED"] || 0;
+  const failedCount = statusCounts["FAILED"] || 0;
+  let activeCount = 0;
+  ACTIVE_STATES.forEach((state) => {
+    activeCount += statusCounts[state] || 0;
   });
 
   const overTime = last7Days.map((key) => {
