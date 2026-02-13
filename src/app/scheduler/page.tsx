@@ -17,8 +17,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { ScheduledJob, useAppStore } from "@/lib/store"
 import { Spinner } from "@/components/ui/spinner"
+
+const CRON_PRESETS = [
+  { label: "Every minute", value: "* * * * *" },
+  { label: "Every hour", value: "0 * * * *" },
+  { label: "Every day at midnight", value: "0 0 * * *" },
+  { label: "Every day at 8 AM", value: "0 8 * * *" },
+  { label: "Every Monday at 9 AM", value: "0 9 * * 1" },
+  { label: "First of the month", value: "0 0 1 * *" },
+]
 
 export default function SchedulerPage() {
   const {
@@ -160,11 +176,35 @@ export default function SchedulerPage() {
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Cron Schedule</label>
-              <Input
-                value={cron}
-                onChange={(e) => setCron(e.target.value)}
-                placeholder="e.g. 0 0 * * *"
-              />
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <Input
+                    value={cron}
+                    onChange={(e) => setCron(e.target.value)}
+                    placeholder="e.g. 0 0 * * *"
+                  />
+                </div>
+                <Select
+                  value={
+                    CRON_PRESETS.find((p) => p.value === cron)?.value || "custom"
+                  }
+                  onValueChange={(val) => {
+                    if (val !== "custom") setCron(val)
+                  }}
+                >
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Preset" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="custom">Custom</SelectItem>
+                    {CRON_PRESETS.map((preset) => (
+                      <SelectItem key={preset.value} value={preset.value}>
+                        {preset.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <p className="text-[10px] text-muted-foreground/70 mt-1">
                 Format: Minute Hour Day Month Weekday
               </p>
