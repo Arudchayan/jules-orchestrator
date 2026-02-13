@@ -4,18 +4,6 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { calculateSessionMetrics, SessionSummary } from "@/lib/analytics";
 
-type IntegrationEventSummary = {
-  eventType: string;
-};
-
-type WorkflowRunSummary = {
-  id: string;
-  status: string;
-  startedAt: Date;
-  completedAt: Date | null;
-  triggeredBy: string | null;
-};
-
 // GET /api/analytics - Get analytics overview
 export async function GET(request: NextRequest) {
   try {
@@ -50,48 +38,47 @@ export async function GET(request: NextRequest) {
     // Calculate metrics using optimized logic
     const { sessions: sessionMetrics, usage, byTrigger, dailyBreakdown } = calculateSessionMetrics(sessions, days);
 
-    // Get integration events
-    const integrationEvents: IntegrationEventSummary[] =
-      await prisma.integrationEvent.findMany({
+    // Get integration events with optimized grouping (avoids fetching all records)
+    const integrationEventGroups = await prisma.integrationEvent.groupBy({
+      by: ["eventType"],
       where: {
         createdAt: {
           gte: startDate,
         },
       },
-      select: {
+      _count: {
         eventType: true,
       },
     });
 
-    const eventsByType = integrationEvents.reduce<Record<string, number>>(
-      (acc, event) => {
-        acc[event.eventType] = (acc[event.eventType] || 0) + 1;
+    const eventsByType = integrationEventGroups.reduce<Record<string, number>>(
+      (acc, group) => {
+        acc[group.eventType] = group._count.eventType;
         return acc;
       },
       {} as Record<string, number>
     );
 
-    // Get workflow runs
-    const workflowRuns: WorkflowRunSummary[] = await prisma.workflowRun.findMany({
+    // Get workflow runs with optimized grouping
+    const workflowRunGroups = await prisma.workflowRun.groupBy({
+      by: ["status"],
       where: {
         startedAt: {
           gte: startDate,
         },
       },
-      select: {
-        id: true,
+      _count: {
         status: true,
-        startedAt: true,
-        completedAt: true,
-        triggeredBy: true,
       },
     });
 
+    const totalWorkflowRuns = workflowRunGroups.reduce((acc, group) => acc + group._count.status, 0);
+
     const workflowMetrics = {
-      total: workflowRuns.length,
-      completed: workflowRuns.filter((r) => r.status === "completed").length,
-      failed: workflowRuns.filter((r) => r.status === "failed").length,
-      running: workflowRuns.filter((r) => r.status === "running").length,
+      total: totalWorkflowRuns,
+      completed: workflowRunGroups.find((g) => g.status === "completed")?._count.status || 0,
+      failed: workflowRunGroups.find((g) => g.status === "failed")?._count.status || 0,
+      running: workflowRunGroups.find((g) => g.status === "running")?._count.status || 0,
     };
 
     return NextResponse.json({
