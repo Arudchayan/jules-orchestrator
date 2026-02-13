@@ -95,11 +95,13 @@ export function sanitizeConfig(config: Record<string, unknown> | string): Record
   const safeConfig: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(configObj)) {
+    const lowerKey = key.toLowerCase();
     if (
-      key.toLowerCase().includes("secret") ||
-      key.toLowerCase().includes("token") ||
-      key.toLowerCase().includes("password") ||
-      key.toLowerCase().includes("key")
+      lowerKey.includes("secret") ||
+      lowerKey.includes("token") ||
+      lowerKey.includes("password") ||
+      lowerKey.includes("key") ||
+      (lowerKey.includes("webhook") && lowerKey.includes("url"))
     ) {
       safeConfig[key] = "••••••••";
     } else {
