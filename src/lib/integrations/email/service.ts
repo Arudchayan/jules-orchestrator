@@ -189,8 +189,7 @@ export async function collectDailyDigestData(): Promise<DigestData> {
     sessionStats,
     prsCreated,
     workflowStats,
-    events,
-    autoFixes
+    integrationStats
   ] = await Promise.all([
     // Sessions Aggregation
     prisma.session.groupBy({
@@ -221,17 +220,14 @@ export async function collectDailyDigestData(): Promise<DigestData> {
       },
     }),
 
-    // Integration events
-    prisma.integrationEvent.count({
-      where: {
-        createdAt: { gte: yesterday },
+    // Integration events: Use aggregate to get both total and auto-fixes (non-null sessionId) in one query
+    prisma.integrationEvent.aggregate({
+      _count: {
+        _all: true,
+        sessionId: true,
       },
-    }),
-
-    prisma.integrationEvent.count({
       where: {
         createdAt: { gte: yesterday },
-        sessionId: { not: null },
       },
     })
   ]);
@@ -244,6 +240,9 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   const workflowsRuns = workflowStats.reduce((acc, curr) => acc + curr._count._all, 0);
   const workflowsCompleted = workflowStats.find(s => s.status === "completed")?._count._all || 0;
   const workflowsFailed = workflowStats.find(s => s.status === "failed")?._count._all || 0;
+
+  const events = integrationStats._count._all;
+  const autoFixes = integrationStats._count.sessionId;
 
   // Build highlights
   const highlights: string[] = [];
