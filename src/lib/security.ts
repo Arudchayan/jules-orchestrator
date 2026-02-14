@@ -8,12 +8,31 @@ import { lookup } from "dns/promises";
 function isIpSafe(ip: string): boolean {
   if (!isIP(ip)) return false;
 
+  // IPv6 mapped IPv4 (e.g. ::ffff:127.0.0.1)
+  if (ip.toLowerCase().startsWith("::ffff:")) {
+    const suffix = ip.substring(7);
+    if (isIP(suffix) === 4) {
+      return isIpSafe(suffix);
+    }
+    // Block non-standard/hex mapped addresses (e.g. ::ffff:7f00:1) to be safe
+    return false;
+  }
+
   // IPv4 checks
   if (ip.startsWith("10.")) return false;
   if (ip.startsWith("192.168.")) return false;
   if (ip.startsWith("169.254.")) return false;
   if (ip.startsWith("127.")) return false;
   if (ip === "0.0.0.0") return false;
+
+  // Carrier Grade NAT (100.64.0.0/10) => 100.64.x.x - 100.127.x.x
+  if (ip.startsWith("100.")) {
+    const parts = ip.split(".");
+    if (parts.length === 4) {
+      const second = parseInt(parts[1], 10);
+      if (second >= 64 && second <= 127) return false;
+    }
+  }
 
   // 172.16.x.x - 172.31.x.x
   if (ip.startsWith("172.")) {
@@ -27,7 +46,7 @@ function isIpSafe(ip: string): boolean {
   // IPv6 checks (basic)
   if (ip.startsWith("fc") || ip.startsWith("fd")) return false; // Unique local
   if (ip.startsWith("fe80")) return false; // Link-local
-  if (ip === "::1") return false; // Loopback
+  if (ip === "::1" || ip === "::") return false; // Loopback & Unspecified
 
   return true;
 }
