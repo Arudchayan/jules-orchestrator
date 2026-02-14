@@ -1,10 +1,11 @@
 "use client"
 
 import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play } from "@/components/icons"
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
+import { getNextRuns } from "@/lib/scheduler"
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -53,6 +54,15 @@ export default function SchedulerPage() {
   const [cron, setCron] = useState("0 0 * * *")
   const [enabled, setEnabled] = useState(true)
   const [runningJobId, setRunningJobId] = useState<string | null>(null)
+
+  const nextRuns = useMemo(() => {
+    if (!cron) return []
+    try {
+      return getNextRuns(cron, 5)
+    } catch {
+      return []
+    }
+  }, [cron])
 
   const handleSave = () => {
     if (!workflowId) return toast.error("Please select a workflow")
@@ -210,6 +220,28 @@ export default function SchedulerPage() {
               </p>
             </div>
           </div>
+
+          <div className="border-t pt-4">
+            <label className="text-xs text-muted-foreground mb-2 block font-medium">Schedule Preview</label>
+            <div className="bg-muted/30 rounded-lg p-3">
+              {nextRuns.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {nextRuns.map((run, i) => (
+                    <li key={i} className="text-xs text-muted-foreground flex justify-between items-center">
+                      <span className="opacity-70">Run #{i + 1}</span>
+                      <span className="font-mono text-foreground">{new Date(run).toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground/70 italic">
+                  <AlertCircle className="h-3 w-3" />
+                  {cron ? "Invalid cron expression or no upcoming runs found." : "Enter a cron expression to see preview."}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button
               variant="ghost"
