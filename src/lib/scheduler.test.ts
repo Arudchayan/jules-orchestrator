@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCronExpression, getNextRun, getLastRun } from "./scheduler";
+import { parseCronExpression, getNextRun, getLastRun, getNextRuns } from "./scheduler";
 
 describe("parseCronExpression", () => {
     it("should parse a simple cron expression", () => {
@@ -132,5 +132,54 @@ describe("getLastRun", () => {
     it("should return undefined for invalid cron", () => {
         const from = new Date();
         expect(getLastRun("invalid", from)).toBeUndefined();
+    });
+});
+
+describe("getNextRuns", () => {
+    it("should return the next N runs", () => {
+        const from = new Date("2023-10-27T10:00:00Z");
+        const runs = getNextRuns("0 9 * * *", 3, from);
+        expect(runs).toHaveLength(3);
+
+        // 1. Next day at 9 AM (Oct 28)
+        expect(new Date(runs[0]).toISOString()).toBe("2023-10-28T09:00:00.000Z");
+        // 2. Next day at 9 AM (Oct 29)
+        expect(new Date(runs[1]).toISOString()).toBe("2023-10-29T09:00:00.000Z");
+        // 3. Next day at 9 AM (Oct 30)
+        expect(new Date(runs[2]).toISOString()).toBe("2023-10-30T09:00:00.000Z");
+    });
+
+    it("should handle every-minute schedules correctly", () => {
+        const from = new Date("2023-10-27T10:00:00Z");
+        const runs = getNextRuns("* * * * *", 3, from);
+        expect(runs).toHaveLength(3);
+
+        expect(new Date(runs[0]).toISOString()).toBe("2023-10-27T10:01:00.000Z");
+        expect(new Date(runs[1]).toISOString()).toBe("2023-10-27T10:02:00.000Z");
+        expect(new Date(runs[2]).toISOString()).toBe("2023-10-27T10:03:00.000Z");
+    });
+
+    it("should handle count argument", () => {
+        const from = new Date();
+        const runs = getNextRuns("* * * * *", 1, from);
+        expect(runs).toHaveLength(1);
+    });
+
+    it("should return empty array for invalid cron", () => {
+        const runs = getNextRuns("invalid", 5);
+        expect(runs).toEqual([]);
+    });
+
+    it("should return empty array if no runs found within a year", () => {
+        // Impossible date e.g. Feb 30 (not representable in Date)
+        // But cron doesn't support impossible dates directly in fields as JS Date handles them (auto-corrects).
+        // Let's use a schedule that matches nothing within the limits (e.g. strict year constraints if we supported year field, but we don't).
+
+        // Since we don't support year field, any valid cron *will* find a match within a year unless it's logically impossible (e.g. Feb 31).
+        // Feb 31: Day 31, Month 2.
+
+        const from = new Date("2023-01-01T00:00:00Z");
+        const runs = getNextRuns("0 0 31 2 *", 1, from); // Feb 31st
+        expect(runs).toEqual([]);
     });
 });

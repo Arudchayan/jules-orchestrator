@@ -64,10 +64,7 @@ export const parseCronExpression = (cron: string): CronSchedule | null => {
     return { minutes, hours, days, months, weekdays };
 };
 
-export const isDue = (cron: string, date: Date = new Date()) => {
-    const schedule = parseCronExpression(cron);
-    if (!schedule) return false;
-
+export const checkSchedule = (schedule: CronSchedule, date: Date): boolean => {
     return (
         schedule.minutes.has(date.getMinutes()) &&
         schedule.hours.has(date.getHours()) &&
@@ -77,6 +74,13 @@ export const isDue = (cron: string, date: Date = new Date()) => {
     );
 };
 
+export const isDue = (cron: string, date: Date = new Date()) => {
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return false;
+
+    return checkSchedule(schedule, date);
+};
+
 const normalizeToMinute = (date: Date) => {
     const normalized = new Date(date);
     normalized.setSeconds(0, 0);
@@ -84,11 +88,14 @@ const normalizeToMinute = (date: Date) => {
 };
 
 export const getNextRun = (cron: string, fromDate: Date) => {
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return undefined;
+
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() + 60000);
 
     for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (isDue(cron, candidate)) {
+        if (checkSchedule(schedule, candidate)) {
             return candidate.toISOString();
         }
         candidate = new Date(candidate.getTime() + 60000);
@@ -98,15 +105,56 @@ export const getNextRun = (cron: string, fromDate: Date) => {
 };
 
 export const getLastRun = (cron: string, fromDate: Date) => {
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return undefined;
+
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() - 60000);
 
     for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (isDue(cron, candidate)) {
+        if (checkSchedule(schedule, candidate)) {
             return candidate.toISOString();
         }
         candidate = new Date(candidate.getTime() - 60000);
     }
 
     return undefined;
+};
+
+export const getNextRuns = (cron: string, count: number = 5, fromDate: Date = new Date()): string[] => {
+    const runs: string[] = [];
+
+    // Parse once to validate
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return [];
+
+    let current = fromDate;
+
+    // To reuse the optimized loop, we can just call getNextRun inside the loop.
+    // However, calling getNextRun repeatedly will re-parse the cron expression.
+    // Optimization: We could pass the schedule to getNextRun if we refactored it further.
+    // For now, given count is small (e.g., 5), reparsing 5 times is negligible compared to the loop optimization we already did (parsing once per call instead of once per minute).
+
+    // Actually, we can implement an internal helper that takes the schedule
+    const findNext = (sched: CronSchedule, from: Date): Date | undefined => {
+        let candidate = normalizeToMinute(from);
+        candidate = new Date(candidate.getTime() + 60000);
+
+        for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
+            if (checkSchedule(sched, candidate)) {
+                return candidate;
+            }
+            candidate = new Date(candidate.getTime() + 60000);
+        }
+        return undefined;
+    };
+
+    for (let i = 0; i < count; i++) {
+        const next = findNext(schedule, current);
+        if (!next) break;
+        runs.push(next.toISOString());
+        current = next;
+    }
+
+    return runs;
 };
