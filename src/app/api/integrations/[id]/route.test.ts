@@ -19,6 +19,9 @@ vi.mock('@/lib/db', () => ({
       update: vi.fn(),
       delete: vi.fn(),
     },
+    user: {
+      findUnique: vi.fn(),
+    },
   },
 }));
 
@@ -53,7 +56,10 @@ describe('Integration ID API', () => {
     });
 
     it('should sanitize secrets in the response', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1' } } as unknown as never);
+      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1', email: 'test@example.com' } } as unknown as never);
+      // Mock user lookup
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1', email: 'test@example.com', teamMemberships: [] } as unknown as never);
+
       // @ts-expect-error - Mocking partial return type
       vi.mocked(prisma.integration.findUnique).mockResolvedValue(mockIntegration);
 
@@ -74,7 +80,8 @@ describe('Integration ID API', () => {
     });
 
     it('should return 404 if integration not found', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1' } } as unknown as never);
+      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1', email: 'test@example.com' } } as unknown as never);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1', email: 'test@example.com', teamMemberships: [] } as unknown as never);
       vi.mocked(prisma.integration.findUnique).mockResolvedValue(null);
 
       const req = new NextRequest(new URL('http://localhost/api/integrations/999'), {
@@ -99,13 +106,17 @@ describe('Integration ID API', () => {
     });
 
     it('should sanitize secrets in the response', async () => {
-      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1' } } as unknown as never);
+      vi.mocked(auth).mockResolvedValue({ user: { id: 'user-1', email: 'test@example.com' } } as unknown as never);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'user-1', email: 'test@example.com', teamMemberships: [] } as unknown as never);
       const updateBody = { config: { apiKey: 'new-secret-456', name: 'updated-public' } };
 
       const req = new NextRequest(new URL('http://localhost/api/integrations/1'), {
         method: 'PATCH',
         body: JSON.stringify(updateBody),
       });
+
+      // @ts-expect-error - Mocking partial return type
+      vi.mocked(prisma.integration.findUnique).mockResolvedValue(mockIntegration);
 
       // @ts-expect-error - Mocking partial return type
       vi.mocked(prisma.integration.update).mockResolvedValue({
