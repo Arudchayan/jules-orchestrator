@@ -6,8 +6,6 @@ export interface CronSchedule {
     weekdays: Set<number>;
 }
 
-const MINUTES_IN_YEAR = 525600;
-
 const buildRange = (start: number, end: number, step: number) => {
     const values: number[] = [];
     for (let value = start; value <= end; value += step) {
@@ -87,18 +85,48 @@ const normalizeToMinute = (date: Date) => {
     return normalized;
 };
 
+// Optimization: Look ahead 5 years max to prevent infinite loops
+const MAX_LOOKAHEAD_YEARS = 5;
+
 export const getNextRun = (cron: string, fromDate: Date) => {
     const schedule = parseCronExpression(cron);
     if (!schedule) return undefined;
 
     let candidate = normalizeToMinute(fromDate);
-    candidate = new Date(candidate.getTime() + 60000);
+    candidate = new Date(candidate.getTime() + 60000); // Start from next minute
 
-    for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (checkSchedule(schedule, candidate)) {
-            return candidate.toISOString();
+    const endDate = new Date(candidate);
+    endDate.setFullYear(endDate.getFullYear() + MAX_LOOKAHEAD_YEARS);
+
+    while (candidate < endDate) {
+        // 1. Check Month
+        if (!schedule.months.has(candidate.getMonth() + 1)) {
+            candidate.setMonth(candidate.getMonth() + 1);
+            candidate.setDate(1);
+            candidate.setHours(0, 0, 0, 0);
+            continue;
         }
-        candidate = new Date(candidate.getTime() + 60000);
+
+        // 2. Check Day
+        if (!schedule.days.has(candidate.getDate()) || !schedule.weekdays.has(candidate.getDay())) {
+            candidate.setDate(candidate.getDate() + 1);
+            candidate.setHours(0, 0, 0, 0);
+            continue;
+        }
+
+        // 3. Check Hour
+        if (!schedule.hours.has(candidate.getHours())) {
+            candidate.setHours(candidate.getHours() + 1, 0, 0, 0);
+            continue;
+        }
+
+        // 4. Check Minute
+        if (!schedule.minutes.has(candidate.getMinutes())) {
+            candidate.setMinutes(candidate.getMinutes() + 1);
+            continue;
+        }
+
+        return candidate.toISOString();
     }
 
     return undefined;
@@ -109,13 +137,40 @@ export const getLastRun = (cron: string, fromDate: Date) => {
     if (!schedule) return undefined;
 
     let candidate = normalizeToMinute(fromDate);
-    candidate = new Date(candidate.getTime() - 60000);
+    candidate = new Date(candidate.getTime() - 60000); // Start from previous minute
 
-    for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-        if (checkSchedule(schedule, candidate)) {
-            return candidate.toISOString();
+    const endDate = new Date(candidate);
+    endDate.setFullYear(endDate.getFullYear() - MAX_LOOKAHEAD_YEARS);
+
+    while (candidate > endDate) {
+        // 1. Check Month
+        if (!schedule.months.has(candidate.getMonth() + 1)) {
+            // Go to last day of previous month
+            candidate.setDate(0);
+            candidate.setHours(23, 59, 0, 0);
+            continue;
         }
-        candidate = new Date(candidate.getTime() - 60000);
+
+        // 2. Check Day
+        if (!schedule.days.has(candidate.getDate()) || !schedule.weekdays.has(candidate.getDay())) {
+            candidate.setDate(candidate.getDate() - 1);
+            candidate.setHours(23, 59, 0, 0);
+            continue;
+        }
+
+        // 3. Check Hour
+        if (!schedule.hours.has(candidate.getHours())) {
+            candidate.setHours(candidate.getHours() - 1, 59, 0, 0);
+            continue;
+        }
+
+        // 4. Check Minute
+        if (!schedule.minutes.has(candidate.getMinutes())) {
+            candidate.setMinutes(candidate.getMinutes() - 1);
+            continue;
+        }
+
+        return candidate.toISOString();
     }
 
     return undefined;
@@ -130,30 +185,19 @@ export const getNextRuns = (cron: string, count: number = 5, fromDate: Date = ne
 
     let current = fromDate;
 
-    // To reuse the optimized loop, we can just call getNextRun inside the loop.
-    // However, calling getNextRun repeatedly will re-parse the cron expression.
-    // Optimization: We could pass the schedule to getNextRun if we refactored it further.
-    // For now, given count is small (e.g., 5), reparsing 5 times is negligible compared to the loop optimization we already did (parsing once per call instead of once per minute).
-
-    // Actually, we can implement an internal helper that takes the schedule
-    const findNext = (sched: CronSchedule, from: Date): Date | undefined => {
-        let candidate = normalizeToMinute(from);
-        candidate = new Date(candidate.getTime() + 60000);
-
-        for (let i = 0; i < MINUTES_IN_YEAR; i += 1) {
-            if (checkSchedule(sched, candidate)) {
-                return candidate;
-            }
-            candidate = new Date(candidate.getTime() + 60000);
-        }
-        return undefined;
-    };
+    // Use the optimized logic iteratively
+    // Ideally we would refactor the optimized logic into a helper that takes 'schedule'
+    // to avoid re-parsing, but for small 'count' this is fine.
+    // If we wanted to go further, we could extract `findNext(schedule, fromDate)`
 
     for (let i = 0; i < count; i++) {
-        const next = findNext(schedule, current);
+        // We reuse getNextRun but pass the previously found date
+        // Note: getNextRun parses cron string again.
+        // Given the significant speedup of the search, parsing overhead is acceptable here.
+        const next = getNextRun(cron, current);
         if (!next) break;
-        runs.push(next.toISOString());
-        current = next;
+        runs.push(next);
+        current = new Date(next);
     }
 
     return runs;
