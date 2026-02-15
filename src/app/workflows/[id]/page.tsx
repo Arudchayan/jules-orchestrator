@@ -21,14 +21,17 @@ import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
 import { ArrowLeft, LayoutGrid, Plus, Save, RotateCcw, Undo, Redo } from "@/components/icons";
+import { Loader2, Check } from "lucide-react";
 import { useCallback, useEffect, useState, useRef } from "react";
 import dagre from "dagre";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useDebounce } from "@/hooks/use-debounce";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowStepEditor } from "@/components/workflow-step-editor";
 import { PresenceAvatars } from "@/components/presence-avatars";
 import { useFlowHistory } from "@/hooks/use-flow-history";
+import { useMemo } from "react";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
@@ -75,6 +78,13 @@ export default function WorkflowEditorPage() {
     const [nodes, setNodes] = useState<FlowNode[]>([]);
     const [edges, setEdges] = useState<Edge[]>([]);
 
+    // Autosave state
+    const [isSaving, setIsSaving] = useState(false);
+    const [lastSaved, setLastSaved] = useState<Date | null>(null);
+
+    const graphData = useMemo(() => ({ nodes, edges }), [nodes, edges]);
+    const debouncedData = useDebounce(graphData, 1000);
+
     const {
         takeSnapshot,
         undo,
@@ -96,25 +106,34 @@ export default function WorkflowEditorPage() {
         if (!workflow) return;
 
         // Map workflow steps to "fresh" nodes (data/connections)
-        const initialNodes: FlowNode[] = workflow.steps.map((step) => ({
-            id: step.id,
-            data: {
-                label: step.name || step.type,
-                stepType: step.type,
-                step: step // Store full step data
+        const initialNodes: FlowNode[] = [
+            {
+                id: 'start',
+                type: 'input',
+                data: { label: 'Start' },
+                position: { x: 250, y: 5 },
+                style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
             },
-            // Default position (will be overridden)
-            position: { x: 0, y: 0 },
-            style: {
-                background: '#1e293b',
-                color: '#f8fafc',
-                border: '1px solid #334155',
-                padding: '10px',
-                borderRadius: '5px',
-                minWidth: '150px',
-                textAlign: 'center'
-            }
-        }));
+            ...workflow.steps.map((step) => ({
+                id: step.id,
+                data: {
+                    label: step.name || step.type,
+                    stepType: step.type,
+                    step: step // Store full step data
+                },
+                // Default position (will be overridden)
+                position: { x: 0, y: 0 },
+                style: {
+                    background: '#1e293b',
+                    color: '#f8fafc',
+                    border: '1px solid #334155',
+                    padding: '10px',
+                    borderRadius: '5px',
+                    minWidth: '150px',
+                    textAlign: 'center'
+                }
+            }))
+        ];
 
         const initialEdges: Edge[] = [];
 
@@ -190,15 +209,6 @@ export default function WorkflowEditorPage() {
                 const layouted = getLayoutedElements(initialNodes, initialEdges);
                 loadedNodes = layouted.nodes;
                 loadedEdges = layouted.edges;
-            } else if (initialNodes.length === 0) {
-                 // Empty state
-                 loadedNodes = [{
-                     id: 'start',
-                     type: 'input',
-                     data: { label: 'Start' },
-                     position: { x: 250, y: 5 },
-                     style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
-                 }];
             }
 
             setNodes(loadedNodes);
@@ -270,15 +280,15 @@ export default function WorkflowEditorPage() {
     }, []);
 
     // Helper for saving
-    const saveToWorkflow = () => {
-         if (!workflow) return;
+    const saveWorkflowData = useCallback((nodesToSave: FlowNode[], edgesToSave: Edge[], isAutoSave = false) => {
+         if (!workflowId) return;
 
         // Convert Graph -> Workflow Steps
-        const newSteps: WorkflowStep[] = nodes
+        const newSteps: WorkflowStep[] = nodesToSave
             .filter(n => n.id !== 'start') // Exclude dummy start node
             .map((node) => {
                 const stepData = node.data.step as Partial<WorkflowStep> | undefined;
-                const outEdges = edges.filter(e => e.source === node.id);
+                const outEdges = edgesToSave.filter(e => e.source === node.id);
 
                 const nextStepId = outEdges.find(e => !e.label)?.target;
                 const conditionTrueStepId = outEdges.find(e => e.label === 'True')?.target;
@@ -295,30 +305,46 @@ export default function WorkflowEditorPage() {
                 };
             });
 
-        updateWorkflow(workflow.id, {
+        const layoutJson = JSON.stringify({ nodes: nodesToSave, edges: edgesToSave });
+
+        updateWorkflow(workflowId, {
             steps: newSteps,
-            updatedAt: new Date().toISOString()
-        });
-
-        toast.success("Workflow saved!");
-    }
-
-    const handleSave = () => {
-        saveToWorkflow();
-        // Saving doesn't change graph state, so no snapshot needed unless we want to checkpoint "save points"?
-        // Usually undo/redo tracks *edits*, not persistence.
-    };
-
-    const handleSaveLayout = () => {
-        if (!workflow) return;
-
-        const layoutJson = JSON.stringify({ nodes, edges });
-        updateWorkflow(workflow.id, {
             layoutJson,
             updatedAt: new Date().toISOString()
         });
-        toast.success("Layout saved!");
+
+        setLastSaved(new Date());
+
+        if (!isAutoSave) {
+            toast.success("Workflow saved!");
+        }
+    }, [workflowId, updateWorkflow]);
+
+    const handleSave = () => {
+        saveWorkflowData(nodes, edges, false);
     };
+
+    const handleSaveLayout = () => {
+        // Kept for backward compatibility/explicit action, but effectively does same as saveWorkflowData
+        saveWorkflowData(nodes, edges, false);
+    };
+
+    // Autosave Effect
+    useEffect(() => {
+        if (!hasInitialized.current) return;
+
+        // Skip if nothing changed (deep check might be expensive, so we rely on debounce)
+        // But initial load shouldn't trigger save. hasInitialized handles that.
+
+        saveWorkflowData(debouncedData.nodes, debouncedData.edges, true);
+        setIsSaving(false);
+    }, [debouncedData, saveWorkflowData]);
+
+    // Set saving state immediately on change
+    useEffect(() => {
+        if (!hasInitialized.current) return;
+        setIsSaving(true);
+    }, [nodes, edges]);
 
     const handleResetLayout = () => {
         const layouted = getLayoutedElements(nodes, edges);
@@ -349,21 +375,21 @@ export default function WorkflowEditorPage() {
         takeSnapshot(newNodes, edges);
     };
 
-    const handleUndo = () => {
+    const handleUndo = useCallback(() => {
         const state = undo();
         if (state) {
             setNodes(state.nodes);
             setEdges(state.edges);
         }
-    };
+    }, [undo]);
 
-    const handleRedo = () => {
+    const handleRedo = useCallback(() => {
         const state = redo();
         if (state) {
             setNodes(state.nodes);
             setEdges(state.edges);
         }
-    };
+    }, [redo]);
 
     // Keyboard Shortcuts
     useEffect(() => {
@@ -383,7 +409,7 @@ export default function WorkflowEditorPage() {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [undo, redo]);
+    }, [handleUndo, handleRedo]);
 
     if (!workflow) {
         return (
@@ -463,13 +489,27 @@ export default function WorkflowEditorPage() {
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-                    <Button size="sm" variant="secondary" onClick={handleSaveLayout}>
+                    <div className="flex items-center mr-2 text-xs text-muted-foreground/80">
+                        {isSaving ? (
+                            <div className="flex items-center gap-1.5 animate-pulse text-primary">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                <span>Saving...</span>
+                            </div>
+                        ) : lastSaved ? (
+                            <div className="flex items-center gap-1.5 text-emerald-500 transition-all duration-500">
+                                <Check className="h-3 w-3" />
+                                <span>Saved</span>
+                            </div>
+                        ) : null}
+                    </div>
+
+                    <Button size="sm" variant="secondary" onClick={handleSaveLayout} className="hidden sm:flex">
                         <LayoutGrid className="h-4 w-4 mr-2" />
                         Save Layout
                     </Button>
                     <Button size="sm" onClick={handleSave}>
                         <Save className="h-4 w-4 mr-2" />
-                        Save Changes
+                        Save Now
                     </Button>
                 </div>
             </div>
