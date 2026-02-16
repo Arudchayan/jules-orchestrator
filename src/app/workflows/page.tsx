@@ -1,8 +1,8 @@
 "use client"
 
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles, Copy } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles, Copy, Search } from "lucide-react"
 import Link from "next/link"
-import { useState, useRef } from "react"
+import { useState, useRef, useMemo } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
@@ -19,6 +19,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
@@ -40,6 +47,9 @@ export default function WorkflowsPage() {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [validationError, setValidationError] = useState<string | null>(null)
+
+  const [searchQuery, setSearchQuery] = useState("")
+  const [sortBy, setSortBy] = useState("updated-desc")
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
   const [deletingWorkflowId, setDeletingWorkflowId] = useState<string | null>(null)
@@ -81,6 +91,42 @@ export default function WorkflowsPage() {
       e.target.value = ""
     }
   }
+
+  const filteredAndSortedWorkflows = useMemo(() => {
+    let result = [...workflows]
+
+    // Filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase()
+      result = result.filter(
+        (w) =>
+          w.name.toLowerCase().includes(query) ||
+          w.description?.toLowerCase().includes(query)
+      )
+    }
+
+    // Sort
+    result.sort((a, b) => {
+      switch (sortBy) {
+        case "name-asc":
+          return a.name.localeCompare(b.name)
+        case "name-desc":
+          return b.name.localeCompare(a.name)
+        case "updated-desc":
+          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        case "updated-asc":
+          return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
+        case "steps-desc":
+          return b.steps.length - a.steps.length
+        case "steps-asc":
+          return a.steps.length - b.steps.length
+        default:
+          return 0
+      }
+    })
+
+    return result
+  }, [workflows, searchQuery, sortBy])
 
   const handleCreate = () => {
     if (!name) return
@@ -292,12 +338,50 @@ export default function WorkflowsPage() {
         </Card>
       )}
 
+      {/* Search and Filter */}
+      {!isCreating && workflows.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search workflows..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="updated-desc">Last Updated (Newest)</SelectItem>
+              <SelectItem value="updated-asc">Last Updated (Oldest)</SelectItem>
+              <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+              <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+              <SelectItem value="steps-desc">Step Count (High to Low)</SelectItem>
+              <SelectItem value="steps-asc">Step Count (Low to High)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       {/* Workflows List */}
       {workflows.length > 0 ? (
         <div className="space-y-4">
-          {workflows.map((workflow) => {
-            const runState = runStateByWorkflowId[workflow.id]
-            const status = runState?.status ?? "idle"
+          {filteredAndSortedWorkflows.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <p className="text-muted-foreground">No workflows match your search.</p>
+                <Button variant="link" onClick={() => setSearchQuery("")}>
+                  Clear Search
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            filteredAndSortedWorkflows.map((workflow) => {
+              const runState = runStateByWorkflowId[workflow.id]
+              const status = runState?.status ?? "idle"
             const statusVariant =
               status === "success"
                 ? "outline"
@@ -500,7 +584,7 @@ export default function WorkflowsPage() {
                 </CardContent>
               </Card>
             )
-          })}
+          }))}
         </div>
       ) : !isCreating ? (
          <EmptyState
