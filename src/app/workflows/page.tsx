@@ -25,6 +25,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-management"
@@ -44,6 +52,9 @@ export default function WorkflowsPage() {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [validationError, setValidationError] = useState<string | null>(null)
+
+  const [searchQuery, setSearchQuery] = useState("")
+  const [sortBy, setSortBy] = useState("updated-desc")
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
   const [deletingWorkflowId, setDeletingWorkflowId] = useState<string | null>(null)

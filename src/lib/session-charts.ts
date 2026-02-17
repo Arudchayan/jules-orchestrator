@@ -63,9 +63,9 @@ export function buildSessionChartData(
   sessions: Session[],
   now: Date = new Date()
 ): SessionChartData {
-  // Use number (timestamp) keys instead of strings to avoid allocation and improve lookup speed
-  const buckets = new Map<number, { sessions: number; completed: number; failed: number }>();
-  const last7Days: number[] = [];
+  // Optimization: Use array instead of Map for buckets to avoid hashing overhead
+  // Buckets are ordered from oldest (index 0) to newest (index 6)
+  const buckets = new Array(7);
   const statusCounts: Record<string, number> = {};
 
   // Summary stats
@@ -76,27 +76,26 @@ export function buildSessionChartData(
   iteratorDate.setHours(0, 0, 0, 0);
   iteratorDate.setDate(iteratorDate.getDate() - 6);
 
-  // Calculate the cutoff time for the 7-day window.
-  // We use local time for the buckets, so we find the start of the 7th day ago.
+  // Pre-calculate UTC boundaries and initialize buckets
   const minIsoString = iteratorDate.toISOString();
-
-  // Pre-calculate UTC boundaries for each bucket to avoid Date parsing in the loop
-  const bucketBoundaries: { start: string; key: number }[] = [];
+  let maxIsoString = "";
 
   for (let i = 0; i < 7; i++) {
-    const key = iteratorDate.getTime();
-    const start = iteratorDate.toISOString();
-
-    buckets.set(key, { sessions: 0, completed: 0, failed: 0 });
-    last7Days.push(key);
-    bucketBoundaries.push({ start, key });
+    buckets[i] = {
+      start: iteratorDate.toISOString(),
+      // Format date once during initialization instead of repeatedly in map
+      dateLabel: dateFormatter.format(iteratorDate.getTime()),
+      sessions: 0,
+      completed: 0,
+      failed: 0
+    };
 
     // Move to next day
     iteratorDate.setDate(iteratorDate.getDate() + 1);
   }
 
   // The end boundary for the last bucket (start of tomorrow)
-  const maxIsoString = iteratorDate.toISOString();
+  maxIsoString = iteratorDate.toISOString();
 
   sessions.forEach((session) => {
     // Global stats
@@ -106,27 +105,23 @@ export function buildSessionChartData(
       prsCreatedCount++;
     }
 
-    // Optimization: Skip expensive Date parsing for sessions older than the window
-    // Also skip sessions in the future (relative to the window end)
+    // Optimization: Skip expensive Date parsing for sessions outside the window
     if (session.createTime >= minIsoString && session.createTime < maxIsoString) {
-      // Find the correct bucket using string comparison instead of Date parsing
-      // Since buckets are sorted by time (oldest first), we iterate backwards
-      // to find the first start time that is <= session.createTime
-      for (let i = bucketBoundaries.length - 1; i >= 0; i--) {
-        if (session.createTime >= bucketBoundaries[i].start) {
-          const bucket = buckets.get(bucketBoundaries[i].key);
-          if (bucket) {
-            bucket.sessions++;
-            if (session.state === "COMPLETED") bucket.completed++;
-            if (session.state === "FAILED") bucket.failed++;
-          }
+      // Iterate backwards (Newest -> Oldest) to find the correct bucket
+      // This is efficient because most sessions are recent.
+      // Also avoids Map lookup inside the loop.
+      for (let i = 6; i >= 0; i--) {
+        if (session.createTime >= buckets[i].start) {
+          buckets[i].sessions++;
+          if (session.state === "COMPLETED") buckets[i].completed++;
+          if (session.state === "FAILED") buckets[i].failed++;
           break; // Found the bucket, stop searching
         }
       }
     }
   });
 
-  // Calculate summary stats after loop to avoid repetitive checks inside the loop
+  // Calculate summary stats after loop
   const completedCount = statusCounts["COMPLETED"] || 0;
   const failedCount = statusCounts["FAILED"] || 0;
   let activeCount = 0;
@@ -134,14 +129,13 @@ export function buildSessionChartData(
     activeCount += statusCounts[state] || 0;
   });
 
-  const overTime = last7Days.map((key) => {
-    const bucket = buckets.get(key)!;
-    return {
-      // Optimization: Use shared Intl.DateTimeFormat instead of toLocaleDateString
-      date: dateFormatter.format(key),
-      ...bucket,
-    };
-  });
+  // Optimization: Direct mapping from pre-filled buckets array
+  const overTime = buckets.map(bucket => ({
+    date: bucket.dateLabel,
+    sessions: bucket.sessions,
+    completed: bucket.completed,
+    failed: bucket.failed
+  }));
 
   const statusDistribution = Object.entries(statusCounts)
     .map(([status, count]) => ({
