@@ -27,7 +27,7 @@ const mockWorkflows = [
 ];
 
 vi.mock("@/lib/store", () => ({
-    useAppStore: (selector: (state: any) => any) => {
+    useAppStore: <T,>(selector: (state: unknown) => T) => {
         const state = {
             workflows: mockWorkflows,
             addWorkflow: vi.fn(),

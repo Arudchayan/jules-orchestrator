@@ -41,7 +41,7 @@ export default function SourceDetailPage() {
     ? `${source.githubRepo.owner}/${source.githubRepo.repo}`
     : source?.name ?? sourceId
   const defaultBranch = source?.githubRepo?.defaultBranch?.displayName ?? "Unknown"
-  const branches = source?.githubRepo?.branches ?? []
+  const branches = useMemo(() => source?.githubRepo?.branches ?? [], [source])
   const branchOptions = useMemo(
     () => branches.map((branch) => branch.displayName),
     [branches]

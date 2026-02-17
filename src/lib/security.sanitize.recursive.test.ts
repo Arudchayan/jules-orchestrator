@@ -14,7 +14,8 @@ describe("sanitizeConfig - recursive", () => {
       public: "visible-top"
     };
 
-    const sanitized = sanitizeConfig(config) as any;
+    type Config = typeof config;
+    const sanitized = sanitizeConfig(config) as Config;
 
     expect(sanitized.nested.apiKey).toBe("••••••••");
     expect(sanitized.nested.public).toBe("visible");
