@@ -1,530 +1,689 @@
 {
-  "command": "status",
-  "overall_score": 93.4,
-  "objective_score": 100.0,
-  "strict_score": 79.0,
-  "strict_all_detected": 78.9,
-  "dimension_scores": {
-    "File health": {
-      "score": 100.0,
-      "strict": 91.9,
-      "checks": 155,
-      "issues": 0,
-      "tier": 3,
-      "detectors": {
-        "structural": {
-          "potential": 155,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        }
-      }
-    },
-    "Code quality": {
-      "score": 100.0,
-      "strict": 95.6,
-      "checks": 1129,
-      "issues": 0,
-      "tier": 3,
-      "detectors": {
-        "unused": {
-          "potential": 155,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "logs": {
-          "potential": 155,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "exports": {
-          "potential": 175,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "props": {
-          "potential": 28,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "smells": {
-          "potential": 155,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "react": {
-          "potential": 19,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "orphaned": {
-          "potential": 154,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "flat_dirs": {
-          "potential": 65,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "naming": {
-          "potential": 65,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "facade": {
-          "potential": 154,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "patterns": {
-          "potential": 4,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        }
-      }
-    },
-    "Duplication": {
-      "score": 100.0,
-      "strict": 99.7,
-      "checks": 307,
-      "issues": 0,
-      "tier": 3,
-      "detectors": {
-        "dupes": {
-          "potential": 307,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        }
-      }
-    },
-    "Test health": {
-      "score": 100.0,
-      "strict": 30.0,
-      "checks": 1989,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "test_coverage": {
-          "potential": 1847,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "subjective_review": {
-          "potential": 142,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        }
-      }
-    },
-    "Security": {
-      "score": 100.0,
-      "strict": 100.0,
-      "checks": 309,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "security": {
-          "potential": 155,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        },
-        "cycles": {
-          "potential": 154,
-          "pass_rate": 1.0,
-          "issues": 0,
-          "weighted_failures": 0.0
-        }
-      }
-    },
-    "Naming Quality": {
-      "score": 75.0,
-      "strict": 75.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.75,
-          "issues": 0,
-          "weighted_failures": 2.5
-        }
-      }
-    },
-    "Error Consistency": {
-      "score": 74.0,
-      "strict": 74.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.74,
-          "issues": 0,
-          "weighted_failures": 2.6
-        }
-      }
-    },
-    "Abstraction Fit": {
-      "score": 72.0,
-      "strict": 72.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.72,
-          "issues": 0,
-          "weighted_failures": 2.8
-        }
-      }
-    },
-    "Logic Clarity": {
-      "score": 74.0,
-      "strict": 74.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.74,
-          "issues": 0,
-          "weighted_failures": 2.6
-        }
-      }
-    },
-    "AI Generated Debt": {
-      "score": 78.0,
-      "strict": 78.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.78,
-          "issues": 0,
-          "weighted_failures": 2.2
-        }
-      }
-    },
-    "Type Safety": {
-      "score": 76.0,
-      "strict": 76.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.76,
-          "issues": 0,
-          "weighted_failures": 2.4
-        }
-      }
-    },
-    "Contract Coherence": {
-      "score": 73.0,
-      "strict": 73.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.73,
-          "issues": 0,
-          "weighted_failures": 2.7
-        }
-      }
-    },
-    "Cross-Module Arch": {
-      "score": 72.0,
-      "strict": 72.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.72,
-          "issues": 0,
-          "weighted_failures": 2.8
-        }
-      }
-    },
-    "Convention Drift": {
-      "score": 70.0,
-      "strict": 70.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.7,
-          "issues": 0,
-          "weighted_failures": 3.0
-        }
-      }
-    },
-    "API Coherence": {
-      "score": 73.0,
-      "strict": 73.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.73,
-          "issues": 0,
-          "weighted_failures": 2.7
-        }
-      }
-    },
-    "Auth Consistency": {
-      "score": 76.0,
-      "strict": 76.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.76,
-          "issues": 0,
-          "weighted_failures": 2.4
-        }
-      }
-    },
-    "Stale Migration": {
-      "score": 71.0,
-      "strict": 71.0,
-      "checks": 10,
-      "issues": 0,
-      "tier": 4,
-      "detectors": {
-        "subjective_assessment": {
-          "potential": 10,
-          "pass_rate": 0.71,
-          "issues": 0,
-          "weighted_failures": 2.9
-        }
-      }
-    }
-  },
-  "stats": {
-    "total": 628,
-    "open": 0,
-    "fixed": 107,
-    "auto_resolved": 54,
-    "wontfix": 282,
-    "false_positive": 185,
+  "command": "show",
+  "query": "src",
+  "status_filter": "wontfix",
+  "total": 42,
+  "summary": {
     "by_tier": {
-      "1": {
-        "open": 0,
-        "fixed": 0,
-        "auto_resolved": 11,
-        "wontfix": 0,
-        "false_positive": 0
-      },
-      "2": {
-        "open": 0,
-        "fixed": 107,
-        "auto_resolved": 35,
-        "wontfix": 26,
-        "false_positive": 0
-      },
-      "3": {
-        "open": 0,
-        "fixed": 0,
-        "auto_resolved": 7,
-        "wontfix": 254,
-        "false_positive": 42
-      },
-      "4": {
-        "open": 0,
-        "fixed": 0,
-        "auto_resolved": 1,
-        "wontfix": 2,
-        "false_positive": 143
-      }
-    }
-  },
-  "scan_count": 14,
-  "last_scan": "2026-02-17T07:52:24+00:00",
-  "by_tier": {
-    "1": {
-      "open": 0,
-      "fixed": 0,
-      "auto_resolved": 11,
-      "wontfix": 0,
-      "false_positive": 0
+      "T2": 13,
+      "T3": 29
     },
-    "2": {
-      "open": 0,
-      "fixed": 107,
-      "auto_resolved": 35,
-      "wontfix": 26,
-      "false_positive": 0
+    "by_detector": {
+      "smells": 10,
+      "test_coverage": 10,
+      "structural": 10,
+      "react": 3,
+      "flat_dirs": 3,
+      "naming": 2,
+      "props": 2,
+      "dupes": 1,
+      "single_use": 1
     },
-    "3": {
-      "open": 0,
-      "fixed": 0,
-      "auto_resolved": 7,
-      "wontfix": 254,
-      "false_positive": 42
-    },
-    "4": {
-      "open": 0,
-      "fixed": 0,
-      "auto_resolved": 1,
-      "wontfix": 2,
-      "false_positive": 143
-    }
+    "files": 27
   },
-  "ignores": [],
-  "suppression": {
-    "last_ignored": 0,
-    "last_raw_findings": 467,
-    "last_suppressed_pct": 0.0,
-    "last_ignore_patterns": 0,
-    "recent_scans": 5,
-    "recent_ignored": 0,
-    "recent_raw_findings": 2340,
-    "recent_suppressed_pct": 0.0
-  },
-  "detector_transparency": {
-    "rows": [
+  "by_file": {
+    "src/app/activity/page.tsx": [
       {
-        "detector": "smells",
-        "visible": 92,
-        "suppressed": 0,
-        "excluded": 43,
-        "total_detected": 135
+        "id": "dupes::src/app/activity/page.tsx::activitiesWithOriginator::src/app/audit/page.tsx::activitiesWithOriginator",
+        "tier": 2,
+        "confidence": "high",
+        "summary": "Exact dupe: activitiesWithOriginator (src/app/activity/page.tsx:259) <-> activitiesWithOriginator (src/app/audit/page.tsx:130) [100%]",
+        "detail": {
+          "fn_a": {
+            "file": "src/app/activity/page.tsx",
+            "name": "activitiesWithOriginator",
+            "line": 259,
+            "loc": 30
+          },
+          "fn_b": {
+            "file": "src/app/audit/page.tsx",
+            "name": "activitiesWithOriginator",
+            "line": 130,
+            "loc": 30
+          },
+          "similarity": 1.0,
+          "kind": "exact",
+          "cluster_size": 2,
+          "cluster": [
+            {
+              "file": "src/app/activity/page.tsx",
+              "name": "activitiesWithOriginator",
+              "line": 259,
+              "loc": 30
+            },
+            {
+              "file": "src/app/audit/page.tsx",
+              "name": "activitiesWithOriginator",
+              "line": 130,
+              "loc": 30
+            }
+          ]
+        }
       },
       {
-        "detector": "test_coverage",
-        "visible": 118,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 118
+        "id": "smells::src/app/activity/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            207
+          ]
+        }
       },
       {
-        "detector": "structural",
-        "visible": 17,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 17
+        "id": "test_coverage::src/app/activity/page.tsx::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (442 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 442,
+          "importer_count": 0,
+          "loc_weight": 21.02379604162864
+        }
       },
       {
-        "detector": "flat_dirs",
-        "visible": 3,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 3
-      },
-      {
-        "detector": "react",
-        "visible": 3,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 3
-      },
-      {
-        "detector": "naming",
-        "visible": 2,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 2
-      },
-      {
-        "detector": "props",
-        "visible": 2,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 2
-      },
-      {
-        "detector": "dupes",
-        "visible": 1,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 1
-      },
-      {
-        "detector": "single_use",
-        "visible": 1,
-        "suppressed": 0,
-        "excluded": 0,
-        "total_detected": 1
+        "id": "structural::src/app/activity/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: mixed: jsx_rendering, data_fetching, data_transforms(4)",
+        "detail": {
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(4)"
+          ],
+          "loc": 442
+        }
       }
     ],
-    "totals": {
-      "visible": 239,
-      "suppressed": 0,
-      "excluded": 43,
-      "detectors": 9
-    }
+    "src/app/analytics/page.tsx": [
+      {
+        "id": "smells::src/app/analytics/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            132
+          ]
+        }
+      },
+      {
+        "id": "test_coverage::src/app/analytics/page.tsx::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (547 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 547,
+          "importer_count": 0,
+          "loc_weight": 23.388031127053
+        }
+      },
+      {
+        "id": "structural::src/app/analytics/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: large (547 LOC) / mixed: jsx_rendering, data_fetching, data_transforms(4)",
+        "detail": {
+          "loc": 547,
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(4)"
+          ]
+        }
+      }
+    ],
+    "src/app/settings/page.tsx": [
+      {
+        "id": "react::src/app/settings/page.tsx::setHasKey",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "State sync anti-pattern: useEffect only calls setHasKey",
+        "detail": {
+          "line": 48,
+          "setters": [
+            "setHasKey"
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/settings/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: 12 hooks (10 useStates, 12 total hooks)",
+        "detail": {
+          "hook_total": 12,
+          "hook_reasons": [
+            "10 useStates",
+            "12 total hooks"
+          ],
+          "loc": 440
+        }
+      },
+      {
+        "id": "react::src/app/settings/page.tsx::bool_state::setIs",
+        "tier": 3,
+        "confidence": "low",
+        "summary": "Boolean state explosion: 3 boolean useState hooks (isValidating, isClearDataModalOpen, isImportModalOpen)",
+        "detail": {
+          "count": 3,
+          "setters": [
+            "setIsValidating",
+            "setIsClearDataModalOpen",
+            "setIsImportModalOpen"
+          ],
+          "states": [
+            "isValidating",
+            "isClearDataModalOpen",
+            "isImportModalOpen"
+          ],
+          "line": 33
+        }
+      }
+    ],
+    "src/app/alerts/page.tsx": [
+      {
+        "id": "smells::src/app/alerts/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            51
+          ]
+        }
+      },
+      {
+        "id": "test_coverage::src/app/alerts/page.tsx::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (414 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 414,
+          "importer_count": 0,
+          "loc_weight": 20.346989949375804
+        }
+      }
+    ],
+    "src/app/audit/page.tsx": [
+      {
+        "id": "smells::src/app/audit/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            86
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/audit/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: mixed: jsx_rendering, data_fetching, data_transforms(12)",
+        "detail": {
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(12)"
+          ],
+          "loc": 456
+        }
+      }
+    ],
+    "src/app/health/page.tsx": [
+      {
+        "id": "smells::src/app/health/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            279
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/health/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: large (580 LOC) / mixed: jsx_rendering, data_fetching, data_transforms(3)",
+        "detail": {
+          "loc": 580,
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(3)"
+          ]
+        }
+      }
+    ],
+    "src/app/incidents/page.tsx": [
+      {
+        "id": "smells::src/app/incidents/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            146
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/incidents/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: large (581 LOC) / mixed: jsx_rendering, data_fetching, data_transforms(5)",
+        "detail": {
+          "loc": 581,
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(5)"
+          ]
+        }
+      }
+    ],
+    "src/app/integrations/page.tsx": [
+      {
+        "id": "smells::src/app/integrations/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            242
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/integrations/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: large (745 LOC) / mixed: jsx_rendering, data_fetching, data_transforms(9)",
+        "detail": {
+          "loc": 745,
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(9)"
+          ]
+        }
+      }
+    ],
+    "src/app/sessions/[id]/page.tsx": [
+      {
+        "id": "react::src/app/sessions/[id]/page.tsx::setActivities, setHasLoadedMore, setNextPageToken",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "State sync anti-pattern: useEffect only calls setActivities, setHasLoadedMore, setNextPageToken",
+        "detail": {
+          "line": 68,
+          "setters": [
+            "setActivities",
+            "setHasLoadedMore",
+            "setNextPageToken"
+          ]
+        }
+      },
+      {
+        "id": "structural::src/app/sessions/[id]/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: 9 hooks (7 useStates, 9 custom hooks)",
+        "detail": {
+          "hook_total": 9,
+          "hook_reasons": [
+            "7 useStates",
+            "9 custom hooks"
+          ],
+          "loc": 325
+        }
+      }
+    ],
+    "src/components": [
+      {
+        "id": "flat_dirs::src/components",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Flat directory: 32 files \u2014 consider grouping by domain",
+        "detail": {
+          "file_count": 32
+        }
+      },
+      {
+        "id": "naming::src/components::flat_lower",
+        "tier": 3,
+        "confidence": "low",
+        "summary": "Naming inconsistency: 5 flat_lower files in kebab-case-majority dir (32 total)",
+        "detail": {
+          "majority": "kebab-case",
+          "majority_count": 27,
+          "minority": "flat_lower",
+          "minority_count": 5,
+          "outliers": [
+            "icons.ts",
+            "providers.tsx",
+            "toast.test.tsx",
+            "toast.tsx",
+            "ui.test.tsx"
+          ]
+        }
+      }
+    ],
+    "src/lib": [
+      {
+        "id": "flat_dirs::src/lib",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Flat directory: 42 files \u2014 consider grouping by domain",
+        "detail": {
+          "file_count": 42
+        }
+      },
+      {
+        "id": "naming::src/lib::kebab-case",
+        "tier": 3,
+        "confidence": "low",
+        "summary": "Naming inconsistency: 17 kebab-case files in flat_lower-majority dir (41 total)",
+        "detail": {
+          "majority": "flat_lower",
+          "majority_count": 24,
+          "minority": "kebab-case",
+          "minority_count": 17,
+          "outliers": [
+            "autopilot-queue.test.ts",
+            "codebase-health.ts",
+            "data-management.test.ts",
+            "data-management.ts",
+            "jules-api.test.ts",
+            "jules-api.ts",
+            "rate-limit.test.ts",
+            "rate-limit.ts",
+            "scheduled-jobs.ts",
+            "scheduler-runner.test.ts"
+          ]
+        }
+      }
+    ],
+    "src/app/api/activity/route.ts": [
+      {
+        "id": "test_coverage::src/app/api/activity/route.ts::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (162 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 162,
+          "importer_count": 0,
+          "loc_weight": 12.727922061357855
+        }
+      }
+    ],
+    "src/app/api/analytics/route.ts": [
+      {
+        "id": "test_coverage::src/app/api/analytics/route.ts::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (104 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 104,
+          "importer_count": 0,
+          "loc_weight": 10.198039027185569
+        }
+      }
+    ],
+    "src/app/api/approvals/[id]/approve/route.ts": [
+      {
+        "id": "test_coverage::src/app/api/approvals/[id]/approve/route.ts::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (138 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 138,
+          "importer_count": 0,
+          "loc_weight": 11.74734012447073
+        }
+      }
+    ],
+    "src/app/api/approvals/[id]/reject/route.ts": [
+      {
+        "id": "test_coverage::src/app/api/approvals/[id]/reject/route.ts::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (127 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 127,
+          "importer_count": 0,
+          "loc_weight": 11.269427669584644
+        }
+      }
+    ],
+    "src/app/api/health/route.ts": [
+      {
+        "id": "test_coverage::src/app/api/health/route.ts::untested_module",
+        "tier": 3,
+        "confidence": "high",
+        "summary": "Untested module (138 LOC, 0 importers)",
+        "detail": {
+          "kind": "untested_module",
+          "loc": 138,
+          "importer_count": 0,
+          "loc_weight": 11.74734012447073
+        }
+      }
+    ],
+    "src/app/memory/page.tsx": [
+      {
+        "id": "smells::src/app/memory/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            80
+          ]
+        }
+      }
+    ],
+    "src/app/page.tsx": [
+      {
+        "id": "smells::src/app/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            89
+          ]
+        }
+      }
+    ],
+    "src/app/runbooks/page.tsx": [
+      {
+        "id": "smells::src/app/runbooks/page.tsx::monster_function",
+        "tier": 2,
+        "confidence": "medium",
+        "summary": "1x Monster function (>150 LOC)",
+        "detail": {
+          "smell_id": "monster_function",
+          "severity": "high",
+          "count": 1,
+          "lines": [
+            62
+          ]
+        }
+      }
+    ],
+    "src/app/sessions/page.tsx": [
+      {
+        "id": "structural::src/app/sessions/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: large (539 LOC) / mixed: jsx_rendering, data_fetching, data_transforms(9)",
+        "detail": {
+          "loc": 539,
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(9)"
+          ]
+        }
+      }
+    ],
+    "src/app/sources/[id]/page.tsx": [
+      {
+        "id": "structural::src/app/sources/[id]/page.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Needs decomposition: mixed: jsx_rendering, data_fetching, data_transforms(5)",
+        "detail": {
+          "concerns": [
+            "jsx_rendering",
+            "data_fetching",
+            "data_transforms(5)"
+          ],
+          "loc": 266
+        }
+      }
+    ],
+    "src/components/autopilot-dashboard.tsx": [
+      {
+        "id": "test_coverage::src/components/autopilot-dashboard.tsx::low_confidence",
+        "tier": 2,
+        "confidence": "high",
+        "summary": "Low-confidence tests for module (558 LOC, 0 importers): best quality score 0.35 below threshold 0.60",
+        "detail": {
+          "kind": "test_quality_low_confidence",
+          "risk": "high",
+          "reason": "best quality score 0.35 below threshold 0.60",
+          "best_quality_score": 0.35,
+          "avg_quality_score": 0.35,
+          "quality_threshold": 0.6,
+          "test_files": 1,
+          "assertions": 2,
+          "behavioral_assertions": 2,
+          "negative_path_assertions": 0,
+          "importer_count": 0,
+          "loc": 558,
+          "loc_weight": 23.62202362203543,
+          "complexity_score": 20
+        }
+      }
+    ],
+    "src/components/dashboard-charts.tsx": [
+      {
+        "id": "single_use::src/components/dashboard-charts.tsx",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Single-use (20 LOC): only imported by src/app/page.tsx",
+        "detail": {
+          "loc": 20,
+          "sole_importer": "src/app/page.tsx"
+        }
+      }
+    ],
+    "src/components/ui": [
+      {
+        "id": "flat_dirs::src/components/ui",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Flat directory: 25 files \u2014 consider grouping by domain",
+        "detail": {
+          "file_count": 25
+        }
+      }
+    ],
+    "src/lib/autopilot.ts": [
+      {
+        "id": "props::src/lib/autopilot.ts::AutopilotState",
+        "tier": 3,
+        "confidence": "low",
+        "summary": "Bloated state: AutopilotState (29 fields)",
+        "detail": {
+          "prop_count": 29,
+          "line": 22,
+          "kind": "state"
+        }
+      }
+    ],
+    "src/lib/store.ts": [
+      {
+        "id": "props::src/lib/store.ts::AppState",
+        "tier": 3,
+        "confidence": "medium",
+        "summary": "Bloated state: AppState (47 fields)",
+        "detail": {
+          "prop_count": 47,
+          "line": 145,
+          "kind": "state"
+        }
+      }
+    ],
+    "src/lib/workflow-nlp.ts": [
+      {
+        "id": "test_coverage::src/lib/workflow-nlp.ts::untested_critical",
+        "tier": 2,
+        "confidence": "high",
+        "summary": "Untested critical module (387 LOC, 0 importers) \u2014 high blast radius",
+        "detail": {
+          "kind": "untested_critical",
+          "loc": 387,
+          "importer_count": 0,
+          "loc_weight": 19.672315572906,
+          "complexity_score": 30
+        }
+      }
+    ]
   },
-  "potentials": {
-    "typescript": {
-      "logs": 155,
-      "unused": 155,
-      "exports": 175,
-      "deprecated": 0,
-      "structural": 155,
-      "flat_dirs": 65,
-      "props": 28,
-      "single_use": 0,
-      "coupling": 0,
-      "cycles": 154,
-      "orphaned": 154,
-      "patterns": 4,
-      "naming": 65,
-      "facade": 154,
-      "test_coverage": 1847,
-      "smells": 155,
-      "react": 19,
-      "security": 155,
-      "subjective_review": 142,
-      "dupes": 307
-    }
+  "total_matching": 278,
+  "hidden": {
+    "by_detector": {
+      "smells": 123,
+      "test_coverage": 106,
+      "structural": 7
+    },
+    "total": 236
   },
-  "codebase_metrics": {
-    "typescript": {
-      "total_files": 225,
-      "total_loc": 35254,
-      "total_directories": 62
-    }
-  },
-  "strict_target": {
-    "target": 95.0,
-    "current": 79.0,
-    "gap": 16.0,
-    "state": "below",
-    "warning": null
-  },
+  "noise_budget": 10,
+  "noise_global_budget": 0,
   "narrative": {
     "phase": "stagnation",
     "headline": "All T1 and T2 items cleared!",
