@@ -26,7 +26,7 @@ interface DiscordMessage {
   }>;
 }
 
-export class DiscordHandler implements IntegrationHandler {
+class DiscordHandler implements IntegrationHandler {
   type = "discord" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

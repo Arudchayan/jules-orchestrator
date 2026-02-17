@@ -156,7 +156,7 @@ export function buildAutoFixPrompt(context: {
 /**
  * Extract repository info from various URL formats
  */
-export function parseRepoUrl(url: string): { owner: string; repo: string } | null {
+function _parseRepoUrl(url: string): { owner: string; repo: string } | null {
   // GitHub: https://github.com/owner/repo or git@github.com:owner/repo.git
   const githubMatch = url.match(/github\.com[/:]([^/]+)\/([^/.]+)/);
   if (githubMatch) {
@@ -175,7 +175,7 @@ export function parseRepoUrl(url: string): { owner: string; repo: string } | nul
 /**
  * Rate limiter for API calls
  */
-export class RateLimiter {
+class RateLimiter {
   private tokens: number;
   private lastRefill: number;
   private readonly maxTokens: number;

@@ -1,6 +1,6 @@
 // Jules API Configuration and Types
 
-export const JULES_API_BASE = "https://jules.googleapis.com/v1alpha";
+const JULES_API_BASE = "https://jules.googleapis.com/v1alpha";
 
 // Types
 export interface Session {
@@ -16,7 +16,7 @@ export interface Session {
     sourceContext?: SourceContext;
 }
 
-export type SessionState =
+type SessionState =
     | "STATE_UNSPECIFIED"
     | "QUEUED"
     | "PLANNING"
@@ -31,7 +31,7 @@ export interface SessionOutput {
     pullRequest?: PullRequest;
 }
 
-export interface PullRequest {
+interface PullRequest {
     url: string;
     title: string;
     description: string;
@@ -41,7 +41,7 @@ export interface PullRequest {
     updatedAt?: string;
 }
 
-export interface SourceContext {
+interface SourceContext {
     source: string;
     githubRepoContext?: {
         startingBranch: string;
@@ -54,7 +54,7 @@ export interface Source {
     githubRepo?: GitHubRepo;
 }
 
-export interface GitHubRepo {
+interface GitHubRepo {
     owner: string;
     repo: string;
     isPrivate: boolean;
@@ -84,7 +84,7 @@ export interface Plan {
     createTime: string;
 }
 
-export interface PlanStep {
+interface PlanStep {
     id: string;
     index: number;
     title: string;
@@ -97,7 +97,7 @@ export interface Artifact {
     media?: Media;
 }
 
-export interface ChangeSet {
+interface ChangeSet {
     source: string;
     gitPatch?: {
         baseCommitId: string;
@@ -106,7 +106,7 @@ export interface ChangeSet {
     };
 }
 
-export interface BashOutput {
+interface BashOutput {
     command: string;
     output: string;
     exitCode: number;

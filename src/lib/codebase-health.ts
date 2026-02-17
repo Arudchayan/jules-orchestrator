@@ -31,7 +31,7 @@ export interface HealthMetrics {
   totalLines: number;
 }
 
-export interface HealthScore {
+interface HealthScore {
   overall: number; // 0-100
   breakdown: {
     codeQuality: number;
@@ -49,7 +49,7 @@ export interface HealthScore {
 }
 
 // Calculate health score from metrics
-export function calculateHealthScore(metrics: HealthMetrics): HealthScore {
+function calculateHealthScore(metrics: HealthMetrics): HealthScore {
   const issues: HealthScore["issues"] = [];
 
   // Code Quality Score (0-100)

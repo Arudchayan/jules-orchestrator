@@ -32,7 +32,6 @@ export function JobRunner() {
 
                     if (timeSinceLastRun > 60000) {
                         try {
-                            console.log(`[JobRunner] Executing job ${job.id} (Workflow: ${job.workflowId})`);
                             toast.info(`Starting scheduled workflow...`);
 
                             // Execute workflow

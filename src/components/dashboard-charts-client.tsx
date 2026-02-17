@@ -103,7 +103,7 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
 });
 
 
-export interface SessionStatusData {
+interface SessionStatusData {
     name: string;
     value: number;
     color: string;

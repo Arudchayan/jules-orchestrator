@@ -1,6 +1,6 @@
-export type PresenceStatus = "active" | "idle"
+type PresenceStatus = "active" | "idle"
 
-export type PresenceMember = {
+type PresenceMember = {
   id: string
   name: string
   status: PresenceStatus

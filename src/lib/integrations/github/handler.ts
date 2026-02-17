@@ -84,7 +84,7 @@ interface GitHubDependabotAlertPayload {
   };
 }
 
-export class GitHubActionsHandler implements IntegrationHandler {
+class GitHubActionsHandler implements IntegrationHandler {
   type = "github_actions" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

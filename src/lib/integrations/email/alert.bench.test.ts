@@ -52,7 +52,7 @@ describe('sendAlert Performance Benchmark', () => {
     const end = performance.now();
     const duration = end - start;
 
-    console.log(`[Benchmark] sendAlert with ${channelCount} channels took ${duration.toFixed(2)}ms (Latency: ${latency}ms)`);
+    console.log(`Benchmark: sendAlert with ${channelCount} channels took ${duration.toFixed(2)}ms (Latency: ${latency}ms)`);
 
     // Verify calls
     expect(prisma.notificationChannel.findMany).toHaveBeenCalled();

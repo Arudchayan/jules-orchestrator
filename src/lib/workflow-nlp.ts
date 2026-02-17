@@ -37,7 +37,7 @@ const CHANNEL_PATTERNS = [
 ];
 
 // Parse natural language into workflow structure
-export function parseNaturalLanguage(description: string): {
+function parseNaturalLanguage(description: string): {
   trigger?: { type: string; config: Record<string, unknown> };
   steps: Array<{
     type: WorkflowStep["type"];
@@ -270,7 +270,7 @@ function extractMessage(clause: string): string | undefined {
 }
 
 // Convert parsed result to workflow
-export function buildWorkflowFromNLP(
+function buildWorkflowFromNLP(
   name: string,
   parsed: ReturnType<typeof parseNaturalLanguage>
 ): Workflow {

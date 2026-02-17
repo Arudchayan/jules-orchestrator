@@ -3,7 +3,7 @@
 
 import type { IntegrationHandler, IntegrationEvent, AutoFixRequest } from "../types";
 
-export interface VisualDiff {
+interface VisualDiff {
   snapshotId: string;
   name: string;
   url: string;
@@ -13,22 +13,6 @@ export interface VisualDiff {
   diffUrl?: string;
   width: number;
   browser: string;
-}
-
-export interface VisualBuild {
-  id: string;
-  buildNumber: number;
-  branch: string;
-  commit: string;
-  status: "pending" | "processing" | "finished" | "failed";
-  totalSnapshots: number;
-  approvedSnapshots: number;
-  rejectedSnapshots: number;
-  pendingSnapshots: number;
-  url: string;
-  createdAt: string;
-  finishedAt?: string;
-  diffs: VisualDiff[];
 }
 
 // Percy webhook payload
@@ -61,7 +45,7 @@ interface ChromaticWebhookPayload {
   };
 }
 
-export class PercyHandler implements IntegrationHandler {
+class PercyHandler implements IntegrationHandler {
   type = "percy" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {
@@ -169,7 +153,7 @@ Focus on:
 }
 
 // Chromatic handler
-export class ChromaticHandler implements IntegrationHandler {
+class ChromaticHandler implements IntegrationHandler {
   type = "chromatic" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {
@@ -249,10 +233,7 @@ Please:
   }
 }
 
-export const percyHandler = new PercyHandler();
-export const chromaticHandler = new ChromaticHandler();
+const _percyHandler = new PercyHandler();
+const _chromaticHandler = new ChromaticHandler();
 
-export const visualRegressionService = {
-  percy: percyHandler,
-  chromatic: chromaticHandler,
-};
+

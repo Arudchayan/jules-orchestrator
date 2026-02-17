@@ -38,13 +38,16 @@ const mockWorkflows = [
 ];
 
 vi.mock("@/lib/store", () => ({
-    useAppStore: () => ({
-        workflows: mockWorkflows,
-        addWorkflow: vi.fn(),
-        updateWorkflow: vi.fn(),
-        removeWorkflow: vi.fn(),
-        runWorkflow: vi.fn(),
-    }),
+    useAppStore: <T,>(selector: (state: unknown) => T) => {
+        const state = {
+            workflows: mockWorkflows,
+            addWorkflow: vi.fn(),
+            updateWorkflow: vi.fn(),
+            removeWorkflow: vi.fn(),
+            runWorkflow: vi.fn(),
+        };
+        return selector(state);
+    },
 }));
 
 // Mock ResizeObserver

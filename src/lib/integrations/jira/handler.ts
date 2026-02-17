@@ -27,7 +27,7 @@ interface JiraIssuePayload {
   };
 }
 
-export class JiraHandler implements IntegrationHandler {
+class JiraHandler implements IntegrationHandler {
   type = "jira" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

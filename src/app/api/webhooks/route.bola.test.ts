@@ -47,7 +47,7 @@ vi.mock('@/lib/validations', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   createWebhookSchema: { parse: (x: any) => x },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  validateBody: (schema: any, data: any) => ({ success: true, data }),
+  validateBody: (_schema: any, data: any) => ({ success: true, data }),
 }));
 
 import { auth } from '@/auth';

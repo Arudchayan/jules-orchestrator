@@ -24,7 +24,7 @@ const SESSION_STATUS_LABELS: Record<string, string> = {
 
 const ANIMATING_STATES = ["IN_PROGRESS", "PLANNING"]
 
-export interface SessionStatusProps {
+interface SessionStatusProps {
   state: string
 }
 
