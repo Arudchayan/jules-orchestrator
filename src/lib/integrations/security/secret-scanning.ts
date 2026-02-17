@@ -14,7 +14,7 @@ export interface DetectedSecret {
   detector: string;
 }
 
-export type SecretType =
+type SecretType =
   | "aws_access_key"
   | "aws_secret_key"
   | "github_token"
@@ -111,7 +111,7 @@ function maskSecret(value: string): string {
 }
 
 // Scan content for secrets
-export function scanForSecrets(
+function _scanForSecrets(
   content: string,
   filePath: string,
   commit: string
@@ -153,7 +153,7 @@ export function scanForSecrets(
 }
 
 // Parse GitHub secret scanning webhook
-export function parseGitHubSecretAlert(payload: {
+function _parseGitHubSecretAlert(payload: {
   action: string;
   alert: {
     number: number;
@@ -196,7 +196,7 @@ export function parseGitHubSecretAlert(payload: {
 }
 
 // Create auto-fix request for secret removal
-export function createSecretRemovalRequest(
+function _createSecretRemovalRequest(
   secrets: DetectedSecret[],
   repoInfo: { owner: string; name: string },
   sourceId: string
@@ -205,6 +205,7 @@ export function createSecretRemovalRequest(
   const secretTypes = [...new Set(secrets.map((s) => s.type))];
 
   const prompt = `URGENT: Remove accidentally committed secrets from the repository.
+Repository: ${repoInfo.owner}/${repoInfo.name}
 
 Detected secrets:
 ${secrets
@@ -278,11 +279,3 @@ export async function recordSecretIncident(
     })),
   });
 }
-
-export const secretScanningService = {
-  scan: scanForSecrets,
-  parseGitHubAlert: parseGitHubSecretAlert,
-  createRemovalRequest: createSecretRemovalRequest,
-  recordIncident: recordSecretIncident,
-  patterns: SECRET_PATTERNS,
-};

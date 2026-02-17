@@ -3,7 +3,7 @@ import { z } from "zod";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 // Schema for the expected output from Gemini
-export const TaskSchema = z.object({
+const TaskSchema = z.object({
   title: z.string().describe("Short title of the task"),
   prompt: z.string().describe("Detailed instructions for the AI agent to execute this task"),
   priority: z.enum(["high", "medium", "low"]).describe("Priority of the task"),

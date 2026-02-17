@@ -63,7 +63,7 @@ interface SentryIssuePayload {
   };
 }
 
-export class SentryHandler implements IntegrationHandler {
+class SentryHandler implements IntegrationHandler {
   type = "sentry" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

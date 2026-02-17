@@ -18,7 +18,7 @@ interface SlackInteractionPayload {
   response_url?: string;
 }
 
-export class SlackHandler implements IntegrationHandler {
+class SlackHandler implements IntegrationHandler {
   type = "slack" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

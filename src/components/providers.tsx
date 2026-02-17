@@ -42,10 +42,10 @@ function ThemeController() {
 
 function SchedulerController() {
     const toast = useToast();
-    const scheduledJobs = useAppStore((state) => state.scheduledJobs);
-    const workflows = useAppStore((state) => state.workflows);
-    const runWorkflow = useAppStore((state) => state.runWorkflow);
-    const updateScheduledJob = useAppStore((state) => state.updateScheduledJob);
+    const _scheduledJobs = useAppStore((state) => state.scheduledJobs);
+    const _workflows = useAppStore((state) => state.workflows);
+    const _runWorkflow = useAppStore((state) => state.runWorkflow);
+    const _updateScheduledJob = useAppStore((state) => state.updateScheduledJob);
     const initialized = useRef(false);
 
     useEffect(() => {
@@ -86,11 +86,6 @@ function SchedulerController() {
             stopSchedulerRunner();
         };
     }, [toast]);
-
-    // Keep refs updated - this is just for the effect to re-run if needed
-    useEffect(() => {
-        // Dependencies tracked but not used directly - scheduler uses getState()
-    }, [scheduledJobs, workflows, runWorkflow, updateScheduledJob]);
 
     return null;
 }

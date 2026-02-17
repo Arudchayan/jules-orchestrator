@@ -31,7 +31,7 @@ interface SpeechRecognitionInstance {
     stop: () => void;
 }
 
-export interface UseSpeechRecognitionProps {
+interface UseSpeechRecognitionProps {
     onResult?: (transcript: string) => void;
     onEnd?: () => void;
 }

@@ -1,4 +1,4 @@
-export interface CronSchedule {
+interface CronSchedule {
     minutes: Set<number>;
     hours: Set<number>;
     days: Set<number>;
@@ -62,7 +62,7 @@ export const parseCronExpression = (cron: string): CronSchedule | null => {
     return { minutes, hours, days, months, weekdays };
 };
 
-export const checkSchedule = (schedule: CronSchedule, date: Date): boolean => {
+const checkSchedule = (schedule: CronSchedule, date: Date): boolean => {
     return (
         schedule.minutes.has(date.getMinutes()) &&
         schedule.hours.has(date.getHours()) &&

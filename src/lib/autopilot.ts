@@ -13,7 +13,7 @@ export interface AutopilotTask extends GeneratedTask {
   createdAt: string;
 }
 
-export interface LogEntry {
+interface LogEntry {
   id: string;
   timestamp: number;
   message: string;

@@ -4,7 +4,7 @@
 import prisma from "@/lib/db";
 import { createVercelClient } from "./vercel/handler";
 
-export interface PreviewEnvironment {
+interface PreviewEnvironment {
   id: string;
   platform: "vercel" | "netlify" | "railway" | "render";
   projectId: string;
@@ -18,7 +18,7 @@ export interface PreviewEnvironment {
   expiresAt?: string;
 }
 
-export interface PreviewConfig {
+interface PreviewConfig {
   platform: "vercel" | "netlify" | "railway" | "render";
   projectId: string;
   autoDelete: boolean;
@@ -147,10 +147,3 @@ export async function runPreviewTests(
   };
 }
 
-// API for managing preview environments
-export const previewEnvironmentService = {
-  create: createPreviewEnvironment,
-  checkStatus: checkPreviewStatus,
-  cleanup: cleanupStalePreviewEnvironments,
-  runTests: runPreviewTests,
-};

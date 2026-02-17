@@ -44,7 +44,7 @@ interface VercelDeploymentPayload {
   };
 }
 
-export class VercelHandler implements IntegrationHandler {
+class VercelHandler implements IntegrationHandler {
   type = "vercel" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

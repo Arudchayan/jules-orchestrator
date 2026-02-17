@@ -3,7 +3,7 @@
 
 import type { AutoFixRequest } from "../types";
 
-export interface CoverageReport {
+interface CoverageReport {
   // Overall coverage
   lines: { total: number; covered: number; percentage: number };
   functions: { total: number; covered: number; percentage: number };
@@ -25,7 +25,7 @@ export interface CoverageReport {
   branch: string;
 }
 
-export interface CoverageThreshold {
+interface CoverageThreshold {
   lines: number;
   functions: number;
   branches: number;
@@ -40,7 +40,7 @@ const DEFAULT_THRESHOLDS: CoverageThreshold = {
 };
 
 // Check if coverage meets thresholds
-export function checkCoverageThresholds(
+function checkCoverageThresholds(
   report: CoverageReport,
   thresholds: CoverageThreshold = DEFAULT_THRESHOLDS
 ): {
@@ -92,7 +92,7 @@ export function checkCoverageThresholds(
 }
 
 // Find files with lowest coverage
-export function findLowestCoverageFiles(
+function findLowestCoverageFiles(
   report: CoverageReport,
   limit: number = 10
 ): Array<{
@@ -112,7 +112,7 @@ export function findLowestCoverageFiles(
 }
 
 // Compare coverage between commits
-export function compareCoverage(
+function _compareCoverage(
   current: CoverageReport,
   previous: CoverageReport
 ): {
@@ -144,7 +144,7 @@ export function compareCoverage(
 }
 
 // Create auto-fix request for coverage improvement
-export function createCoverageFixRequest(
+function _createCoverageFixRequest(
   report: CoverageReport,
   thresholdResult: ReturnType<typeof checkCoverageThresholds>,
   sourceId: string
@@ -197,7 +197,7 @@ Please:
 }
 
 // Parse coverage from common formats
-export function parseCoverageFromLcov(lcovContent: string): Partial<CoverageReport> {
+function _parseCoverageFromLcov(lcovContent: string): Partial<CoverageReport> {
   const files: CoverageReport["files"] = [];
   let currentFile: string | null = null;
   let lines = 0;
@@ -244,10 +244,3 @@ export function parseCoverageFromLcov(lcovContent: string): Partial<CoverageRepo
   };
 }
 
-export const coverageService = {
-  checkThresholds: checkCoverageThresholds,
-  findLowestFiles: findLowestCoverageFiles,
-  compare: compareCoverage,
-  createFixRequest: createCoverageFixRequest,
-  parseLcov: parseCoverageFromLcov,
-};

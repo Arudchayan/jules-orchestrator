@@ -6,7 +6,7 @@ import { calculateBackoff } from "./integrations/utils";
 import { validateUrlSafety } from "@/lib/security";
 
 // Types
-export interface WorkflowContext {
+interface WorkflowContext {
   variables: Record<string, unknown>;
   sessions: Record<string, Session>;
   outputs: Record<string, unknown>;
@@ -71,7 +71,7 @@ export interface Workflow {
   steps: WorkflowStep[];
 }
 
-export interface WorkflowRunOptions {
+interface WorkflowRunOptions {
   signal?: AbortSignal;
   triggerData?: Record<string, unknown>;
   onStepStart?: (stepId: string, stepType: string) => void;
@@ -227,7 +227,7 @@ async function executeSessionStep(
 
 async function executeDelayStep(
   step: WorkflowStep,
-  context: WorkflowContext,
+  _context: WorkflowContext,
   options: WorkflowRunOptions
 ): Promise<{ delaySeconds: number }> {
   const delaySeconds = Number(step.config.delay ?? 0);
@@ -713,15 +713,24 @@ export async function triggerWorkflow(
   const workflow: Workflow = {
     id: workflowRecord.id,
     name: workflowRecord.name,
-    steps: workflowRecord.steps.map((s) => ({
-      id: s.id,
-      type: s.type as WorkflowStep["type"],
-      name: s.name || undefined,
-      config: JSON.parse(s.config),
-      nextStepId: s.nextStepId || undefined,
-      conditionTrueStepId: s.conditionTrueStepId || undefined,
-      conditionFalseStepId: s.conditionFalseStepId || undefined,
-    })),
+    steps: workflowRecord.steps.map((s) => {
+      let config: StepConfig = {};
+      try {
+        config = JSON.parse(s.config) as StepConfig;
+      } catch {
+        config = {};
+      }
+
+      return {
+        id: s.id,
+        type: s.type as WorkflowStep["type"],
+        name: s.name || undefined,
+        config,
+        nextStepId: s.nextStepId || undefined,
+        conditionTrueStepId: s.conditionTrueStepId || undefined,
+        conditionFalseStepId: s.conditionFalseStepId || undefined,
+      };
+    }),
   };
 
   return executeWorkflow(workflow, { ...options, triggerData });

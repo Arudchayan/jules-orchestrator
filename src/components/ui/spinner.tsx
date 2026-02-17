@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-export interface SpinnerProps extends React.SVGProps<SVGSVGElement> {
+interface SpinnerProps extends React.SVGProps<SVGSVGElement> {
   label?: string
 }
 

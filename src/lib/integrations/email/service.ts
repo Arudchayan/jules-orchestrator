@@ -290,7 +290,12 @@ export async function sendDailyDigests(): Promise<void> {
   });
 
   await Promise.all(channels.map(async (channel) => {
-    const config = JSON.parse(channel.config);
+    let config: { digestEnabled?: boolean; toEmails?: string[] };
+    try {
+      config = JSON.parse(channel.config) as { digestEnabled?: boolean; toEmails?: string[] };
+    } catch {
+      return;
+    }
     if (config.digestEnabled && config.toEmails) {
       await sendEmail(config.toEmails, template);
     }
@@ -313,7 +318,12 @@ export async function sendAlert(
   });
 
   await Promise.all(channels.map(async (channel) => {
-    const config = JSON.parse(channel.config);
+    let config: { alertsEnabled?: boolean; toEmails?: string[] };
+    try {
+      config = JSON.parse(channel.config) as { alertsEnabled?: boolean; toEmails?: string[] };
+    } catch {
+      return;
+    }
     if (config.alertsEnabled && config.toEmails) {
       await sendEmail(config.toEmails, template);
     }

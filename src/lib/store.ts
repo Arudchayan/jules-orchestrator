@@ -52,7 +52,7 @@ export interface Workflow {
     updatedAt: string;
 }
 
-export interface WorkflowRunResult {
+interface WorkflowRunResult {
     sessionIds: string[];
     skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[];
 }

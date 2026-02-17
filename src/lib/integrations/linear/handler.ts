@@ -34,7 +34,7 @@ interface LinearIssuePayload {
   url: string;
 }
 
-export class LinearHandler implements IntegrationHandler {
+class LinearHandler implements IntegrationHandler {
   type = "linear" as const;
 
   async validateConfig(config: Record<string, unknown>): Promise<boolean> {

@@ -51,7 +51,7 @@ describe('collectDailyDigestData Performance Benchmark', () => {
     const end = performance.now();
     const duration = end - start;
 
-    console.log(`[Optimized] Execution time for ${itemCount} items: ${duration.toFixed(2)}ms`);
+    console.log(`Optimized execution time for ${itemCount} items: ${duration.toFixed(2)}ms`);
 
     // Basic correctness check
     expect(result.sessions.created).toBe(itemCount);

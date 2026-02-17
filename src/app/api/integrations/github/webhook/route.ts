@@ -37,7 +37,6 @@ export async function POST(request: NextRequest) {
 
     // Verify signature
     if (!config.webhookSecret) {
-      console.warn("GitHub webhook received but no webhookSecret configured");
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
     }
 

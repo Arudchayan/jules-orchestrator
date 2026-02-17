@@ -19,12 +19,12 @@ export type WorkflowRunState = {
   error?: string
 }
 
-export type WorkflowCardStatus = {
+type WorkflowCardStatus = {
   state: "idle" | "running" | "success" | "error"
   message?: string
 }
 
-export type WorkflowCardSimulatedOutput = {
+type WorkflowCardSimulatedOutput = {
   lines: string[]
   finishedAt: string
 }

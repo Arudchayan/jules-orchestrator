@@ -28,7 +28,7 @@ export type IntegrationType =
   | "logrocket"
   | "fullstory";
 
-export type EventType =
+type EventType =
   // Deployment events
   | "deployment.created"
   | "deployment.ready"
@@ -54,7 +54,7 @@ export type EventType =
   | "pr.merged"
   | "pr.review_requested";
 
-export interface IntegrationConfig {
+interface IntegrationConfig {
   type: IntegrationType;
   name: string;
   enabled: boolean;
@@ -77,14 +77,14 @@ export interface IntegrationEvent {
   };
 }
 
-export interface WebhookPayload {
+interface WebhookPayload {
   event: EventType;
   data: Record<string, unknown>;
   timestamp: string;
   signature?: string;
 }
 
-export interface TriggerContext {
+interface TriggerContext {
   source: string;
   event: IntegrationEvent;
   variables: Record<string, unknown>;
@@ -137,14 +137,14 @@ export interface IntegrationHandler {
 }
 
 // Workflow trigger types
-export interface WorkflowTrigger {
+interface WorkflowTrigger {
   id: string;
   type: "webhook" | "schedule" | "integration" | "manual";
   config: Record<string, unknown>;
 }
 
 // Analytics types
-export interface SessionMetrics {
+interface SessionMetrics {
   totalDuration: number;
   tokensUsed: number;
   estimatedCost: number;
@@ -153,7 +153,7 @@ export interface SessionMetrics {
   success: boolean;
 }
 
-export interface DailyMetrics {
+interface DailyMetrics {
   date: string;
   sessionsCreated: number;
   sessionsCompleted: number;

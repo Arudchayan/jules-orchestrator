@@ -112,12 +112,21 @@ function formatTimeAgo(timestamp: number, nowMs: number): string {
   return DATE_FORMATTER.format(timestamp)
 }
 
+function parseMetadataSafely(metadata: string | null): Record<string, unknown> {
+  if (!metadata) return {}
+  try {
+    const parsed = JSON.parse(metadata)
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
 function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }) {
   const Icon = ACTIVITY_ICONS[activity.type] || ActivityIcon
   const iconColor = ACTIVITY_COLORS[activity.type] || "text-muted-foreground"
   const actionBadge = ACTION_BADGES[activity.action]
-  const metadata =
-    activity.parsedMetadata ?? (activity.metadata ? JSON.parse(activity.metadata) : {})
+  const metadata = activity.parsedMetadata ?? parseMetadataSafely(activity.metadata)
   const originator = activity.originator ?? resolveActivityOriginator(activity)
   const originatorLabel = getOriginatorLabel(originator)
   const originatorVariant =
@@ -254,9 +263,7 @@ export default function ActivityPage() {
           return { ...activity, ...cache.get(activity.id)! }
         }
 
-        const parsedMetadata = activity.metadata
-          ? JSON.parse(activity.metadata)
-          : {}
+        const parsedMetadata = parseMetadataSafely(activity.metadata)
         let originator: ActivityOriginator = "system"
 
         if (activity.user) {

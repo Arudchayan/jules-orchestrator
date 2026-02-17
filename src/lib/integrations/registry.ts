@@ -29,7 +29,7 @@ class IntegrationRegistry {
 export const integrationRegistry = new IntegrationRegistry();
 
 // Helper to get handler or throw
-export function getIntegrationHandler(type: IntegrationType): IntegrationHandler {
+function _getIntegrationHandler(type: IntegrationType): IntegrationHandler {
   const handler = integrationRegistry.get(type);
   if (!handler) {
     throw new Error(`No handler registered for integration type: ${type}`);

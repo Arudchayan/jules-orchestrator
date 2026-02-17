@@ -40,14 +40,14 @@ export type SessionsOverTimePoint = {
   failed: number;
 };
 
-export type SessionStatusPoint = {
+type SessionStatusPoint = {
   status: string;
   name: string;
   value: number;
   color: string;
 };
 
-export type SessionChartData = {
+type SessionChartData = {
   overTime: SessionsOverTimePoint[];
   statusDistribution: SessionStatusPoint[];
   hasOverTimeData: boolean;

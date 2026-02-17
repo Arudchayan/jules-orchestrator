@@ -1,6 +1,6 @@
 import { getSessionId, type Session } from "@/lib/jules-api";
 
-export type SessionExportPayload = {
+type SessionExportPayload = {
     id: string;
     name: string;
     title: string | null;
@@ -13,7 +13,7 @@ export type SessionExportPayload = {
     sourceContext: Session["sourceContext"] | null;
 };
 
-export function buildSessionExportPayload(session: Session): SessionExportPayload {
+function buildSessionExportPayload(session: Session): SessionExportPayload {
     return {
         id: getSessionId(session),
         name: session.name,

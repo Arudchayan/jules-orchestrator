@@ -65,7 +65,7 @@ describe('collectDailyDigestData Performance Benchmark', () => {
     const end = performance.now();
     const duration = end - start;
 
-    console.log(`[Benchmark] Execution time for ${itemCount} items with ${latency}ms per query latency: ${duration.toFixed(2)}ms`);
+    console.log(`Benchmark execution time for ${itemCount} items with ${latency}ms per query latency: ${duration.toFixed(2)}ms`);
 
     // Basic correctness check
     expect(result.sessions.created).toBe(itemCount);

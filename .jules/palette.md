@@ -1,7 +1,7 @@
-## 2024-05-23 - Replacing Native Confirm with Modals
-**Learning:** Native `window.confirm()` provides a poor, unstyled experience and breaks the application's visual flow. Replacing it with the existing `Modal` component improves consistency and accessibility.
-**Action:** Always check for `window.confirm` or `alert` usage in interactive components and replace them with `Modal` or `Toast` patterns.
+## 2026-02-02 - Custom Radio Buttons & Focus Visibility
+**Learning:** Custom radio buttons (using `sr-only` inputs inside a label) often lose keyboard focus visibility. The container needs explicit focus styles triggered by the child input's focus state.
+**Action:** Use Tailwind's `has-[:focus-visible]:ring-2` on the container to restore focus indicators for keyboard users.
 
-## 2024-05-24 - Workflow Delete Confirmation & A11y
-**Learning:** Destructive actions like deleting workflows lacked confirmation, leading to potential data loss. Also, icon-only buttons (Trash, Settings, Play) consistently lacked `aria-label` attributes, making them inaccessible to screen readers.
-**Action:** Implemented `Dialog` for confirmation (preferred over `Modal` wrapper for footer control) and systematically added `aria-label` to all icon-only buttons. Future components should enforce this pattern.
+## 2025-10-26 - Accessible Names for Icon-Only Buttons
+**Learning:** Collapsible triggers and other interactive elements that rely solely on icons often lack accessible names, making them invisible to screen readers.
+**Action:** Always verify `aria-label` is present on icon-only buttons, especially when nested in complex components like `CollapsibleTrigger`.

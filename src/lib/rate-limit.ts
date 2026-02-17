@@ -40,7 +40,7 @@ function startCleanup() {
 // Note: Timer cleanup handled in startCleanup function
 // The timer won't block process exit as it only runs when active
 
-export interface RateLimitResult {
+interface RateLimitResult {
   success: boolean;
   remaining: number;
   resetTime: number;

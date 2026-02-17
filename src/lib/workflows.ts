@@ -1,9 +1,9 @@
 import { getJulesClient, getSessionId, type Session } from "./jules-api";
 import type { Workflow, WorkflowStep } from "./store";
 
-export type StepExecutionStatus = "success" | "failed" | "skipped";
+type StepExecutionStatus = "success" | "failed" | "skipped";
 
-export interface StepExecution {
+interface StepExecution {
     stepId: string;
     type: WorkflowStep["type"];
     status: StepExecutionStatus;
@@ -13,7 +13,7 @@ export interface StepExecution {
     error?: string;
 }
 
-export interface WorkflowExecutionResult {
+interface WorkflowExecutionResult {
     workflowId: string;
     startedAt: string;
     finishedAt: string;

@@ -1,4 +1,4 @@
-export const ACTIVITY_ORIGINATORS = ["user", "system", "bot", "unknown"] as const;
+const ACTIVITY_ORIGINATORS = ["user", "system", "bot", "unknown"] as const;
 
 export type ActivityOriginator = (typeof ACTIVITY_ORIGINATORS)[number];
 
