@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       where: {
         OR: [
           { userId: user.id },
-          { userId: null }, // Support legacy/public integrations
+          { AND: [{ userId: null }, { teamId: null }] }, // Support legacy/public integrations
           { teamId: { in: teamIds } }, // Support team integrations
         ],
       },

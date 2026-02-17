@@ -37,3 +37,8 @@
 **Vulnerability:** The approval endpoints (`approve`/`reject`) verified authentication but failed to check if the authenticated user owned the workflow associated with the approval request, allowing any user to approve any request.
 **Learning:** Checking `session` only proves *who* the user is, not *what* they can do. Authorization checks must traverse relations (Approval -> WorkflowRun -> Workflow -> User) to verify ownership or permission.
 **Prevention:** Always perform an authorization check against the resource owner or ACL before performing actions. Use Prisma's `include` to fetch ownership context efficiently.
+
+## 2025-06-03 - Shallow Config Sanitization Vulnerability
+**Vulnerability:** The `sanitizeConfig` function only masked sensitive keys at the top level of configuration objects, exposing secrets nested within complex structures (like integration configs).
+**Learning:** Security utilities operating on arbitrary data structures (like user configs) must anticipate nested or complex shapes. Shallow processing is insufficient when data structure depth is unknown.
+**Prevention:** Implement recursive traversal for sanitization functions to ensure all levels of the object hierarchy are inspected and cleaned.

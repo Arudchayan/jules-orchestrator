@@ -47,11 +47,23 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     }
 
     // Authorization check
-    if (integration.userId && integration.userId !== user.id) {
-      const isTeamMember = integration.teamId && user.teamMemberships.some(m => m.teamId === integration.teamId);
-      if (!isTeamMember) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    let isAuthorized = false;
+
+    // 1. Owner
+    if (integration.userId === user.id) {
+      isAuthorized = true;
+    }
+    // 2. Team Member (if teamId is present)
+    else if (integration.teamId && user.teamMemberships.some((m) => m.teamId === integration.teamId)) {
+      isAuthorized = true;
+    }
+    // 3. Truly Public (No user, no team)
+    else if (!integration.userId && !integration.teamId) {
+      isAuthorized = true;
+    }
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     return NextResponse.json({
@@ -97,11 +109,22 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Integration not found" }, { status: 404 });
     }
 
-    if (existing.userId && existing.userId !== user.id) {
-      const isTeamMember = existing.teamId && user.teamMemberships.some(m => m.teamId === existing.teamId);
-      if (!isTeamMember) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    // Check authorization
+    let isAuthorized = false;
+
+    // 1. Owner
+    if (existing.userId === user.id) {
+      isAuthorized = true;
+    }
+    // 2. Team Member (if teamId is present)
+    else if (existing.teamId && user.teamMemberships.some((m) => m.teamId === existing.teamId)) {
+      isAuthorized = true;
+    }
+
+    // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const body = await request.json();
@@ -160,11 +183,22 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Integration not found" }, { status: 404 });
     }
 
-    if (existing.userId && existing.userId !== user.id) {
-      const isTeamMember = existing.teamId && user.teamMemberships.some(m => m.teamId === existing.teamId);
-      if (!isTeamMember) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+    // Check authorization
+    let isAuthorized = false;
+
+    // 1. Owner
+    if (existing.userId === user.id) {
+      isAuthorized = true;
+    }
+    // 2. Team Member (if teamId is present)
+    else if (existing.teamId && user.teamMemberships.some((m) => m.teamId === existing.teamId)) {
+      isAuthorized = true;
+    }
+
+    // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
+
+    if (!isAuthorized) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     await prisma.integration.delete({

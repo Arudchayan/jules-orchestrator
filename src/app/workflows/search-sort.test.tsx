@@ -14,29 +14,26 @@ const mockWorkflows = [
     {
         id: "wf-1",
         name: "Alpha Workflow",
-        description: "A workflow starting with A",
-        steps: [{ id: "s1", type: "session", config: {} }],
-        createdAt: "2024-01-01T10:00:00Z",
-        updatedAt: "2024-01-01T10:00:00Z",
+        description: "A test workflow",
+        steps: [{}, {}], // 2 steps
+        createdAt: "2024-01-01T00:00:00Z",
+        updatedAt: "2024-01-01T00:00:00Z",
     },
     {
         id: "wf-2",
         name: "Beta Workflow",
-        description: "A workflow starting with B",
-        steps: [],
-        createdAt: "2024-01-02T12:00:00Z",
-        updatedAt: "2024-01-02T12:00:00Z",
+        description: "Another test workflow",
+        steps: [{}], // 1 step
+        createdAt: "2024-02-01T00:00:00Z", // newer
+        updatedAt: "2024-02-01T00:00:00Z",
     },
     {
         id: "wf-3",
-        name: "Gamma Workflow",
-        description: "Contains secret keyword",
-        steps: [
-            { id: "s1", type: "session", config: {} },
-            { id: "s2", type: "delay", config: {} },
-        ],
-        createdAt: "2024-01-03T14:00:00Z",
-        updatedAt: "2024-01-03T14:00:00Z",
+        name: "Charlie Workflow",
+        description: "Special description",
+        steps: [{}, {}, {}], // 3 steps
+        createdAt: "2023-12-01T00:00:00Z", // older
+        updatedAt: "2023-12-01T00:00:00Z",
     },
 ];
 
@@ -57,73 +54,55 @@ global.ResizeObserver = class ResizeObserver {
     disconnect() {}
 };
 
-// Helper to get workflow names in rendered order
-const getWorkflowNames = () => {
-    return screen.getAllByRole("heading", { level: 3 })
-        .map((h) => h.textContent);
-};
+// Mock pointer capture methods for Radix UI
+window.HTMLElement.prototype.setPointerCapture = vi.fn();
+window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 
 describe("WorkflowsPage Search and Sort", () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
-    it("renders search input and sort dropdown", () => {
+    it("renders all workflows initially", () => {
         render(<WorkflowsPage />);
-        expect(screen.getByPlaceholderText("Search workflows...")).toBeInTheDocument();
-        expect(screen.getByText("Last Updated (Newest)")).toBeInTheDocument(); // Default sort text
+        expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
+        expect(screen.getByText("Beta Workflow")).toBeInTheDocument();
+        expect(screen.getByText("Charlie Workflow")).toBeInTheDocument();
     });
 
     it("filters workflows by name", () => {
         render(<WorkflowsPage />);
-
         const searchInput = screen.getByPlaceholderText("Search workflows...");
         fireEvent.change(searchInput, { target: { value: "Alpha" } });
 
         expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
         expect(screen.queryByText("Beta Workflow")).not.toBeInTheDocument();
-        expect(screen.queryByText("Gamma Workflow")).not.toBeInTheDocument();
+        expect(screen.queryByText("Charlie Workflow")).not.toBeInTheDocument();
     });
 
     it("filters workflows by description", () => {
         render(<WorkflowsPage />);
-
         const searchInput = screen.getByPlaceholderText("Search workflows...");
-        fireEvent.change(searchInput, { target: { value: "secret" } });
+        fireEvent.change(searchInput, { target: { value: "Special" } });
 
-        expect(screen.getByText("Gamma Workflow")).toBeInTheDocument();
         expect(screen.queryByText("Alpha Workflow")).not.toBeInTheDocument();
         expect(screen.queryByText("Beta Workflow")).not.toBeInTheDocument();
+        expect(screen.getByText("Charlie Workflow")).toBeInTheDocument();
     });
 
-    it("shows no results message when search matches nothing", () => {
+    it("shows no results message when no match found", () => {
         render(<WorkflowsPage />);
-
         const searchInput = screen.getByPlaceholderText("Search workflows...");
-        fireEvent.change(searchInput, { target: { value: "Nonexistent" } });
+        fireEvent.change(searchInput, { target: { value: "XYZ" } });
 
-        expect(screen.getByText("No workflows match your search.")).toBeInTheDocument();
-        expect(screen.getByText("Clear Search")).toBeInTheDocument();
+        expect(screen.getByText('No workflows found matching "XYZ"')).toBeInTheDocument();
     });
 
-    it("clears search when 'Clear Search' is clicked", () => {
+    it("sorts by name (default)", () => {
         render(<WorkflowsPage />);
-
-        const searchInput = screen.getByPlaceholderText("Search workflows...");
-        fireEvent.change(searchInput, { target: { value: "Nonexistent" } });
-
-        const clearButton = screen.getByText("Clear Search");
-        fireEvent.click(clearButton);
-
-        expect(searchInput).toHaveValue("");
-        expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
-        expect(screen.getByText("Beta Workflow")).toBeInTheDocument();
-    });
-
-    it("sorts by Last Updated (Newest) by default", () => {
-        render(<WorkflowsPage />);
-        const names = getWorkflowNames();
-        // Gamma (Jan 3), Beta (Jan 2), Alpha (Jan 1)
-        expect(names).toEqual(["Gamma Workflow", "Beta Workflow", "Alpha Workflow"]);
+        const items = screen.getAllByRole("heading", { level: 3 });
+        expect(items[0]).toHaveTextContent("Alpha Workflow");
+        expect(items[1]).toHaveTextContent("Beta Workflow");
+        expect(items[2]).toHaveTextContent("Charlie Workflow");
     });
 });

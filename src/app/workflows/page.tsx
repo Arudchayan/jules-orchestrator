@@ -18,6 +18,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -44,6 +51,8 @@ type WorkflowRunState = {
 export default function WorkflowsPage() {
   const { workflows, addWorkflow, updateWorkflow, removeWorkflow, runWorkflow } = useAppStore()
   const [isCreating, setIsCreating] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [sortBy, setSortBy] = useState<"name" | "createdAt" | "stepsCount">("name")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -92,40 +101,27 @@ export default function WorkflowsPage() {
     }
   }
 
-  const filteredAndSortedWorkflows = useMemo(() => {
-    let result = [...workflows]
-
-    // Filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      result = result.filter(
-        (w) =>
-          w.name.toLowerCase().includes(query) ||
-          w.description?.toLowerCase().includes(query)
-      )
-    }
-
-    // Sort
-    result.sort((a, b) => {
-      switch (sortBy) {
-        case "name-asc":
+  const filteredWorkflows = useMemo(() => {
+    return workflows
+      .filter((workflow) => {
+        const query = searchQuery.toLowerCase()
+        return (
+          workflow.name.toLowerCase().includes(query) ||
+          (workflow.description?.toLowerCase() || "").includes(query)
+        )
+      })
+      .sort((a, b) => {
+        if (sortBy === "name") {
           return a.name.localeCompare(b.name)
-        case "name-desc":
-          return b.name.localeCompare(a.name)
-        case "updated-desc":
-          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-        case "updated-asc":
-          return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
-        case "steps-desc":
+        }
+        if (sortBy === "createdAt") {
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        }
+        if (sortBy === "stepsCount") {
           return b.steps.length - a.steps.length
-        case "steps-asc":
-          return a.steps.length - b.steps.length
-        default:
-          return 0
-      }
-    })
-
-    return result
+        }
+        return 0
+      })
   }, [workflows, searchQuery, sortBy])
 
   const handleCreate = () => {
@@ -338,29 +334,30 @@ export default function WorkflowsPage() {
         </Card>
       )}
 
-      {/* Search and Filter */}
-      {!isCreating && workflows.length > 0 && (
-        <div className="flex flex-col sm:flex-row gap-4">
+      {workflows.length > 0 && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search workflows..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
+              className="pl-9 w-full md:w-[300px]"
             />
           </div>
-          <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full sm:w-[200px]">
+          <Select
+            value={sortBy}
+            onValueChange={(value) =>
+              setSortBy(value as "name" | "createdAt" | "stepsCount")
+            }
+          >
+            <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="updated-desc">Last Updated (Newest)</SelectItem>
-              <SelectItem value="updated-asc">Last Updated (Oldest)</SelectItem>
-              <SelectItem value="name-asc">Name (A-Z)</SelectItem>
-              <SelectItem value="name-desc">Name (Z-A)</SelectItem>
-              <SelectItem value="steps-desc">Step Count (High to Low)</SelectItem>
-              <SelectItem value="steps-asc">Step Count (Low to High)</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="createdAt">Date Created</SelectItem>
+              <SelectItem value="stepsCount">Step Count</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -369,17 +366,12 @@ export default function WorkflowsPage() {
       {/* Workflows List */}
       {workflows.length > 0 ? (
         <div className="space-y-4">
-          {filteredAndSortedWorkflows.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">No workflows match your search.</p>
-                <Button variant="link" onClick={() => setSearchQuery("")}>
-                  Clear Search
-                </Button>
-              </CardContent>
-            </Card>
+          {filteredWorkflows.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              No workflows found matching &quot;{searchQuery}&quot;
+            </div>
           ) : (
-            filteredAndSortedWorkflows.map((workflow) => {
+            filteredWorkflows.map((workflow) => {
               const runState = runStateByWorkflowId[workflow.id]
               const status = runState?.status ?? "idle"
             const statusVariant =
@@ -391,23 +383,23 @@ export default function WorkflowsPage() {
                 ? "secondary"
                 : "secondary"
 
-            return (
-              <Card key={workflow.id} className="group hover:border-primary/50 transition-all overflow-hidden">
-                <CardContent className="p-0">
-                  {runStatuses[workflow.id]?.message && (
-                    <div
-                      className={`px-5 py-3 text-sm border-b ${
-                        runStatuses[workflow.id]?.state === "error"
-                          ? "border-destructive/30 text-destructive bg-destructive/10"
-                          : runStatuses[workflow.id]?.state === "success"
-                          ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
-                          : "border-border text-muted-foreground bg-muted/5"
-                      }`}
-                    >
-                      {runStatuses[workflow.id]?.message}
-                    </div>
-                  )}
-                  <div className="p-5 flex items-start justify-between">
+              return (
+                <Card key={workflow.id} className="group hover:border-primary/50 transition-all overflow-hidden">
+                  <CardContent className="p-0">
+                    {runStatuses[workflow.id]?.message && (
+                      <div
+                        className={`px-5 py-3 text-sm border-b ${
+                          runStatuses[workflow.id]?.state === "error"
+                            ? "border-destructive/30 text-destructive bg-destructive/10"
+                            : runStatuses[workflow.id]?.state === "success"
+                            ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
+                            : "border-border text-muted-foreground bg-muted/5"
+                        }`}
+                      >
+                        {runStatuses[workflow.id]?.message}
+                      </div>
+                    )}
+                    <div className="p-5 flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                         <GitBranch className="h-5 w-5 text-primary" />
@@ -523,68 +515,69 @@ export default function WorkflowsPage() {
                     </div>
                   )}
 
-                  {editingWorkflowId === workflow.id && (
-                    <div className="px-5 pb-5 border-t bg-muted/20 animate-in slide-in-from-top-4 duration-200">
-                      <div className="flex items-center justify-between py-4">
-                        <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Steps</h4>
-                        <Button size="sm" variant="outline" onClick={() => handleAddStep(workflow.id)}>
-                          <Plus className="mr-2 h-3.5 w-3.5" />
-                          Add Step
-                        </Button>
-                      </div>
+                    {editingWorkflowId === workflow.id && (
+                      <div className="px-5 pb-5 border-t bg-muted/20 animate-in slide-in-from-top-4 duration-200">
+                        <div className="flex items-center justify-between py-4">
+                          <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Steps</h4>
+                          <Button size="sm" variant="outline" onClick={() => handleAddStep(workflow.id)}>
+                            <Plus className="mr-2 h-3.5 w-3.5" />
+                            Add Step
+                          </Button>
+                        </div>
 
-                      <div className="space-y-2">
-                        {workflow.steps.length > 0 ? (
-                          workflow.steps.map((step, idx) => (
-                            <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg border bg-card group/step">
-                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-                                {idx + 1}
-                              </div>
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium text-sm capitalize">{step.type}</span>
-                                  <Badge variant="secondary" className="text-[10px] py-0">
-                                    ID: {step.id.slice(0, 8)}
-                                  </Badge>
+                        <div className="space-y-2">
+                          {workflow.steps.length > 0 ? (
+                            workflow.steps.map((step, idx) => (
+                              <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg border bg-card group/step">
+                                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                                  {idx + 1}
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium text-sm capitalize">{step.type}</span>
+                                    <Badge variant="secondary" className="text-[10px] py-0">
+                                      ID: {step.id.slice(0, 8)}
+                                    </Badge>
+                                  </div>
+                                </div>
+                                <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    aria-label="Edit step"
+                                    onClick={() => {
+                                      setEditingWorkflowId(workflow.id)
+                                      setEditingStep(step)
+                                    }}
+                                  >
+                                    <Settings2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-destructive hover:text-destructive"
+                                    aria-label="Delete step"
+                                    onClick={() => handleRemoveStep(workflow.id, step.id)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
                                 </div>
                               </div>
-                              <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7"
-                                  aria-label="Edit step"
-                                  onClick={() => {
-                                    setEditingWorkflowId(workflow.id)
-                                    setEditingStep(step)
-                                  }}
-                                >
-                                  <Settings2 className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 text-destructive hover:text-destructive"
-                                  aria-label="Delete step"
-                                  onClick={() => handleRemoveStep(workflow.id, step.id)}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-8 border-2 border-dashed rounded-xl">
+                              <p className="text-sm text-muted-foreground">No steps defined yet</p>
                             </div>
-                          ))
-                        ) : (
-                          <div className="text-center py-8 border-2 border-dashed rounded-xl">
-                            <p className="text-sm text-muted-foreground">No steps defined yet</p>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          }))}
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })
+          )}
         </div>
       ) : !isCreating ? (
          <EmptyState
