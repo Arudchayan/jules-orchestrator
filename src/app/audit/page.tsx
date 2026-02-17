@@ -17,9 +17,9 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import {
   ActivityOriginator,
+  enrichActivities,
   filterActivitiesByOriginators,
   getOriginatorLabel,
-  normalizeOriginator,
   resolveActivityOriginator,
 } from "@/lib/activity"
 
@@ -73,16 +73,6 @@ function formatAuditTimestamp(timestamp: number) {
   return DATE_TIME_FORMATTER.format(timestamp)
 }
 
-function parseMetadataSafely(metadata: string | null): Record<string, unknown> {
-  if (!metadata) return {}
-  try {
-    const parsed = JSON.parse(metadata)
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
 export default function AuditLogPage() {
   const [typeFilter, setTypeFilter] = useState<string>("all")
   const [actionFilter, setActionFilter] = useState<string>("all")
@@ -128,34 +118,7 @@ export default function AuditLogPage() {
   })
 
   const activitiesWithOriginator = useMemo(() => {
-    return (
-      data?.activities.map((activity) => {
-        if (cache.has(activity.id)) {
-          return { ...activity, ...cache.get(activity.id)! }
-        }
-
-        const parsedMetadata = parseMetadataSafely(activity.metadata)
-        let originator: ActivityOriginator = "system"
-
-        if (activity.user) {
-          originator = "user"
-        } else if (
-          parsedMetadata.originator &&
-          typeof parsedMetadata.originator === "string"
-        ) {
-          originator = normalizeOriginator(parsedMetadata.originator)
-        }
-
-        const timestamp = new Date(activity.createdAt).getTime()
-        const processed = { originator, parsedMetadata, timestamp }
-        cache.set(activity.id, processed)
-
-        return {
-          ...activity,
-          ...processed,
-        }
-      }) ?? []
-    )
+    return enrichActivities(data?.activities, cache)
   }, [data?.activities, cache])
 
   const typeOptions = useMemo(() => {

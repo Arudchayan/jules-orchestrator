@@ -24,9 +24,10 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import {
   ActivityOriginator,
+  enrichActivities,
   filterActivitiesByOriginators,
   getOriginatorLabel,
-  normalizeOriginator,
+  parseActivityMetadata,
   resolveActivityOriginator,
 } from "@/lib/activity"
 
@@ -112,21 +113,11 @@ function formatTimeAgo(timestamp: number, nowMs: number): string {
   return DATE_FORMATTER.format(timestamp)
 }
 
-function parseMetadataSafely(metadata: string | null): Record<string, unknown> {
-  if (!metadata) return {}
-  try {
-    const parsed = JSON.parse(metadata)
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
-}
-
 function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }) {
   const Icon = ACTIVITY_ICONS[activity.type] || ActivityIcon
   const iconColor = ACTIVITY_COLORS[activity.type] || "text-muted-foreground"
   const actionBadge = ACTION_BADGES[activity.action]
-  const metadata = activity.parsedMetadata ?? parseMetadataSafely(activity.metadata)
+  const metadata = activity.parsedMetadata ?? parseActivityMetadata(activity.metadata)
   const originator = activity.originator ?? resolveActivityOriginator(activity)
   const originatorLabel = getOriginatorLabel(originator)
   const originatorVariant =
@@ -257,34 +248,7 @@ export default function ActivityPage() {
   ]
 
   const activitiesWithOriginator = useMemo(() => {
-    return (
-      data?.activities.map((activity) => {
-        if (cache.has(activity.id)) {
-          return { ...activity, ...cache.get(activity.id)! }
-        }
-
-        const parsedMetadata = parseMetadataSafely(activity.metadata)
-        let originator: ActivityOriginator = "system"
-
-        if (activity.user) {
-          originator = "user"
-        } else if (
-          parsedMetadata.originator &&
-          typeof parsedMetadata.originator === "string"
-        ) {
-          originator = normalizeOriginator(parsedMetadata.originator)
-        }
-
-        const timestamp = new Date(activity.createdAt).getTime()
-        const processed = { originator, parsedMetadata, timestamp }
-        cache.set(activity.id, processed)
-
-        return {
-          ...activity,
-          ...processed,
-        }
-      }) ?? []
-    )
+    return enrichActivities(data?.activities, cache)
   }, [data?.activities, cache])
 
   const visibleActivities = useMemo(() => {

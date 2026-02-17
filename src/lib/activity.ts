@@ -1,6 +1,11 @@
 const ACTIVITY_ORIGINATORS = ["user", "system", "bot", "unknown"] as const;
 
 export type ActivityOriginator = (typeof ACTIVITY_ORIGINATORS)[number];
+interface ActivityEnrichment {
+  originator: ActivityOriginator;
+  parsedMetadata: Record<string, unknown>;
+  timestamp: number;
+}
 
 interface OriginatorSource {
   metadata?: string | null;
@@ -41,7 +46,7 @@ export function parseOriginatorFromMetadata(metadata?: string | null): ActivityO
 }
 
 export function resolveActivityOriginator({ metadata, userId, user }: OriginatorSource): ActivityOriginator {
-  if (userId || user?.id) return "user";
+  if (userId || user?.id || user) return "user";
   const originator = parseOriginatorFromMetadata(metadata);
   return originator ?? "system";
 }
@@ -53,4 +58,41 @@ export function filterActivitiesByOriginators<T extends { originator: ActivityOr
   if (originators.length === 0) return activities;
   const originatorSet = new Set(originators);
   return activities.filter((activity) => originatorSet.has(activity.originator));
+}
+
+export function parseActivityMetadata(metadata: string | null): Record<string, unknown> {
+  if (!metadata) return {};
+  try {
+    const parsed = JSON.parse(metadata);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function enrichActivities<
+  T extends {
+    id: string;
+    metadata: string | null;
+    createdAt: string;
+    user?: { id?: string | null } | null;
+  },
+>(activities: T[] | undefined, cache?: Map<string, ActivityEnrichment>): Array<T & ActivityEnrichment> {
+  if (!activities) return [];
+
+  return activities.map((activity) => {
+    const cached = cache?.get(activity.id);
+    if (cached) return { ...activity, ...cached };
+
+    const parsedMetadata = parseActivityMetadata(activity.metadata);
+    const originator = resolveActivityOriginator({
+      metadata: activity.metadata,
+      user: activity.user,
+    });
+    const timestamp = new Date(activity.createdAt).getTime();
+    const enriched: ActivityEnrichment = { originator, parsedMetadata, timestamp };
+    cache?.set(activity.id, enriched);
+
+    return { ...activity, ...enriched };
+  });
 }

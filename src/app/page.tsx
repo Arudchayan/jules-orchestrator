@@ -9,11 +9,11 @@ import {
   XCircle,
   Zap,
 } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import React, { useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 
-import { SessionsOverTimeChart, SessionStatusChart } from "@/components/dashboard-charts"
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
 import { AssistantPanel } from "@/components/assistant-panel"
@@ -39,6 +39,16 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "numeric",
 })
+
+const SessionsOverTimeChart = dynamic(
+  () => import("@/components/dashboard-charts-client").then((mod) => mod.SessionsOverTimeChart),
+  { ssr: false }
+)
+
+const SessionStatusChart = dynamic(
+  () => import("@/components/dashboard-charts-client").then((mod) => mod.SessionStatusChart),
+  { ssr: false }
+)
 
 function MetricCard({
   title,
