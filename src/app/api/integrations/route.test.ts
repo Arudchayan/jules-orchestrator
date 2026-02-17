@@ -74,7 +74,7 @@ describe('Integration API', () => {
         where: {
           OR: [
             { userId: 'user-1' },
-            { userId: null },
+            { AND: [{ userId: null }, { teamId: null }] },
             { teamId: { in: ['team-1'] } },
           ],
         },
