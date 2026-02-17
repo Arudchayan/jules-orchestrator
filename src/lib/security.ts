@@ -108,9 +108,30 @@ export async function validateUrlSafety(url: string): Promise<boolean> {
 /**
  * Sanitizes a configuration object by masking sensitive values.
  * Masks values for keys containing 'secret', 'token', 'password', or 'key'.
+ * Recursive to handle nested objects.
  */
-export function sanitizeConfig(config: Record<string, unknown> | string): Record<string, unknown> {
-  const configObj = typeof config === 'string' ? JSON.parse(config) : config;
+export function sanitizeConfig(config: unknown): unknown {
+  if (typeof config === 'string') {
+    try {
+      const parsed = JSON.parse(config);
+      if (typeof parsed === 'object' && parsed !== null) {
+        return sanitizeConfig(parsed);
+      }
+      return config;
+    } catch {
+      return config;
+    }
+  }
+
+  if (typeof config !== 'object' || config === null) {
+    return config;
+  }
+
+  if (Array.isArray(config)) {
+    return config.map(sanitizeConfig);
+  }
+
+  const configObj = config as Record<string, unknown>;
   const safeConfig: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(configObj)) {
@@ -124,7 +145,7 @@ export function sanitizeConfig(config: Record<string, unknown> | string): Record
     ) {
       safeConfig[key] = "••••••••";
     } else {
-      safeConfig[key] = value;
+      safeConfig[key] = sanitizeConfig(value);
     }
   }
 
