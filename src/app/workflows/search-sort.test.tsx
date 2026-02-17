@@ -9,6 +9,7 @@ vi.mock("@/lib/data-management", () => ({
     duplicateWorkflow: vi.fn(),
 }));
 
+// Mock the store with multiple workflows
 const mockWorkflows = [
     {
         id: "wf-1",
