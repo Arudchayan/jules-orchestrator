@@ -130,7 +130,7 @@ export default function WorkflowEditorPage() {
                     padding: '10px',
                     borderRadius: '5px',
                     minWidth: '150px',
-                    textAlign: 'center'
+                    textAlign: 'center' as const
                 }
             }))
         ];
