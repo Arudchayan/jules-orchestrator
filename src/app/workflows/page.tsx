@@ -7,7 +7,6 @@ import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -38,18 +37,15 @@ import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-management"
 import { WorkflowStepEditor } from "@/components/workflow-step-editor"
-import { PresenceAvatars } from "@/components/presence-avatars"
-
-type WorkflowRunState = {
-  status: "idle" | "running" | "success" | "error"
-  lastRunAt?: string
-  lastSessionId?: string
-  lastNotification?: string
-  error?: string
-}
+import { WorkflowCard, type WorkflowRunState } from "./workflow-card"
 
 export default function WorkflowsPage() {
-  const { workflows, addWorkflow, updateWorkflow, removeWorkflow, runWorkflow } = useAppStore()
+  const workflows = useAppStore((state) => state.workflows)
+  const addWorkflow = useAppStore((state) => state.addWorkflow)
+  const updateWorkflow = useAppStore((state) => state.updateWorkflow)
+  const removeWorkflow = useAppStore((state) => state.removeWorkflow)
+  const runWorkflow = useAppStore((state) => state.runWorkflow)
+
   const [isCreating, setIsCreating] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortBy, setSortBy] = useState<"name" | "createdAt" | "stepsCount">("name")
@@ -97,7 +93,7 @@ export default function WorkflowsPage() {
       toast.error("Failed to read workflow file")
     } finally {
       // Reset input
-      e.target.value = ""
+      if (e.target) e.target.value = ""
     }
   }
 
@@ -140,7 +136,7 @@ export default function WorkflowsPage() {
     setIsCreating(false)
   }
 
-  const handleAddStep = (workflowId: string) => {
+  const handleAddStep = useCallback((workflowId: string) => {
     setEditingWorkflowId(workflowId)
     setValidationError(null)
     setEditingStep({
@@ -148,7 +144,7 @@ export default function WorkflowsPage() {
       type: "session",
       config: {},
     })
-  }
+  }, [])
 
   const handleSaveStep = () => {
     if (!editingWorkflowId || !editingStep || !editingStep.id) return
@@ -180,17 +176,19 @@ export default function WorkflowsPage() {
     setEditingStep(null)
   }
 
-  const handleRemoveStep = (workflowId: string, stepId: string) => {
-    const workflow = workflows.find((w) => w.id === workflowId)
-    if (!workflow) return
-
-    updateWorkflow(workflowId, {
+  const handleRemoveStep = useCallback((workflow: Workflow, stepId: string) => {
+    updateWorkflow(workflow.id, {
       steps: workflow.steps.filter((s) => s.id !== stepId),
       updatedAt: new Date().toISOString(),
     })
-  }
+  }, [updateWorkflow])
 
-  const handleRunWorkflow = async (workflowId: string) => {
+  const handleEditStepInline = useCallback((workflowId: string, step: WorkflowStep) => {
+    setEditingWorkflowId(workflowId)
+    setEditingStep(step)
+  }, [])
+
+  const handleRunWorkflow = useCallback(async (workflowId: string) => {
     setRunStateByWorkflowId((prev) => ({
       ...prev,
       [workflowId]: { status: "running" },
@@ -239,12 +237,9 @@ export default function WorkflowsPage() {
         [workflowId]: { state: "error", message },
       }))
     }
-  }
+  }, [runWorkflow])
 
-  const handleSimulateWorkflow = (workflowId: string) => {
-    const workflow = workflows.find((item) => item.id === workflowId)
-    if (!workflow) return
-
+  const handleSimulateWorkflow = useCallback((workflow: Workflow) => {
     const now = new Date()
     const formattedTime = now.toLocaleTimeString()
     const lines =
@@ -257,7 +252,7 @@ export default function WorkflowsPage() {
 
     setRunStateByWorkflowId((prev) => ({
       ...prev,
-      [workflowId]: {
+      [workflow.id]: {
         status: "success",
         lastRunAt: now.toISOString(),
         lastNotification: "Simulation complete",
@@ -265,19 +260,32 @@ export default function WorkflowsPage() {
     }))
     setRunStatuses((prev) => ({
       ...prev,
-      [workflowId]: {
+      [workflow.id]: {
         state: "success",
         message: `Simulation finished. ${workflow.steps.length} step${workflow.steps.length === 1 ? "" : "s"} processed.`,
       },
     }))
     setSimulatedOutputByWorkflowId((prev) => ({
       ...prev,
-      [workflowId]: {
+      [workflow.id]: {
         lines,
         finishedAt: now.toISOString(),
       },
     }))
-  }
+  }, [])
+
+  const handleDuplicate = useCallback((workflow: Workflow) => {
+    const result = duplicateWorkflow(workflow)
+    if (result.success) {
+      toast.success(result.message)
+    } else {
+      toast.error(result.message)
+    }
+  }, [])
+
+  const handleDeleteRequest = useCallback((workflowId: string) => {
+    setDeletingWorkflowId(workflowId)
+  }, [])
 
   return (
     <div className="flex flex-col gap-6 p-0">
@@ -366,6 +374,24 @@ export default function WorkflowsPage() {
       {/* Workflows List */}
       {workflows.length > 0 ? (
         <div className="space-y-4">
+          {workflows.map((workflow) => (
+            <WorkflowCard
+              key={workflow.id}
+              workflow={workflow}
+              runState={runStateByWorkflowId[workflow.id]}
+              runStatus={runStatuses[workflow.id]}
+              simulatedOutput={simulatedOutputByWorkflowId[workflow.id]}
+              isEditing={editingWorkflowId === workflow.id}
+              onRun={handleRunWorkflow}
+              onSimulate={handleSimulateWorkflow}
+              onDelete={handleDeleteRequest}
+              onExport={exportWorkflow}
+              onDuplicate={handleDuplicate}
+              onAddStep={handleAddStep}
+              onEditStep={handleEditStepInline}
+              onRemoveStep={handleRemoveStep}
+            />
+          ))}
           {filteredWorkflows.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               No workflows found matching &quot;{searchQuery}&quot;
