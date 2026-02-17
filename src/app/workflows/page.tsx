@@ -1,8 +1,7 @@
 "use client"
 
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Upload, Sparkles, Copy, Search } from "lucide-react"
-import Link from "next/link"
-import { useState, useRef, useMemo } from "react"
+import { GitBranch, Plus, Upload, Search } from "lucide-react"
+import { useState, useRef, useMemo, useCallback } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
@@ -25,14 +24,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-management"
@@ -52,9 +43,6 @@ export default function WorkflowsPage() {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [validationError, setValidationError] = useState<string | null>(null)
-
-  const [searchQuery, setSearchQuery] = useState("")
-  const [sortBy, setSortBy] = useState("updated-desc")
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
   const [deletingWorkflowId, setDeletingWorkflowId] = useState<string | null>(null)
@@ -374,235 +362,29 @@ export default function WorkflowsPage() {
       {/* Workflows List */}
       {workflows.length > 0 ? (
         <div className="space-y-4">
-          {workflows.map((workflow) => (
-            <WorkflowCard
-              key={workflow.id}
-              workflow={workflow}
-              runState={runStateByWorkflowId[workflow.id]}
-              runStatus={runStatuses[workflow.id]}
-              simulatedOutput={simulatedOutputByWorkflowId[workflow.id]}
-              isEditing={editingWorkflowId === workflow.id}
-              onRun={handleRunWorkflow}
-              onSimulate={handleSimulateWorkflow}
-              onDelete={handleDeleteRequest}
-              onExport={exportWorkflow}
-              onDuplicate={handleDuplicate}
-              onAddStep={handleAddStep}
-              onEditStep={handleEditStepInline}
-              onRemoveStep={handleRemoveStep}
-            />
-          ))}
           {filteredWorkflows.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               No workflows found matching &quot;{searchQuery}&quot;
             </div>
           ) : (
-            filteredWorkflows.map((workflow) => {
-              const runState = runStateByWorkflowId[workflow.id]
-              const status = runState?.status ?? "idle"
-            const statusVariant =
-              status === "success"
-                ? "outline"
-                : status === "error"
-                ? "destructive"
-                : status === "running"
-                ? "secondary"
-                : "secondary"
-
-              return (
-                <Card key={workflow.id} className="group hover:border-primary/50 transition-all overflow-hidden">
-                  <CardContent className="p-0">
-                    {runStatuses[workflow.id]?.message && (
-                      <div
-                        className={`px-5 py-3 text-sm border-b ${
-                          runStatuses[workflow.id]?.state === "error"
-                            ? "border-destructive/30 text-destructive bg-destructive/10"
-                            : runStatuses[workflow.id]?.state === "success"
-                            ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
-                            : "border-border text-muted-foreground bg-muted/5"
-                        }`}
-                      >
-                        {runStatuses[workflow.id]?.message}
-                      </div>
-                    )}
-                    <div className="p-5 flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                        <GitBranch className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-medium">{workflow.name}</h3>
-                          <Badge variant={statusVariant}>
-                            {status === "idle" ? "Idle" : status}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {workflow.steps.length} steps
-                          {runState?.lastRunAt
-                            ? ` · Last run ${new Date(runState.lastRunAt).toLocaleTimeString()}`
-                            : ""}
-                        </p>
-                        <PresenceAvatars seed={workflow.id} max={3} className="mt-2" />
-                        {runState?.lastNotification && (
-                          <p className="text-xs text-muted-foreground/80">
-                            Notification: {runState.lastNotification}
-                          </p>
-                        )}
-                        {runState?.lastSessionId && (
-                          <p className="text-xs text-muted-foreground/80">
-                            Session: {runState.lastSessionId}
-                          </p>
-                        )}
-                        {runState?.error && (
-                          <p className="text-xs text-destructive">{runState.error}</p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label="Export workflow"
-                        onClick={() => exportWorkflow(workflow)}
-                      >
-                        <Download className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label="Duplicate workflow"
-                        onClick={() => {
-                          const result = duplicateWorkflow(workflow)
-                          if (result.success) {
-                            toast.success(result.message)
-                          } else {
-                            toast.error(result.message)
-                          }
-                        }}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive"
-                        aria-label="Delete workflow"
-                        onClick={() => setDeletingWorkflowId(workflow.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      <Button asChild variant="outline" size="sm" aria-label="Open visual editor">
-                        <Link href={`/workflows/${workflow.id}`}>
-                          <Settings2 className="mr-2 h-4 w-4" />
-                          Visual Editor
-                        </Link>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label="Simulate workflow"
-                        onClick={() => handleSimulateWorkflow(workflow.id)}
-                      >
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        Simulate
-                      </Button>
-                      <Button
-                        size="sm"
-                        aria-label="Run workflow"
-                        onClick={() => handleRunWorkflow(workflow.id)}
-                        disabled={runStatuses[workflow.id]?.state === "running"}
-                      >
-                        {runStatuses[workflow.id]?.state === "running" ? (
-                          <Spinner className="mr-2 h-4 w-4" />
-                        ) : (
-                          <Play className="mr-2 h-4 w-4" />
-                        )}
-                        {runStatuses[workflow.id]?.state === "running" ? "Running..." : "Run"}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {simulatedOutputByWorkflowId[workflow.id]?.lines && (
-                    <div className="px-5 pb-5 border-t bg-muted/10">
-                      <div className="flex items-center justify-between py-4">
-                        <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                          Simulated Output
-                        </h4>
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(simulatedOutputByWorkflowId[workflow.id].finishedAt).toLocaleTimeString()}
-                        </span>
-                      </div>
-                      <div className="rounded-lg border bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
-                        {simulatedOutputByWorkflowId[workflow.id].lines.join("\n")}
-                      </div>
-                    </div>
-                  )}
-
-                    {editingWorkflowId === workflow.id && (
-                      <div className="px-5 pb-5 border-t bg-muted/20 animate-in slide-in-from-top-4 duration-200">
-                        <div className="flex items-center justify-between py-4">
-                          <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Steps</h4>
-                          <Button size="sm" variant="outline" onClick={() => handleAddStep(workflow.id)}>
-                            <Plus className="mr-2 h-3.5 w-3.5" />
-                            Add Step
-                          </Button>
-                        </div>
-
-                        <div className="space-y-2">
-                          {workflow.steps.length > 0 ? (
-                            workflow.steps.map((step, idx) => (
-                              <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg border bg-card group/step">
-                                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-                                  {idx + 1}
-                                </div>
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium text-sm capitalize">{step.type}</span>
-                                    <Badge variant="secondary" className="text-[10px] py-0">
-                                      ID: {step.id.slice(0, 8)}
-                                    </Badge>
-                                  </div>
-                                </div>
-                                <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7"
-                                    aria-label="Edit step"
-                                    onClick={() => {
-                                      setEditingWorkflowId(workflow.id)
-                                      setEditingStep(step)
-                                    }}
-                                  >
-                                    <Settings2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-destructive hover:text-destructive"
-                                    aria-label="Delete step"
-                                    onClick={() => handleRemoveStep(workflow.id, step.id)}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="text-center py-8 border-2 border-dashed rounded-xl">
-                              <p className="text-sm text-muted-foreground">No steps defined yet</p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })
+            filteredWorkflows.map((workflow) => (
+              <WorkflowCard
+                key={workflow.id}
+                workflow={workflow}
+                runState={runStateByWorkflowId[workflow.id]}
+                runStatus={runStatuses[workflow.id]}
+                simulatedOutput={simulatedOutputByWorkflowId[workflow.id]}
+                isEditing={editingWorkflowId === workflow.id}
+                onRun={handleRunWorkflow}
+                onSimulate={handleSimulateWorkflow}
+                onDelete={handleDeleteRequest}
+                onExport={exportWorkflow}
+                onDuplicate={handleDuplicate}
+                onAddStep={handleAddStep}
+                onEditStep={handleEditStepInline}
+                onRemoveStep={handleRemoveStep}
+              />
+            ))
           )}
         </div>
       ) : !isCreating ? (
