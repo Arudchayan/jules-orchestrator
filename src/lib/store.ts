@@ -91,6 +91,8 @@ export interface ScheduledJob {
     enabled: boolean;
     lastRun?: string;
     nextRun?: string;
+    lastRunStatus?: "success" | "failure";
+    lastRunResult?: string;
 }
 
 // Model Types
