@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
-import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { sanitizeConfig } from "@/lib/security";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
@@ -20,10 +20,26 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  let activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Rate limiting by user (prevent IP rotation bypass)
+    const userId = session.user.id || session.user.email;
+    if (userId) {
+      const userRateLimit = checkRateLimit(`integrations:get:user:${userId}`, RATE_LIMITS.api);
+      activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+      if (!activeRateLimit.success) {
+        return NextResponse.json(
+          { error: "Too many requests" },
+          { status: 429, headers: rateLimitHeaders(activeRateLimit) }
+        );
+      }
     }
 
     const user = await prisma.user.findUnique({
@@ -73,13 +89,13 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       { integrations: sanitized },
-      { headers: rateLimitHeaders(rateLimit) }
+      { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
     console.error("Failed to fetch integrations:", error);
     return NextResponse.json(
       { error: "Failed to fetch integrations" },
-      { status: 500 }
+      { status: 500, headers: rateLimitHeaders(activeRateLimit) }
     );
   }
 }
@@ -96,10 +112,26 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Rate limiting by user (prevent IP rotation bypass)
+    const userId = session.user.id || session.user.email;
+    if (userId) {
+      const userRateLimit = checkRateLimit(`integrations:post:user:${userId}`, RATE_LIMITS.write);
+      activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
+
+      if (!activeRateLimit.success) {
+        return NextResponse.json(
+          { error: "Too many requests" },
+          { status: 429, headers: rateLimitHeaders(activeRateLimit) }
+        );
+      }
     }
 
     const user = await prisma.user.findUnique({
@@ -142,13 +174,13 @@ export async function POST(request: NextRequest) {
           config: sanitizeConfig(config),
         },
       },
-      { headers: rateLimitHeaders(rateLimit) }
+      { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
     console.error("Failed to create integration:", error);
     return NextResponse.json(
       { error: "Failed to create integration" },
-      { status: 500 }
+      { status: 500, headers: rateLimitHeaders(activeRateLimit) }
     );
   }
 }
