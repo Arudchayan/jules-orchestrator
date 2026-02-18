@@ -116,8 +116,15 @@ export class SchedulerRunner {
         try {
             const result = await this.callbacks.runWorkflow(job.workflowId);
             
+            // Extract a summary from the result (assuming it matches WorkflowRunResult structure)
+            const typedResult = result as { sessionIds?: string[] } | null;
+            const sessionCount = typedResult?.sessionIds?.length ?? 0;
+            const resultSummary = `Success: ${sessionCount} session(s) created`;
+
             this.callbacks.updateJob(job.id, {
                 lastRun: new Date().toISOString(),
+                lastRunStatus: "success",
+                lastRunResult: resultSummary,
             });
 
             this.callbacks.onJobComplete?.(job, result);
@@ -127,6 +134,8 @@ export class SchedulerRunner {
             
             this.callbacks.updateJob(job.id, {
                 lastRun: new Date().toISOString(),
+                lastRunStatus: "failure",
+                lastRunResult: err.message,
             });
 
             this.callbacks.onJobError?.(job, err);

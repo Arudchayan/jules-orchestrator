@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play } from "@/components/icons"
+import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play, Copy } from "@/components/icons"
 import { useState, useMemo } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
@@ -105,6 +105,17 @@ export default function SchedulerPage() {
       setIsCreating(true)
   }
 
+  const handleDuplicate = (job: ScheduledJob) => {
+      const newJob: ScheduledJob = {
+          id: uuidv4(),
+          workflowId: job.workflowId,
+          cron: job.cron,
+          enabled: false, // Default to disabled for safety
+      }
+      addScheduledJob(newJob)
+      toast.success("Job duplicated (disabled by default)")
+  }
+
   const handleRunNow = async (job: ScheduledJob) => {
       setRunningJobId(job.id)
       const promise = runWorkflow(job.workflowId)
@@ -116,9 +127,22 @@ export default function SchedulerPage() {
       })
 
       try {
-          await promise
-      } catch {
-          // Toast handles the error
+          const result = await promise
+          const typedResult = result as { sessionIds?: string[] } | null
+          const sessionCount = typedResult?.sessionIds?.length ?? 0
+
+          updateScheduledJob(job.id, {
+              lastRun: new Date().toISOString(),
+              lastRunStatus: "success",
+              lastRunResult: `Manual Run: ${sessionCount} session(s) created`,
+          })
+      } catch (error) {
+          const err = error instanceof Error ? error : new Error(String(error))
+          updateScheduledJob(job.id, {
+              lastRun: new Date().toISOString(),
+              lastRunStatus: "failure",
+              lastRunResult: err.message,
+          })
       } finally {
           setRunningJobId(null)
       }
@@ -279,12 +303,23 @@ export default function SchedulerPage() {
             <div className="flex items-center gap-4">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                  job.enabled
+                  job.lastRunStatus === "success"
                     ? "bg-emerald-500/10 text-emerald-500"
+                    : job.lastRunStatus === "failure"
+                    ? "bg-destructive/10 text-destructive"
+                    : job.enabled
+                    ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground"
                 }`}
+                title={job.lastRunResult || (job.lastRun ? `Last run: ${new Date(job.lastRun).toLocaleString()}` : "No runs yet")}
               >
-                <Clock className="h-5 w-5" />
+                {job.lastRunStatus === "success" ? (
+                    <CheckCircle2 className="h-5 w-5" />
+                ) : job.lastRunStatus === "failure" ? (
+                    <AlertCircle className="h-5 w-5" />
+                ) : (
+                    <Clock className="h-5 w-5" />
+                )}
               </div>
               <div>
                 <h3 className="font-medium">{getWorkflowName(job.workflowId)}</h3>
@@ -319,6 +354,15 @@ export default function SchedulerPage() {
                   title="Edit Job"
               >
                   <Edit className="h-4 w-4" />
+              </Button>
+              <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleDuplicate(job)}
+                  className="text-muted-foreground hover:text-foreground"
+                  title="Duplicate Job"
+              >
+                  <Copy className="h-4 w-4" />
               </Button>
               <Button
                 size="sm"
