@@ -11,6 +11,7 @@ interface OriginatorSource {
   metadata?: string | null;
   userId?: string | null;
   user?: { id?: string | null } | null;
+  parsedMetadata?: Record<string, unknown>;
 }
 
 const ORIGINATOR_LABELS: Record<ActivityOriginator, string> = {
@@ -32,22 +33,39 @@ export function normalizeOriginator(value: string): ActivityOriginator {
   return "unknown";
 }
 
-export function parseOriginatorFromMetadata(metadata?: string | null): ActivityOriginator | null {
-  if (!metadata) return null;
-  try {
-    const parsed = JSON.parse(metadata) as { originator?: unknown };
-    if (typeof parsed.originator === "string") {
-      return normalizeOriginator(parsed.originator);
+export function parseOriginatorFromMetadata(
+  metadataOrParsed?: string | Record<string, unknown> | null,
+): ActivityOriginator | null {
+  if (!metadataOrParsed) return null;
+
+  let parsed: { originator?: unknown };
+
+  if (typeof metadataOrParsed === "string") {
+    try {
+      parsed = JSON.parse(metadataOrParsed) as { originator?: unknown };
+    } catch {
+      return null;
     }
-  } catch {
-    return null;
+  } else {
+    parsed = metadataOrParsed;
+  }
+
+  if (parsed && typeof parsed === "object" && typeof parsed.originator === "string") {
+    return normalizeOriginator(parsed.originator);
   }
   return null;
 }
 
-export function resolveActivityOriginator({ metadata, userId, user }: OriginatorSource): ActivityOriginator {
+export function resolveActivityOriginator({
+  metadata,
+  userId,
+  user,
+  parsedMetadata,
+}: OriginatorSource): ActivityOriginator {
   if (userId || user?.id || user) return "user";
-  const originator = parseOriginatorFromMetadata(metadata);
+
+  // Use parsed metadata if available, otherwise fall back to parsing the metadata string
+  const originator = parseOriginatorFromMetadata(parsedMetadata ?? metadata);
   return originator ?? "system";
 }
 
@@ -88,6 +106,7 @@ export function enrichActivities<
     const originator = resolveActivityOriginator({
       metadata: activity.metadata,
       user: activity.user,
+      parsedMetadata,
     });
     const timestamp = new Date(activity.createdAt).getTime();
     const enriched: ActivityEnrichment = { originator, parsedMetadata, timestamp };
