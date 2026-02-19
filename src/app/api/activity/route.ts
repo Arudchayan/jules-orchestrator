@@ -19,7 +19,17 @@ export async function GET(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Secure: Get user from DB to enforce ownership
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -31,7 +41,11 @@ export async function GET(request: NextRequest) {
     const offset = paginationResult.success ? paginationResult.data.offset : 0;
     const type = searchParams.get("type");
 
-    const where: Record<string, unknown> = {};
+    // Enforce userId filter
+    const where: Record<string, unknown> = {
+      userId: user.id
+    };
+
     if (type) {
       where.type = type;
     }

@@ -42,3 +42,8 @@
 **Vulnerability:** The `sanitizeConfig` function only masked sensitive keys at the top level of configuration objects, exposing secrets nested within complex structures (like integration configs).
 **Learning:** Security utilities operating on arbitrary data structures (like user configs) must anticipate nested or complex shapes. Shallow processing is insufficient when data structure depth is unknown.
 **Prevention:** Implement recursive traversal for sanitization functions to ensure all levels of the object hierarchy are inspected and cleaned.
+
+## 2025-06-04 - Unscoped Data Access (BOLA/IDOR)
+**Vulnerability:** The `GET /api/activity` endpoint returned all activity logs in the system without filtering by the authenticated user, exposing sensitive data across tenant boundaries.
+**Learning:** `findMany` operations on shared tables (like `ActivityLog`) must always include a mandatory `where` clause scoping the query to the authenticated user or their context (team). Relying on default behavior or client-side filtering is catastrophic.
+**Prevention:** Enforce strict data scoping in all list endpoints. Use the authenticated user's ID as a primary filter key in every database query that returns user-specific data.
