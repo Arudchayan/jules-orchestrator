@@ -1,4 +1,4 @@
-interface CronSchedule {
+export interface CronSchedule {
     minutes: Set<number>;
     hours: Set<number>;
     days: Set<number>;
@@ -88,10 +88,11 @@ const normalizeToMinute = (date: Date) => {
 // Optimization: Look ahead 5 years max to prevent infinite loops
 const MAX_LOOKAHEAD_YEARS = 5;
 
-export const getNextRun = (cron: string, fromDate: Date) => {
-    const schedule = parseCronExpression(cron);
-    if (!schedule) return undefined;
-
+/**
+ * Optimized helper to find next run given a pre-parsed schedule.
+ * Avoids re-parsing the cron string.
+ */
+export const findNextRun = (schedule: CronSchedule, fromDate: Date): string | undefined => {
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() + 60000); // Start from next minute
 
@@ -132,10 +133,18 @@ export const getNextRun = (cron: string, fromDate: Date) => {
     return undefined;
 };
 
-export const getLastRun = (cron: string, fromDate: Date) => {
+export const getNextRun = (cron: string, fromDate: Date) => {
     const schedule = parseCronExpression(cron);
     if (!schedule) return undefined;
 
+    return findNextRun(schedule, fromDate);
+};
+
+/**
+ * Optimized helper to find last run given a pre-parsed schedule.
+ * Avoids re-parsing the cron string.
+ */
+export const findLastRun = (schedule: CronSchedule, fromDate: Date): string | undefined => {
     let candidate = normalizeToMinute(fromDate);
     candidate = new Date(candidate.getTime() - 60000); // Start from previous minute
 
@@ -176,25 +185,26 @@ export const getLastRun = (cron: string, fromDate: Date) => {
     return undefined;
 };
 
+export const getLastRun = (cron: string, fromDate: Date) => {
+    const schedule = parseCronExpression(cron);
+    if (!schedule) return undefined;
+
+    return findLastRun(schedule, fromDate);
+};
+
 export const getNextRuns = (cron: string, count: number = 5, fromDate: Date = new Date()): string[] => {
     const runs: string[] = [];
 
-    // Parse once to validate
+    // Parse once to validate and reuse
     const schedule = parseCronExpression(cron);
     if (!schedule) return [];
 
     let current = fromDate;
 
-    // Use the optimized logic iteratively
-    // Ideally we would refactor the optimized logic into a helper that takes 'schedule'
-    // to avoid re-parsing, but for small 'count' this is fine.
-    // If we wanted to go further, we could extract `findNext(schedule, fromDate)`
-
     for (let i = 0; i < count; i++) {
-        // We reuse getNextRun but pass the previously found date
-        // Note: getNextRun parses cron string again.
-        // Given the significant speedup of the search, parsing overhead is acceptable here.
-        const next = getNextRun(cron, current);
+        // Optimization: Use findNextRun with pre-parsed schedule
+        // This avoids re-parsing the cron string 'count' times
+        const next = findNextRun(schedule, current);
         if (!next) break;
         runs.push(next);
         current = new Date(next);
