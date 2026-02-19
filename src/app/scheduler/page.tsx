@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
 import { getNextRuns } from "@/lib/scheduler"
+import { describeCron } from "@/lib/cron-description"
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -62,6 +63,10 @@ export default function SchedulerPage() {
     } catch {
       return []
     }
+  }, [cron])
+
+  const cronDescription = useMemo(() => {
+    return describeCron(cron)
   }, [cron])
 
   const handleSave = () => {
@@ -239,9 +244,16 @@ export default function SchedulerPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-[10px] text-muted-foreground/70 mt-1">
-                Format: Minute Hour Day Month Weekday
-              </p>
+              <div className="mt-1">
+                {cronDescription && (
+                    <p className="text-xs font-medium text-primary mb-0.5">
+                        {cronDescription}
+                    </p>
+                )}
+                <p className="text-[10px] text-muted-foreground/70">
+                    Format: Minute Hour Day Month Weekday
+                </p>
+              </div>
             </div>
           </div>
 
