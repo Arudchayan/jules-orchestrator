@@ -1,21 +1,9 @@
-# Innovator's Journal
+2024-05-23 — Unlock Workflow Logic Engines
+Opportunity:
+The visual workflow builder allowed users to add "Condition" and "Notification" steps, but the underlying execution engine (`src/lib/store.ts`) silently ignored them, executing steps linearly. This created a disconnect between the UI promise (smart workflows) and the reality (dumb scripts).
 
-2024-05-22 — Codebase Health Dashboard
-Opportunity: The backend already has a robust `CodebaseHealth` model and service (`src/lib/codebase-health.ts`) with a corresponding API (`src/app/api/health/route.ts`), but there is absolutely no frontend UI to visualize this data. Users are flying blind regarding their technical debt and code quality trends.
-Learning: The application uses `recharts` for visualization, dynamically imported to save bundle size. I should follow this pattern.
-Prevention: Ensure `recharts` components are dynamically imported.
+Learning:
+The project had a sophisticated server-side `workflow-engine.ts` that was seemingly unused for client-side execution. The client-side logic in `store.ts` was a simple loop. By refactoring the client-side engine to support graph traversal and logic evaluation, we unlocked significant value without new UI work.
 
-2024-05-23 — Workflow Export/Import & Duplication
-Opportunity: Users needed a way to share workflows or back them up individually. Additionally, there was no "Duplicate Workflow" feature. Implementing Export/Import solves both, as Importing an exported workflow acts as a duplicate operation.
-Learning: When importing complex nested structures like Workflows (with Steps referencing each other), simple ID regeneration is insufficient. One must create a map of OldID -> NewID and update all internal references (e.g. `nextStepId`, `conditionTrueStepId`) to maintain integrity while avoiding collisions.
-Prevention: Always verify referential integrity when regenerating IDs for imported data structures.
-
-2024-05-24 — Command Menu Dynamic Data
-Opportunity: The global `CommandMenu` was static. Integrating it with dynamic data (Sessions, Workflows) transforms it from a simple navigation tool into a powerful search interface.
-Learning: `cmdk` components in `src/components/command-menu.tsx` can seamlessly integrate with `useQuery` hooks. However, simply using `useQuery` can cause fetching on every render if not handled carefully. Disabling the query when the menu is closed (`enabled: open`) is a crucial performance optimization.
-Prevention: Ensure global components that fetch data only do so when active/visible.
-
-2024-05-24 — Autopilot Queue Management
-Opportunity: The Autopilot queue was a FIFO black box. Users could only clear it entirely. Adding granular control (remove/reorder) empowers users to guide the agent without full resets.
-Learning: The Autopilot `tick` loop snapshots the queue state at the start of its async operation. Concurrent modifications (like reordering) during an active `tick` cycle would be overwritten when the cycle completes and updates state.
-Prevention: Disable queue modification actions in the UI while the Autopilot is active (`isActive` is true) to prevent race conditions and data loss.
+Prevention:
+Always verify that "Visual" features are backed by execution logic. The presence of a UI component (like a "Condition" node) doesn't guarantee the backend supports it.

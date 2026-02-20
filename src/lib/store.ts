@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 import { getLastRun, getNextRun } from "./scheduler";
 import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
 
@@ -296,52 +297,146 @@ export const useAppStore = create<AppState>()(
                 const sessionIds: string[] = [];
                 const skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[] = [];
 
-                for (const step of workflow.steps) {
-                    if (step.type === "session") {
-                        const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
-                        if (!prompt) {
+                // Execution Context
+                const context: {
+                    lastSession?: Session;
+                    lastSessionId?: string;
+                    lastStepType?: string;
+                    lastStepId?: string;
+                    stepResults: Record<string, unknown>;
+                } = { stepResults: {} };
+
+                // Helpers for logic evaluation
+                const resolveValue = (val: unknown): any => {
+                    if (typeof val !== "string") return val;
+                    if (val === "$lastSessionState") return context.lastSession?.state;
+                    if (val === "$lastSessionId") return context.lastSessionId;
+                    if (val === "$lastStepType") return context.lastStepType;
+                    if (val === "$lastStepId") return context.lastStepId;
+                    return val;
+                };
+
+                const evaluate = (left: any, op: string, right: any): boolean => {
+                    switch (op) {
+                        case "equals": return left == right;
+                        case "not_equals": return left != right;
+                        case "contains": return String(left).includes(String(right));
+                        case "greater_than": return Number(left) > Number(right);
+                        case "less_than": return Number(left) < Number(right);
+                        case "truthy": return !!left;
+                        default: return !!left;
+                    }
+                };
+
+                // Determine Start Step
+                let currentStepId: string | undefined;
+
+                // 1. Try to find start from layout (Visual Editor)
+                if (workflow.layoutJson) {
+                    try {
+                        const layout = JSON.parse(workflow.layoutJson);
+                        const startEdge = Array.isArray(layout.edges)
+                            ? layout.edges.find((e: any) => e.source === "start")
+                            : undefined;
+                        if (startEdge) {
+                            currentStepId = startEdge.target;
+                        }
+                    } catch (e) {
+                        console.warn("Failed to parse layoutJson", e);
+                    }
+                }
+
+                // 2. Fallback: Use first step in array if no layout or start edge found
+                if (!currentStepId && workflow.steps.length > 0) {
+                    currentStepId = workflow.steps[0].id;
+                }
+
+                let stepCount = 0;
+                const MAX_STEPS = 100; // Circuit breaker for loops
+
+                while (currentStepId && stepCount < MAX_STEPS) {
+                    const step = workflow.steps.find((s) => s.id === currentStepId);
+                    if (!step) break;
+
+                    stepCount++;
+
+                    let nextId: string | undefined = step.nextStepId;
+                    context.lastStepId = step.id;
+                    context.lastStepType = step.type;
+
+                    try {
+                        if (step.type === "session") {
+                            const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
+                            if (!prompt) {
+                                skippedSteps.push({
+                                    id: step.id,
+                                    type: step.type,
+                                    reason: "Missing prompt template.",
+                                });
+                            } else {
+                                const sourceOverride =
+                                    typeof step.config.source === "string" ? step.config.source : source.name;
+                                const branchOverride =
+                                    typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
+
+                                const session = await client.createSession({
+                                    prompt,
+                                    title: workflow.name,
+                                    sourceContext: {
+                                        source: sourceOverride,
+                                        githubRepoContext: { startingBranch: branchOverride },
+                                    },
+                                    requirePlanApproval: true,
+                                });
+
+                                sessionIds.push(getSessionId(session));
+                                context.lastSession = session;
+                                context.lastSessionId = getSessionId(session);
+                                context.stepResults[step.id] = session;
+                            }
+                        } else if (step.type === "delay") {
+                            const delay = Number(step.config.delay);
+                            if (Number.isFinite(delay) && delay > 0) {
+                                await new Promise((resolve) => {
+                                    setTimeout(resolve, delay * 1000);
+                                });
+                            }
+                        } else if (step.type === "notification") {
+                            const message = step.config.message as string;
+                            if (message) {
+                                toast.info(message);
+                            }
+                        } else if (step.type === "condition") {
+                            const left = resolveValue(step.config.left);
+                            const right = resolveValue(step.config.right);
+                            const op = (step.config.operator as string) || "truthy";
+                            const result = evaluate(left, op, right);
+
+                            context.stepResults[step.id] = { result };
+
+                            if (result) {
+                                if (step.conditionTrueStepId) nextId = step.conditionTrueStepId;
+                            } else {
+                                if (step.conditionFalseStepId) nextId = step.conditionFalseStepId;
+                            }
+                        } else {
                             skippedSteps.push({
                                 id: step.id,
                                 type: step.type,
-                                reason: "Missing prompt template.",
+                                reason: "Step type not supported yet.",
                             });
-                            continue;
                         }
-
-                        const sourceOverride =
-                            typeof step.config.source === "string" ? step.config.source : source.name;
-                        const branchOverride =
-                            typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
-
-                        const session = await client.createSession({
-                            prompt,
-                            title: workflow.name,
-                            sourceContext: {
-                                source: sourceOverride,
-                                githubRepoContext: { startingBranch: branchOverride },
-                            },
-                            requirePlanApproval: true,
+                    } catch (err) {
+                        const message = err instanceof Error ? err.message : String(err);
+                        console.error(`Step ${step.id} failed`, err);
+                        skippedSteps.push({
+                            id: step.id,
+                            type: step.type,
+                            reason: `Failed: ${message}`,
                         });
-
-                        sessionIds.push(getSessionId(session));
-                        continue;
                     }
 
-                    if (step.type === "delay") {
-                        const delay = Number(step.config.delay);
-                        if (Number.isFinite(delay) && delay > 0) {
-                            await new Promise((resolve) => {
-                                setTimeout(resolve, delay * 1000);
-                            });
-                        }
-                        continue;
-                    }
-
-                    skippedSteps.push({
-                        id: step.id,
-                        type: step.type,
-                        reason: "Step type not supported yet.",
-                    });
+                    currentStepId = nextId;
                 }
 
                 return { sessionIds, skippedSteps };
