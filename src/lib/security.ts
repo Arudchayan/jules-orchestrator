@@ -5,16 +5,27 @@ import { lookup } from "dns/promises";
 /**
  * Validates if an IP address is safe (not private/loopback)
  */
-function isIpSafe(ip: string): boolean {
+export function isIpSafe(ip: string): boolean {
   if (!isIP(ip)) return false;
 
-  // IPv6 mapped IPv4 (e.g. ::ffff:127.0.0.1)
-  if (ip.toLowerCase().startsWith("::ffff:")) {
-    const suffix = ip.substring(7);
-    if (isIP(suffix) === 4) {
-      return isIpSafe(suffix);
+  // Normalize IPv6 to handle expanded formats (e.g. 0:0:0:0:0:0:0:1 -> ::1)
+  if (isIP(ip) === 6) {
+    try {
+      const ipWithBrackets = ip.includes(":") && !ip.startsWith("[") ? `[${ip}]` : ip;
+      const u = new URL(`http://${ipWithBrackets}`);
+      let normalized = u.hostname;
+      if (normalized.startsWith("[") && normalized.endsWith("]")) {
+        normalized = normalized.slice(1, -1);
+      }
+      ip = normalized;
+    } catch {
+      return false;
     }
-    // Block non-standard/hex mapped addresses (e.g. ::ffff:7f00:1) to be safe
+  }
+
+  // Block all addresses starting with :: (Reserved 0000::/8)
+  // This includes Loopback (::1), Unspecified (::), Mapped (::ffff:), and Compatible (::a.b.c.d)
+  if (ip.startsWith("::")) {
     return false;
   }
 
@@ -46,7 +57,6 @@ function isIpSafe(ip: string): boolean {
   // IPv6 checks (basic)
   if (ip.startsWith("fc") || ip.startsWith("fd")) return false; // Unique local
   if (ip.startsWith("fe80")) return false; // Link-local
-  if (ip === "::1" || ip === "::") return false; // Loopback & Unspecified
 
   return true;
 }
