@@ -86,9 +86,9 @@ export default function WorkflowsPage() {
   }
 
   const filteredWorkflows = useMemo(() => {
+    const query = searchQuery.toLowerCase()
     return workflows
       .filter((workflow) => {
-        const query = searchQuery.toLowerCase()
         return (
           workflow.name.toLowerCase().includes(query) ||
           (workflow.description?.toLowerCase() || "").includes(query)
@@ -99,7 +99,8 @@ export default function WorkflowsPage() {
           return a.name.localeCompare(b.name)
         }
         if (sortBy === "createdAt") {
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          // Optimization: Compare ISO strings directly instead of parsing Dates
+          return b.createdAt.localeCompare(a.createdAt)
         }
         if (sortBy === "stepsCount") {
           return b.steps.length - a.steps.length
