@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play, Copy } from "@/components/icons"
+import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play, Copy, History } from "@/components/icons"
 import { useState, useMemo } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
@@ -55,6 +55,13 @@ export default function SchedulerPage() {
   const [cron, setCron] = useState("0 0 * * *")
   const [enabled, setEnabled] = useState(true)
   const [runningJobId, setRunningJobId] = useState<string | null>(null)
+  const [historyJobId, setHistoryJobId] = useState<string | null>(null)
+
+  const selectedJobHistory = useMemo(() => {
+    if (!historyJobId) return []
+    const job = scheduledJobs.find((j) => j.id === historyJobId)
+    return job?.runHistory || []
+  }, [scheduledJobs, historyJobId])
 
   const nextRuns = useMemo(() => {
     if (!cron) return []
@@ -135,18 +142,40 @@ export default function SchedulerPage() {
           const result = await promise
           const typedResult = result as { sessionIds?: string[] } | null
           const sessionCount = typedResult?.sessionIds?.length ?? 0
+          const resultSummary = `Manual Run: ${sessionCount} session(s) created`
+
+          const updatedHistory = [
+            {
+                timestamp: new Date().toISOString(),
+                status: "success" as const,
+                message: resultSummary,
+            },
+            ...(job.runHistory || []),
+          ].slice(0, 10)
 
           updateScheduledJob(job.id, {
               lastRun: new Date().toISOString(),
               lastRunStatus: "success",
-              lastRunResult: `Manual Run: ${sessionCount} session(s) created`,
+              lastRunResult: resultSummary,
+              runHistory: updatedHistory,
           })
       } catch (error) {
           const err = error instanceof Error ? error : new Error(String(error))
+
+          const updatedHistory = [
+            {
+                timestamp: new Date().toISOString(),
+                status: "failure" as const,
+                message: err.message,
+            },
+            ...(job.runHistory || []),
+          ].slice(0, 10)
+
           updateScheduledJob(job.id, {
               lastRun: new Date().toISOString(),
               lastRunStatus: "failure",
               lastRunResult: err.message,
+              runHistory: updatedHistory,
           })
       } finally {
           setRunningJobId(null)
@@ -377,6 +406,15 @@ export default function SchedulerPage() {
                   <Copy className="h-4 w-4" />
               </Button>
               <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setHistoryJobId(job.id)}
+                  className="text-muted-foreground hover:text-foreground"
+                  title="View Run History"
+              >
+                  <History className="h-4 w-4" />
+              </Button>
+              <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => updateScheduledJob(job.id, { enabled: !job.enabled })}
@@ -421,6 +459,45 @@ export default function SchedulerPage() {
               Delete
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!historyJobId} onOpenChange={(open) => !open && setHistoryJobId(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Execution History</DialogTitle>
+            <DialogDescription>
+              Recent runs for {historyJobId ? getWorkflowName(scheduledJobs.find(j => j.id === historyJobId)?.workflowId || "") : "this job"}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+            {selectedJobHistory.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm">
+                    No history recorded yet.
+                </div>
+            ) : (
+                selectedJobHistory.map((run, i) => (
+                    <div key={i} className="flex gap-3 items-start p-3 rounded-lg border bg-muted/20">
+                        <div className={`mt-0.5 ${run.status === 'success' ? 'text-emerald-500' : 'text-destructive'}`}>
+                            {run.status === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+                        </div>
+                        <div className="flex-1 space-y-1">
+                            <div className="flex justify-between items-center">
+                                <span className={`text-xs font-medium uppercase ${run.status === 'success' ? 'text-emerald-600' : 'text-destructive'}`}>
+                                    {run.status}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">
+                                    {new Date(run.timestamp).toLocaleString()}
+                                </span>
+                            </div>
+                            <p className="text-xs text-foreground/90 leading-relaxed">
+                                {run.message}
+                            </p>
+                        </div>
+                    </div>
+                ))
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>
