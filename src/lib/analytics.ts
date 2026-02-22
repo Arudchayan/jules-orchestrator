@@ -135,20 +135,22 @@ export function calculateSessionMetrics(
     const trigger = session.triggeredBy || "manual";
     byTrigger[trigger] = (byTrigger[trigger] || 0) + 1;
 
+    // Optimized: Pre-calculate timestamp to avoid redundant getTime() calls and checks
+    const createdAtTime = session.createdAt instanceof Date
+      ? session.createdAt.getTime()
+      : new Date(session.createdAt).getTime();
+
     // Duration
     if (session.state === "COMPLETED" && session.completedAt) {
-      // Optimized: Avoid redundant new Date() if already Date objects
-      const start = session.createdAt instanceof Date ? session.createdAt.getTime() : new Date(session.createdAt).getTime();
-      const end = session.completedAt instanceof Date ? session.completedAt.getTime() : new Date(session.completedAt).getTime();
-      totalDuration += (end - start) / 1000;
+      const completedAtTime = session.completedAt instanceof Date
+        ? session.completedAt.getTime()
+        : new Date(session.completedAt).getTime();
+      totalDuration += (completedAtTime - createdAtTime) / 1000;
       completedWithDurationCount++;
     }
 
     // Daily breakdown
-    // Optimized: Use numeric day ID for O(1) lookup avoiding Date->String conversion
-    const createdAtTime = session.createdAt instanceof Date
-      ? session.createdAt.getTime()
-      : new Date(session.createdAt).getTime();
+    // Optimized: Use numeric day ID for O(1) lookup
     const dayId = Math.floor(createdAtTime / MS_PER_DAY);
 
     const dayBucket = dailyDataMap.get(dayId);
