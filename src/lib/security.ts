@@ -5,8 +5,25 @@ import { lookup } from "dns/promises";
 /**
  * Validates if an IP address is safe (not private/loopback)
  */
-function isIpSafe(ip: string): boolean {
+export function isIpSafe(ip: string): boolean {
   if (!isIP(ip)) return false;
+
+  // Canonicalize IPv6 addresses to prevent bypasses (e.g. 0:0:0:0:0:0:0:1 vs ::1)
+  if (isIP(ip) === 6) {
+    try {
+      // Create a URL to leverage standard IPv6 canonicalization
+      const url = new URL(`http://[${ip}]`);
+      let hostname = url.hostname;
+      // Remove brackets if present (URL.hostname adds them for IPv6)
+      if (hostname.startsWith('[') && hostname.endsWith(']')) {
+        hostname = hostname.slice(1, -1);
+      }
+      ip = hostname;
+    } catch {
+      // If canonicalization fails, treat as unsafe/invalid
+      return false;
+    }
+  }
 
   // IPv6 mapped IPv4 (e.g. ::ffff:127.0.0.1)
   if (ip.toLowerCase().startsWith("::ffff:")) {
