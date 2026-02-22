@@ -93,6 +93,7 @@ export interface ScheduledJob {
     nextRun?: string;
     lastRunStatus?: "success" | "failure";
     lastRunResult?: string;
+    runHistory?: { timestamp: string; status: "success" | "failure"; message: string }[];
 }
 
 // Model Types
