@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 import { getLastRun, getNextRun } from "./scheduler";
 import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
+import { executeWorkflow } from "./workflows";
 
 // Storage size limits to prevent localStorage quota issues
 const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
@@ -278,71 +280,52 @@ export const useAppStore = create<AppState>()(
                     throw new Error("Add at least one step before running this workflow.");
                 }
 
+                // Try to get a source for fallback
                 const client = getJulesClient();
-                if (!client) {
-                    throw new Error("Set your Jules API key in Settings before running workflows.");
+                let sourceFallback: { sourceId: string; branch?: string } | undefined;
+
+                if (client) {
+                    let source = get().sources[0];
+                    if (!source) {
+                        try {
+                            const sourceResponse = await client.listSources(1);
+                            source = sourceResponse.sources?.[0];
+                        } catch (err) {
+                            console.warn("Failed to fetch default source fallback:", err);
+                            // Ignore error, executeWorkflow will handle missing sources per step if needed
+                        }
+                    }
+
+                    if (source) {
+                        sourceFallback = {
+                            sourceId: source.name,
+                            branch: source.githubRepo?.defaultBranch?.displayName || "main",
+                        };
+                    }
                 }
 
-                let source = get().sources[0];
-                if (!source) {
-                    const sourceResponse = await client.listSources(1);
-                    source = sourceResponse.sources?.[0];
-                }
+                const result = await executeWorkflow(workflow, {
+                    sourceFallback,
+                    onNotification: (message, step) => {
+                        toast.info(step.name || "Workflow Notification", {
+                            description: message,
+                        });
+                    },
+                });
 
-                if (!source) {
-                    throw new Error("No repositories available. Connect one in Settings.");
-                }
-
-                const defaultBranch = source.githubRepo?.defaultBranch?.displayName || "main";
                 const sessionIds: string[] = [];
                 const skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[] = [];
 
-                for (const step of workflow.steps) {
-                    if (step.type === "session") {
-                        const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
-                        if (!prompt) {
-                            skippedSteps.push({
-                                id: step.id,
-                                type: step.type,
-                                reason: "Missing prompt template.",
-                            });
-                            continue;
-                        }
-
-                        const sourceOverride =
-                            typeof step.config.source === "string" ? step.config.source : source.name;
-                        const branchOverride =
-                            typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
-
-                        const session = await client.createSession({
-                            prompt,
-                            title: workflow.name,
-                            sourceContext: {
-                                source: sourceOverride,
-                                githubRepoContext: { startingBranch: branchOverride },
-                            },
-                            requirePlanApproval: true,
+                for (const execution of result.stepExecutions) {
+                    if (execution.status === "skipped") {
+                        skippedSteps.push({
+                            id: execution.stepId,
+                            type: execution.type,
+                            reason: (execution.output?.reason as string) || "Skipped",
                         });
-
-                        sessionIds.push(getSessionId(session));
-                        continue;
+                    } else if (execution.type === "session" && execution.output?.sessionId) {
+                        sessionIds.push(execution.output.sessionId as string);
                     }
-
-                    if (step.type === "delay") {
-                        const delay = Number(step.config.delay);
-                        if (Number.isFinite(delay) && delay > 0) {
-                            await new Promise((resolve) => {
-                                setTimeout(resolve, delay * 1000);
-                            });
-                        }
-                        continue;
-                    }
-
-                    skippedSteps.push({
-                        id: step.id,
-                        type: step.type,
-                        reason: "Step type not supported yet.",
-                    });
                 }
 
                 return { sessionIds, skippedSteps };
