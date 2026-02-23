@@ -111,6 +111,57 @@ export function calculateBackoff(
   return Math.floor(exponentialDelay + jitterAmount);
 }
 
+const SECRET_REDACTORS: Array<{
+  pattern: RegExp;
+  replacement: (match: string, ...args: any[]) => string;
+}> = [
+  {
+    pattern: /([a-z]+:\/\/[^:]+):([^@]+)@/g,
+    replacement: (_m, p1) => `${p1}:••••••••@`,
+  },
+  {
+    pattern: /(sk[_-][a-zA-Z0-9_-]{32,})/g,
+    replacement: (m) => `${m.substring(0, 8)}••••••••`,
+  },
+  {
+    pattern: /(gh[pousr]_[a-zA-Z0-9]{36,})/g,
+    replacement: (m) => `${m.substring(0, 4)}••••••••`,
+  },
+  {
+    pattern: /-----BEGIN [A-Z ]+ PRIVATE KEY-----[\s\S]*?-----END [A-Z ]+ PRIVATE KEY-----/g,
+    replacement: (m) => {
+      const header = m.match(/-----BEGIN [A-Z ]+ PRIVATE KEY-----/)?.[0] || "";
+      const footer = m.match(/-----END [A-Z ]+ PRIVATE KEY-----/)?.[0] || "";
+      return `${header}\n••••••••\n${footer}`;
+    },
+  },
+  {
+    pattern: /(AKIA[0-9A-Z]{16})/g,
+    replacement: (m) => `${m.substring(0, 4)}••••••••`,
+  },
+  {
+    pattern: /(xox[baprs]-[0-9]+-[A-Za-z0-9]+)/g,
+    replacement: (m) => `${m.substring(0, 5)}••••••••`,
+  },
+  {
+    pattern: /(npm_[A-Za-z0-9]{36})/g,
+    replacement: (m) => `${m.substring(0, 4)}••••••••`,
+  },
+  {
+    pattern: /(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/g,
+    replacement: (m) => `${m.substring(0, 3)}••••••••`,
+  },
+];
+
+export function redactSecrets(text: string): string {
+  if (!text) return text;
+  let redacted = text;
+  for (const { pattern, replacement } of SECRET_REDACTORS) {
+    redacted = redacted.replace(pattern, replacement);
+  }
+  return redacted;
+}
+
 /**
  * Build a prompt for Jules based on error context
  */
@@ -125,19 +176,19 @@ export function buildAutoFixPrompt(context: {
   let prompt = `Fix the following ${context.errorType}:\n\n`;
 
   if (context.errorMessage) {
-    prompt += `Error: ${context.errorMessage}\n\n`;
+    prompt += `Error: ${redactSecrets(context.errorMessage)}\n\n`;
   }
 
   if (context.stackTrace) {
-    prompt += `Stack trace:\n\`\`\`\n${truncate(context.stackTrace, 2000)}\n\`\`\`\n\n`;
+    prompt += `Stack trace:\n\`\`\`\n${redactSecrets(truncate(context.stackTrace, 2000))}\n\`\`\`\n\n`;
   }
 
   if (context.buildOutput) {
-    prompt += `Build output:\n\`\`\`\n${truncate(context.buildOutput, 2000)}\n\`\`\`\n\n`;
+    prompt += `Build output:\n\`\`\`\n${redactSecrets(truncate(context.buildOutput, 2000))}\n\`\`\`\n\n`;
   }
 
   if (context.testOutput) {
-    prompt += `Test output:\n\`\`\`\n${truncate(context.testOutput, 2000)}\n\`\`\`\n\n`;
+    prompt += `Test output:\n\`\`\`\n${redactSecrets(truncate(context.testOutput, 2000))}\n\`\`\`\n\n`;
   }
 
   if (context.file) {

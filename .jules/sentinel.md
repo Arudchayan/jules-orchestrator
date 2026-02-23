@@ -47,3 +47,8 @@
 **Vulnerability:** The `GET /api/activity` endpoint returned all activity logs in the system without filtering by the authenticated user, exposing sensitive data across tenant boundaries.
 **Learning:** `findMany` operations on shared tables (like `ActivityLog`) must always include a mandatory `where` clause scoping the query to the authenticated user or their context (team). Relying on default behavior or client-side filtering is catastrophic.
 **Prevention:** Enforce strict data scoping in all list endpoints. Use the authenticated user's ID as a primary filter key in every database query that returns user-specific data.
+
+## 2025-06-05 - AI Data Leakage in Auto-Fix
+**Vulnerability:** The auto-fix feature sent raw error logs and stack traces to the AI provider, potentially exposing environment variables, database credentials, and internal paths.
+**Learning:** AI prompts are an external data sink. Any data sent to an LLM must be treated as public exposure, similar to logging.
+**Prevention:** Implemented a centralized `redactSecrets` utility that sanitizes all inputs to AI prompts, masking API keys, tokens, and private keys.
