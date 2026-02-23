@@ -10,6 +10,8 @@ const MAX_TEMPLATES = 50;
 const MAX_SKILLS = 50;
 const MAX_RUNBOOKS = 100;
 
+let storageCheckTimeout: ReturnType<typeof setTimeout> | null = null;
+
 /**
  * Checks if the state is within storage size limits
  * Logs a warning if approaching limit
@@ -543,8 +545,15 @@ export const useAppStore = create<AppState>()(
                     runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
                 };
 
-                // Check storage size before persisting
-                checkStorageSize(limitedState);
+                // Check storage size before persisting (debounced to avoid blocking main thread)
+                if (storageCheckTimeout) {
+                    clearTimeout(storageCheckTimeout);
+                }
+
+                storageCheckTimeout = setTimeout(() => {
+                    checkStorageSize(limitedState);
+                    storageCheckTimeout = null;
+                }, 2000);
 
                 return limitedState;
             },
