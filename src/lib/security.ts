@@ -8,27 +8,24 @@ import { lookup } from "dns/promises";
 export function isIpSafe(ip: string): boolean {
   if (!isIP(ip)) return false;
 
-  // Canonicalize IPv6 to catch non-standard representations
+  // Normalize IPv6 to handle expanded formats (e.g. 0:0:0:0:0:0:0:1 -> ::1)
   if (isIP(ip) === 6) {
     try {
-      // Use URL parser to normalize IPv6 address
-      // Wrap in brackets for URL constructor
-      const normalized = new URL(`http://[${ip}]`).hostname;
-      // hostname includes brackets, e.g. "[::1]"
-      if (normalized === "[::1]" || normalized === "[::]") return false;
+      const ipWithBrackets = ip.includes(":") && !ip.startsWith("[") ? `[${ip}]` : ip;
+      const u = new URL(`http://${ipWithBrackets}`);
+      let normalized = u.hostname;
+      if (normalized.startsWith("[") && normalized.endsWith("]")) {
+        normalized = normalized.slice(1, -1);
+      }
+      ip = normalized;
     } catch {
-      // If normalization fails, treat as unsafe just in case
       return false;
     }
   }
 
-  // IPv6 mapped IPv4 (e.g. ::ffff:127.0.0.1)
-  if (ip.toLowerCase().startsWith("::ffff:")) {
-    const suffix = ip.substring(7);
-    if (isIP(suffix) === 4) {
-      return isIpSafe(suffix);
-    }
-    // Block non-standard/hex mapped addresses (e.g. ::ffff:7f00:1) to be safe
+  // Block all addresses starting with :: (Reserved 0000::/8)
+  // This includes Loopback (::1), Unspecified (::), Mapped (::ffff:), and Compatible (::a.b.c.d)
+  if (ip.startsWith("::")) {
     return false;
   }
 
@@ -60,7 +57,6 @@ export function isIpSafe(ip: string): boolean {
   // IPv6 checks (basic)
   if (ip.startsWith("fc") || ip.startsWith("fd")) return false; // Unique local
   if (ip.startsWith("fe80")) return false; // Link-local
-  if (ip === "::1" || ip === "::") return false; // Loopback & Unspecified
 
   return true;
 }

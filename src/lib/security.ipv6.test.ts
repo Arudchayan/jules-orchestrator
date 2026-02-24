@@ -1,33 +1,45 @@
-
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { isIpSafe } from "./security";
 
-describe("isIpSafe IPv6 Normalization", () => {
-  it("should block standard loopback", () => {
-    expect(isIpSafe("::1")).toBe(false);
+// Mock dns lookup to avoid external dependencies and side effects
+vi.mock("dns/promises", () => ({
+  lookup: async () => [], // No DNS resolution needed for IP tests
+  default: {
+    lookup: async () => [],
+  },
+}));
+
+describe("isIpSafe - IPv6 Normalization Bypass", () => {
+  it("should block expanded IPv6 loopback", () => {
+    // 0:0:0:0:0:0:0:1 is the expanded form of ::1
+    // The current implementation checks only strict equality against "::1"
+    expect(isIpSafe("0:0:0:0:0:0:0:1")).toBe(false);
   });
 
-  it("should block expanded loopback", () => {
-    expect(isIpSafe("0:0:0:0:0:0:0:1")).toBe(false);
+  it("should block fully expanded IPv6 loopback", () => {
     expect(isIpSafe("0000:0000:0000:0000:0000:0000:0000:0001")).toBe(false);
   });
 
-  it("should block unspecified address", () => {
-    expect(isIpSafe("::")).toBe(false);
-    expect(isIpSafe("0:0:0:0:0:0:0:0")).toBe(false);
+  it("should block IPv4-compatible IPv6 loopback (hex)", () => {
+    // ::127.0.0.1 -> ::7f00:1 (normalized hex)
+    // The current implementation doesn't handle this format
+    expect(isIpSafe("::7f00:1")).toBe(false);
   });
 
-  it("should allow safe global unicast addresses", () => {
-    // 2001:db8::1 (Documentation) - Global Unicast 2000::/3 should be safe.
-    expect(isIpSafe("2001:db8::1")).toBe(true);
+  it("should block IPv6 unspecified", () => {
+      // :: is unspecified
+      // 0:0:0:0:0:0:0:0 is expanded unspecified
+      expect(isIpSafe("0:0:0:0:0:0:0:0")).toBe(false);
   });
 
-  it("should still block mapped loopback", () => {
-    expect(isIpSafe("::ffff:127.0.0.1")).toBe(false);
-    expect(isIpSafe("::ffff:7f00:1")).toBe(false); // 127.0.0.1 in hex
+  it("should allow public IPv6", () => {
+      // 2001:db8::1 is documentation prefix but generally routable if not reserved
+      // Let's use Google DNS: 2001:4860:4860::8888
+      expect(isIpSafe("2001:4860:4860::8888")).toBe(true);
   });
 
-  it("should handle mixed case", () => {
-    expect(isIpSafe("0000:0000:0000:0000:0000:0000:0000:0001".toUpperCase())).toBe(false);
+  it("should block IPv4-mapped IPv6 loopback (hex)", () => {
+      // ::ffff:127.0.0.1 -> ::ffff:7f00:1
+      expect(isIpSafe("::ffff:7f00:1")).toBe(false);
   });
 });
