@@ -56,6 +56,7 @@ export {
     AlertTriangle,
     Info,
     Clock,
+    History,
 } from "lucide-react";
 
 // Content Types

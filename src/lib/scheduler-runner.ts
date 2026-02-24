@@ -121,10 +121,25 @@ export class SchedulerRunner {
             const sessionCount = typedResult?.sessionIds?.length ?? 0;
             const resultSummary = `Success: ${sessionCount} session(s) created`;
 
+            // Get fresh history
+            const currentJobs = this.callbacks.getJobs();
+            const currentJob = currentJobs.find((j) => j.id === job.id);
+            const history = currentJob?.runHistory || [];
+
+            const updatedHistory = [
+                {
+                    timestamp: new Date().toISOString(),
+                    status: "success" as const,
+                    message: resultSummary,
+                },
+                ...history,
+            ].slice(0, 10);
+
             this.callbacks.updateJob(job.id, {
                 lastRun: new Date().toISOString(),
                 lastRunStatus: "success",
                 lastRunResult: resultSummary,
+                runHistory: updatedHistory,
             });
 
             this.callbacks.onJobComplete?.(job, result);
@@ -132,10 +147,25 @@ export class SchedulerRunner {
             const err = error instanceof Error ? error : new Error(String(error));
             console.error(`Scheduler: Job ${job.id} failed:`, err);
             
+            // Get fresh history
+            const currentJobs = this.callbacks.getJobs();
+            const currentJob = currentJobs.find((j) => j.id === job.id);
+            const history = currentJob?.runHistory || [];
+
+            const updatedHistory = [
+                {
+                    timestamp: new Date().toISOString(),
+                    status: "failure" as const,
+                    message: err.message,
+                },
+                ...history,
+            ].slice(0, 10);
+
             this.callbacks.updateJob(job.id, {
                 lastRun: new Date().toISOString(),
                 lastRunStatus: "failure",
                 lastRunResult: err.message,
+                runHistory: updatedHistory,
             });
 
             this.callbacks.onJobError?.(job, err);
