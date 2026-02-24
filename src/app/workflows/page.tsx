@@ -86,9 +86,9 @@ export default function WorkflowsPage() {
   }
 
   const filteredWorkflows = useMemo(() => {
+    const query = searchQuery.toLowerCase()
     return workflows
       .filter((workflow) => {
-        const query = searchQuery.toLowerCase()
         return (
           workflow.name.toLowerCase().includes(query) ||
           (workflow.description?.toLowerCase() || "").includes(query)
