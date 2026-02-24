@@ -47,3 +47,8 @@
 **Vulnerability:** The `GET /api/activity` endpoint returned all activity logs in the system without filtering by the authenticated user, exposing sensitive data across tenant boundaries.
 **Learning:** `findMany` operations on shared tables (like `ActivityLog`) must always include a mandatory `where` clause scoping the query to the authenticated user or their context (team). Relying on default behavior or client-side filtering is catastrophic.
 **Prevention:** Enforce strict data scoping in all list endpoints. Use the authenticated user's ID as a primary filter key in every database query that returns user-specific data.
+
+## 2025-06-05 - TOCTOU SSRF via DNS Rebinding
+**Vulnerability:** The `validateUrlSafety` utility resolved DNS to check IP safety, but the subsequent `fetch` performed a second resolution. This gap (Time-of-Check to Time-of-Use) allowed DNS Rebinding attacks where the domain resolves to a safe IP first (during check) and an unsafe IP second (during fetch).
+**Learning:** Separate check-then-use logic is flawed for networked resources due to DNS caching/timing. The IP used for connection MUST be the same one that was validated.
+**Prevention:** Implemented `safeFetch` using `http.request` with a custom `lookup` function. This pins the resolution to the validated IP for the connection, preventing any rebinding.

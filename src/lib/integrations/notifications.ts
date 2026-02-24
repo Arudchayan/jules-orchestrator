@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 import type { NotificationPayload } from "./types";
 import { createSlackClient } from "./slack/handler";
 import { createDiscordClient } from "./discord/handler";
-import { validateUrlSafety } from "@/lib/security";
+import { validateUrlSafety, safeFetch } from "@/lib/security";
 
 interface NotificationChannel {
   id: string;
@@ -191,10 +191,6 @@ class NotificationService {
   private async sendTeams(channel: NotificationChannel, notification: NotificationPayload) {
     const { webhookUrl } = channel.config as { webhookUrl: string };
 
-    if (!await validateUrlSafety(webhookUrl)) {
-      throw new Error(`Invalid or unsafe URL: ${webhookUrl}`);
-    }
-
     // Teams uses a specific message card format
     const card = {
       "@type": "MessageCard",
@@ -225,11 +221,10 @@ class NotificationService {
       })),
     };
 
-    const response = await fetch(webhookUrl, {
+    const response = await safeFetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(card),
-      redirect: "error",
     });
 
     if (!response.ok) {
@@ -243,11 +238,7 @@ class NotificationService {
       headers?: Record<string, string>;
     };
 
-    if (!await validateUrlSafety(url)) {
-      throw new Error(`Invalid or unsafe URL: ${url}`);
-    }
-
-    const response = await fetch(url, {
+    const response = await safeFetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -260,7 +251,6 @@ class NotificationService {
         data: notification.data,
         timestamp: new Date().toISOString(),
       }),
-      redirect: "error",
     });
 
     if (!response.ok) {

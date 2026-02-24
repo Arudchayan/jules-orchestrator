@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { notificationService } from "./notifications";
 
@@ -17,19 +16,25 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-// Mock fetch
-const mockFetch = vi.fn();
-global.fetch = mockFetch;
+// Hoist safeFetch mock
+const { mockSafeFetch } = vi.hoisted(() => ({ mockSafeFetch: vi.fn() }));
+
+// Mock Security
+vi.mock("@/lib/security", () => ({
+  validateUrlSafety: vi.fn().mockResolvedValue(true),
+  safeFetch: mockSafeFetch,
+}));
 
 describe("NotificationService SSRF Vulnerability", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
-    mockFetch.mockResolvedValue({
+    // Default safe behavior
+    mockSafeFetch.mockResolvedValue({
       ok: true,
       json: async () => ({}),
       text: async () => "",
-    } as Response);
+    });
   });
 
   afterEach(() => {
@@ -49,6 +54,9 @@ describe("NotificationService SSRF Vulnerability", () => {
       },
     ]);
 
+    // Simulate safeFetch throwing error for unsafe IP
+    mockSafeFetch.mockRejectedValue(new Error("Unsafe IP address resolved: 127.0.0.1"));
+
     await notificationService.refreshChannels();
 
     const sendPromise = notificationService.send({
@@ -58,14 +66,16 @@ describe("NotificationService SSRF Vulnerability", () => {
       channels: ["webhook"],
     });
 
-    // Advance timers to skip backoff delays
     await vi.runAllTimersAsync();
 
     const results = await sendPromise;
 
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockSafeFetch).toHaveBeenCalledWith(
+        "http://localhost:3000/internal-admin",
+        expect.anything()
+    );
     expect(results[0].success).toBe(false);
-    expect(results[0].error).toContain("Invalid or unsafe URL");
+    expect(results[0].error).toContain("Unsafe IP address");
   });
 
   it("should prevent SSRF by blocking requests to private IPs (Teams)", async () => {
@@ -80,6 +90,10 @@ describe("NotificationService SSRF Vulnerability", () => {
       },
     ]);
 
+    // Simulate safeFetch throwing error for unsafe IP
+    mockSafeFetch.mockRejectedValue(new Error("Unsafe IP address resolved: 169.254.169.254"));
+
+
     await notificationService.refreshChannels();
 
     const sendPromise = notificationService.send({
@@ -93,8 +107,11 @@ describe("NotificationService SSRF Vulnerability", () => {
 
     const results = await sendPromise;
 
-    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockSafeFetch).toHaveBeenCalledWith(
+        "http://169.254.169.254/latest/meta-data",
+        expect.anything()
+    );
     expect(results[0].success).toBe(false);
-    expect(results[0].error).toContain("Invalid or unsafe URL");
+    expect(results[0].error).toContain("Unsafe IP address");
   });
 });

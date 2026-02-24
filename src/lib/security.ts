@@ -1,6 +1,9 @@
 // Security utilities
 import { isIP } from "net";
 import { lookup } from "dns/promises";
+import http from "http";
+import https from "https";
+import type { LookupOptions } from "net";
 
 /**
  * Validates if an IP address is safe (not private/loopback)
@@ -118,6 +121,73 @@ export async function validateUrlSafety(url: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Safe fetch replacement that validates IP address before connection
+ * to prevent DNS rebinding (TOCTOU) attacks.
+ */
+export async function safeFetch(urlStr: string, options: RequestInit = {}): Promise<{
+    ok: boolean;
+    status: number;
+    statusText: string;
+    text: () => Promise<string>;
+    json: <T = unknown>() => Promise<T>;
+}> {
+    const url = new URL(urlStr);
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error('Invalid protocol: only http: and https: are supported');
+    }
+
+    const requestModule = url.protocol === 'https:' ? https : http;
+
+    const requestOptions: http.RequestOptions | https.RequestOptions = {
+        method: options.method || 'GET',
+        headers: {
+            ...Object.fromEntries(new Headers(options.headers)),
+            'Host': url.hostname,
+            'Accept-Encoding': 'identity',
+        },
+        lookup: (hostname: string, _opts: LookupOptions, cb: (err: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
+             lookup(hostname)
+                 .then(({ address, family }) => {
+                     if (!isIpSafe(address)) {
+                         const err = new Error(`Unsafe IP address resolved: ${address}`);
+                         (err as any).code = 'EUNSAFEIP';
+                         cb(err as NodeJS.ErrnoException, address, family);
+                         return;
+                     }
+                     cb(null, address, family);
+                 })
+                 .catch(err => cb(err, '', 4));
+        }
+    };
+
+    return new Promise((resolve, reject) => {
+        const req = requestModule.request(url, requestOptions, (res) => {
+            const bodyChunks: Buffer[] = [];
+            res.on('data', (chunk) => bodyChunks.push(chunk));
+            res.on('end', () => {
+                const body = Buffer.concat(bodyChunks).toString('utf8');
+                resolve({
+                    ok: res.statusCode! >= 200 && res.statusCode! < 300,
+                    status: res.statusCode!,
+                    statusText: res.statusMessage || '',
+                    text: async () => body,
+                    json: async () => JSON.parse(body),
+                });
+            });
+        });
+
+        req.on('error', reject);
+
+        if (options.body) {
+            req.write(options.body);
+        }
+        req.end();
+    });
+}
+
 
 /**
  * Sanitizes a configuration object by masking sensitive values.
