@@ -647,8 +647,15 @@ export const useAppStore = create<AppState>()(
                     runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
                 };
 
-                // Check storage size before persisting
-                checkStorageSize(limitedState);
+                // Check storage size before persisting (debounced to avoid blocking main thread)
+                if (storageCheckTimeout) {
+                    clearTimeout(storageCheckTimeout);
+                }
+
+                storageCheckTimeout = setTimeout(() => {
+                    checkStorageSize(limitedState);
+                    storageCheckTimeout = null;
+                }, 2000);
 
                 return limitedState;
             },
