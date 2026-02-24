@@ -10,25 +10,36 @@ const MAX_TEMPLATES = 50;
 const MAX_SKILLS = 50;
 const MAX_RUNBOOKS = 100;
 
+let checkStorageTimeout: ReturnType<typeof setTimeout> | null = null;
+
 /**
  * Checks if the state is within storage size limits
  * Logs a warning if approaching limit
+ *
+ * Optimization: Debounced to prevent synchronous JSON.stringify blocking the main thread
+ * during rapid state updates.
  */
 function checkStorageSize(state: unknown): void {
-    try {
-        const serialized = JSON.stringify(state);
-        const sizeBytes = new Blob([serialized]).size;
-        const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
-
-        if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
-            console.warn(
-                `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
-                `Consider cleaning up old workflows/skills.`
-            );
-        }
-    } catch {
-        // Silently fail if size check errors
+    if (checkStorageTimeout) {
+        clearTimeout(checkStorageTimeout);
     }
+
+    checkStorageTimeout = setTimeout(() => {
+        try {
+            const serialized = JSON.stringify(state);
+            const sizeBytes = new Blob([serialized]).size;
+            const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
+
+            if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
+                console.warn(
+                    `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
+                    `Consider cleaning up old workflows/skills.`
+                );
+            }
+        } catch {
+            // Silently fail if size check errors
+        }
+    }, 2000);
 }
 
 // Workflow Types

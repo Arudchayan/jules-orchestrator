@@ -33,3 +33,7 @@ This journal records CRITICAL learnings about performance in this codebase.
 ## 2025-06-15 - [Cron Scheduler Optimization]
 **Learning:** Brute-force minute-by-minute iteration for next/last run calculations (O(MinutesInYear)) is extremely slow (~100ms per check for annual schedules) and scales poorly with distance to the next event.
 **Action:** Implement a field-skipping algorithm (Month -> Day -> Hour -> Minute) to jump over invalid time ranges, reducing complexity to O(1) relative to time span (constant number of field checks). Improved performance by ~86x.
+
+## 2025-06-25 - [Zustand Storage Check Optimization]
+**Learning:** Synchronous `JSON.stringify` inside Zustand's `persist` middleware (specifically in `partialize`) runs on every state update, causing main thread blocking during rapid updates.
+**Action:** Debounce side-effects like storage size checks using `setTimeout` to move the expensive serialization out of the critical update path.
