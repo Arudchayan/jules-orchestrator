@@ -1,0 +1,228 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { useAppStore, type Workflow } from "./store";
+import * as JulesApi from "./jules-api";
+import { toast } from "sonner";
+
+// Mock toast
+vi.mock("sonner", () => ({
+  toast: {
+    info: vi.fn(),
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+// Mock Jules API Client
+const mockCreateSession = vi.fn();
+const mockListSources = vi.fn();
+
+vi.spyOn(JulesApi, "getJulesClient").mockReturnValue({
+  createSession: mockCreateSession,
+  listSources: mockListSources,
+} as any);
+
+vi.spyOn(JulesApi, "getSessionId").mockReturnValue("session-123");
+
+describe("Workflow Engine", () => {
+  beforeEach(() => {
+    useAppStore.setState({
+      workflows: [],
+      sources: [{ name: "test-source", id: "src-1", githubRepo: { defaultBranch: { displayName: "main" } } } as any],
+    });
+    vi.clearAllMocks();
+    mockCreateSession.mockResolvedValue({ id: "session-123", state: "COMPLETED" });
+    mockListSources.mockResolvedValue({ sources: [{ name: "test-source" }] });
+  });
+
+  it("should run a linear workflow with notification", async () => {
+    const workflow: Workflow = {
+      id: "wf-linear",
+      name: "Linear Workflow",
+      steps: [
+        {
+          id: "step-1",
+          type: "notification",
+          config: { message: "Hello World" },
+          nextStepId: "step-2",
+        },
+        {
+          id: "step-2",
+          type: "session",
+          config: { prompt: "Do something" },
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+
+    const result = await useAppStore.getState().runWorkflow("wf-linear");
+
+    expect(toast.info).toHaveBeenCalledWith("Hello World", expect.anything());
+    expect(mockCreateSession).toHaveBeenCalledTimes(1);
+    expect(result.sessionIds).toContain("session-123");
+    expect(result.notifications).toContain("Hello World");
+  });
+
+  it("should branch correctly on condition (True)", async () => {
+    const workflow: Workflow = {
+      id: "wf-branch-true",
+      name: "Branch True",
+      steps: [
+        {
+          id: "start",
+          type: "condition",
+          config: { left: "A", operator: "equals", right: "A" },
+          conditionTrueStepId: "step-true",
+          conditionFalseStepId: "step-false",
+        },
+        {
+          id: "step-true",
+          type: "notification",
+          config: { message: "True Path" },
+        },
+        {
+          id: "step-false",
+          type: "notification",
+          config: { message: "False Path" },
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+    const result = await useAppStore.getState().runWorkflow("wf-branch-true");
+
+    expect(toast.info).toHaveBeenCalledWith("True Path", expect.anything());
+    expect(toast.info).not.toHaveBeenCalledWith("False Path", expect.anything());
+  });
+
+  it("should branch correctly on condition (False)", async () => {
+    const workflow: Workflow = {
+      id: "wf-branch-false",
+      name: "Branch False",
+      steps: [
+        {
+          id: "start",
+          type: "condition",
+          config: { left: "A", operator: "equals", right: "B" },
+          conditionTrueStepId: "step-true",
+          conditionFalseStepId: "step-false",
+        },
+        {
+          id: "step-true",
+          type: "notification",
+          config: { message: "True Path" },
+        },
+        {
+          id: "step-false",
+          type: "notification",
+          config: { message: "False Path" },
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+    const result = await useAppStore.getState().runWorkflow("wf-branch-false");
+
+    expect(toast.info).toHaveBeenCalledWith("False Path", expect.anything());
+    expect(toast.info).not.toHaveBeenCalledWith("True Path", expect.anything());
+  });
+
+  it("should support linear fallback if nextStepId is missing", async () => {
+     const workflow: Workflow = {
+      id: "wf-fallback",
+      name: "Fallback",
+      steps: [
+        {
+          id: "step-1",
+          type: "notification",
+          config: { message: "Step 1" },
+          // No nextStepId
+        },
+        {
+          id: "step-2",
+          type: "notification",
+          config: { message: "Step 2" },
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+    const result = await useAppStore.getState().runWorkflow("wf-fallback");
+
+    expect(toast.info).toHaveBeenCalledWith("Step 1", expect.anything());
+    expect(toast.info).toHaveBeenCalledWith("Step 2", expect.anything());
+  });
+
+  it("should handle loops with max steps limit", async () => {
+     const workflow: Workflow = {
+      id: "wf-loop",
+      name: "Loop",
+      steps: [
+        {
+          id: "step-1",
+          type: "notification",
+          config: { message: "Loop" },
+          nextStepId: "step-1", // Self loop
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+    const result = await useAppStore.getState().runWorkflow("wf-loop");
+
+    // Should run 100 times then stop
+    expect(toast.info).toHaveBeenCalledTimes(100);
+  });
+
+  it("should evaluate $lastSessionState correctly", async () => {
+      // Setup mock to return specific state
+      mockCreateSession.mockResolvedValueOnce({ id: "s1", state: "FAILED" });
+
+      const workflow: Workflow = {
+      id: "wf-session-check",
+      name: "Session Check",
+      steps: [
+        {
+            id: "s1",
+            type: "session",
+            config: { prompt: "Fail me" },
+            nextStepId: "check"
+        },
+        {
+            id: "check",
+            type: "condition",
+            config: { left: "$lastSessionState", operator: "equals", right: "FAILED" },
+            conditionTrueStepId: "alert",
+            conditionFalseStepId: "ok"
+        },
+        {
+            id: "alert",
+            type: "notification",
+            config: { message: "Alert!" }
+        },
+        {
+            id: "ok",
+            type: "notification",
+            config: { message: "OK" }
+        }
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+    await useAppStore.getState().runWorkflow("wf-session-check");
+
+    expect(toast.info).toHaveBeenCalledWith("Alert!", expect.anything());
+  });
+});

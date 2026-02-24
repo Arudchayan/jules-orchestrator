@@ -305,6 +305,17 @@ export default function WorkflowEditorPage() {
                 };
             });
 
+        // Ensure the step connected to "Start" is first in the list
+        const startEdge = edgesToSave.find(e => e.source === 'start');
+        if (startEdge) {
+            const firstNodeId = startEdge.target;
+            const firstStepIndex = newSteps.findIndex(s => s.id === firstNodeId);
+            if (firstStepIndex > 0) {
+                const [firstStep] = newSteps.splice(firstStepIndex, 1);
+                newSteps.unshift(firstStep);
+            }
+        }
+
         const layoutJson = JSON.stringify({ nodes: nodesToSave, edges: edgesToSave });
 
         updateWorkflow(workflowId, {
