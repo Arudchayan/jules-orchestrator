@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useAppStore, type Workflow } from "./store";
 import * as JulesApi from "./jules-api";
 import { toast } from "sonner";
@@ -16,10 +16,11 @@ vi.mock("sonner", () => ({
 const mockCreateSession = vi.fn();
 const mockListSources = vi.fn();
 
+// Use unknown as intermediate cast to satisfy TS without using explicit any
 vi.spyOn(JulesApi, "getJulesClient").mockReturnValue({
   createSession: mockCreateSession,
   listSources: mockListSources,
-} as any);
+} as unknown as JulesApi.JulesClient);
 
 vi.spyOn(JulesApi, "getSessionId").mockReturnValue("session-123");
 
@@ -27,7 +28,17 @@ describe("Workflow Engine", () => {
   beforeEach(() => {
     useAppStore.setState({
       workflows: [],
-      sources: [{ name: "test-source", id: "src-1", githubRepo: { defaultBranch: { displayName: "main" } } } as any],
+      // Mock source with necessary properties
+      sources: [{
+          name: "test-source",
+          id: "src-1",
+          githubRepo: {
+              owner: "test",
+              repo: "test",
+              isPrivate: false,
+              defaultBranch: { displayName: "main" }
+          }
+      }],
     });
     vi.clearAllMocks();
     mockCreateSession.mockResolvedValue({ id: "session-123", state: "COMPLETED" });
@@ -93,7 +104,7 @@ describe("Workflow Engine", () => {
     };
 
     useAppStore.getState().addWorkflow(workflow);
-    const result = await useAppStore.getState().runWorkflow("wf-branch-true");
+    await useAppStore.getState().runWorkflow("wf-branch-true");
 
     expect(toast.info).toHaveBeenCalledWith("True Path", expect.anything());
     expect(toast.info).not.toHaveBeenCalledWith("False Path", expect.anything());
@@ -127,7 +138,7 @@ describe("Workflow Engine", () => {
     };
 
     useAppStore.getState().addWorkflow(workflow);
-    const result = await useAppStore.getState().runWorkflow("wf-branch-false");
+    await useAppStore.getState().runWorkflow("wf-branch-false");
 
     expect(toast.info).toHaveBeenCalledWith("False Path", expect.anything());
     expect(toast.info).not.toHaveBeenCalledWith("True Path", expect.anything());
@@ -155,7 +166,7 @@ describe("Workflow Engine", () => {
     };
 
     useAppStore.getState().addWorkflow(workflow);
-    const result = await useAppStore.getState().runWorkflow("wf-fallback");
+    await useAppStore.getState().runWorkflow("wf-fallback");
 
     expect(toast.info).toHaveBeenCalledWith("Step 1", expect.anything());
     expect(toast.info).toHaveBeenCalledWith("Step 2", expect.anything());
@@ -178,7 +189,7 @@ describe("Workflow Engine", () => {
     };
 
     useAppStore.getState().addWorkflow(workflow);
-    const result = await useAppStore.getState().runWorkflow("wf-loop");
+    await useAppStore.getState().runWorkflow("wf-loop");
 
     // Should run 100 times then stop
     expect(toast.info).toHaveBeenCalledTimes(100);
