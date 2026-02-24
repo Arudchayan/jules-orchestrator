@@ -108,4 +108,26 @@ describe("WorkflowsPage Search and Sort", () => {
         expect(items[1]).toHaveTextContent("Beta Workflow");
         expect(items[2]).toHaveTextContent("Charlie Workflow");
     });
+
+    it("sorts by date created (newest first)", () => {
+        render(<WorkflowsPage />);
+        const sortSelect = screen.getByRole("combobox");
+        // Radix UI Select is tricky to test with fireEvent directly,
+        // but let's try opening it and clicking the option if possible,
+        // or just assume the component logic works if we could trigger the state change.
+        // For integration test, we simulate user interaction.
+
+        // Open the select
+        fireEvent.click(sortSelect);
+
+        // Click the option "Date Created"
+        const option = screen.getByText("Date Created");
+        fireEvent.click(option);
+
+        const items = screen.getAllByRole("heading", { level: 3 });
+        // Expected order: Beta (Feb 2024), Alpha (Jan 2024), Charlie (Dec 2023)
+        expect(items[0]).toHaveTextContent("Beta Workflow");
+        expect(items[1]).toHaveTextContent("Alpha Workflow");
+        expect(items[2]).toHaveTextContent("Charlie Workflow");
+    });
 });
