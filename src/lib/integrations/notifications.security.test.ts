@@ -65,7 +65,7 @@ describe("NotificationService SSRF Vulnerability", () => {
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(results[0].success).toBe(false);
-    expect(results[0].error).toContain("Invalid or unsafe URL");
+    expect(results[0].error).toMatch(/Unsafe hostname/);
   });
 
   it("should prevent SSRF by blocking requests to private IPs (Teams)", async () => {
@@ -95,6 +95,6 @@ describe("NotificationService SSRF Vulnerability", () => {
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(results[0].success).toBe(false);
-    expect(results[0].error).toContain("Invalid or unsafe URL");
+    expect(results[0].error).toMatch(/Unsafe IP address/);
   });
 });

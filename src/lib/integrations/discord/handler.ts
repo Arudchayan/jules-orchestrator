@@ -1,4 +1,5 @@
 // Discord Integration Handler
+import { safeFetch } from "@/lib/security";
 import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";
 
 interface DiscordEmbed {
@@ -45,7 +46,7 @@ class DiscordHandler implements IntegrationHandler {
 
     // Test the webhook by fetching its info
     try {
-      const response = await fetch(webhookUrl, { redirect: "error" });
+      const response = await safeFetch(webhookUrl);
       return response.ok;
     } catch {
       return false;
@@ -144,13 +145,12 @@ export function createDiscordClient(webhookUrl: string) {
     // Send a message using the webhook
     async sendMessage(notification: NotificationPayload) {
       const message = buildDiscordMessage(notification);
-      const response = await fetch(webhookUrl, {
+      const response = await safeFetch(webhookUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(message),
-        redirect: "error",
       });
 
       if (!response.ok) {
@@ -162,13 +162,12 @@ export function createDiscordClient(webhookUrl: string) {
 
     // Send a simple text message
     async sendText(content: string) {
-      const response = await fetch(webhookUrl, {
+      const response = await safeFetch(webhookUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ content }),
-        redirect: "error",
       });
 
       return response.ok;
@@ -176,13 +175,12 @@ export function createDiscordClient(webhookUrl: string) {
 
     // Send an embed
     async sendEmbed(embed: DiscordEmbed) {
-      const response = await fetch(webhookUrl, {
+      const response = await safeFetch(webhookUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ embeds: [embed] }),
-        redirect: "error",
       });
 
       return response.ok;

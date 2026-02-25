@@ -1,6 +1,8 @@
 // Security utilities
 import { isIP } from "net";
 import { lookup } from "dns/promises";
+import { request as httpRequest, IncomingMessage } from "http";
+import { request as httpsRequest, RequestOptions } from "https";
 
 /**
  * Validates if an IP address is safe (not private/loopback)
@@ -160,4 +162,112 @@ export function sanitizeConfig(config: unknown): unknown {
   }
 
   return safeConfig;
+}
+
+/**
+ * Secure fetch replacement that prevents SSRF via DNS rebinding (TOCTOU).
+ * Validates the IP address and connects directly to it while preserving Host/SNI.
+ * Does NOT follow redirects.
+ */
+export async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  const parsedUrl = new URL(url);
+  const protocol = parsedUrl.protocol;
+
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    throw new Error(`Unsupported protocol: ${protocol}`);
+  }
+
+  let hostname = parsedUrl.hostname;
+
+  // Strip brackets for IPv6
+  if (hostname.startsWith("[") && hostname.endsWith("]")) {
+    hostname = hostname.slice(1, -1);
+  }
+
+  // 1. Block explicit localhost/private names before resolution
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') {
+    throw new Error(`Unsafe hostname: ${hostname}`);
+  }
+
+  let ip = hostname;
+  // Resolve and validate IP
+  if (!isIP(hostname)) {
+    const addresses = await lookup(hostname, { all: true });
+    // Find first safe address
+    const safeAddress = addresses.find(addr => isIpSafe(addr.address));
+    if (!safeAddress) {
+       throw new Error(`Unsafe hostname (resolves to private IP): ${hostname}`);
+    }
+    ip = safeAddress.address;
+  } else {
+    if (!isIpSafe(hostname)) {
+       throw new Error(`Unsafe IP address: ${hostname}`);
+    }
+  }
+
+  const isHttps = protocol === 'https:';
+  const requestModule = isHttps ? httpsRequest : httpRequest;
+  const defaultPort = isHttps ? 443 : 80;
+
+  // Prepare headers
+  const headers: Record<string, string> = {
+    'Host': parsedUrl.hostname, // Original hostname for Host header
+  };
+
+  if (init?.headers) {
+    if (Array.isArray(init.headers)) {
+      for (const [key, value] of init.headers) {
+        headers[key] = value;
+      }
+    } else if (init.headers instanceof Headers) {
+      init.headers.forEach((value, key) => {
+        headers[key] = value;
+      });
+    } else {
+      Object.assign(headers, init.headers);
+    }
+  }
+
+  const options: RequestOptions = {
+    method: init?.method || 'GET',
+    headers,
+    hostname: ip, // Connect to validated IP
+    port: parsedUrl.port || defaultPort,
+    path: parsedUrl.pathname + parsedUrl.search,
+    servername: parsedUrl.hostname, // SNI (Server Name Indication) must match hostname
+    rejectUnauthorized: true,
+  };
+
+  return new Promise((resolve, reject) => {
+    const req = requestModule(options, (res: IncomingMessage) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+      res.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const responseInit: ResponseInit = {
+          status: res.statusCode || 200,
+          statusText: res.statusMessage || '',
+          headers: res.headers as HeadersInit,
+        };
+
+        resolve(new Response(body, responseInit));
+      });
+    });
+
+    req.on('error', (err) => reject(err));
+
+    if (init?.body) {
+      // Handle string body (common case)
+      if (typeof init.body === 'string') {
+        req.write(init.body);
+      } else if (Buffer.isBuffer(init.body)) {
+        req.write(init.body);
+      } else {
+        // Fallback for other types
+        req.write(String(init.body));
+      }
+    }
+
+    req.end();
+  });
 }

@@ -22,8 +22,13 @@ vi.mock("@/lib/db", () => {
 });
 
 // Mock Security
+const { safeFetchMock } = vi.hoisted(() => {
+  return { safeFetchMock: vi.fn() };
+});
+
 vi.mock("@/lib/security", () => ({
   validateUrlSafety: vi.fn().mockResolvedValue(true),
+  safeFetch: safeFetchMock,
 }));
 
 // Mock jules-api to avoid errors if imported
@@ -47,7 +52,7 @@ describe("Workflow Engine Security", () => {
     vi.clearAllMocks();
   });
 
-  it("should prevent following redirects in webhook steps (SSRF protection)", async () => {
+  it("should use safeFetch in webhook steps (SSRF protection)", async () => {
     // Setup a workflow with a webhook step
     const workflow: Workflow = {
       id: "wf-1",
@@ -64,22 +69,22 @@ describe("Workflow Engine Security", () => {
       ],
     };
 
-    // Mock fetch response
-    mockedFetch.mockResolvedValue({
+    // Mock safeFetch response
+    safeFetchMock.mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({}),
+      text: async () => "",
     });
 
     // Execute workflow
     await executeWorkflow(workflow);
 
-    // Verify fetch was called with redirect: 'error'
-    expect(global.fetch).toHaveBeenCalledWith(
+    // Verify safeFetch was called (which internally enforces SSRF checks)
+    expect(safeFetchMock).toHaveBeenCalledWith(
       "http://safe.com/redirect",
       expect.objectContaining({
         method: "GET",
-        redirect: "error", // This is what we want to enforce
       })
     );
   });
