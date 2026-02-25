@@ -46,6 +46,13 @@ function toISODateString(date: Date): string {
   return `${year}-${month < 10 ? '0' + month : month}-${day < 10 ? '0' + day : day}`;
 }
 
+const ACTIVE_STATES = new Set([
+  "QUEUED",
+  "PLANNING",
+  "IN_PROGRESS",
+  "AWAITING_PLAN_APPROVAL",
+]);
+
 /**
  * Calculates session metrics from a list of sessions.
  * Optimization: Uses numeric day IDs (timestamp / MS_PER_DAY) for O(1) bucket lookup,
@@ -114,11 +121,7 @@ export function calculateSessionMetrics(
       completedSessions++;
     } else if (session.state === "FAILED") {
       failedSessions++;
-    } else if (
-      ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL"].includes(
-        session.state
-      )
-    ) {
+    } else if (ACTIVE_STATES.has(session.state)) {
       activeSessions++;
     }
 

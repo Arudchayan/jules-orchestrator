@@ -648,13 +648,13 @@ export const useAppStore = create<AppState>()(
                 };
 
                 // Check storage size before persisting (debounced to avoid blocking main thread)
-                if (storageCheckTimeout) {
-                    clearTimeout(storageCheckTimeout);
+                if (checkStorageTimeout) {
+                    clearTimeout(checkStorageTimeout);
                 }
 
-                storageCheckTimeout = setTimeout(() => {
+                checkStorageTimeout = setTimeout(() => {
                     checkStorageSize(limitedState);
-                    storageCheckTimeout = null;
+                    checkStorageTimeout = null;
                 }, 2000);
 
                 return limitedState;
