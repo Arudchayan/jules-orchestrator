@@ -1,12 +1,13 @@
 "use client"
 
-import { GitBranch, Plus, Upload, Search } from "lucide-react"
+import { GitBranch, Plus, Upload, Search, Sparkles } from "lucide-react"
 import { useState, useRef, useMemo, useCallback } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
@@ -42,6 +43,7 @@ export default function WorkflowsPage() {
   const [sortBy, setSortBy] = useState<"name" | "createdAt" | "stepsCount">("name")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
+  const [isGenerating, setIsGenerating] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
@@ -82,6 +84,53 @@ export default function WorkflowsPage() {
     } finally {
       // Reset input
       if (e.target) e.target.value = ""
+    }
+  }
+
+  const handleGenerate = async () => {
+    if (!description.trim()) return
+
+    setIsGenerating(true)
+    try {
+      const response = await fetch("/api/workflows/nlp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to generate workflow")
+      }
+
+      if (data.success && data.workflow) {
+        const generatedWorkflow = data.workflow
+        const finalName = name.trim() || generatedWorkflow.name
+
+        const newWorkflow: Workflow = {
+          id: crypto.randomUUID(),
+          name: finalName,
+          description: description.trim(),
+          steps: generatedWorkflow.steps,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }
+
+        addWorkflow(newWorkflow)
+        setName("")
+        setDescription("")
+        setIsCreating(false)
+        toast.success("Workflow generated successfully!")
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error(error instanceof Error ? error.message : "Failed to generate workflow")
+    } finally {
+      setIsGenerating(false)
     }
   }
 
@@ -316,17 +365,33 @@ export default function WorkflowsPage() {
               onChange={(e) => setName(e.target.value)}
             />
             <Textarea
-              placeholder="Description (optional)..."
+              placeholder="Describe your workflow to generate it with AI..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              className="min-h-[100px]"
             />
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setIsCreating(false)}>
-                Cancel
+            <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
+              <Button
+                variant="secondary"
+                onClick={handleGenerate}
+                disabled={!description.trim() || isGenerating}
+                className="w-full sm:w-auto"
+              >
+                {isGenerating ? (
+                  <Spinner className="mr-2 h-4 w-4" />
+                ) : (
+                  <Sparkles className="mr-2 h-4 w-4" />
+                )}
+                Generate with AI
               </Button>
-              <Button onClick={handleCreate} disabled={!name}>
-                Create
-              </Button>
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={() => setIsCreating(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCreate} disabled={!name}>
+                  Create Empty
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
