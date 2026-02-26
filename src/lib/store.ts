@@ -17,30 +17,24 @@ let checkStorageTimeout: ReturnType<typeof setTimeout> | null = null;
  * Checks if the state is within storage size limits
  * Logs a warning if approaching limit
  *
- * Optimization: Debounced to prevent synchronous JSON.stringify blocking the main thread
+ * Optimization: Debounced by caller to prevent synchronous JSON.stringify blocking the main thread
  * during rapid state updates.
  */
 function checkStorageSize(state: unknown): void {
-    if (checkStorageTimeout) {
-        clearTimeout(checkStorageTimeout);
-    }
+    try {
+        const serialized = JSON.stringify(state);
+        const sizeBytes = new Blob([serialized]).size;
+        const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
 
-    checkStorageTimeout = setTimeout(() => {
-        try {
-            const serialized = JSON.stringify(state);
-            const sizeBytes = new Blob([serialized]).size;
-            const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
-
-            if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
-                console.warn(
-                    `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
-                    `Consider cleaning up old workflows/skills.`
-                );
-            }
-        } catch {
-            // Silently fail if size check errors
+        if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
+            console.warn(
+                `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
+                `Consider cleaning up old workflows/skills.`
+            );
         }
-    }, 2000);
+    } catch {
+        // Silently fail if size check errors
+    }
 }
 
 // Workflow Types
