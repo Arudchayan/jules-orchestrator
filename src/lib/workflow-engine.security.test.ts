@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, type MockedFunction } from "vitest";
 import { executeWorkflow, type Workflow } from "./workflow-engine";
+import { safeFetch } from "@/lib/security";
 
 // Mock Prisma
 vi.mock("@/lib/db", () => {
@@ -23,13 +24,14 @@ vi.mock("@/lib/db", () => {
 
 // Mock Security
 vi.mock("@/lib/security", () => ({
-  validateUrlSafety: vi.fn().mockResolvedValue(true),
+  safeFetch: vi.fn(),
 }));
 
 // Mock jules-api to avoid errors if imported
 vi.mock("./jules-api", () => ({
   getJulesClient: vi.fn(),
   getSessionId: vi.fn(),
+  type: {}, // Mock type export if needed (usually handled by build)
 }));
 
 // Mock notifications
@@ -38,16 +40,15 @@ vi.mock("./integrations/notifications", () => ({
 }));
 
 
-// Mock Global Fetch
+// Mock Global Fetch (for other potential calls, though webhook uses safeFetch now)
 global.fetch = vi.fn();
-const mockedFetch = global.fetch as MockedFunction<typeof fetch>;
 
 describe("Workflow Engine Security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("should prevent following redirects in webhook steps (SSRF protection)", async () => {
+  it("should use safeFetch for webhook steps (SSRF protection)", async () => {
     // Setup a workflow with a webhook step
     const workflow: Workflow = {
       id: "wf-1",
@@ -64,22 +65,25 @@ describe("Workflow Engine Security", () => {
       ],
     };
 
-    // Mock fetch response
-    mockedFetch.mockResolvedValue({
+    // Mock safeFetch response
+    vi.mocked(safeFetch).mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({}),
-    });
+      text: async () => "",
+      headers: new Headers(),
+    } as Response);
 
     // Execute workflow
     await executeWorkflow(workflow);
 
-    // Verify fetch was called with redirect: 'error'
-    expect(global.fetch).toHaveBeenCalledWith(
+    // Verify safeFetch was called
+    // We verify usage of safeFetch instead of inspecting redirect option on global.fetch,
+    // as safeFetch encapsulates the anti-redirect logic.
+    expect(safeFetch).toHaveBeenCalledWith(
       "http://safe.com/redirect",
       expect.objectContaining({
         method: "GET",
-        redirect: "error", // This is what we want to enforce
       })
     );
   });

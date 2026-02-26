@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const lookupMock = vi.fn();
+const { lookupMock, httpRequestMock, httpsRequestMock } = vi.hoisted(() => ({
+  lookupMock: vi.fn(),
+  httpRequestMock: vi.fn(),
+  httpsRequestMock: vi.fn(),
+}));
 
 vi.mock("dns/promises", () => ({
   lookup: lookupMock,
@@ -9,9 +13,24 @@ vi.mock("dns/promises", () => ({
   },
 }));
 
+vi.mock("http", () => ({
+  default: { request: httpRequestMock },
+  request: httpRequestMock,
+}));
+
+vi.mock("https", () => ({
+  default: { request: httpsRequestMock },
+  request: httpsRequestMock,
+}));
+
 async function getValidateUrlSafety() {
   const mod = await import("./security");
   return mod.validateUrlSafety;
+}
+
+async function getSafeFetch() {
+  const mod = await import("./security");
+  return mod.safeFetch;
 }
 
 describe("validateUrlSafety", () => {
@@ -92,5 +111,93 @@ describe("validateUrlSafety", () => {
 
     expect(await validateUrlSafety("http://0177.0.0.1")).toBe(false);
     expect(await validateUrlSafety("http://0x7f.0.0.1")).toBe(false);
+  });
+});
+
+describe("safeFetch", () => {
+  beforeEach(() => {
+    lookupMock.mockReset();
+    httpRequestMock.mockReset();
+    httpsRequestMock.mockReset();
+
+    const reqMock = {
+      on: vi.fn(),
+      end: vi.fn(),
+      write: vi.fn(),
+      destroy: vi.fn(),
+    };
+    httpRequestMock.mockReturnValue(reqMock);
+    httpsRequestMock.mockReturnValue(reqMock);
+  });
+
+  it("should use https.request for https urls", async () => {
+    const safeFetch = await getSafeFetch();
+    safeFetch("https://example.com").catch(() => {});
+
+    expect(httpsRequestMock).toHaveBeenCalled();
+    expect(httpRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("should use http.request for http urls", async () => {
+    const safeFetch = await getSafeFetch();
+    safeFetch("http://example.com").catch(() => {});
+
+    expect(httpRequestMock).toHaveBeenCalled();
+    expect(httpsRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("should throw on invalid protocol", async () => {
+    const safeFetch = await getSafeFetch();
+    await expect(safeFetch("ftp://example.com")).rejects.toThrow("Invalid protocol");
+  });
+
+  it("should throw on localhost hostname before DNS resolution", async () => {
+    const safeFetch = await getSafeFetch();
+    await expect(safeFetch("http://localhost")).rejects.toThrow("Invalid or unsafe URL");
+    await expect(safeFetch("http://127.0.0.1")).rejects.toThrow("Invalid or unsafe URL");
+    expect(httpRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("should throw on unsafe direct IP address", async () => {
+    const safeFetch = await getSafeFetch();
+    await expect(safeFetch("http://169.254.169.254")).rejects.toThrow("Invalid or unsafe URL");
+    expect(httpRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("should use custom lookup function that validates IP", async () => {
+    const safeFetch = await getSafeFetch();
+    safeFetch("https://example.com").catch(() => {});
+
+    expect(httpsRequestMock).toHaveBeenCalled();
+    const options = httpsRequestMock.mock.calls[0][1];
+    expect(options.lookup).toBeDefined();
+
+    const lookupFn = options.lookup;
+    const cb = vi.fn();
+
+    // Test unsafe IP
+    lookupMock.mockResolvedValue([{ address: "127.0.0.1", family: 4 }]);
+    await lookupFn("example.com", {}, cb);
+    expect(cb).toHaveBeenCalledWith(expect.any(Error), "", 0);
+    expect(cb.mock.calls[0][0].message).toContain("Unsafe IP");
+
+    // Test safe IP
+    cb.mockReset();
+    lookupMock.mockResolvedValue([{ address: "1.1.1.1", family: 4 }]);
+    await lookupFn("example.com", {}, cb);
+    expect(cb).toHaveBeenCalledWith(null, "1.1.1.1", 4);
+  });
+
+  it("should handle DNS lookup failures", async () => {
+    const safeFetch = await getSafeFetch();
+    safeFetch("https://example.com").catch(() => {});
+
+    const options = httpsRequestMock.mock.calls[0][1];
+    const lookupFn = options.lookup;
+    const cb = vi.fn();
+
+    lookupMock.mockRejectedValue(new Error("DNS Error"));
+    await lookupFn("example.com", {}, cb);
+    expect(cb).toHaveBeenCalledWith(expect.any(Error), "", 0);
   });
 });
