@@ -1,4 +1,5 @@
 // Slack Integration Handler
+import { safeFetch } from "@/lib/security";
 import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";
 import { verifyHmacSignature } from "../utils";
 
@@ -26,7 +27,7 @@ class SlackHandler implements IntegrationHandler {
     if (!token) return false;
 
     try {
-      const response = await fetch("https://slack.com/api/auth.test", {
+      const response = await safeFetch("https://slack.com/api/auth.test", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -171,7 +172,7 @@ export function createSlackClient(botToken: string) {
   const baseUrl = "https://slack.com/api";
 
   async function request<T>(method: string, data: Record<string, unknown> = {}): Promise<T> {
-    const response = await fetch(`${baseUrl}/${method}`, {
+    const response = await safeFetch(`${baseUrl}/${method}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${botToken}`,
@@ -245,7 +246,7 @@ export function createSlackClient(botToken: string) {
 
     // Respond to interaction (using response_url)
     async respondToInteraction(responseUrl: string, message: { text: string; replace_original?: boolean }) {
-      const response = await fetch(responseUrl, {
+      const response = await safeFetch(responseUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -26,7 +26,7 @@ vi.mock('./discord/handler', () => ({
 }));
 
 vi.mock('@/lib/security', () => ({
-  validateUrlSafety: vi.fn(async () => true),
+  safeFetch: vi.fn(async () => ({ ok: true, json: async () => ({}) })),
 }));
 
 describe('Notification Service Benchmark', () => {
@@ -90,15 +90,6 @@ describe('Notification Service Benchmark', () => {
         return true;
       },
     } as unknown as never);
-
-    // Mock Fetch for Teams and Webhook
-    global.fetch = vi.fn(async () => {
-      await new Promise(resolve => setTimeout(resolve, DELAY_MS));
-      return {
-        ok: true,
-        json: async () => ({}),
-      } as Response;
-    });
   });
 
   afterEach(() => {
@@ -126,7 +117,6 @@ describe('Notification Service Benchmark', () => {
     // Verify all channels were called
     expect(slackHandler.createSlackClient).toHaveBeenCalled();
     expect(discordHandler.createDiscordClient).toHaveBeenCalled();
-    expect(global.fetch).toHaveBeenCalledTimes(2); // Teams and Webhook
-    expect(vi.mocked(security.validateUrlSafety)).toHaveBeenCalled();
+    expect(vi.mocked(security.safeFetch)).toHaveBeenCalledTimes(2); // Teams and Webhook
   });
 });

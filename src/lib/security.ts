@@ -1,6 +1,8 @@
 // Security utilities
 import { isIP } from "net";
 import { lookup } from "dns/promises";
+import http from "http";
+import https from "https";
 
 /**
  * Validates if an IP address is safe (not private/loopback)
@@ -160,4 +162,89 @@ export function sanitizeConfig(config: unknown): unknown {
   }
 
   return safeConfig;
+}
+
+/**
+ * Safe fetch implementation that prevents SSRF via DNS rebinding.
+ * It resolves the hostname to an IP, validates the IP, and then connects
+ * to that specific IP while preserving the original Host header.
+ */
+export async function safeFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const parsedUrl = new URL(url);
+
+  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+    throw new Error(`Invalid protocol: ${parsedUrl.protocol}`);
+  }
+
+  // Basic host checks before even trying to resolve
+  const hostname = parsedUrl.hostname;
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1") {
+    throw new Error("Invalid or unsafe URL");
+  }
+
+  // If the hostname is already an IP address, validate it immediately.
+  // http.request's lookup option is NOT called if the hostname is an IP.
+  if (isIP(hostname) && !isIpSafe(hostname)) {
+    throw new Error("Invalid or unsafe URL");
+  }
+
+  const lib = parsedUrl.protocol === "https:" ? https : http;
+
+  return new Promise((resolve, reject) => {
+    const req = lib.request(url, {
+      method: options.method || "GET",
+      headers: options.headers as http.OutgoingHttpHeaders,
+      // Custom lookup to prevent DNS rebinding
+      lookup: async (hostname, _options, callback) => {
+        try {
+          const addresses = await lookup(hostname, { all: true });
+
+          if (!addresses || addresses.length === 0) {
+            callback(new Error(`DNS lookup failed for ${hostname}`), "", 0);
+            return;
+          }
+
+          // Check ALL resolved addresses
+          for (const addr of addresses) {
+            if (!isIpSafe(addr.address)) {
+              callback(new Error(`Unsafe IP address resolved: ${addr.address}`), "", 0);
+              return;
+            }
+          }
+
+          // Return the first safe address to be used for connection
+          const selected = addresses[0];
+          callback(null, selected.address, selected.family);
+        } catch (err) {
+          callback(err as NodeJS.ErrnoException, "", 0);
+        }
+      },
+    }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => {
+        const body = Buffer.concat(chunks);
+        resolve(new Response(body, {
+          status: res.statusCode,
+          statusText: res.statusMessage,
+          headers: res.headers as HeadersInit,
+        }));
+      });
+    });
+
+    req.on("error", reject);
+
+    if (options.signal) {
+      options.signal.addEventListener("abort", () => {
+        req.destroy();
+        reject(new Error("Request aborted"));
+      });
+    }
+
+    if (options.body) {
+      req.write(options.body);
+    }
+
+    req.end();
+  });
 }
