@@ -2,19 +2,41 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { createScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
+import prisma from "@/lib/db";
 
 export async function GET() {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    return NextResponse.json({ jobs: listScheduledJobs() });
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+    });
+
+    if (!user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Get all workflows owned by this user
+    const userWorkflows = await prisma.workflow.findMany({
+        where: { userId: user.id },
+        select: { id: true },
+    });
+
+    const userWorkflowIds = new Set(userWorkflows.map(w => w.id));
+
+    // Filter in-memory jobs to only those belonging to user's workflows
+    const allJobs = listScheduledJobs();
+    const authorizedJobs = allJobs.filter(job => userWorkflowIds.has(job.workflowId));
+
+    return NextResponse.json({ jobs: authorizedJobs });
 }
 
 export async function POST(request: Request) {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -22,6 +44,28 @@ export async function POST(request: Request) {
 
     if (!body.workflowId || !body.cron) {
         return NextResponse.json({ error: "workflowId and cron are required." }, { status: 400 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+    });
+
+    if (!user) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Verify ownership of the workflow
+    const workflow = await prisma.workflow.findFirst({
+        where: {
+            id: body.workflowId,
+            userId: user.id,
+        },
+        select: { id: true },
+    });
+
+    if (!workflow) {
+        return NextResponse.json({ error: "Forbidden: You do not own this workflow" }, { status: 403 });
     }
 
     const newJob: ScheduledJob = {
