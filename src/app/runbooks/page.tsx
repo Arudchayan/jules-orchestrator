@@ -6,8 +6,10 @@ import {
   ClipboardList,
   Plus,
   Trash2,
+  Search,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useEffect } from "react"
+import { useSearchParams } from "next/navigation"
 
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -61,12 +63,22 @@ const createEmptyStep = (): RunbookStep => ({
 
 export default function RunbooksPage() {
   const { runbooks, addRunbook, removeRunbook, scheduledJobs, workflows } = useAppStore()
+  const searchParams = useSearchParams()
+  const initialQuery = searchParams.get("q") ?? ""
+
   const [isCreating, setIsCreating] = useState(false)
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [steps, setSteps] = useState<RunbookStep[]>([createEmptyStep()])
   const [alertIds, setAlertIds] = useState<string[]>([])
   const [scheduleIds, setScheduleIds] = useState<string[]>([])
+
+  // Sync searchQuery with URL params
+  useEffect(() => {
+    const query = searchParams.get("q") ?? ""
+    setSearchQuery(query)
+  }, [searchParams])
 
   const scheduleOptions = useMemo(() => {
     return scheduledJobs.map((job) => {
@@ -87,6 +99,16 @@ export default function RunbooksPage() {
     () => new Map(scheduleOptions.map((option) => [option.id, option.label])),
     [scheduleOptions]
   )
+
+  const filteredRunbooks = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim()
+    if (!query) return runbooks
+
+    return runbooks.filter((runbook) =>
+      runbook.name.toLowerCase().includes(query) ||
+      (runbook.description?.toLowerCase() || "").includes(query)
+    )
+  }, [runbooks, searchQuery])
 
   const resetForm = () => {
     setName("")
@@ -310,6 +332,20 @@ export default function RunbooksPage() {
         </Card>
       )}
 
+      {runbooks.length > 0 && !isCreating && (
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search runbooks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full md:w-[300px]"
+            />
+          </div>
+        </div>
+      )}
+
       {runbooks.length === 0 && !isCreating ? (
         <EmptyState
           icon={ClipboardList}
@@ -324,86 +360,92 @@ export default function RunbooksPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {runbooks.map((runbook) => (
-            <Card key={runbook.id} className="group">
-              <CardHeader className="flex flex-row items-start justify-between gap-4">
-                <div>
-                  <CardTitle className="text-lg">{runbook.name}</CardTitle>
-                  {runbook.description && (
-                    <p className="text-sm text-muted-foreground mt-1">{runbook.description}</p>
-                  )}
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={`Delete runbook ${runbook.name}`}
-                  onClick={() => removeRunbook(runbook.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h3 className="text-sm font-semibold mb-2">Steps</h3>
-                  <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground">
-                    {runbook.steps.map((step) => (
-                      <li key={step.id}>
-                        <span className="font-medium text-foreground">{step.title}</span>
-                        {step.detail && <p className="text-xs text-muted-foreground">{step.detail}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
+          {filteredRunbooks.length === 0 && !isCreating ? (
+             <div className="text-center py-12 text-muted-foreground">
+               No runbooks found matching &quot;{searchQuery}&quot;
+             </div>
+          ) : (
+            filteredRunbooks.map((runbook) => (
+              <Card key={runbook.id} className="group">
+                <CardHeader className="flex flex-row items-start justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-semibold mb-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" />
-                      Alert triggers
+                    <CardTitle className="text-lg">{runbook.name}</CardTitle>
+                    {runbook.description && (
+                      <p className="text-sm text-muted-foreground mt-1">{runbook.description}</p>
+                    )}
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Delete runbook ${runbook.name}`}
+                    onClick={() => removeRunbook(runbook.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold mb-2">Steps</h3>
+                    <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground">
+                      {runbook.steps.map((step) => (
+                        <li key={step.id}>
+                          <span className="font-medium text-foreground">{step.title}</span>
+                          {step.detail && <p className="text-xs text-muted-foreground">{step.detail}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <div className="flex items-center gap-2 text-sm font-semibold mb-2">
+                        <AlertTriangle className="h-4 w-4 text-amber-500" />
+                        Alert triggers
+                      </div>
+                      {runbook.alertIds.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No alerts linked.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {runbook.alertIds.map((alertId) => {
+                            const alert = alertMap.get(alertId)
+                            if (!alert) return null
+                            return (
+                              <Badge
+                                key={alertId}
+                                variant="outline"
+                                className={SEVERITY_STYLES[alert.severity]}
+                              >
+                                {alert.name}
+                              </Badge>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
-                    {runbook.alertIds.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No alerts linked.</p>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {runbook.alertIds.map((alertId) => {
-                          const alert = alertMap.get(alertId)
-                          if (!alert) return null
-                          return (
-                            <Badge
-                              key={alertId}
-                              variant="outline"
-                              className={SEVERITY_STYLES[alert.severity]}
-                            >
-                              {alert.name}
+
+                    <div>
+                      <div className="flex items-center gap-2 text-sm font-semibold mb-2">
+                        <CalendarClock className="h-4 w-4 text-primary" />
+                        Schedule triggers
+                      </div>
+                      {runbook.scheduleIds.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No schedules linked.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {runbook.scheduleIds.map((scheduleId) => (
+                            <Badge key={scheduleId} variant="secondary">
+                              {scheduleMap.get(scheduleId) ?? "Unknown schedule"}
                             </Badge>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2 text-sm font-semibold mb-2">
-                      <CalendarClock className="h-4 w-4 text-primary" />
-                      Schedule triggers
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    {runbook.scheduleIds.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No schedules linked.</p>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {runbook.scheduleIds.map((scheduleId) => (
-                          <Badge key={scheduleId} variant="secondary">
-                            {scheduleMap.get(scheduleId) ?? "Unknown schedule"}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
     </div>
