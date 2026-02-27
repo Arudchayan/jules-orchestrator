@@ -153,23 +153,14 @@ export default function AuditLogPage() {
     return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters)
   }, [activitiesWithOriginator, originatorFilters])
 
-  const visibleLogs = useMemo(() => {
-    const searchValue = search.trim().toLowerCase()
-    const minTimestamp = dateRangeMs ? now - dateRangeMs : null
-
-    return filteredByOriginator.filter((activity) => {
-      if (typeFilter !== "all" && activity.type !== typeFilter) return false
-      if (actionFilter !== "all" && activity.action !== actionFilter) return false
-      if (entityFilter !== "all" && activity.entityType !== entityFilter) return false
-      if (minTimestamp && (activity.timestamp ?? 0) < minTimestamp) return false
-
-      if (!searchValue) return true
-
+  // Optimization: Pre-calculate search index to avoid expensive operations during filtering
+  const searchableActivities = useMemo(() => {
+    return filteredByOriginator.map(activity => {
       const metadataText = JSON.stringify(activity.parsedMetadata ?? {})
       const userText = activity.user
         ? `${activity.user.name ?? ""} ${activity.user.email}`
         : ""
-      const haystack = [
+      const searchIndex = [
         activity.type,
         activity.action,
         activity.entityType,
@@ -180,13 +171,29 @@ export default function AuditLogPage() {
         .join(" ")
         .toLowerCase()
 
-      return haystack.includes(searchValue)
+      return { ...activity, searchIndex }
+    })
+  }, [filteredByOriginator])
+
+  const visibleLogs = useMemo(() => {
+    const searchValue = search.trim().toLowerCase()
+    const minTimestamp = dateRangeMs ? now - dateRangeMs : null
+
+    return searchableActivities.filter((activity) => {
+      if (typeFilter !== "all" && activity.type !== typeFilter) return false
+      if (actionFilter !== "all" && activity.action !== actionFilter) return false
+      if (entityFilter !== "all" && activity.entityType !== entityFilter) return false
+      if (minTimestamp && (activity.timestamp ?? 0) < minTimestamp) return false
+
+      if (!searchValue) return true
+
+      return activity.searchIndex.includes(searchValue)
     })
   }, [
     actionFilter,
     dateRangeMs,
     entityFilter,
-    filteredByOriginator,
+    searchableActivities,
     now,
     search,
     typeFilter,
