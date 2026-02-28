@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/table"
 import { Spinner } from "@/components/ui/spinner"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
-import { useIsMobile } from "@/hooks/use-mobile"
 import { buildSessionChartData } from "@/lib/session-charts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AutopilotDashboard } from "@/components/autopilot-dashboard"
@@ -99,7 +98,6 @@ function NoApiKeyState() {
 
 function DashboardContent() {
     const client = getJulesClient()
-    const isMobile = useIsMobile()
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions", "dashboard"],
         queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
@@ -218,8 +216,8 @@ function DashboardContent() {
                             <Spinner />
                         </div>
                     ) : sessions.length > 0 ? (
-                        isMobile ? (
-                            <div className="flex flex-col gap-3">
+                        <>
+                            <div className="flex sm:hidden flex-col gap-3">
                                 {sessions.slice(0, 5).map((session) => (
                                     <Link
                                         key={getSessionId(session)}
@@ -238,8 +236,8 @@ function DashboardContent() {
                                     </Link>
                                 ))}
                             </div>
-                        ) : (
-                            <Table>
+                            <div className="hidden sm:block">
+                                <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead className="w-[100px]">ID</TableHead>
@@ -269,7 +267,8 @@ function DashboardContent() {
                                     ))}
                                 </TableBody>
                             </Table>
-                        )
+                            </div>
+                        </>
                     ) : (
                         <div className="flex h-[100px] items-center justify-center text-muted-foreground">
                             No sessions found.

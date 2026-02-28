@@ -188,9 +188,9 @@ export function AutopilotDashboard() {
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7 h-[calc(100vh-120px)]">
+    <div className="flex flex-col lg:grid lg:grid-cols-7 gap-6 min-h-[calc(100vh-120px)] lg:h-[calc(100vh-120px)]">
       {/* Left Column: Configuration & Status */}
-      <div className="col-span-2 space-y-6">
+      <div className="flex flex-col gap-6 lg:col-span-2 space-y-0">
         <Card className={isActive ? "border-emerald-500/50 bg-emerald-500/5" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -428,7 +428,7 @@ export function AutopilotDashboard() {
       </div>
 
       {/* Right Column: Queue & Activity */}
-      <div className="col-span-5 h-full flex flex-col gap-6">
+      <div className="lg:col-span-5 h-full flex flex-col gap-6 min-h-[500px]">
         <Tabs defaultValue="queue" className="flex-1 flex flex-col">
             <div className="flex items-center justify-between pb-4">
                 <TabsList>
@@ -460,8 +460,8 @@ export function AutopilotDashboard() {
                                 <div className="divide-y">
                                     {queue.map((task, i) => (
                                         <div key={task.id} className="p-4 hover:bg-muted/50 transition-colors">
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div className="space-y-1">
+                                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                                                <div className="space-y-1 min-w-0">
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-xs font-mono text-muted-foreground">#{i + 1}</span>
                                                         <h4 className="font-medium text-sm">{task.title}</h4>
@@ -475,7 +475,7 @@ export function AutopilotDashboard() {
                                                     </div>
                                                     <p className="text-sm text-muted-foreground line-clamp-2">{task.prompt}</p>
                                                 </div>
-                                                <div className="flex items-center gap-1">
+                                                <div className="flex flex-wrap items-center gap-1 shrink-0">
                                                     {i === 0 && isActive && (
                                                         <Badge className="bg-primary/10 text-primary hover:bg-primary/20 mr-2">Next</Badge>
                                                     )}
