@@ -207,7 +207,7 @@ export default function AlertsPage() {
                     {rule.conditions.map((condition) => (
                       <div
                         key={condition.id}
-                        className="grid gap-3 rounded-lg border bg-muted/30 p-3 md:grid-cols-[1.2fr_1fr_1.5fr_auto]"
+                        className="grid gap-2 md:gap-3 rounded-lg border bg-muted/30 p-2 md:p-3 md:grid-cols-[1.2fr_1fr_1.5fr_auto]"
                       >
                         <Select
                           value={condition.field}
@@ -269,7 +269,7 @@ export default function AlertsPage() {
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                     Then
                   </h3>
-                  <div className="grid gap-4 rounded-lg border bg-muted/30 p-4">
+                    <div className="grid gap-3 md:gap-4 rounded-lg border bg-muted/30 p-3 md:p-4">
                     <div className="space-y-2">
                       <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Message
@@ -331,7 +331,7 @@ export default function AlertsPage() {
                       {rule.escalations.map((step) => (
                         <div
                           key={step.id}
-                          className="grid gap-3 rounded-lg border bg-muted/30 p-4 lg:grid-cols-[150px_1fr_auto]"
+                          className="grid gap-2 md:gap-3 rounded-lg border bg-muted/30 p-3 md:p-4 lg:grid-cols-[150px_1fr_auto]"
                         >
                           <div className="space-y-2">
                             <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

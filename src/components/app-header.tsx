@@ -36,26 +36,37 @@ export function AppHeader() {
   const pathname = usePathname()
   const segments = pathname.split("/").filter(Boolean)
 
+  const currentLabel = segments.length > 0
+    ? (() => {
+        const lastSegment = segments[segments.length - 1]
+        let label = ROUTE_LABELS[lastSegment] || lastSegment
+        if (lastSegment.length > 20 && !ROUTE_LABELS[lastSegment]) label = "Details"
+        return label
+      })()
+    : "Dashboard"
+
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 sticky top-0 z-10">
-      <SidebarTrigger className="-ml-1" />
-      <Separator orientation="vertical" className="mr-2 h-4" />
-      <Breadcrumb>
+    <header className="flex h-14 md:h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 md:px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 sticky top-0 z-10">
+      <SidebarTrigger className="-ml-1 hidden md:flex" />
+      <Separator orientation="vertical" className="mr-2 h-4 hidden md:block" />
+
+      {/* Mobile: show page title */}
+      <span className="font-semibold text-sm md:hidden truncate">{currentLabel}</span>
+
+      {/* Desktop: full breadcrumbs */}
+      <Breadcrumb className="hidden md:flex">
         <BreadcrumbList>
-          <BreadcrumbItem className="hidden md:block">
+          <BreadcrumbItem>
             <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
           </BreadcrumbItem>
-          {segments.length > 0 && <BreadcrumbSeparator className="hidden md:block" />}
+          {segments.length > 0 && <BreadcrumbSeparator />}
 
           {segments.map((segment, index) => {
             const isLast = index === segments.length - 1
             const href = `/${segments.slice(0, index + 1).join("/")}`
 
-            // Try to map UUIDs or IDs to "Details" or similar if possible,
-            // but for now we'll just show the label or the ID truncated.
             let label = ROUTE_LABELS[segment] || segment
 
-            // Basic ID detection (naive)
             if (segment.length > 20 && !ROUTE_LABELS[segment]) {
               label = "Details"
             }

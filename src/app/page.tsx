@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table"
 import { Spinner } from "@/components/ui/spinner"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { buildSessionChartData } from "@/lib/session-charts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AutopilotDashboard } from "@/components/autopilot-dashboard"
@@ -63,14 +64,14 @@ function MetricCard({
 }) {
   return (
     <Card className="hover:shadow-md transition-shadow">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-3 md:p-6">
+        <CardTitle className="text-xs md:text-sm font-medium">{title}</CardTitle>
+        <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 text-muted-foreground" />
       </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+      <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+        <div className="text-xl md:text-2xl font-bold">{value}</div>
         {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <p className="text-[10px] md:text-xs text-muted-foreground">{description}</p>
         )}
       </CardContent>
     </Card>
@@ -98,6 +99,7 @@ function NoApiKeyState() {
 
 function DashboardContent() {
     const client = getJulesClient()
+    const isMobile = useIsMobile()
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions", "dashboard"],
         queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
@@ -164,7 +166,7 @@ function DashboardContent() {
                 </div>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
                 <MetricCard
                     title="Active Sessions"
                     value={activeCount}
@@ -191,32 +193,52 @@ function DashboardContent() {
                 />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <div className="col-span-4">
+            <div className="grid gap-3 md:gap-4 grid-cols-1 lg:grid-cols-7">
+                <div className="lg:col-span-4">
                     <SessionsOverTimeChart
                         data={sessionChartData.overTime}
                         hasData={sessionChartData.hasOverTimeData}
                     />
                 </div>
-                <div className="col-span-3">
+                <div className="lg:col-span-3">
                     <SessionStatusChart data={sessionChartData.statusDistribution} />
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <Card className="col-span-4 lg:col-span-7">
-                    <CardHeader>
-                        <CardTitle>Recent Activity</CardTitle>
-                        <CardDescription>
-                            Your recent automation sessions.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {isLoading ? (
-                            <div className="flex h-[200px] items-center justify-center">
-                                <Spinner />
+            <Card>
+                <CardHeader>
+                    <CardTitle>Recent Activity</CardTitle>
+                    <CardDescription>
+                        Your recent automation sessions.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? (
+                        <div className="flex h-[200px] items-center justify-center">
+                            <Spinner />
+                        </div>
+                    ) : sessions.length > 0 ? (
+                        isMobile ? (
+                            <div className="flex flex-col gap-3">
+                                {sessions.slice(0, 5).map((session) => (
+                                    <Link
+                                        key={getSessionId(session)}
+                                        href={`/sessions/${getSessionId(session)}`}
+                                        className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+                                    >
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-medium text-sm truncate">
+                                                {session.title || "Untitled Session"}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                {dateFormatter.format(new Date(session.createTime))}
+                                            </p>
+                                        </div>
+                                        <SessionStatus state={session.state} />
+                                    </Link>
+                                ))}
                             </div>
-                        ) : sessions.length > 0 ? (
+                        ) : (
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -247,14 +269,14 @@ function DashboardContent() {
                                     ))}
                                 </TableBody>
                             </Table>
-                        ) : (
-                            <div className="flex h-[100px] items-center justify-center text-muted-foreground">
-                                No sessions found.
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
+                        )
+                    ) : (
+                        <div className="flex h-[100px] items-center justify-center text-muted-foreground">
+                            No sessions found.
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </div>
     )
 }

@@ -135,7 +135,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-2xl mx-auto flex flex-col gap-6 p-0">
+        <div className="max-w-2xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
             <PageHeader
                 title="Settings"
                 description="Configure your Jules Orchestrator"

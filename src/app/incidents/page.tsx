@@ -272,16 +272,16 @@ export default function IncidentsPage() {
   const timelineEvents = eventsData?.events ?? []
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 md:gap-6">
       <PageHeader
         title="Incident Timeline"
         description="Capture key milestones as incidents unfold, then build postmortems from the timeline."
       >
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
           <RefreshCw className="mr-2 h-4 w-4" />
           Refresh
         </Button>
-        <Button onClick={() => setIsCreateOpen(true)}>
+        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Incident
         </Button>
@@ -289,7 +289,7 @@ export default function IncidentsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr]">
         <Card>
-          <CardContent className="p-4">
+          <CardContent className="p-3 md:p-4">
             <div className="mb-4 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-500" />
               <h2 className="text-sm font-semibold">Active Incidents</h2>
@@ -344,7 +344,7 @@ export default function IncidentsPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardContent className="p-5">
+            <CardContent className="p-3 md:p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-semibold">
@@ -392,7 +392,7 @@ export default function IncidentsPage() {
           </Card>
 
           <Card>
-            <CardContent className="p-5">
+            <CardContent className="p-3 md:p-5">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                 <h3 className="text-sm font-semibold">Capture Timeline Event</h3>

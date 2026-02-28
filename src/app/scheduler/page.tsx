@@ -339,9 +339,9 @@ export default function SchedulerPage() {
         {scheduledJobs.map((job) => (
           <div
             key={job.id}
-            className="group flex items-center justify-between p-4 rounded-xl border bg-card hover:bg-accent/50 transition-all"
+            className="group flex flex-col gap-3 md:flex-row md:items-center md:justify-between p-3 md:p-4 rounded-xl border bg-card hover:bg-accent/50 transition-all"
           >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 md:gap-4">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full ${
                   job.lastRunStatus === "success"
@@ -376,7 +376,7 @@ export default function SchedulerPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-1 md:gap-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
               <Button
                   size="sm"
                   variant="ghost"

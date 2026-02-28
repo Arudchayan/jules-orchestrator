@@ -217,22 +217,22 @@ export default function AuditLogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Audit Log</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Audit Log</h1>
+          <p className="text-muted-foreground text-sm md:text-base mt-1">
             Review security-sensitive events and operational changes in one place.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => refetch()}>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
             Refresh
           </Button>
         </div>
       </div>
 
       {data && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 md:gap-4">
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -275,7 +275,7 @@ export default function AuditLogPage() {
             <Filter className="h-4 w-4" />
             Filters
           </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+          <div className="grid gap-2 grid-cols-2 md:grid-cols-2 xl:grid-cols-6">
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}

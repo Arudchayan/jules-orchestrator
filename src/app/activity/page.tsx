@@ -130,7 +130,7 @@ function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }
       : "secondary"
 
   return (
-    <div className="flex gap-4 p-4 rounded-xl border bg-card hover:bg-accent/50 transition-all group">
+    <div className="flex gap-3 md:gap-4 p-3 md:p-4 rounded-xl border bg-card hover:bg-accent/50 transition-all group">
       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/50 ${iconColor}`}>
         <Icon className="h-5 w-5" />
       </div>
@@ -284,12 +284,12 @@ export default function ActivityPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Activity Feed</h1>
-          <p className="text-muted-foreground mt-1">Real-time activity across all sessions and workflows</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Activity Feed</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Real-time activity across all sessions and workflows</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <select
             value={filter || ""}
             onChange={(e) => setFilter(e.target.value || null)}
@@ -314,9 +314,9 @@ export default function ActivityPage() {
 
       {/* Stats */}
       {data && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           <Card>
-            <CardContent className="p-4 flex items-center gap-3">
+            <CardContent className="p-3 md:p-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                 <ActivityIcon className="h-5 w-5 text-primary" />
               </div>
@@ -327,7 +327,7 @@ export default function ActivityPage() {
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4 flex items-center gap-3">
+            <CardContent className="p-3 md:p-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
                 <CheckCircle2 className="h-5 w-5 text-emerald-500" />
               </div>
@@ -340,7 +340,7 @@ export default function ActivityPage() {
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4 flex items-center gap-3">
+            <CardContent className="p-3 md:p-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10">
                 <XCircle className="h-5 w-5 text-destructive" />
               </div>
@@ -353,7 +353,7 @@ export default function ActivityPage() {
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="p-4 flex items-center gap-3">
+            <CardContent className="p-3 md:p-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
                 <Clock className="h-5 w-5 text-amber-500" />
               </div>

@@ -40,8 +40,8 @@ export default function SourcesPage() {
     return (
       <div className="flex flex-col gap-6 p-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sources</h1>
-          <p className="text-muted-foreground mt-1">Connected repositories</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Sources</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Connected repositories</p>
         </div>
         <Card>
           <CardContent className="py-16 text-center">
@@ -58,10 +58,10 @@ export default function SourcesPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sources</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Sources</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">
             Connected repositories ({sources.length})
           </p>
         </div>
@@ -171,7 +171,7 @@ function SourceCard({ source }: { source: Source }) {
   return (
     <Link href={`/sources/${sourceId}`}>
       <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md cursor-pointer">
-        <CardContent className="p-5">
+        <CardContent className="p-3 md:p-5">
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">

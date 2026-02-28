@@ -90,20 +90,20 @@ function MetricCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm text-muted-foreground">{title}</p>
-            <p className="text-3xl font-bold mt-1">{value}</p>
+      <CardContent className="p-3 md:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs md:text-sm text-muted-foreground truncate">{title}</p>
+            <p className="text-xl md:text-3xl font-bold mt-0.5 md:mt-1">{value}</p>
             {change && (
               <p
-                className={`text-xs mt-1 flex items-center gap-1 ${change.value >= 0 ? "text-emerald-500" : "text-destructive"
+                className={`text-[10px] md:text-xs mt-0.5 md:mt-1 flex items-center gap-1 ${change.value >= 0 ? "text-emerald-500" : "text-destructive"
                   }`}
               >
                 {change.value >= 0 ? (
-                  <TrendingUp className="h-3 w-3" />
+                  <TrendingUp className="h-3 w-3 shrink-0" />
                 ) : (
-                  <TrendingDown className="h-3 w-3" />
+                  <TrendingDown className="h-3 w-3 shrink-0" />
                 )}
                 {change.value >= 0 ? "+" : ""}
                 {change.value}% {change.label}
@@ -111,9 +111,9 @@ function MetricCard({
             )}
           </div>
           <div
-            className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${color}`}
+            className={`flex h-10 w-10 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-xl md:rounded-2xl bg-gradient-to-br ${color}`}
           >
-            <Icon className="h-7 w-7 text-white" />
+            <Icon className="h-5 w-5 md:h-7 md:w-7 text-white" />
           </div>
         </div>
       </CardContent>
@@ -171,21 +171,21 @@ export default function AnalyticsPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Analytics</h1>
+          <p className="text-muted-foreground text-sm md:text-base mt-1">
             Session metrics and insights for the last {data.period.days} days
           </p>
         </div>
-        <Button variant="outline" onClick={() => refetch()}>
+        <Button variant="outline" onClick={() => refetch()} size="sm" className="self-start sm:self-auto">
           <RefreshCw className="mr-2 h-4 w-4" />
           Refresh
         </Button>
       </div>
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
         <MetricCard
           title="Total Sessions"
           value={data.sessions.total}
@@ -213,7 +213,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Session Status & Usage */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-6">
         <MetricCard
           title="Completed"
           value={data.sessions.completed}
@@ -235,17 +235,17 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
         {/* Sessions Over Time */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 md:p-6">
+            <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+              <BarChart3 className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               Sessions Over Time
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="h-[220px] md:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.dailyBreakdown}>
                   <defs>
@@ -300,14 +300,14 @@ export default function AnalyticsPage() {
 
         {/* Trigger Distribution */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Webhook className="h-5 w-5 text-amber-500" />
+          <CardHeader className="p-4 md:p-6">
+            <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+              <Webhook className="h-4 w-4 md:h-5 md:w-5 text-amber-500" />
               Sessions by Trigger
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="h-[220px] md:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -342,14 +342,14 @@ export default function AnalyticsPage() {
 
         {/* Integration Events */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-purple-500" />
+          <CardHeader className="p-4 md:p-6">
+            <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-purple-500" />
               Integration Events
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="h-[220px] md:h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={eventData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -380,13 +380,13 @@ export default function AnalyticsPage() {
 
         {/* Workflow Stats */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-emerald-500" />
+          <CardHeader className="p-4 md:p-6">
+            <CardTitle className="flex items-center gap-2 text-sm md:text-base">
+              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-emerald-500" />
               Workflow Runs
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border bg-muted/50">
                 <p className="text-sm text-muted-foreground">Total Runs</p>
@@ -445,7 +445,7 @@ export default function AnalyticsPage() {
           <CardTitle>Usage Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-6">
             <div>
               <p className="text-sm text-muted-foreground">Total Tokens Used</p>
               <p className="text-2xl font-bold mt-1">
@@ -493,7 +493,7 @@ export default function AnalyticsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
             <div className="rounded-xl border p-4">
               <div className="flex items-center gap-2">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">

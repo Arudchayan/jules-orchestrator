@@ -218,9 +218,9 @@ export default function SessionDetailPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] -m-4 lg:-m-6 overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100vh-4rem)] -m-3 md:-m-4 lg:-m-6 overflow-hidden">
       {/* Context Header */}
-      <div className="p-4 lg:p-6 pb-4 border-b bg-background z-20">
+      <div className="p-3 md:p-4 lg:p-6 pb-3 md:pb-4 border-b bg-background z-20">
         <SessionHeader
           session={session}
           isPaused={isPaused}
@@ -235,7 +235,7 @@ export default function SessionDetailPage() {
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-h-0 relative">
-        <div className="px-4 lg:px-6 pt-4">
+        <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
           <AssistantPanel
             title="Session Assistant"
             description="Ask Jules to summarize, explain, or suggest next actions."
@@ -246,7 +246,7 @@ export default function SessionDetailPage() {
           />
         </div>
         {outputs.length > 0 && (
-          <div className="px-4 lg:px-6 pt-4">
+          <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
             <PullRequestOutputs outputs={outputs} />
           </div>
         )}

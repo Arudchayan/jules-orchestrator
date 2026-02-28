@@ -41,11 +41,11 @@ export default function ModelsPage() {
     <div className="flex flex-col gap-6 p-0">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">AI Models</h1>
-        <p className="text-muted-foreground mt-1">Configure and manage the language models used for orchestration</p>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">AI Models</h1>
+        <p className="text-sm md:text-base text-muted-foreground mt-1">Configure and manage the language models used for orchestration</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {models.map((model) => {
           const Icon = PROVIDER_ICONS[model.provider] || Bot
           const colorClass = PROVIDER_COLORS[model.provider]
@@ -58,7 +58,7 @@ export default function ModelsPage() {
                 !model.isEnabled && "opacity-60 grayscale-[0.5]"
               )}
             >
-              <CardContent className="p-6">
+              <CardContent className="p-4 md:p-6">
                 {/* Header Info */}
                 <div className="flex items-start justify-between mb-4">
                   <div className={cn(
@@ -152,7 +152,7 @@ export default function ModelsPage() {
       </div>
 
       {/* Info Section */}
-      <div className="flex gap-4 rounded-2xl border bg-primary/5 p-6">
+      <div className="flex gap-4 rounded-2xl border bg-primary/5 p-4 md:p-6">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
           <Info className="h-5 w-5 text-primary" />
         </div>
