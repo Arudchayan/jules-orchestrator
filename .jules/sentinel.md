@@ -47,3 +47,8 @@
 **Vulnerability:** The `GET /api/activity` endpoint returned all activity logs in the system without filtering by the authenticated user, exposing sensitive data across tenant boundaries.
 **Learning:** `findMany` operations on shared tables (like `ActivityLog`) must always include a mandatory `where` clause scoping the query to the authenticated user or their context (team). Relying on default behavior or client-side filtering is catastrophic.
 **Prevention:** Enforce strict data scoping in all list endpoints. Use the authenticated user's ID as a primary filter key in every database query that returns user-specific data.
+
+## 2025-06-05 - Prompt Injection / Credential Leakage to AI
+**Vulnerability:** The `buildAutoFixPrompt` function sent raw error messages, stack traces, and build/test outputs to the Jules AI agent. This data could contain sensitive credentials (API keys, tokens, passwords) that were exposed to a third-party AI provider, creating a critical credential leak.
+**Learning:** AI prompt generation must be treated as crossing a trust boundary. Any system data included in a prompt to an external LLM should be considered public, and sensitive information must be scrubbed before transmission.
+**Prevention:** Implemented a robust `redactSecrets` utility that uses regex patterns to identify and mask generic and cloud-specific credentials before incorporating system output into AI prompts.

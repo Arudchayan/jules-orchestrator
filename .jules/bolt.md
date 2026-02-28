@@ -37,3 +37,7 @@ This journal records CRITICAL learnings about performance in this codebase.
 ## 2025-06-25 - [Zustand Storage Check Optimization]
 **Learning:** Synchronous `JSON.stringify` inside Zustand's `persist` middleware (specifically in `partialize`) runs on every state update, causing main thread blocking during rapid updates.
 **Action:** Debounce side-effects like storage size checks using `setTimeout` to move the expensive serialization out of the critical update path.
+
+## 2025-06-25 - [Filter Loop String Normalization]
+**Learning:** Calling `String.prototype.toLowerCase()` inside a `.filter` or `.map` loop repeatedly evaluates the same value for loop invariants, causing redundant object allocation and performance overhead.
+**Action:** Always lift invariant string manipulations, such as the `search` query's `.toLowerCase()`, outside of iterative loops.
