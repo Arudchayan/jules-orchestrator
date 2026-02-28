@@ -86,8 +86,8 @@ export const WorkflowCard = memo(function WorkflowCard({
             {runStatus.message}
           </div>
         )}
-        <div className="p-5 flex items-start justify-between">
-          <div className="flex items-center gap-3">
+        <div className="p-5 flex flex-col sm:flex-row items-start justify-between gap-4">
+          <div className="flex items-center gap-3 w-full">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
               <GitBranch className="h-5 w-5 text-primary" />
             </div>
@@ -120,51 +120,53 @@ export const WorkflowCard = memo(function WorkflowCard({
               )}
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             <Button
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-foreground"
+              className="h-11 w-11 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground shrink-0"
               aria-label="Export workflow"
               onClick={() => onExport(workflow)}
             >
-              <Download className="h-4 w-4" />
+              <Download className="h-5 w-5 sm:h-4 sm:w-4" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-foreground"
+              className="h-11 w-11 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground shrink-0"
               aria-label="Duplicate workflow"
               onClick={() => onDuplicate(workflow)}
             >
-              <Copy className="h-4 w-4" />
+              <Copy className="h-5 w-5 sm:h-4 sm:w-4" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="text-destructive hover:text-destructive"
+              className="h-11 w-11 sm:h-9 sm:w-9 text-destructive hover:text-destructive shrink-0"
               aria-label="Delete workflow"
               onClick={() => onDelete(workflow.id)}
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
             </Button>
-            <Button asChild variant="outline" size="sm" aria-label="Open visual editor">
+            <Button asChild variant="outline" size="sm" className="h-11 sm:h-9 flex-1 sm:flex-none" aria-label="Open visual editor">
               <Link href={`/workflows/${workflow.id}`}>
-                <Settings2 className="mr-2 h-4 w-4" />
+                <Settings2 className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Visual Editor
               </Link>
             </Button>
             <Button
               size="sm"
               variant="outline"
+              className="h-11 sm:h-9 flex-1 sm:flex-none"
               aria-label="Simulate workflow"
               onClick={() => onSimulate(workflow)}
             >
-              <Sparkles className="mr-2 h-4 w-4" />
+              <Sparkles className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Simulate
             </Button>
             <Button
               size="sm"
+              className="h-11 sm:h-9 flex-1 sm:flex-none"
               aria-label="Run workflow"
               onClick={() => onRun(workflow.id)}
               disabled={runStatus?.state === "running"}
@@ -220,24 +222,24 @@ export const WorkflowCard = memo(function WorkflowCard({
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover/step:opacity-100 transition-opacity">
+                    <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/step:opacity-100 transition-opacity">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-11 w-11 sm:h-7 sm:w-7"
                         aria-label="Edit step"
                         onClick={() => onEditStep(workflow.id, step)}
                       >
-                        <Settings2 className="h-3.5 w-3.5" />
+                        <Settings2 className="h-5 w-5 sm:h-3.5 sm:w-3.5" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        className="h-11 w-11 sm:h-7 sm:w-7 text-destructive hover:text-destructive"
                         aria-label="Delete step"
                         onClick={() => onRemoveStep(workflow, step.id)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-5 w-5 sm:h-3.5 sm:w-3.5" />
                       </Button>
                     </div>
                   </div>
