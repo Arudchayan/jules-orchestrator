@@ -439,22 +439,23 @@ export default function WorkflowEditorPage() {
     return (
         <div className="h-[calc(100vh-64px)] flex flex-col bg-slate-950">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
-                <div className="flex items-center gap-4">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
+                <div className="flex items-center gap-4 w-full sm:w-auto min-w-0">
                     <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => router.push("/workflows")}
                         aria-label="Back to workflows"
+                        className="shrink-0"
                     >
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
-                    <div>
-                        <h1 className="text-xl font-bold">{workflow.name}</h1>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-lg sm:text-xl font-bold truncate">{workflow.name}</h1>
                         <p className="text-xs text-white/50">Visual Editor</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                      <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
