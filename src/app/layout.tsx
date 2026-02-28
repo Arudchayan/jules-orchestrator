@@ -47,7 +47,7 @@ export default function RootLayout({
               >
                 Skip to main content
               </a>
-              <div className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6">
+              <div className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-4 lg:p-6 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-4 lg:pb-6">
                 <JobRunner />
                 <ErrorBoundary>{children}</ErrorBoundary>
               </div>
