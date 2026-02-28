@@ -32,6 +32,18 @@ export function Field({
   children: React.ReactNode;
 }) {
   const ids = getFieldIds(id);
+  const describedBy = [description ? ids.descriptionId : null, error ? ids.errorId : null]
+    .filter(Boolean)
+    .join(" ");
+
+  const enhancedChild = React.isValidElement(children)
+    ? React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+        id: ids.inputId,
+        "aria-required": required || undefined,
+        "aria-invalid": !!error || undefined,
+        "aria-describedby": describedBy || undefined,
+      })
+    : children;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -39,9 +51,12 @@ export function Field({
         <Label htmlFor={ids.inputId} className="text-sm font-medium">
           {label}{" "}
           {required ? (
-            <span className="text-destructive" aria-hidden="true">
-              *
-            </span>
+            <>
+              <span className="text-destructive" aria-hidden="true">
+                *
+              </span>
+              <span className="sr-only">required</span>
+            </>
           ) : null}
         </Label>
         {counter ? (
@@ -57,7 +72,7 @@ export function Field({
         </p>
       ) : null}
 
-      {children}
+      {enhancedChild}
 
       {error ? (
         <p id={ids.errorId} className="text-xs text-destructive">

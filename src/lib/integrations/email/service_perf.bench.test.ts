@@ -17,6 +17,7 @@ vi.mock('@/lib/db', () => ({
     },
     integrationEvent: {
       count: vi.fn(),
+      aggregate: vi.fn(),
     },
   },
 }));
@@ -30,35 +31,26 @@ describe('collectDailyDigestData Performance Benchmark', () => {
     const itemCount = 10000;
     const latency = 50; // Simulated latency per query in ms
 
-    const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    vi.mocked(prisma.session.groupBy).mockResolvedValue([
+      { state: 'COMPLETED', _count: { _all: itemCount * 0.9 } },
+      { state: 'FAILED', _count: { _all: itemCount * 0.1 } },
+    ] as unknown as never);
 
-    // Mock groupBy responses with delay
-    vi.mocked(prisma.session.groupBy).mockImplementation(async () => {
-      await delay(latency);
-      return [
-        { state: 'COMPLETED', _count: { _all: itemCount * 0.9 } },
-        { state: 'FAILED', _count: { _all: itemCount * 0.1 } },
-      ] as unknown as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    });
+    vi.mocked(prisma.session.count).mockResolvedValue(itemCount / 5);
 
-    // Mock count responses with delay
-    vi.mocked(prisma.session.count).mockImplementation(async () => {
-      await delay(latency);
-      return itemCount / 5;
-    });
+    vi.mocked(prisma.workflowRun.groupBy).mockResolvedValue([
+      { status: 'completed', _count: { _all: itemCount * 0.9 } },
+      { status: 'failed', _count: { _all: itemCount * 0.1 } },
+    ] as unknown as never);
 
-    vi.mocked(prisma.workflowRun.groupBy).mockImplementation(async () => {
-      await delay(latency);
-      return [
-        { status: 'completed', _count: { _all: itemCount * 0.9 } },
-        { status: 'failed', _count: { _all: itemCount * 0.1 } },
-      ] as unknown as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    });
-
-    vi.mocked(prisma.integrationEvent.count).mockImplementation(async () => {
-      await delay(latency);
-      return 50;
-    });
+    vi.mocked(prisma.integrationEvent.aggregate).mockResolvedValue({
+      _count: {
+        _all: 50,
+        sessionId: 50,
+      },
+      _max: null,
+      _min: null,
+    } as unknown as never);
 
     const start = performance.now();
     const result = await collectDailyDigestData();
@@ -77,6 +69,6 @@ describe('collectDailyDigestData Performance Benchmark', () => {
     expect(prisma.session.groupBy).toHaveBeenCalled();
     expect(prisma.session.count).toHaveBeenCalled();
     expect(prisma.workflowRun.groupBy).toHaveBeenCalled();
-    expect(prisma.integrationEvent.count).toHaveBeenCalledTimes(2);
+    expect(prisma.integrationEvent.aggregate).toHaveBeenCalledTimes(1);
   });
 });

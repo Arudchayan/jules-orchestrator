@@ -14,7 +14,7 @@
     "test:unit": "vitest --run",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
-    "test:bench": "vitest --run -c vitest.bench.config.ts",
+    "test:bench": "vitest bench --run -c vitest.bench.config.ts",
     "test:all": "npm run lint && npm run typecheck && npm run test:unit && npm run test:bench && npm run build",
     "perf:ping": "npm run build && node scripts/perf-ping.mjs",
     "perf:lighthouse": "npm run build && node scripts/lighthouse.mjs",

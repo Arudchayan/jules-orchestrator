@@ -426,7 +426,8 @@ export default function SettingsPage() {
                         <Button
                             variant="destructive"
                             onClick={() => {
-                                localStorage.clear()
+                                clearApiKey()
+                                localStorage.removeItem("jules-orchestrator-store")
                                 window.location.reload()
                             }}
                         >

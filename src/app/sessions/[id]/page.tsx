@@ -2,18 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
-import { ActivityDetail } from "./components/activity-detail"
 import { ChatFeed } from "./components/chat-feed"
-import { ChatInput } from "./components/chat-input"
 import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
 
-import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -26,6 +24,21 @@ import {
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { getJulesClient, type Activity } from "@/lib/jules-api"
+
+const AssistantPanel = dynamic(
+  () => import("@/components/assistant-panel").then((module) => module.AssistantPanel),
+  { ssr: false }
+)
+
+const ChatInput = dynamic(
+  () => import("./components/chat-input").then((module) => module.ChatInput),
+  { ssr: false }
+)
+
+const ActivityDetail = dynamic(
+  () => import("./components/activity-detail").then((module) => module.ActivityDetail),
+  { ssr: false }
+)
 
 export default function SessionDetailPage() {
   const params = useParams()

@@ -64,11 +64,11 @@ export const parseCronExpression = (cron: string): CronSchedule | null => {
 
 const checkSchedule = (schedule: CronSchedule, date: Date): boolean => {
     return (
-        schedule.minutes.has(date.getMinutes()) &&
-        schedule.hours.has(date.getHours()) &&
-        schedule.days.has(date.getDate()) &&
-        schedule.months.has(date.getMonth() + 1) &&
-        schedule.weekdays.has(date.getDay())
+        schedule.minutes.has(date.getUTCMinutes()) &&
+        schedule.hours.has(date.getUTCHours()) &&
+        schedule.days.has(date.getUTCDate()) &&
+        schedule.months.has(date.getUTCMonth() + 1) &&
+        schedule.weekdays.has(date.getUTCDay())
     );
 };
 
@@ -81,7 +81,7 @@ export const isDue = (cron: string, date: Date = new Date()) => {
 
 const normalizeToMinute = (date: Date) => {
     const normalized = new Date(date);
-    normalized.setSeconds(0, 0);
+    normalized.setUTCSeconds(0, 0);
     return normalized;
 };
 
@@ -101,29 +101,29 @@ export const findNextRun = (schedule: CronSchedule, fromDate: Date): string | un
 
     while (candidate < endDate) {
         // 1. Check Month
-        if (!schedule.months.has(candidate.getMonth() + 1)) {
-            candidate.setMonth(candidate.getMonth() + 1);
-            candidate.setDate(1);
-            candidate.setHours(0, 0, 0, 0);
+        if (!schedule.months.has(candidate.getUTCMonth() + 1)) {
+            candidate.setUTCMonth(candidate.getUTCMonth() + 1);
+            candidate.setUTCDate(1);
+            candidate.setUTCHours(0, 0, 0, 0);
             continue;
         }
 
         // 2. Check Day
-        if (!schedule.days.has(candidate.getDate()) || !schedule.weekdays.has(candidate.getDay())) {
-            candidate.setDate(candidate.getDate() + 1);
-            candidate.setHours(0, 0, 0, 0);
+        if (!schedule.days.has(candidate.getUTCDate()) || !schedule.weekdays.has(candidate.getUTCDay())) {
+            candidate.setUTCDate(candidate.getUTCDate() + 1);
+            candidate.setUTCHours(0, 0, 0, 0);
             continue;
         }
 
         // 3. Check Hour
-        if (!schedule.hours.has(candidate.getHours())) {
-            candidate.setHours(candidate.getHours() + 1, 0, 0, 0);
+        if (!schedule.hours.has(candidate.getUTCHours())) {
+            candidate.setUTCHours(candidate.getUTCHours() + 1, 0, 0, 0);
             continue;
         }
 
         // 4. Check Minute
-        if (!schedule.minutes.has(candidate.getMinutes())) {
-            candidate.setMinutes(candidate.getMinutes() + 1);
+        if (!schedule.minutes.has(candidate.getUTCMinutes())) {
+            candidate.setUTCMinutes(candidate.getUTCMinutes() + 1);
             continue;
         }
 
@@ -153,29 +153,29 @@ export const findLastRun = (schedule: CronSchedule, fromDate: Date): string | un
 
     while (candidate > endDate) {
         // 1. Check Month
-        if (!schedule.months.has(candidate.getMonth() + 1)) {
+        if (!schedule.months.has(candidate.getUTCMonth() + 1)) {
             // Go to last day of previous month
-            candidate.setDate(0);
-            candidate.setHours(23, 59, 0, 0);
+            candidate.setUTCDate(0);
+            candidate.setUTCHours(23, 59, 0, 0);
             continue;
         }
 
         // 2. Check Day
-        if (!schedule.days.has(candidate.getDate()) || !schedule.weekdays.has(candidate.getDay())) {
-            candidate.setDate(candidate.getDate() - 1);
-            candidate.setHours(23, 59, 0, 0);
+        if (!schedule.days.has(candidate.getUTCDate()) || !schedule.weekdays.has(candidate.getUTCDay())) {
+            candidate.setUTCDate(candidate.getUTCDate() - 1);
+            candidate.setUTCHours(23, 59, 0, 0);
             continue;
         }
 
         // 3. Check Hour
-        if (!schedule.hours.has(candidate.getHours())) {
-            candidate.setHours(candidate.getHours() - 1, 59, 0, 0);
+        if (!schedule.hours.has(candidate.getUTCHours())) {
+            candidate.setUTCHours(candidate.getUTCHours() - 1, 59, 0, 0);
             continue;
         }
 
         // 4. Check Minute
-        if (!schedule.minutes.has(candidate.getMinutes())) {
-            candidate.setMinutes(candidate.getMinutes() - 1);
+        if (!schedule.minutes.has(candidate.getUTCMinutes())) {
+            candidate.setUTCMinutes(candidate.getUTCMinutes() - 1);
             continue;
         }
 

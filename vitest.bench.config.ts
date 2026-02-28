@@ -8,6 +8,9 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     include: ["src/**/*.bench.test.{ts,tsx}"],
+    benchmark: {
+      include: ["src/**/*.bench.test.{ts,tsx}"],
+    },
     testTimeout: 30000,
     setupFiles: ["./src/test-setup.ts"],
   },
