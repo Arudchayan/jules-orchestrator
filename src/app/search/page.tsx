@@ -133,7 +133,7 @@ export default function SearchPage() {
       />
 
       <Card>
-        <CardContent className="p-6 space-y-5">
+        <CardContent className="p-4 md:p-6 space-y-5">
           <div className="relative max-w-2xl">
             <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -213,8 +213,8 @@ export default function SearchPage() {
             const Icon = TYPE_ICONS[result.type]
             return (
               <Card key={result.id} className="transition-all hover:border-primary/40">
-                <CardContent className="p-5">
-                  <div className="flex items-start gap-4">
+                <CardContent className="p-3 md:p-5">
+                  <div className="flex items-start gap-3 md:gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                       <Icon className="h-5 w-5 text-primary" />
                     </div>

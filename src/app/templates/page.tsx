@@ -118,8 +118,8 @@ export default function TemplatesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Templates</h1>
-          <p className="text-muted-foreground mt-1">Reusable prompts for common tasks</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Templates</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-1">Reusable prompts for common tasks</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           <input
@@ -247,7 +247,7 @@ export default function TemplatesPage() {
                           key={template.id}
                           className="group hover:border-primary/50 transition-all"
                         >
-                          <CardContent className="p-5">
+                          <CardContent className="p-3 md:p-5">
                             <div className="flex items-start justify-between mb-3">
                               <div className="flex items-center gap-3">
                                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
@@ -306,7 +306,7 @@ export default function TemplatesPage() {
                   key={template.id}
                   className="group hover:border-primary/50 transition-all"
                 >
-                  <CardContent className="p-5">
+                  <CardContent className="p-3 md:p-5">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">

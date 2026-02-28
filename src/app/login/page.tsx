@@ -14,7 +14,7 @@ import {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-[80vh] items-center justify-center animate-in fade-in zoom-in-95 duration-500">
+    <div className="flex min-h-[80vh] items-center justify-center px-4 animate-in fade-in zoom-in-95 duration-500">
       <Card className="w-full max-w-md border-primary/20 shadow-lg">
         <CardHeader className="text-center space-y-4 pb-2">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 shadow-lg shadow-primary/25">
