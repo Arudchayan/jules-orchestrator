@@ -1,0 +1,67 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import {
+  LayoutDashboard,
+  Bot,
+  GitBranch,
+  Plug,
+  Menu,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+import { useSidebar } from "@/components/ui/sidebar"
+
+const navItems = [
+  { href: "/", label: "Home", icon: LayoutDashboard },
+  { href: "/sessions", label: "Sessions", icon: Bot },
+  { href: "/workflows", label: "Workflows", icon: GitBranch },
+  { href: "/integrations", label: "Integrate", icon: Plug },
+]
+
+export function MobileNav() {
+  const pathname = usePathname()
+  const { toggleSidebar } = useSidebar()
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/"
+    return pathname.startsWith(href)
+  }
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden pb-[env(safe-area-inset-bottom)]">
+      <div className="flex items-center justify-around h-16">
+        {navItems.map((item) => {
+          const active = isActive(item.href)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center justify-center gap-1 flex-1 h-full min-w-0 px-1 transition-colors",
+                active
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <item.icon className={cn("h-5 w-5 shrink-0", active && "stroke-[2.5]")} />
+              <span className={cn(
+                "text-[10px] leading-none truncate",
+                active ? "font-semibold" : "font-medium"
+              )}>
+                {item.label}
+              </span>
+            </Link>
+          )
+        })}
+        <button
+          onClick={toggleSidebar}
+          className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Menu className="h-5 w-5 shrink-0" />
+          <span className="text-[10px] leading-none font-medium">More</span>
+        </button>
+      </div>
+    </nav>
+  )
+}

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { getJulesClient } from "@/lib/jules-api"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 type AssistantPanelProps = {
   title?: string
@@ -58,7 +59,8 @@ export function AssistantPanel({
 }: AssistantPanelProps) {
   const client = getJulesClient()
   const queryClient = useQueryClient()
-  const [isOpen, setIsOpen] = useState(true)
+  const isMobile = useIsMobile()
+  const [isOpen, setIsOpen] = useState(!isMobile)
 
   const sessionLabel = useMemo(() => {
     if (sessionTitle) return `the session \"${sessionTitle}\"`
@@ -86,14 +88,14 @@ export function AssistantPanel({
   return (
     <Card className="border border-muted/70 bg-muted/30">
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 md:p-6">
+          <div className="flex items-center gap-2 md:gap-3 min-w-0">
+            <div className="flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Bot className="h-4 w-4" />
             </div>
-            <div>
-              <CardTitle className="text-base">{title}</CardTitle>
-              <p className="text-sm text-muted-foreground">{description}</p>
+            <div className="min-w-0">
+              <CardTitle className="text-sm md:text-base">{title}</CardTitle>
+              <p className="text-xs md:text-sm text-muted-foreground truncate">{description}</p>
             </div>
           </div>
           <CollapsibleTrigger asChild>

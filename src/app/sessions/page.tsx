@@ -47,6 +47,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 const ACTIVE_STATES = new Set([
   "QUEUED",
@@ -103,6 +104,7 @@ export default function SessionsPage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const queryClient = useQueryClient()
+  const isMobile = useIsMobile()
 
   const getRepoLabel = useCallback((session: Session) => {
     const source = session.sourceContext?.source
@@ -268,8 +270,8 @@ export default function SessionsPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1" data-tour="sessions-search">
+      <div className="flex flex-col gap-3">
+        <div className="relative" data-tour="sessions-search">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search sessions..."
@@ -279,16 +281,17 @@ export default function SessionsPage() {
             aria-label="Search sessions"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:flex-wrap">
           <Button
             variant={groupByRepo ? "default" : "outline"}
             size="sm"
             onClick={() => setGroupByRepo((prev) => !prev)}
             aria-pressed={groupByRepo}
+            className="shrink-0"
           >
             {groupByRepo ? "Grouped by Repo" : "Group by Repo"}
           </Button>
-          <div className="flex items-center gap-2" data-tour="sessions-filters">
+          <div className="flex items-center gap-2 shrink-0" data-tour="sessions-filters">
             {filterOptions.map((option) => (
               <Button
                 key={option.value}
@@ -296,6 +299,7 @@ export default function SessionsPage() {
                 size="sm"
                 onClick={() => setFilter(option.value)}
                 aria-pressed={filter === option.value}
+                className="shrink-0"
               >
                 {option.label}
               </Button>
@@ -404,6 +408,58 @@ export default function SessionsPage() {
                 ))}
               </div>
             ) : (
+            isMobile ? (
+              <div className="flex flex-col gap-2 p-3">
+                {filteredSessions.map((session) => (
+                  <div
+                    key={getSessionId(session)}
+                    className="flex items-start gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        href={`/sessions/${getSessionId(session)}`}
+                        className="hover:underline"
+                      >
+                        <p className="font-medium text-sm truncate">
+                          {session.title || "Untitled Session"}
+                        </p>
+                      </Link>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                        {session.prompt}
+                      </p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <SessionStatus state={session.state} />
+                        <span className="text-[10px] text-muted-foreground">
+                          {dateFormatter.format(new Date(session.createTime))}
+                        </span>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Actions</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <Link href={`/sessions/${getSessionId(session)}`}>
+                          <DropdownMenuItem>View Details</DropdownMenuItem>
+                        </Link>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setSessionToDelete(getSessionId(session))}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                ))}
+              </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -468,6 +524,7 @@ export default function SessionsPage() {
                 ))}
               </TableBody>
             </Table>
+            )
             )
           ) : (
             <EmptyState
