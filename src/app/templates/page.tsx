@@ -1,6 +1,6 @@
 "use client"
 
-import { Copy, Download, Layers, Plus, Trash2, Upload } from "lucide-react"
+import { Copy, CopyPlus, Download, Layers, Plus, Trash2, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -56,6 +56,15 @@ export default function TemplatesPage() {
 
   const handleCopy = (template: Template) => {
     navigator.clipboard.writeText(template.prompt)
+  }
+
+  const handleDuplicate = (template: Template) => {
+    const newTemplate: Template = {
+      ...template,
+      id: crypto.randomUUID(),
+      name: `${template.name} (Copy)`,
+    }
+    addTemplate(newTemplate)
   }
 
   const handleExport = () => {
@@ -255,6 +264,14 @@ export default function TemplatesPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
+                                  aria-label={`Duplicate template: ${template.name}`}
+                                  onClick={() => handleDuplicate(template)}
+                                >
+                                  <CopyPlus className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   aria-label={`Copy template prompt: ${template.name}`}
                                   onClick={() => handleCopy(template)}
                                 >
@@ -301,6 +318,14 @@ export default function TemplatesPage() {
                         </div>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Duplicate template: ${template.name}`}
+                          onClick={() => handleDuplicate(template)}
+                        >
+                          <CopyPlus className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
