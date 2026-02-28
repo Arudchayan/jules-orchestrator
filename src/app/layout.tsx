@@ -9,6 +9,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { MobileNav } from "@/components/mobile-nav";
+import { EnvInit } from "@/components/env-init";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,6 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.variable} font-sans antialiased bg-background text-foreground min-h-screen`}>
+        <EnvInit julesApi={process.env.JULES_API} geminiApi={process.env.GEMINI_API} />
         <Providers>
           <SidebarProvider>
             <AppSidebar />
