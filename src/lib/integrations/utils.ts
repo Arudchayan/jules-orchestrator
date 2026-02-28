@@ -112,6 +112,39 @@ export function calculateBackoff(
 }
 
 /**
+ * Redact common sensitive credentials (API keys, tokens, passwords) from text
+ */
+export function redactSecrets(text: string | undefined): string {
+  if (!text) return "";
+
+  let redacted = text;
+
+  // Cloud provider patterns FIRST to avoid being caught by the generic pattern
+  // AWS Access Key ID (e.g. AKIAIOSFODNN7EXAMPLE)
+  redacted = redacted.replace(/\b(AKIA[0-9A-Z]{16})\b/g, "[REDACTED_AWS_KEY_ID]");
+
+  // GitHub Tokens (ghp_, gho_, ghu_, ghs_, ghr_)
+  redacted = redacted.replace(/\b(gh[pousr]_[A-Za-z0-9_]{36})\b/g, "[REDACTED_GITHUB_TOKEN]");
+
+  // Slack Tokens (xox[baprs]-)
+  redacted = redacted.replace(/\b(xox[baprs]-[A-Za-z0-9\-]+)\b/g, "[REDACTED_SLACK_TOKEN]");
+
+  // Stripe Keys (sk_live_, pk_live_, sk_test_, pk_test_)
+  redacted = redacted.replace(/\b((?:sk|pk)_(?:test|live)_[0-9a-zA-Z]{24,})\b/g, "[REDACTED_STRIPE_KEY]");
+
+  // JWT Tokens (heuristic: eyJ... . eyJ... . ...)
+  redacted = redacted.replace(/\b(eyJ[a-zA-Z0-9_-]+\.eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+)\b/g, "[REDACTED_JWT]");
+
+  // Generic secret patterns LAST (e.g., API_KEY=..., token: ...)
+  redacted = redacted.replace(
+    /(?:api_?key|token|secret|password|auth|access_?token)[\s=:"']+([a-zA-Z0-9_\-\.]{16,})/gi,
+    (match, secret) => match.replace(secret, "[REDACTED]")
+  );
+
+  return redacted;
+}
+
+/**
  * Build a prompt for Jules based on error context
  */
 export function buildAutoFixPrompt(context: {
@@ -122,26 +155,26 @@ export function buildAutoFixPrompt(context: {
   file?: string;
   testOutput?: string;
 }): string {
-  let prompt = `Fix the following ${context.errorType}:\n\n`;
+  let prompt = `Fix the following ${redactSecrets(context.errorType)}:\n\n`;
 
   if (context.errorMessage) {
-    prompt += `Error: ${context.errorMessage}\n\n`;
+    prompt += `Error: ${redactSecrets(context.errorMessage)}\n\n`;
   }
 
   if (context.stackTrace) {
-    prompt += `Stack trace:\n\`\`\`\n${truncate(context.stackTrace, 2000)}\n\`\`\`\n\n`;
+    prompt += `Stack trace:\n\`\`\`\n${truncate(redactSecrets(context.stackTrace), 2000)}\n\`\`\`\n\n`;
   }
 
   if (context.buildOutput) {
-    prompt += `Build output:\n\`\`\`\n${truncate(context.buildOutput, 2000)}\n\`\`\`\n\n`;
+    prompt += `Build output:\n\`\`\`\n${truncate(redactSecrets(context.buildOutput), 2000)}\n\`\`\`\n\n`;
   }
 
   if (context.testOutput) {
-    prompt += `Test output:\n\`\`\`\n${truncate(context.testOutput, 2000)}\n\`\`\`\n\n`;
+    prompt += `Test output:\n\`\`\`\n${truncate(redactSecrets(context.testOutput), 2000)}\n\`\`\`\n\n`;
   }
 
   if (context.file) {
-    prompt += `The error appears to originate from: ${context.file}\n\n`;
+    prompt += `The error appears to originate from: ${redactSecrets(context.file)}\n\n`;
   }
 
   prompt += `Please analyze the error, identify the root cause, and implement a fix. Make sure to:\n`;
