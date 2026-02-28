@@ -19,3 +19,8 @@ Prevention: Ensure global components that fetch data only do so when active/visi
 Opportunity: The Autopilot queue was a FIFO black box. Users could only clear it entirely. Adding granular control (remove/reorder) empowers users to guide the agent without full resets.
 Learning: The Autopilot `tick` loop snapshots the queue state at the start of its async operation. Concurrent modifications (like reordering) during an active `tick` cycle would be overwritten when the cycle completes and updates state.
 Prevention: Disable queue modification actions in the UI while the Autopilot is active (`isActive` is true) to prevent race conditions and data loss.
+
+2024-05-24 — Template Duplication
+Opportunity: The Templates feature allowed users to create reusable prompts but lacked a way to easily duplicate a template to iterate on variants of prompts without losing the original.
+Learning: A simple UI addition (a Duplicate button) mapped to generating a new UUID and appending "(Copy)" brings immense user value without significant backend changes.
+Prevention: Ensure all collection-based UI views (Templates, Runbooks, Skills) have duplication mechanics when creating variants is a common workflow.
