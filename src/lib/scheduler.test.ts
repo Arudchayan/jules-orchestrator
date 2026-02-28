@@ -66,21 +66,19 @@ describe("parseCronExpression", () => {
 
 describe("getNextRun", () => {
     it("should find the next run time", () => {
-        // Create a date at 8:30 local time
         const from = new Date();
-        from.setHours(8, 30, 0, 0);
+        from.setUTCHours(8, 30, 0, 0);
         
         const nextRun = getNextRun("0 9 * * *", from);
         expect(nextRun).not.toBeUndefined();
         const next = new Date(nextRun!);
-        expect(next.getHours()).toBe(9);
-        expect(next.getMinutes()).toBe(0);
+        expect(next.getUTCHours()).toBe(9);
+        expect(next.getUTCMinutes()).toBe(0);
     });
 
     it("should skip to the next occurrence if current minute matches", () => {
-        // Create a date at exactly 9:00 local time
         const from = new Date();
-        from.setHours(9, 0, 0, 0);
+        from.setUTCHours(9, 0, 0, 0);
         
         const nextRun = getNextRun("0 9 * * *", from);
         expect(nextRun).not.toBeUndefined();
@@ -107,15 +105,14 @@ describe("getNextRun", () => {
 
 describe("getLastRun", () => {
     it("should find the last run time", () => {
-        // Create a date at 10:30 local time
         const from = new Date();
-        from.setHours(10, 30, 0, 0);
+        from.setUTCHours(10, 30, 0, 0);
         
         const lastRun = getLastRun("0 9 * * *", from);
         expect(lastRun).not.toBeUndefined();
         const last = new Date(lastRun!);
-        expect(last.getHours()).toBe(9);
-        expect(last.getMinutes()).toBe(0);
+        expect(last.getUTCHours()).toBe(9);
+        expect(last.getUTCMinutes()).toBe(0);
         expect(last.getTime()).toBeLessThan(from.getTime());
     });
 

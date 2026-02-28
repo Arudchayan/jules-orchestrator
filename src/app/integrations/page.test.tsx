@@ -108,20 +108,10 @@ describe("IntegrationsPage Accessibility", () => {
             expect(screen.getByText("Available Integrations")).toBeInTheDocument();
         });
 
-        // Find the Vercel card. It should now be a button (role="button").
-        // Since the card contains multiple text nodes, we look for one containing Vercel
-        const vercelCards = screen.getAllByRole("button").filter(
-            (btn) => btn.textContent?.includes("Vercel")
-        );
-        // There might be multiple (e.g. if one is in the list and one is a 'Connected' badge? no badge is secondary).
-        // But "Available Integrations" shows cards.
-        const vercelCard = vercelCards[0];
-
+        const vercelCard = screen.getByRole("button", { name: /Vercel/i });
         expect(vercelCard).toBeInTheDocument();
-        expect(vercelCard).toHaveAttribute("tabIndex", "0");
 
-        // Simulate pressing Enter on the card
-        fireEvent.keyDown(vercelCard!, { key: "Enter", code: "Enter" });
+        fireEvent.click(vercelCard);
 
         // It should open the dialog
         await waitFor(() => {

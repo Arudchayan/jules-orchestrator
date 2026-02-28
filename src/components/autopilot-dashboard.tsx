@@ -482,30 +482,30 @@ export function AutopilotDashboard() {
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                        className="h-11 w-11 text-muted-foreground hover:text-foreground"
                                                         disabled={isActive || i === 0}
                                                         onClick={() => moveTask(task.id, "up")}
-                                                        title="Move Up"
+                                                        aria-label="Move task up"
                                                     >
                                                         <ArrowUp className="h-4 w-4" />
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                                        className="h-11 w-11 text-muted-foreground hover:text-foreground"
                                                         disabled={isActive || i === queue.length - 1}
                                                         onClick={() => moveTask(task.id, "down")}
-                                                        title="Move Down"
+                                                        aria-label="Move task down"
                                                     >
                                                         <ArrowDown className="h-4 w-4" />
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                                        className="h-11 w-11 text-muted-foreground hover:text-destructive"
                                                         disabled={isActive}
                                                         onClick={() => removeTask(task.id)}
-                                                        title="Remove Task"
+                                                        aria-label="Remove task"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </Button>

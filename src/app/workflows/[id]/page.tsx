@@ -367,23 +367,14 @@ export default function WorkflowEditorPage() {
 
     const handleAddStep = () => {
         const id = crypto.randomUUID();
-        const newNode: FlowNode = {
+        setSelectedNodeId(id);
+        setTempStepData({
             id,
-            position: { x: 100, y: 100 },
-            data: { label: 'New Session', stepType: 'session' },
-            style: {
-                background: '#1e293b',
-                color: '#f8fafc',
-                border: '1px solid #334155',
-                padding: '10px',
-                borderRadius: '5px',
-                minWidth: '150px',
-                textAlign: 'center'
-            }
-        };
-        const newNodes = [...nodes, newNode];
-        setNodes(newNodes);
-        takeSnapshot(newNodes, edges);
+            type: 'session',
+            name: 'New Session',
+            config: {},
+        });
+        setIsSheetOpen(true);
     };
 
     const handleUndo = useCallback(() => {
@@ -550,7 +541,15 @@ export default function WorkflowEditorPage() {
                 </ReactFlow>
             </div>
 
-            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+            <Sheet
+                open={isSheetOpen}
+                onOpenChange={(open) => {
+                    setIsSheetOpen(open);
+                    if (!open) {
+                        setSelectedNodeId(null);
+                    }
+                }}
+            >
                 <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto">
                     <SheetHeader>
                         <SheetTitle>Edit Step</SheetTitle>
@@ -560,27 +559,61 @@ export default function WorkflowEditorPage() {
                             step={tempStepData}
                             onChange={(step) => setTempStepData((prev) => ({ ...prev, ...step }))}
                             onSave={() => {
+                                if (!selectedNodeId || !tempStepData) return;
+
                                 setNodes((nds) => {
+                                    const updatedStepType = (tempStepData.type as WorkflowStep['type']) || 'session';
+                                    const updatedNodeLabel = tempStepData.name || updatedStepType;
+
+                                    let nodeUpdated = false;
                                     const newNodes = nds.map((node) => {
                                         if (node.id === selectedNodeId) {
+                                            nodeUpdated = true;
                                             return {
                                                 ...node,
                                                 data: {
                                                     ...node.data,
-                                                    label: tempStepData.name || tempStepData.type,
-                                                    stepType: tempStepData.type,
+                                                    label: updatedNodeLabel,
+                                                    stepType: updatedStepType,
                                                     step: { ...(node.data.step as object), ...tempStepData }
                                                 }
                                             };
                                         }
                                         return node;
                                     });
+
+                                    if (!nodeUpdated) {
+                                        newNodes.push({
+                                            id: selectedNodeId,
+                                            position: { x: 100, y: 100 },
+                                            data: {
+                                                label: updatedNodeLabel,
+                                                stepType: updatedStepType,
+                                                step: tempStepData,
+                                            },
+                                            style: {
+                                                background: '#1e293b',
+                                                color: '#f8fafc',
+                                                border: '1px solid #334155',
+                                                padding: '10px',
+                                                borderRadius: '5px',
+                                                minWidth: '150px',
+                                                textAlign: 'center',
+                                            },
+                                        });
+                                    }
+
+                                    saveWorkflowData(newNodes, edges, true);
                                     takeSnapshot(newNodes, edges);
                                     return newNodes;
                                 });
+                                setSelectedNodeId(null);
                                 setIsSheetOpen(false);
                             }}
-                            onCancel={() => setIsSheetOpen(false)}
+                            onCancel={() => {
+                                setSelectedNodeId(null);
+                                setIsSheetOpen(false);
+                            }}
                         />
                     )}
                 </SheetContent>

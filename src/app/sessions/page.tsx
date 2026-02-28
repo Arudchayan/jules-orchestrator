@@ -281,7 +281,7 @@ export default function SessionsPage() {
             aria-label="Search sessions"
           />
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 md:mx-0 md:px-0 md:flex-wrap">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-wrap">
           <Button
             variant={groupByRepo ? "default" : "outline"}
             size="sm"
@@ -436,7 +436,7 @@ export default function SessionsPage() {
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="shrink-0 h-8 w-8">
+                        <Button variant="ghost" size="icon" className="shrink-0 h-11 w-11">
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Actions</span>
                         </Button>

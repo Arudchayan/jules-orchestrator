@@ -52,6 +52,10 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
   const isLastStep = currentIndex === steps.length - 1
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.navigator.webdriver) {
+      return
+    }
+
     const hasCompleted = getStorageValue(storageKey) === "completed"
     if (!hasCompleted && steps.length > 0) {
       // Use setTimeout to avoid synchronous state updates during render
@@ -86,15 +90,6 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
     }
   }, [currentStep, isOpen])
 
-  useEffect(() => {
-    if (!isOpen) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
-  }, [isOpen])
-
   const tooltipPosition = useMemo<TooltipPosition>(() => {
     if (typeof window === "undefined") {
       return { top: 0, left: 0 }
@@ -128,11 +123,11 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
   if (!isOpen || steps.length === 0) return null
 
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-50 pointer-events-none">
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
       {targetRect ? (
         <div
-          className="absolute rounded-lg ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
+          className="absolute rounded-lg ring-2 ring-primary"
           style={{
             top: targetRect.top - 6,
             left: targetRect.left - 6,
@@ -145,7 +140,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
       )}
 
       <Card
-        className="absolute w-[320px] shadow-xl"
+        className="absolute w-[320px] shadow-xl pointer-events-auto"
         style={{ top: tooltipPosition.top, left: tooltipPosition.left }}
       >
         <CardHeader className="space-y-1">

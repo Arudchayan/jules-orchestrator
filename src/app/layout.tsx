@@ -24,7 +24,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
@@ -34,18 +33,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <body className={`${inter.variable} font-sans antialiased bg-background text-foreground min-h-screen`}>
         <EnvInit julesApi={process.env.JULES_API} geminiApi={process.env.GEMINI_API} />
         <Providers>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset>
+            <SidebarInset id="main-content">
               <AppHeader />
-              <main className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6">
+              <a
+                href="#main-content"
+                className="fixed -left-[9999px] top-4 z-[100] rounded-md bg-background px-3 py-2 text-sm shadow focus:left-4"
+              >
+                Skip to main content
+              </a>
+              <div className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-4 lg:p-6 pb-20 md:pb-4 lg:pb-6">
                 <JobRunner />
                 <ErrorBoundary>{children}</ErrorBoundary>
-              </main>
+              </div>
             </SidebarInset>
             <MobileNav />
           </SidebarProvider>

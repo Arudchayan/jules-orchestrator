@@ -55,7 +55,9 @@ export function MobileNav() {
           )
         })}
         <button
+          type="button"
           onClick={toggleSidebar}
+          aria-label="Toggle Sidebar"
           className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <Menu className="h-5 w-5 shrink-0" />

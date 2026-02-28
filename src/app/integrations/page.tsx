@@ -472,22 +472,13 @@ export default function IntegrationsPage() {
                 {types.map((type) => {
                   const isConnected = integrations.some((i) => i.type === type.type)
                   return (
-                    <Card
+                    <button
                       key={type.type}
-                      role="button"
-                      tabIndex={isConnected ? -1 : 0}
-                      aria-disabled={isConnected}
-                      className={`transition-all hover:border-primary/50 ${isConnected ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                      type="button"
+                      disabled={isConnected}
+                      className={`w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 ${isConnected ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
                       onClick={() => {
                         if (!isConnected) {
-                          setSelectedType(type.type)
-                          setIntegrationName(type.name)
-                          setIsAddingNew(true)
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (!isConnected && (e.key === "Enter" || e.key === " ")) {
-                          e.preventDefault()
                           setSelectedType(type.type)
                           setIntegrationName(type.name)
                           setIsAddingNew(true)
@@ -519,7 +510,7 @@ export default function IntegrationsPage() {
                           </div>
                         </div>
                       </CardContent>
-                    </Card>
+                    </button>
                   )
                 })}
               </div>

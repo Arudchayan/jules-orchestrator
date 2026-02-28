@@ -120,7 +120,7 @@ export default function SkillsPage() {
       {/* Sidebar List */}
       <div className="flex w-80 flex-shrink-0 flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold tracking-tight">Custom Skills</h2>
+          <h1 className="text-xl font-bold tracking-tight">Custom Skills</h1>
           <Button size="sm" onClick={handleCreate}>
             <Plus className="mr-2 h-4 w-4" />
             New

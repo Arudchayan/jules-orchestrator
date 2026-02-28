@@ -246,34 +246,52 @@ export class JulesClient {
 
 // Singleton accessor
 let clientInstance: JulesClient | null = null;
+let currentApiKey: string | null = null;
 
 export function getJulesClient(): JulesClient | null {
     if (typeof window === "undefined") return null;
 
-    const apiKey = localStorage.getItem("jules_api_key");
-    if (!apiKey) return null;
+    if (!currentApiKey) {
+        const legacyStoredKey = window.localStorage.getItem("jules_api_key");
+        if (legacyStoredKey) {
+            currentApiKey = legacyStoredKey;
+            window.localStorage.removeItem("jules_api_key");
+        }
+    }
+
+    if (!currentApiKey) return null;
 
     if (!clientInstance) {
-        clientInstance = new JulesClient(apiKey);
+        clientInstance = new JulesClient(currentApiKey);
     }
     return clientInstance;
 }
 
 export function setApiKey(key: string) {
     if (typeof window === "undefined") return;
-    localStorage.setItem("jules_api_key", key);
+    currentApiKey = key;
     clientInstance = new JulesClient(key);
 }
 
 export function clearApiKey() {
     if (typeof window === "undefined") return;
-    localStorage.removeItem("jules_api_key");
+    currentApiKey = null;
+    window.localStorage.removeItem("jules_api_key");
     clientInstance = null;
 }
 
 export function hasApiKey(): boolean {
     if (typeof window === "undefined") return false;
-    return !!localStorage.getItem("jules_api_key");
+    if (currentApiKey) return true;
+
+    const legacyStoredKey = window.localStorage.getItem("jules_api_key");
+    if (legacyStoredKey) {
+        currentApiKey = legacyStoredKey;
+        window.localStorage.removeItem("jules_api_key");
+        return true;
+    }
+
+    return false;
 }
 
 export function getSessionId(session: Session): string {

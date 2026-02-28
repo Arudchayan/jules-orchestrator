@@ -17,6 +17,7 @@ vi.mock('@/lib/db', () => ({
     },
     integrationEvent: {
       count: vi.fn(),
+      aggregate: vi.fn(),
     },
   },
 }));
@@ -44,7 +45,14 @@ describe('collectDailyDigestData Performance Benchmark', () => {
       { status: 'failed', _count: { _all: itemCount * 0.1 } },
     ] as unknown as never);
 
-    vi.mocked(prisma.integrationEvent.count).mockResolvedValue(50);
+    vi.mocked(prisma.integrationEvent.aggregate).mockResolvedValue({
+      _count: {
+        _all: 50,
+        sessionId: 50,
+      },
+      _max: null,
+      _min: null,
+    } as unknown as never);
 
     const start = performance.now();
     const result = await collectDailyDigestData();

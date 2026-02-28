@@ -58,7 +58,7 @@ describe("WorkflowStepEditor", () => {
       />
     );
 
-    fireEvent.click(screen.getByText("Save Step"));
+    fireEvent.click(screen.getByText("Save Changes"));
     expect(mockOnSave).toHaveBeenCalled();
   });
 

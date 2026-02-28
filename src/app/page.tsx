@@ -85,7 +85,7 @@ function NoApiKeyState() {
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
       <div>
-        <h2 className="text-2xl font-bold">API Key Required</h2>
+        <h1 className="text-2xl font-bold">API Key Required</h1>
         <p className="text-muted-foreground max-w-md mt-2">
           Connect your Jules API key to start managing sessions and workflows.
         </p>
