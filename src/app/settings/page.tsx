@@ -45,6 +45,26 @@ export default function SettingsPage() {
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
     const [pendingImportFile, setPendingImportFile] = useState<File | null>(null)
 
+    const applyThemeToRoot = (nextTheme: "dark" | "light" | "system") => {
+        const root = document.documentElement
+        root.classList.remove("dark", "light", "system")
+
+        if (nextTheme === "system") {
+            const resolved = window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+            root.classList.add("system", resolved)
+            return
+        }
+
+        root.classList.add(nextTheme)
+    }
+
+    const handleThemeChange = (nextTheme: "dark" | "light" | "system") => {
+        setTheme(nextTheme)
+        applyThemeToRoot(nextTheme)
+    }
+
     useEffect(() => {
         setHasKey(hasApiKey())
     }, [])
@@ -329,42 +349,54 @@ export default function SettingsPage() {
                     <CardDescription>Customize the look and feel</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <fieldset className="flex gap-3">
-                        <legend className="sr-only">Select a theme</legend>
+                    <div className="flex gap-3" role="radiogroup" aria-label="Select a theme">
                         {[
                             { value: "dark", icon: Moon, label: "Dark" },
                             { value: "light", icon: Sun, label: "Light" },
                             { value: "system", icon: Monitor, label: "System" },
-                        ].map(({ value, icon: Icon, label }) => (
-                            <label
-                                key={value}
-                                className={`group flex-1 flex flex-col items-center gap-2 p-4 rounded-xl border transition-all cursor-pointer hover:bg-muted ${theme === value
-                                    ? "border-primary bg-primary/5 ring-1 ring-primary"
-                                    : "border-border"
-                                    } has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2`}
-                            >
-                                <input
-                                    type="radio"
-                                    name="theme"
-                                    value={value}
-                                    checked={theme === value}
-                                    onChange={() => setTheme(value as "dark" | "light" | "system")}
-                                    className="sr-only"
-                                />
-                                <div className="relative">
-                                    <Icon className={`h-5 w-5 transition-colors ${theme === value ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
-                                    {theme === value && (
-                                        <div className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 bg-primary rounded-full flex items-center justify-center animate-in zoom-in duration-200">
-                                            <Check className="h-2 w-2 text-primary-foreground" />
-                                        </div>
-                                    )}
-                                </div>
-                                <span className={`text-sm transition-colors ${theme === value ? "text-primary font-medium" : "text-muted-foreground group-hover:text-foreground"}`}>
-                                    {label}
-                                </span>
-                            </label>
-                        ))}
-                    </fieldset>
+                        ].map(({ value, icon: Icon, label }) => {
+                            const selected = theme === value
+
+                            return (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={selected}
+                                    onClick={() => handleThemeChange(value as "dark" | "light" | "system")}
+                                    className={`group flex flex-1 flex-col items-center gap-2 rounded-xl border p-4 transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                                        selected
+                                            ? "border-primary bg-primary/5 ring-1 ring-primary"
+                                            : "border-border"
+                                    }`}
+                                >
+                                    <div className="relative">
+                                        <Icon
+                                            className={`h-5 w-5 transition-colors ${
+                                                selected
+                                                    ? "text-primary"
+                                                    : "text-muted-foreground group-hover:text-foreground"
+                                            }`}
+                                        />
+                                        {selected ? (
+                                            <div className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary animate-in zoom-in duration-200">
+                                                <Check className="h-2 w-2 text-primary-foreground" />
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                    <span
+                                        className={`text-sm transition-colors ${
+                                            selected
+                                                ? "font-medium text-primary"
+                                                : "text-muted-foreground group-hover:text-foreground"
+                                        }`}
+                                    >
+                                        {label}
+                                    </span>
+                                </button>
+                            )
+                        })}
+                    </div>
                 </CardContent>
             </Card>
 

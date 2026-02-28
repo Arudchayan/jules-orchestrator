@@ -365,7 +365,7 @@ export default function WorkflowsPage() {
               onChange={(e) => setName(e.target.value)}
             />
             <Textarea
-              placeholder="Describe your workflow to generate it with AI..."
+              placeholder="Description (optional)..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="min-h-[100px]"
@@ -389,7 +389,7 @@ export default function WorkflowsPage() {
                   Cancel
                 </Button>
                 <Button onClick={handleCreate} disabled={!name}>
-                  Create Empty
+                  Create
                 </Button>
               </div>
             </div>

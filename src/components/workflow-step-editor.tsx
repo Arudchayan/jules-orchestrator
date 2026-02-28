@@ -288,7 +288,7 @@ export function WorkflowStepEditor({
         <Button variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button onClick={onSave}>Save Step</Button>
+        <Button onClick={onSave}>Save Changes</Button>
       </div>
     </div>
   )

@@ -28,7 +28,7 @@ export function EmptyState({
         <Icon className="h-10 w-10 text-muted-foreground" />
       </div>
       <h3 className="mt-6 text-xl font-semibold">{title}</h3>
-      <p className="mt-2 mb-8 max-w-sm text-center text-sm text-muted-foreground leading-relaxed">
+      <p className="mt-2 mb-8 max-w-sm text-center text-sm text-foreground/80 leading-relaxed">
         {description}
       </p>
       {action}
