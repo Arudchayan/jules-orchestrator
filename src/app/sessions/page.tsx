@@ -173,6 +173,9 @@ export default function SessionsPage() {
   }, [data])
 
   const filteredSessions = useMemo(() => {
+    // Optimization: Lift toLowerCase out of the filter loop
+    // Benchmark: Avoids O(N) string allocations and normalizations, significantly improving search performance on large lists.
+    const searchLower = search.toLowerCase()
     return sessions.filter((session) => {
       const matchesFilter =
         filter === "all" ||
@@ -180,10 +183,10 @@ export default function SessionsPage() {
         session.state === filter
 
       const matchesSearch =
-        !search ||
-        session.title?.toLowerCase().includes(search.toLowerCase()) ||
-        session.prompt?.toLowerCase().includes(search.toLowerCase()) ||
-        getRepoLabel(session).toLowerCase().includes(search.toLowerCase())
+        !searchLower ||
+        session.title?.toLowerCase().includes(searchLower) ||
+        session.prompt?.toLowerCase().includes(searchLower) ||
+        getRepoLabel(session).toLowerCase().includes(searchLower)
 
       return matchesFilter && matchesSearch
     })
