@@ -31,6 +31,13 @@ import { exportWorkflow, importWorkflow, duplicateWorkflow } from "@/lib/data-ma
 import { WorkflowStepEditor } from "@/components/workflow-step-editor"
 import { WorkflowCard, type WorkflowRunState } from "./workflow-card"
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+})
+
 export default function WorkflowsPage() {
   const workflows = useAppStore((state) => state.workflows)
   const addWorkflow = useAppStore((state) => state.addWorkflow)
@@ -280,7 +287,7 @@ export default function WorkflowsPage() {
 
   const handleSimulateWorkflow = useCallback((workflow: Workflow) => {
     const now = new Date()
-    const formattedTime = now.toLocaleTimeString()
+    const formattedTime = timeFormatter.format(now)
     const lines =
       workflow.steps.length > 0
         ? workflow.steps.map((step, index) => {

@@ -47,6 +47,10 @@ const CartesianGrid = dynamic(() => import("recharts").then(mod => ({ default: m
 const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false })
 const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false })
 
+// Optimization: Shared formatters to prevent parsing locale on every chart tick/render
+const dateFormatterShort = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
+const dateFormatter = new Intl.DateTimeFormat()
+
 interface RepoSummary {
   owner: string
   name: string
@@ -211,7 +215,7 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
                     dataKey="date"
                     stroke="hsl(var(--muted-foreground))"
                     fontSize={12}
-                    tickFormatter={(value) => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    tickFormatter={(value) => dateFormatterShort.format(new Date(value))}
                   />
                   <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} domain={[0, 100]} />
                   <Tooltip
@@ -556,7 +560,7 @@ function CodebaseHealthContent() {
                     ) : "-"}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {new Date(r.lastMeasured).toLocaleDateString()}
+                    {dateFormatter.format(new Date(r.lastMeasured))}
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm">View</Button>

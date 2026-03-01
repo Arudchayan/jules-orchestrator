@@ -239,6 +239,9 @@ const CATEGORY_COLORS: Record<string, string> = {
   security: "from-indigo-500 to-violet-600",
 }
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const dateFormatter = new Intl.DateTimeFormat()
+
 export default function IntegrationsPage() {
   const queryClient = useQueryClient()
   const [isAddingNew, setIsAddingNew] = useState(false)
@@ -358,7 +361,7 @@ export default function IntegrationsPage() {
               const category = typeInfo?.category || "other"
 
               const lastSyncLabel = integration.lastSyncAt
-                ? new Date(integration.lastSyncAt).toLocaleDateString()
+                ? dateFormatter.format(new Date(integration.lastSyncAt))
                 : "Never"
 
               return (

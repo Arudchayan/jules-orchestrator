@@ -11,6 +11,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { PresenceAvatars } from "@/components/presence-avatars"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+})
+
 export type WorkflowRunState = {
   status: "idle" | "running" | "success" | "error"
   lastRunAt?: string
@@ -101,7 +108,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               <p className="text-sm text-muted-foreground">
                 {workflow.steps.length} steps
                 {runState?.lastRunAt
-                  ? ` · Last run ${new Date(runState.lastRunAt).toLocaleTimeString()}`
+                  ? ` · Last run ${timeFormatter.format(new Date(runState.lastRunAt))}`
                   : ""}
               </p>
               <PresenceAvatars seed={workflow.id} max={3} className="mt-2" />
@@ -188,7 +195,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                 Simulated Output
               </h4>
               <span className="text-xs text-muted-foreground">
-                {new Date(simulatedOutput.finishedAt).toLocaleTimeString()}
+                {timeFormatter.format(new Date(simulatedOutput.finishedAt))}
               </span>
             </div>
             <div className="rounded-lg border bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">

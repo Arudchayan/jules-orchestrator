@@ -15,6 +15,16 @@ import {
   useAppStore,
 } from "@/lib/store"
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric'
+})
+
 const CONDITION_FIELDS = [
   { value: "severity", label: "Severity" },
   { value: "source", label: "Source" },
@@ -188,7 +198,7 @@ export default function AlertsPage() {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Updated {new Date(rule.updatedAt).toLocaleString()}
+                  Updated {dateTimeFormatter.format(new Date(rule.updatedAt))}
                 </p>
               </CardHeader>
 

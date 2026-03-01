@@ -14,6 +14,16 @@ import {
     getSessionExportFilename,
 } from "../session-export";
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+})
+
 interface SessionHeaderProps {
     session: Session;
     isPaused: boolean;
@@ -73,7 +83,7 @@ export function SessionHeader({
                         <SessionStatus state={session.state} />
                     </div>
                     <p className="text-white/50 mt-1 text-sm">
-                        Created {new Date(session.createTime).toLocaleString()}
+                        Created {dateTimeFormatter.format(new Date(session.createTime))}
                     </p>
                 </div>
             </div>

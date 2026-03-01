@@ -6,6 +6,12 @@ import { Code, Image as ImageIcon, Terminal } from "lucide-react";
 import { type Activity } from "@/lib/jules-api";
 import { cn } from "@/lib/utils";
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const timeFormatter = new Intl.DateTimeFormat([], {
+  hour: "2-digit",
+  minute: "2-digit",
+})
+
 type TimelineEventType = "diff" | "terminal" | "media";
 
 type TimelineEvent = {
@@ -101,10 +107,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
         <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
           {events.map((event, index) => {
             const style = EVENT_STYLES[event.type];
-            const label = `${style.label} • ${new Date(event.time).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}`;
+            const label = `${style.label} • ${timeFormatter.format(new Date(event.time))}`;
             return (
               <button
                 key={`${event.activityId}-${event.type}-${index}`}

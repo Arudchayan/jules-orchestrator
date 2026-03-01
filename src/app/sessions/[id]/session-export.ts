@@ -1,5 +1,15 @@
 import { getSessionId, type Session } from "@/lib/jules-api";
 
+// Optimization: Shared formatters to prevent parsing locale repeatedly
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+})
+
 type SessionExportPayload = {
     id: string;
     name: string;
@@ -40,8 +50,8 @@ export function formatSessionAsMarkdown(session: Session): string {
         "",
         `- **Session ID:** ${payload.id}`,
         `- **State:** ${payload.state}`,
-        `- **Created:** ${new Date(payload.createTime).toLocaleString()}`,
-        `- **Updated:** ${new Date(payload.updateTime).toLocaleString()}`,
+        `- **Created:** ${dateTimeFormatter.format(new Date(payload.createTime))}`,
+        `- **Updated:** ${dateTimeFormatter.format(new Date(payload.updateTime))}`,
         `- **URL:** ${payload.url}`,
         "",
         "## Prompt",

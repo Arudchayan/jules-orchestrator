@@ -3,6 +3,17 @@
 import { type Activity } from "@/lib/jules-api";
 import { Badge } from "@/components/ui/badge";
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+})
+const numberFormatter = new Intl.NumberFormat()
+
 export function ActivityDetail({ activity }: { activity: Activity }) {
     if (!activity) return null;
 
@@ -18,7 +29,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                         {activity.originator.toUpperCase()}
                     </Badge>
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {new Date(activity.createTime).toLocaleString()}
+                        {dateTimeFormatter.format(new Date(activity.createTime))}
                     </span>
                 </div>
                 <p className="text-foreground whitespace-pre-wrap leading-relaxed">{activity.description}</p>
@@ -147,7 +158,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                                     ) : (
                                         <div className="w-full p-12 bg-muted/10 rounded-lg flex flex-col items-center justify-center text-muted-foreground text-xs border border-dashed">
                                             <p>Non-image media: {artifact.media.mimeType}</p>
-                                            <p className="mt-1 font-mono">{artifact.media.data.length.toLocaleString()} bytes</p>
+                                            <p className="mt-1 font-mono">{numberFormatter.format(artifact.media.data.length)} bytes</p>
                                         </div>
                                     )}
                                 </div>
