@@ -24,3 +24,8 @@ Prevention: Disable queue modification actions in the UI while the Autopilot is 
 Opportunity: The Templates feature allowed users to create reusable prompts but lacked a way to easily duplicate a template to iterate on variants of prompts without losing the original.
 Learning: A simple UI addition (a Duplicate button) mapped to generating a new UUID and appending "(Copy)" brings immense user value without significant backend changes.
 Prevention: Ensure all collection-based UI views (Templates, Runbooks, Skills) have duplication mechanics when creating variants is a common workflow.
+
+2024-05-24 — Collection Search Functionality
+Opportunity: The Templates and Runbooks pages lacked search functionality. As these collections grow, users find it increasingly difficult to locate specific items. This is a common pattern across all collection-based views in the application (like Workflows, which already had search).
+Learning: Re-using the `Search` icon with an `Input` field and a `useMemo` hook for filtering (checking against multiple fields like name and description/prompt) is a consistent, performant, and easily adaptable pattern for adding search to any list view. Normalizing strings to lowercase within the hook ensures case-insensitive matching.
+Prevention: When building new collection views, ensure search/filtering is included from the start, following the established `useMemo` pattern to maintain consistency and usability.
