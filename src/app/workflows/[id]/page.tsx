@@ -430,14 +430,14 @@ export default function WorkflowEditorPage() {
     return (
         <div className="h-[calc(100vh-64px)] flex flex-col bg-slate-950">
             {/* Header */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
-                <div className="flex items-center gap-4 w-full sm:w-auto min-w-0">
+            <div className="flex flex-wrap md:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
+                <div className="flex items-center gap-4 w-full md:w-auto min-w-0">
                     <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => router.push("/workflows")}
                         aria-label="Back to workflows"
-                        className="shrink-0"
+                        className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                     >
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
@@ -446,7 +446,7 @@ export default function WorkflowEditorPage() {
                         <p className="text-xs text-white/50">Visual Editor</p>
                     </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
                      <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -455,6 +455,7 @@ export default function WorkflowEditorPage() {
                                     variant="ghost"
                                     onClick={handleUndo}
                                     disabled={!canUndo}
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
                                     <Undo className="h-4 w-4" />
                                 </Button>
@@ -468,6 +469,7 @@ export default function WorkflowEditorPage() {
                                     variant="ghost"
                                     onClick={handleRedo}
                                     disabled={!canRedo}
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
                                     <Redo className="h-4 w-4" />
                                 </Button>
@@ -476,14 +478,18 @@ export default function WorkflowEditorPage() {
                         </Tooltip>
                     </TooltipProvider>
 
-                    <div className="h-6 w-px bg-white/10 mx-2" />
+                    <div className="hidden sm:block h-6 w-px bg-white/10 mx-2" />
 
-                    <PresenceAvatars seed={workflow.id} max={4} size="md" />
+                    <div className="hidden sm:flex items-center">
+                        <PresenceAvatars seed={workflow.id} max={4} size="md" />
+                    </div>
+
+                    <div className="hidden sm:block h-6 w-px bg-white/10 mx-2" />
 
                     <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button size="icon" variant="ghost" onClick={handleResetLayout}>
+                                <Button size="icon" variant="ghost" onClick={handleResetLayout} className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0">
                                     <RotateCcw className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -492,33 +498,34 @@ export default function WorkflowEditorPage() {
                             </TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-                    <div className="flex items-center mr-2 text-xs text-muted-foreground/80">
+                    <div className="flex items-center ml-2 mr-2 text-xs text-muted-foreground/80 min-w-[70px]">
                         {isSaving ? (
                             <div className="flex items-center gap-1.5 animate-pulse text-primary">
                                 <Loader2 className="h-3 w-3 animate-spin" />
-                                <span>Saving...</span>
+                                <span className="hidden sm:inline">Saving...</span>
                             </div>
                         ) : lastSaved ? (
                             <div className="flex items-center gap-1.5 text-emerald-500 transition-all duration-500">
                                 <Check className="h-3 w-3" />
-                                <span>Saved</span>
+                                <span className="hidden sm:inline">Saved</span>
                             </div>
                         ) : null}
                     </div>
 
-                    <Button size="sm" variant="secondary" onClick={handleSaveLayout} className="hidden sm:flex">
+                    <Button size="sm" variant="secondary" onClick={handleSaveLayout} className="hidden sm:flex min-h-[44px] sm:min-h-0">
                         <LayoutGrid className="h-4 w-4 mr-2" />
-                        Save Layout
+                        <span className="hidden lg:inline">Save Layout</span>
                     </Button>
-                    <Button size="sm" onClick={handleSave}>
+                    <Button size="sm" onClick={handleSave} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0">
                         <Save className="h-4 w-4 mr-2" />
-                        Save Now
+                        <span className="hidden lg:inline">Save Now</span>
+                        <span className="lg:hidden">Save</span>
                     </Button>
                 </div>
             </div>
 
             {/* Editor Canvas */}
-            <div className="flex-1 w-full h-full">
+            <div className="flex-1 w-full h-full relative">
                 <ReactFlow
                     nodes={nodes}
                     edges={edges}
@@ -532,9 +539,9 @@ export default function WorkflowEditorPage() {
                 >
                     <Background color="#334155" gap={16} />
                     <Controls className="bg-slate-800 border-slate-700 fill-slate-300" />
-                    <MiniMap className="bg-slate-800 border-slate-700" nodeColor="#64748b" />
+                    <MiniMap className="!bg-slate-900 border-slate-700" maskColor="rgb(15 23 42 / 0.5)" nodeColor="#64748b" />
                     <Panel position="top-right">
-                        <Button size="sm" onClick={handleAddStep} variant="secondary">
+                        <Button size="sm" onClick={handleAddStep} variant="secondary" className="min-h-[44px] sm:min-h-0">
                             <Plus className="h-4 w-4 mr-2" /> Add Step
                         </Button>
                     </Panel>
