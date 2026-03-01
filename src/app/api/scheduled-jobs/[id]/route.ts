@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { deleteScheduledJob, updateScheduledJob } from "@/lib/scheduled-jobs";
+import { deleteScheduledJob, updateScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
+import prisma from "@/lib/db";
 
 interface RouteParams {
     params: Promise<{ id: string }>;
@@ -9,12 +10,59 @@ interface RouteParams {
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+    });
+
+    if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+
+    // Find the job to verify ownership
+    const allJobs = listScheduledJobs();
+    const existingJob = allJobs.find(job => job.id === id);
+
+    if (!existingJob) {
+        return NextResponse.json({ error: "Scheduled job not found." }, { status: 404 });
+    }
+
+    // Verify ownership of the current workflow
+    const currentWorkflow = await prisma.workflow.findFirst({
+        where: {
+            id: existingJob.workflowId,
+            userId: user.id,
+        },
+        select: { id: true },
+    });
+
+    if (!currentWorkflow) {
+        return NextResponse.json({ error: "Forbidden: You do not own this scheduled job" }, { status: 403 });
+    }
+
     const body = (await request.json()) as Partial<ScheduledJob>;
+
+    // If workflowId is being updated, verify ownership of the new workflow
+    if (body.workflowId && body.workflowId !== existingJob.workflowId) {
+        const newWorkflow = await prisma.workflow.findFirst({
+            where: {
+                id: body.workflowId,
+                userId: user.id,
+            },
+            select: { id: true },
+        });
+
+        if (!newWorkflow) {
+            return NextResponse.json({ error: "Forbidden: You do not own the target workflow" }, { status: 403 });
+        }
+    }
+
     const updated = updateScheduledJob(id, body);
 
     if (!updated) {
@@ -26,11 +74,42 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     const session = await auth();
-    if (!session) {
+    if (!session || !session.user?.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+    });
+
+    if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+
+    // Find the job to verify ownership
+    const allJobs = listScheduledJobs();
+    const existingJob = allJobs.find(job => job.id === id);
+
+    if (!existingJob) {
+        return NextResponse.json({ error: "Scheduled job not found." }, { status: 404 });
+    }
+
+    // Verify ownership of the workflow
+    const currentWorkflow = await prisma.workflow.findFirst({
+        where: {
+            id: existingJob.workflowId,
+            userId: user.id,
+        },
+        select: { id: true },
+    });
+
+    if (!currentWorkflow) {
+        return NextResponse.json({ error: "Forbidden: You do not own this scheduled job" }, { status: 403 });
+    }
+
     const deleted = deleteScheduledJob(id);
 
     if (!deleted) {
