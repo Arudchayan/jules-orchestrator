@@ -52,3 +52,8 @@
 **Vulnerability:** The `buildAutoFixPrompt` function sent raw error messages, stack traces, and build/test outputs to the Jules AI agent. This data could contain sensitive credentials (API keys, tokens, passwords) that were exposed to a third-party AI provider, creating a critical credential leak.
 **Learning:** AI prompt generation must be treated as crossing a trust boundary. Any system data included in a prompt to an external LLM should be considered public, and sensitive information must be scrubbed before transmission.
 **Prevention:** Implemented a robust `redactSecrets` utility that uses regex patterns to identify and mask generic and cloud-specific credentials before incorporating system output into AI prompts.
+
+## 2025-06-06 - Missing Authorization on In-Memory Store (IDOR/BAC)
+**Vulnerability:** The `PATCH /api/scheduled-jobs/[id]` and `DELETE /api/scheduled-jobs/[id]` endpoints allowed any authenticated user to modify or delete any scheduled job. These jobs were stored in an in-memory array (`scheduledJobs`) without ownership metadata linked to the user's database session.
+**Learning:** IDOR vulnerabilities frequently occur when temporary or in-memory state is introduced outside the primary database schema. Even if the primary resource (e.g., `Workflow`) is protected, related operational state must also have ownership enforced. You cannot implicitly trust that an ID provided in a request belongs to the authenticated user.
+**Prevention:** Always cross-reference the requested resource's parent context (e.g., looking up the `Workflow` owner from the job's `workflowId`) in the primary database before allowing mutations on the related in-memory or transient resource.
