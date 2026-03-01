@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import AuditLogPage from './page';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
@@ -58,10 +58,12 @@ describe('AuditLogPage Filtering Performance', () => {
   bench('render and filter 1000 items', async () => {
     // We render the component which triggers the filtering logic internally
     // triggered by the initial render and effects
-    render(
-      <QueryClientProvider client={queryClient}>
-        <AuditLogPage />
-      </QueryClientProvider>
-    );
+    await act(async () => {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <AuditLogPage />
+        </QueryClientProvider>
+      );
+    });
   }, { time: 100 });
 });

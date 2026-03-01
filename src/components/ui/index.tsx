@@ -15,7 +15,7 @@ export * from "./dropdown-menu"
 export * from "./collapsible"
 export * from "./avatar"
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./dialog"
 import { SessionStatus } from "@/components/session-status"
 
 export { SessionStatus }
@@ -36,6 +36,7 @@ export function Modal({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription className="sr-only">Modal Description</DialogDescription>
                 </DialogHeader>
                 <div>{children}</div>
             </DialogContent>
