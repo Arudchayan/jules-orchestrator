@@ -1,6 +1,6 @@
 "use client"
 
-import { Copy, CopyPlus, Download, Layers, Plus, Trash2, Upload } from "lucide-react"
+import { Copy, CopyPlus, Download, Layers, Plus, Search, Trash2, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,7 @@ export default function TemplatesPage() {
   const [prompt, setPrompt] = useState("")
   const [category, setCategory] = useState("Uncategorized")
   const [selectedCategory, setSelectedCategory] = useState("All")
+  const [searchQuery, setSearchQuery] = useState("")
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const normalizedTemplates = useMemo(
@@ -35,9 +36,13 @@ export default function TemplatesPage() {
   }, [normalizedTemplates])
 
   const filteredTemplates = useMemo(() => {
-    if (selectedCategory === "All") return normalizedTemplates
-    return normalizedTemplates.filter((template) => template.category === selectedCategory)
-  }, [normalizedTemplates, selectedCategory])
+    const query = searchQuery.toLowerCase()
+    return normalizedTemplates.filter((template) => {
+      const matchesCategory = selectedCategory === "All" || template.category === selectedCategory
+      const matchesSearch = template.name.toLowerCase().includes(query) || template.prompt.toLowerCase().includes(query)
+      return matchesCategory && matchesSearch
+    })
+  }, [normalizedTemplates, selectedCategory, searchQuery])
 
   const handleCreate = () => {
     if (!name || !prompt) return
@@ -198,6 +203,17 @@ export default function TemplatesPage() {
       {/* Templates Grid */}
       {normalizedTemplates.length > 0 ? (
         <div className="space-y-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search templates..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 w-full md:w-[300px]"
+              />
+            </div>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ClipboardList,
   Plus,
+  Search,
   Trash2,
 } from "lucide-react"
 import { useMemo, useState } from "react"
@@ -67,6 +68,16 @@ export default function RunbooksPage() {
   const [steps, setSteps] = useState<RunbookStep[]>([createEmptyStep()])
   const [alertIds, setAlertIds] = useState<string[]>([])
   const [scheduleIds, setScheduleIds] = useState<string[]>([])
+  const [searchQuery, setSearchQuery] = useState("")
+
+  const filteredRunbooks = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return runbooks.filter((runbook) => {
+      const matchesName = runbook.name.toLowerCase().includes(query)
+      const matchesDescription = (runbook.description || "").toLowerCase().includes(query)
+      return matchesName || matchesDescription
+    })
+  }, [runbooks, searchQuery])
 
   const scheduleOptions = useMemo(() => {
     return scheduledJobs.map((job) => {
@@ -310,6 +321,20 @@ export default function RunbooksPage() {
         </Card>
       )}
 
+      {runbooks.length > 0 && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search runbooks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full md:w-[300px]"
+            />
+          </div>
+        </div>
+      )}
+
       {runbooks.length === 0 && !isCreating ? (
         <EmptyState
           icon={ClipboardList}
@@ -324,9 +349,14 @@ export default function RunbooksPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {runbooks.map((runbook) => (
-            <Card key={runbook.id} className="group">
-              <CardHeader className="flex flex-row items-start justify-between gap-4">
+          {filteredRunbooks.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              No runbooks found matching &quot;{searchQuery}&quot;
+            </div>
+          ) : (
+            filteredRunbooks.map((runbook) => (
+              <Card key={runbook.id} className="group">
+                <CardHeader className="flex flex-row items-start justify-between gap-4">
                 <div>
                   <CardTitle className="text-lg">{runbook.name}</CardTitle>
                   {runbook.description && (
@@ -401,9 +431,10 @@ export default function RunbooksPage() {
                     )}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       )}
     </div>
