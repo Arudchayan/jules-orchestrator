@@ -29,6 +29,15 @@ import {
 import { ScheduledJob, useAppStore } from "@/lib/store"
 import { Spinner } from "@/components/ui/spinner"
 
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "short",
+  timeStyle: "short",
+})
+
+function formatDateTime(date: string | number | Date) {
+  return DATE_TIME_FORMATTER.format(new Date(date))
+}
+
 const CRON_PRESETS = [
   { label: "Every minute", value: "* * * * *" },
   { label: "Every hour", value: "0 * * * *" },
@@ -294,7 +303,7 @@ export default function SchedulerPage() {
                   {nextRuns.map((run, i) => (
                     <li key={i} className="text-xs text-muted-foreground flex justify-between items-center">
                       <span className="opacity-70">Run #{i + 1}</span>
-                      <span className="font-mono text-foreground">{new Date(run).toLocaleString()}</span>
+                      <span className="font-mono text-foreground">{formatDateTime(run)}</span>
                     </li>
                   ))}
                 </ul>
@@ -352,7 +361,7 @@ export default function SchedulerPage() {
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground"
                 }`}
-                title={job.lastRunResult || (job.lastRun ? `Last run: ${new Date(job.lastRun).toLocaleString()}` : "No runs yet")}
+                title={job.lastRunResult || (job.lastRun ? `Last run: ${formatDateTime(job.lastRun)}` : "No runs yet")}
               >
                 {job.lastRunStatus === "success" ? (
                     <CheckCircle2 className="h-5 w-5" />
@@ -370,7 +379,7 @@ export default function SchedulerPage() {
                   </code>
                   <span className="text-xs text-muted-foreground">
                     • Next run:{" "}
-                    {job.nextRun ? new Date(job.nextRun).toLocaleString() : "Calculated soon..."}
+                    {job.nextRun ? formatDateTime(job.nextRun) : "Calculated soon..."}
                   </span>
                 </div>
               </div>
@@ -487,7 +496,7 @@ export default function SchedulerPage() {
                                     {run.status}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground">
-                                    {new Date(run.timestamp).toLocaleString()}
+                                    {formatDateTime(run.timestamp)}
                                 </span>
                             </div>
                             <p className="text-xs text-foreground/90 leading-relaxed">
