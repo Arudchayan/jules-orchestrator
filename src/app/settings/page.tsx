@@ -28,6 +28,13 @@ import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from
 import { useAppStore } from "@/lib/store"
 import { exportData, importData } from "@/lib/data-management"
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+})
+
 export default function SettingsPage() {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [isValidating, setIsValidating] = useState(false)
@@ -106,7 +113,7 @@ export default function SettingsPage() {
             setErrorDetails(detail)
             setErrorLog((prev) => [
                 ...prev,
-                `[${new Date().toLocaleTimeString()}] ${detail}`,
+                `[${timeFormatter.format(new Date())}] ${detail}`,
             ])
         } finally {
             setIsValidating(false)

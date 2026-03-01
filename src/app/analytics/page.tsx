@@ -129,6 +129,10 @@ function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
 }
 
+// Optimization: Shared formatters to prevent parsing locale on every chart tick/render
+const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
+const numberFormatter = new Intl.NumberFormat()
+
 export default function AnalyticsPage() {
   const { data, isLoading, refetch } = useQuery<AnalyticsData>({
     queryKey: ["analytics"],
@@ -263,7 +267,7 @@ export default function AnalyticsPage() {
                     dataKey="date"
                     stroke="hsl(var(--muted-foreground))"
                     fontSize={12}
-                    tickFormatter={(value) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    tickFormatter={(value) => dateFormatter.format(new Date(value))}
                   />
                   <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <Tooltip
@@ -449,7 +453,7 @@ export default function AnalyticsPage() {
             <div>
               <p className="text-sm text-muted-foreground">Total Tokens Used</p>
               <p className="text-2xl font-bold mt-1">
-                {data.usage.totalTokens.toLocaleString()}
+                {numberFormatter.format(data.usage.totalTokens)}
               </p>
             </div>
             <div>
@@ -460,7 +464,7 @@ export default function AnalyticsPage() {
               <p className="text-sm text-muted-foreground">Avg Tokens per Session</p>
               <p className="text-2xl font-bold mt-1">
                 {data.sessions.total > 0
-                  ? Math.round(data.usage.totalTokens / data.sessions.total).toLocaleString()
+                  ? numberFormatter.format(Math.round(data.usage.totalTokens / data.sessions.total))
                   : 0}
               </p>
             </div>

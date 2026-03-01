@@ -11,6 +11,10 @@ import { useAppStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 
+// Optimization: Shared formatters to prevent parsing locale on render
+const timeFormatter = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
+const numberFormatter = new Intl.NumberFormat()
+
 const ORIGINATOR_ICONS = {
     user: User,
     agent: Bot,
@@ -120,7 +124,7 @@ export const ActivityItem = memo(function ActivityItem({
                     {!isSystem && (
                         <div className="flex items-center gap-2 mb-1 px-1">
                             <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                {isUser ? "You" : "Jules"} • {new Date(activity.createTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                {isUser ? "You" : "Jules"} • {timeFormatter.format(new Date(activity.createTime))}
                             </span>
                         </div>
                     )}
@@ -275,7 +279,7 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
                                 />
                             ) : (
                                 <div className="text-xs text-muted-foreground p-4 bg-muted/30 rounded-lg border">
-                                    Media: {artifact.media.mimeType} ({artifact.media.data.length.toLocaleString()} bytes)
+                                    Media: {artifact.media.mimeType} ({numberFormatter.format(artifact.media.data.length)} bytes)
                                 </div>
                             )}
                         </div>

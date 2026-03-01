@@ -16,11 +16,21 @@ const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | 
   draft: "secondary",
 };
 
+// Optimization: Shared formatter to prevent parsing locale on every loop iteration
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric'
+})
+
 function formatDate(value?: string) {
   if (!value) return "Unknown";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleString();
+  return dateTimeFormatter.format(parsed);
 }
 
 function formatStatus(status?: string) {

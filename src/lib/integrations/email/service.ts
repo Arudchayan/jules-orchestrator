@@ -4,6 +4,9 @@ import { sendEmail, type EmailTemplate } from "./transport";
 
 export { sendEmail, type EmailTemplate };
 
+// Optimization: Shared formatters to prevent parsing locale repeatedly
+const dateFormatter = new Intl.DateTimeFormat()
+
 interface DigestData {
   period: "daily" | "weekly";
   sessions: {
@@ -55,7 +58,7 @@ export function buildDailyDigestEmail(data: DigestData): EmailTemplate {
         <div class="container">
           <div class="header">
             <div class="logo">⚡ Jules Orchestrator</div>
-            <p style="color: #94a3b8;">Daily Digest - ${new Date().toLocaleDateString()}</p>
+            <p style="color: #94a3b8;">Daily Digest - ${dateFormatter.format(new Date())}</p>
           </div>
           
           <div class="card">
@@ -106,7 +109,7 @@ export function buildDailyDigestEmail(data: DigestData): EmailTemplate {
       </html>
     `,
     text: `
-Jules Daily Digest - ${new Date().toLocaleDateString()}
+Jules Daily Digest - ${dateFormatter.format(new Date())}
 
 Sessions Overview:
 - Created: ${data.sessions.created}
