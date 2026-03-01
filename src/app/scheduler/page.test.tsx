@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import SchedulerPage from "./page";
 
@@ -91,11 +91,13 @@ describe("SchedulerPage", () => {
         );
     });
 
-    it("runs workflow when run now is clicked", () => {
+    it("runs workflow when run now is clicked", async () => {
         render(<SchedulerPage />);
 
         const runBtn = screen.getByRole("button", { name: "Run Workflow Now" });
-        fireEvent.click(runBtn);
+        await act(async () => {
+            fireEvent.click(runBtn);
+        });
 
         expect(mockRunWorkflow).toHaveBeenCalledWith("wf-1");
     });

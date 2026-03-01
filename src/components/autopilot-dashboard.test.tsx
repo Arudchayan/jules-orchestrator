@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { AutopilotDashboard } from "./autopilot-dashboard";
 import { vi } from "vitest";
 
@@ -59,8 +59,10 @@ describe("AutopilotDashboard", () => {
     });
   });
 
-  it("renders the context toggle button with an accessible name", () => {
-    render(<AutopilotDashboard />);
+  it("renders the context toggle button with an accessible name", async () => {
+    await act(async () => {
+      render(<AutopilotDashboard />);
+    });
 
     // This expects the button to have an aria-label "Toggle context details"
     const toggleButton = screen.getByRole("button", { name: /toggle context details/i });

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MarkdownRenderer } from './markdown-renderer';
 import { describe, it, expect, vi } from 'vitest';
 
@@ -60,7 +60,9 @@ ${code}
         const copyButton = screen.getByLabelText('Copy code');
         expect(copyButton).toBeInTheDocument();
 
-        fireEvent.click(copyButton);
+        await act(async () => {
+            fireEvent.click(copyButton);
+        });
 
         expect(writeTextMock).toHaveBeenCalledWith(code);
     });
