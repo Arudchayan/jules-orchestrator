@@ -1,0 +1,20 @@
+
+> jules-orchestrator@0.1.0 dev
+> next dev
+
+ ⚠ Port 3000 is in use by an unknown process, using available port 3001 instead.
+   ▲ Next.js 15.5.9
+   - Local:        http://localhost:3001
+   - Network:      http://192.168.0.2:3001
+   - Experiments (use with caution):
+     · optimizePackageImports
+
+ ✓ Starting...
+ ✓ Ready in 3.5s
+ ○ Compiling /middleware ...
+ ✓ Compiled /middleware in 607ms (304 modules)
+ ○ Compiling /scheduler ...
+ ✓ Compiled /scheduler in 8.9s (4691 modules)
+ GET /scheduler 200 in 11276ms
+ ○ Compiling /api/auth/[...nextauth] ...
+ ✓ Compiled /api/auth/[...nextauth] in 5.2s (4876 modules)
