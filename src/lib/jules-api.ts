@@ -1,3 +1,5 @@
+import Cookies from "js-cookie";
+
 // Jules API Configuration and Types
 
 const JULES_API_BASE = "https://jules.googleapis.com/v1alpha";
@@ -248,14 +250,24 @@ export class JulesClient {
 let clientInstance: JulesClient | null = null;
 let currentApiKey: string | null = null;
 
+const COOKIE_NAME = "jules_api_key";
+const COOKIE_OPTIONS = { expires: 30, secure: true, sameSite: "strict" as const };
+
 export function getJulesClient(): JulesClient | null {
     if (typeof window === "undefined") return null;
 
     if (!currentApiKey) {
-        const legacyStoredKey = window.localStorage.getItem("jules_api_key");
-        if (legacyStoredKey) {
-            currentApiKey = legacyStoredKey;
-            window.localStorage.removeItem("jules_api_key");
+        const storedKey = Cookies.get(COOKIE_NAME);
+        if (storedKey) {
+            currentApiKey = storedKey;
+        } else {
+            // Fallback for legacy local storage, migrate to cookie
+            const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
+            if (legacyStoredKey) {
+                currentApiKey = legacyStoredKey;
+                Cookies.set(COOKIE_NAME, legacyStoredKey, COOKIE_OPTIONS);
+                window.localStorage.removeItem(COOKIE_NAME);
+            }
         }
     }
 
@@ -270,13 +282,15 @@ export function getJulesClient(): JulesClient | null {
 export function setApiKey(key: string) {
     if (typeof window === "undefined") return;
     currentApiKey = key;
+    Cookies.set(COOKIE_NAME, key, COOKIE_OPTIONS);
     clientInstance = new JulesClient(key);
 }
 
 export function clearApiKey() {
     if (typeof window === "undefined") return;
     currentApiKey = null;
-    window.localStorage.removeItem("jules_api_key");
+    Cookies.remove(COOKIE_NAME);
+    window.localStorage.removeItem(COOKIE_NAME);
     clientInstance = null;
 }
 
@@ -284,10 +298,17 @@ export function hasApiKey(): boolean {
     if (typeof window === "undefined") return false;
     if (currentApiKey) return true;
 
-    const legacyStoredKey = window.localStorage.getItem("jules_api_key");
+    const storedKey = Cookies.get(COOKIE_NAME);
+    if (storedKey) {
+        currentApiKey = storedKey;
+        return true;
+    }
+
+    const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
     if (legacyStoredKey) {
         currentApiKey = legacyStoredKey;
-        window.localStorage.removeItem("jules_api_key");
+        Cookies.set(COOKIE_NAME, legacyStoredKey, COOKIE_OPTIONS);
+        window.localStorage.removeItem(COOKIE_NAME);
         return true;
     }
 
