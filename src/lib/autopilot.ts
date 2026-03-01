@@ -1,7 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import Cookies from "js-cookie";
 import { GeminiClient, type GeneratedTask } from "./gemini";
 import { getJulesClient, type Session } from "./jules-api";
+
+const GEMINI_COOKIE_NAME = "gemini_api_key";
+const COOKIE_OPTIONS = { expires: 30, secure: true, sameSite: "strict" as const };
 
 // Configuration limits
 const HISTORY_LIMIT = 20;
@@ -67,7 +71,7 @@ export const useAutopilotStore = create<AutopilotState>()(
     (set, get) => ({
       isActive: false,
       goal: "",
-      geminiKey: "",
+      geminiKey: Cookies.get(GEMINI_COOKIE_NAME) || "",
       sourceId: "",
       maxConcurrent: 1,
                   model: "gemini-2.0-flash",
@@ -89,7 +93,10 @@ export const useAutopilotStore = create<AutopilotState>()(
       },
 
       setGoal: (goal) => set({ goal }),
-      setGeminiKey: (geminiKey) => set({ geminiKey }),
+      setGeminiKey: (geminiKey) => {
+        Cookies.set(GEMINI_COOKIE_NAME, geminiKey, COOKIE_OPTIONS);
+        set({ geminiKey });
+      },
       setSourceId: (sourceId) => set({ sourceId, repoSummary: null, analysisSessionId: null }), // Reset analysis on source change
                   setModel: (model) => set({ model }),
       setSelectedBranch: (selectedBranch) => set({ selectedBranch }),
@@ -383,7 +390,7 @@ export const useAutopilotStore = create<AutopilotState>()(
       },
       partialize: (state) => ({
         goal: state.goal,
-        geminiKey: state.geminiKey,
+        // Exclude geminiKey from localStorage partialize, as it's saved in a cookie
         sourceId: state.sourceId,
         maxConcurrent: state.maxConcurrent,
         history: state.history,
