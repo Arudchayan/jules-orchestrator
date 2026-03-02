@@ -74,7 +74,7 @@ const nextConfig: NextConfig = {
                             "style-src 'self' 'unsafe-inline' https:",
                             "img-src 'self' data: blob: https:",
                             "font-src 'self' data: https:",
-                            "connect-src 'self' https://jules.googleapis.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com",
+                            "connect-src 'self' https://jules.googleapis.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co",
                             "frame-ancestors 'self'",
                             "base-uri 'self'",
                             "form-action 'self' https://accounts.google.com",

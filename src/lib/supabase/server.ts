@@ -1,72 +1,58 @@
-/**
- * Supabase Client - Server-side
- * 
- * Use this for server-side operations (API routes, Server Components)
- * Uses the service role key for admin operations (bypasses RLS)
- * 
- * ⚠️ WARNING: Only use this in trusted server-side contexts!
- * ⚠️ Never use in client-side code!
- */
+import { createServerClient } from "@supabase/ssr"
+import { createClient } from "@supabase/supabase-js"
+import { cookies } from "next/headers"
 
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
-
-/**
- * Create Supabase client for server-side operations
- * - Uses service role key for admin operations (bypasses RLS)
- * - Use this for: API routes, Server Actions, background jobs
- */
-export async function createSupabaseServerClient() {
-  const cookieStore = await cookies()
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!, // Server-only!
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options)
-            })
-          } catch {
-            // Called from Server Component - cookies are read-only
-          }
-        },
-      },
+function getSupabaseUrl(): string {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    if (!url) {
+        throw new Error("NEXT_PUBLIC_SUPABASE_URL is not set")
     }
-  )
+    return url
 }
 
-/**
- * Create Supabase client for authenticated user operations
- * - Uses anon key but respects user's session
- * - Use this for: authenticated API routes, user-specific data
- */
-export async function createSupabaseAuthClient() {
-  const cookieStore = await cookies()
-
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options)
-            })
-          } catch {
-            // Called from Server Component - cookies are read-only
-          }
-        },
-      },
+function getSupabaseAnonKey(): string {
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!key) {
+        throw new Error("NEXT_PUBLIC_SUPABASE_ANON_KEY is not set")
     }
-  )
+    return key
+}
+
+function getSupabaseServiceRoleKey(): string {
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!key) {
+        throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set")
+    }
+    return key
+}
+
+export async function createSupabaseAuthClient() {
+    const cookieStore = await cookies()
+
+    return createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
+        cookies: {
+            getAll() {
+                return cookieStore.getAll()
+            },
+            setAll(cookiesToSet) {
+                try {
+                    cookiesToSet.forEach(({ name, value, options }) => {
+                        cookieStore.set(name, value, options)
+                    })
+                } catch {
+                    return
+                }
+            },
+        },
+    })
+}
+
+export function createSupabaseAdminClient() {
+    return createClient(getSupabaseUrl(), getSupabaseServiceRoleKey(), {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+        },
+    })
 }
