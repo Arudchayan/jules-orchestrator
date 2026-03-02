@@ -100,7 +100,7 @@ CREATE TABLE IF NOT EXISTS public.scheduled_jobs (
 -- ALERT RULES
 -- ============================================
 CREATE TABLE IF NOT EXISTS public.alert_rules (
-    id UUID PRIMARY KEY DEFAULT uuid_uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
     name TEXT NOT NULL,
     enabled BOOLEAN DEFAULT TRUE,
@@ -217,7 +217,7 @@ CREATE POLICY "Users can update own profile" ON public.profiles
 CREATE POLICY "Users can view own workflows" ON public.workflows
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create workflows" ON public.workflows
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own workflows" ON public.workflows
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own workflows" ON public.workflows
@@ -227,7 +227,7 @@ CREATE POLICY "Users can delete own workflows" ON public.workflows
 CREATE POLICY "Users can view own templates" ON public.templates
     FOR SELECT USING (auth.uid() = user_id OR is_public = TRUE);
 CREATE POLICY "Users can create templates" ON public.templates
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own templates" ON public.templates
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own templates" ON public.templates
@@ -237,7 +237,7 @@ CREATE POLICY "Users can delete own templates" ON public.templates
 CREATE POLICY "Users can view own skills" ON public.skills
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create skills" ON public.skills
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own skills" ON public.skills
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own skills" ON public.skills
@@ -247,7 +247,7 @@ CREATE POLICY "Users can delete own skills" ON public.skills
 CREATE POLICY "Users can view own runbooks" ON public.runbooks
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create runbooks" ON public.runbooks
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own runbooks" ON public.runbooks
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own runbooks" ON public.runbooks
@@ -257,7 +257,7 @@ CREATE POLICY "Users can delete own runbooks" ON public.runbooks
 CREATE POLICY "Users can view own scheduled jobs" ON public.scheduled_jobs
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create scheduled jobs" ON public.scheduled_jobs
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own scheduled jobs" ON public.scheduled_jobs
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own scheduled jobs" ON public.scheduled_jobs
@@ -267,7 +267,7 @@ CREATE POLICY "Users can delete own scheduled jobs" ON public.scheduled_jobs
 CREATE POLICY "Users can view own alert rules" ON public.alert_rules
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create alert rules" ON public.alert_rules
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own alert rules" ON public.alert_rules
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own alert rules" ON public.alert_rules
@@ -277,7 +277,7 @@ CREATE POLICY "Users can delete own alert rules" ON public.alert_rules
 CREATE POLICY "Users can view own sources" ON public.sources
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create sources" ON public.sources
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own sources" ON public.sources
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own sources" ON public.sources
@@ -287,7 +287,7 @@ CREATE POLICY "Users can delete own sources" ON public.sources
 CREATE POLICY "Users can view own integrations" ON public.integrations
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create integrations" ON public.integrations
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own integrations" ON public.integrations
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own integrations" ON public.integrations
@@ -297,7 +297,7 @@ CREATE POLICY "Users can delete own integrations" ON public.integrations
 CREATE POLICY "Users can view own webhooks" ON public.webhooks
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create webhooks" ON public.webhooks
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own webhooks" ON public.webhooks
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own webhooks" ON public.webhooks
@@ -307,7 +307,7 @@ CREATE POLICY "Users can delete own webhooks" ON public.webhooks
 CREATE POLICY "Users can view own notifications" ON public.notifications
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create notifications" ON public.notifications
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can update own notifications" ON public.notifications
     FOR UPDATE USING (auth.uid() = user_id);
 CREATE POLICY "Users can delete own notifications" ON public.notifications
@@ -317,7 +317,7 @@ CREATE POLICY "Users can delete own notifications" ON public.notifications
 CREATE POLICY "Users can view own activity" ON public.activity_logs
     FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users can create activity" ON public.activity_logs
-    FOR INSERT WITH (auth.uid() = user_id);
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
 
 -- ============================================
 -- AUTO-CREATE PROFILE ON SIGN UP
