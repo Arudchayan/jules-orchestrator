@@ -1,135 +1,97 @@
-/**
- * Supabase Auth Hooks
- * 
- * React hooks for Supabase authentication (email/password)
- * For Google OAuth, continue using NextAuth
- */
-
 "use client"
 
 import { useRouter } from "next/navigation"
-import { createSupabaseClient } from "@/lib/supabase/client"
-import { useState, useCallback } from "react"
-import type { User } from "@supabase/supabase-js"
+import { signIn, signOut, useSession } from "next-auth/react"
+import { useCallback, useState } from "react"
 
 interface SignUpParams {
-  email: string
-  password: string
+    email: string
+    password: string
 }
 
 interface SignInParams {
-  email: string
-  password: string
+    email: string
+    password: string
 }
 
 interface AuthState {
-  loading: boolean
-  error: string | null
+    loading: boolean
+    error: string | null
 }
 
-/**
- * Hook for signing up with email/password
- */
 export function useSignUp() {
-  const supabase = createSupabaseClient()
-  const router = useRouter()
-  const [state, setState] = useState<AuthState>({ loading: false, error: null })
+    const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-  const signUp = useCallback(async ({ email, password }: SignUpParams) => {
-    setState({ loading: true, error: null })
-    
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/api/auth/callback/supabase`,
-      },
-    })
+    const signUpWithEmail = useCallback(async ({ email, password }: SignUpParams) => {
+        setState({ loading: true, error: null })
 
-    if (error) {
-      setState({ loading: false, error: error.message })
-      return { success: false, error: error.message }
-    }
+        const response = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password }),
+        })
 
-    setState({ loading: false, error: null })
-    return { success: true, message: "Check your email for confirmation link!" }
-  }, [supabase, router])
+        const result = (await response.json()) as { success?: boolean; error?: string }
+        if (!response.ok || !result.success) {
+            const message = result.error || "Unable to create account"
+            setState({ loading: false, error: message })
+            return { success: false, error: message }
+        }
 
-  return { signUp, ...state }
+        setState({ loading: false, error: null })
+        return { success: true, message: "Check your email for a verification link." }
+    }, [])
+
+    return { signUp: signUpWithEmail, ...state }
 }
 
-/**
- * Hook for signing in with email/password
- */
 export function useSignIn() {
-  const supabase = createSupabaseClient()
-  const router = useRouter()
-  const [state, setState] = useState<AuthState>({ loading: false, error: null })
+    const router = useRouter()
+    const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-  const signIn = useCallback(async ({ email, password }: SignInParams) => {
-    setState({ loading: true, error: null })
+    const signInWithEmail = useCallback(async ({ email, password }: SignInParams) => {
+        setState({ loading: true, error: null })
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+        const result = await signIn("credentials", {
+            email,
+            password,
+            redirect: false,
+            callbackUrl: "/",
+        })
 
-    if (error) {
-      setState({ loading: false, error: error.message })
-      return { success: false, error: error.message }
-    }
+        if (!result || result.error) {
+            const message = result?.error || "Invalid email or password"
+            setState({ loading: false, error: message })
+            return { success: false, error: message }
+        }
 
-    // Refresh the page to update auth state
-    setState({ loading: false, error: null })
-    router.refresh()
-    router.push("/")
-    return { success: true, user: data.user }
-  }, [supabase, router])
+        setState({ loading: false, error: null })
+        router.push(result.url || "/")
+        router.refresh()
+        return { success: true }
+    }, [router])
 
-  return { signIn, ...state }
+    return { signIn: signInWithEmail, ...state }
 }
 
-/**
- * Hook for signing out
- */
 export function useSignOut() {
-  const supabase = createSupabaseClient()
-  const router = useRouter()
-  const [state, setState] = useState<AuthState>({ loading: false, error: null })
+    const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-  const signOut = useCallback(async () => {
-    setState({ loading: true, error: null })
+    const signOutUser = useCallback(async () => {
+        setState({ loading: true, error: null })
+        await signOut({ callbackUrl: "/login" })
+        setState({ loading: false, error: null })
+        return { success: true }
+    }, [])
 
-    const { error } = await supabase.auth.signOut()
-
-    if (error) {
-      setState({ loading: false, error: error.message })
-      return { success: false, error: error.message }
-    }
-
-    setState({ loading: false, error: null })
-    router.refresh()
-    router.push("/login")
-    return { success: true }
-  }, [supabase, router])
-
-  return { signOut, ...state }
+    return { signOut: signOutUser, ...state }
 }
 
-/**
- * Hook for getting current user
- */
 export function useUser() {
-  const supabase = createSupabaseClient()
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  const fetchUser = useCallback(async () => {
-    setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    setUser(user)
-    setLoading(false)
-  }, [supabase])
-
-  return { user, loading, fetchUser }
+    const { data, status } = useSession()
+    return {
+        user: data?.user || null,
+        loading: status === "loading",
+        fetchUser: async () => undefined,
+    }
 }

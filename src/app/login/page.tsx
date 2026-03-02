@@ -2,6 +2,7 @@
 
 import { Bot, User, Mail, Lock, Loader2 } from "lucide-react"
 import { signIn } from "next-auth/react"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -17,10 +18,14 @@ import {
 } from "@/components/ui/card"
 
 export default function LoginPage() {
+  const searchParams = useSearchParams()
   const [isSignUp, setIsSignUp] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [notice, setNotice] = useState<string | null>(
+    searchParams.get("verified") === "1" ? "Email verified. You can sign in now." : null
+  )
 
   const { signIn: supabaseSignIn, loading: signInLoading, error: signInError } = useSignIn()
   const { signUp, loading: signUpLoading, error: signUpError } = useSignUp()
@@ -30,6 +35,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setNotice(null)
     
     if (isSignUp) {
       if (password !== confirmPassword) {
@@ -40,7 +46,10 @@ export default function LoginPage() {
         alert("Password must be at least 6 characters")
         return
       }
-      await signUp({ email, password })
+      const result = await signUp({ email, password })
+      if (result.success) {
+        setNotice(result.message ?? "Check your email for a verification link.")
+      }
     } else {
       await supabaseSignIn({ email, password })
     }
@@ -112,6 +121,12 @@ export default function LoginPage() {
                     minLength={6}
                   />
                 </div>
+              </div>
+            )}
+
+            {notice && (
+              <div className="text-sm text-emerald-700 bg-emerald-50 p-3 rounded-md border border-emerald-200">
+                {notice}
               </div>
             )}
 
