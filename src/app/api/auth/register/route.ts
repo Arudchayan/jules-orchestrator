@@ -17,7 +17,8 @@ export async function POST(request: NextRequest) {
         }
 
         const supabase = await createSupabaseAuthClient()
-        const callbackUrl = `${request.nextUrl.origin}/api/auth/callback/supabase`
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+        const callbackUrl = `${appUrl}/api/auth/callback/supabase`
         const { error } = await supabase.auth.signUp({
             email,
             password,
