@@ -10,6 +10,31 @@ const nextConfig: NextConfig = {
     // Prevent Next from inferring the tracing root based on parent-level lockfiles.
     outputFileTracingRoot: path.resolve(__dirname),
 
+    // Enable build cache for faster rebuilds
+    cache: true,
+
+    // Compress responses
+    compress: true,
+
+    // Enable SWC minification (default, but explicit)
+    swcMinify: true,
+
+    // Optimize package imports for tree-shaking
+    experimental: {
+        optimizePackageImports: [
+            "lucide-react",
+            "recharts",
+            "@tanstack/react-query",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-select",
+            "@radix-ui/react-popover",
+            "@radix-ui/react-tooltip",
+        ],
+    },
+    // Prevent Next from inferring the tracing root based on parent-level lockfiles.
+    outputFileTracingRoot: path.resolve(__dirname),
+
     // Compress responses
     compress: true,
 
