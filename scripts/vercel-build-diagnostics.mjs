@@ -99,6 +99,19 @@ async function run() {
     await printDirectoryDiagnostics(path.join(".next", "static"));
     await printDirectoryDiagnostics(path.join(".vercel", "output"));
 
+    if (process.env.VERCEL === "1") {
+        logSection("Mitigation");
+        const cacheDir = path.join(cwd, ".next", "cache");
+        const cacheStat = await safeStat(cacheDir);
+
+        if (cacheStat?.isDirectory()) {
+            await fs.rm(cacheDir, { recursive: true, force: true });
+            console.log("Pruned .next/cache to reduce deployment payload/cache-upload pressure.");
+        } else {
+            console.log("No .next/cache directory to prune.");
+        }
+    }
+
     logSection("Diagnostics Complete");
 }
 
