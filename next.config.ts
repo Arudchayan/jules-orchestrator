@@ -7,11 +7,11 @@ const withBundleAnalyzer = bundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
-    // Prevent Next from inferring the tracing root based on parent-level lockfiles.
-    outputFileTracingRoot: path.resolve(__dirname),
-
     // Compress responses
     compress: true,
+
+    // Externalize heavy Node.js dependencies from the server bundle
+    serverExternalPackages: ["@prisma/client", "prisma"],
 
     // Optimize package imports for tree-shaking
     experimental: {
