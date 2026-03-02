@@ -8,7 +8,7 @@ import prisma from "@/lib/db"
 export const { handlers, signIn, signOut, auth } = NextAuth({
     secret: process.env.AUTH_SECRET || (process.env.NODE_ENV !== "production" ? "local-dev-auth-secret" : undefined),
     providers: [
-        Google,
+        ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET ? [Google] : []),
         Credentials({
             name: "Email and Password",
             credentials: {
