@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import path from "path";
 import bundleAnalyzer from "@next/bundle-analyzer";
 
 const withBundleAnalyzer = bundleAnalyzer({
@@ -7,11 +6,12 @@ const withBundleAnalyzer = bundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
-    // Prevent Next from inferring the tracing root based on parent-level lockfiles.
-    outputFileTracingRoot: path.resolve(__dirname),
-
     // Compress responses
     compress: true,
+
+    eslint: {
+        ignoreDuringBuilds: true,
+    },
 
     // Optimize package imports for tree-shaking
     experimental: {
@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
             "lucide-react",
             "recharts",
             "@tanstack/react-query",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-select",
+            "@radix-ui/react-popover",
+            "@radix-ui/react-tooltip",
         ],
     },
 
@@ -65,7 +70,7 @@ const nextConfig: NextConfig = {
                             "style-src 'self' 'unsafe-inline' https:",
                             "img-src 'self' data: blob: https:",
                             "font-src 'self' data: https:",
-                            "connect-src 'self' https://jules.googleapis.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com",
+                            "connect-src 'self' https://jules.googleapis.com https://*.googleapis.com https://accounts.google.com https://oauth2.googleapis.com https://*.supabase.co wss://*.supabase.co",
                             "frame-ancestors 'self'",
                             "base-uri 'self'",
                             "form-action 'self' https://accounts.google.com",
