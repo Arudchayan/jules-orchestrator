@@ -13,6 +13,8 @@
 import { useEffect, useRef, useCallback } from "react"
 import { createSupabaseClient } from "@/lib/supabase/client"
 import { useAppStore } from "@/lib/store"
+import { createSupabaseClient } from "@/lib/supabase/client"
+import { useAppStore } from "@/lib/store"
 import type { Session, User } from "@supabase/supabase-js"
 
 interface SupabaseSyncProviderProps {
