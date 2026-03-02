@@ -1,8 +1,8 @@
 "use client"
 
-import { CheckCircle2, Code as CodeIcon, Play, Plus, Save, Trash2 } from "lucide-react"
+import { CheckCircle2, Code as CodeIcon, CopyPlus, Play, Plus, Search, Save, Trash2 } from "lucide-react"
 import dynamic from "next/dynamic"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
@@ -46,6 +46,7 @@ export default function SkillsPage() {
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [skillToDelete, setSkillToDelete] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
 
   // Form State
   const [name, setName] = useState("")
@@ -115,6 +116,31 @@ export default function SkillsPage() {
     }
   }
 
+  const handleDuplicate = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const skill = skills.find((s) => s.id === id)
+    if (!skill) return
+
+    const newId = uuidv4()
+    addSkill({
+      ...skill,
+      id: newId,
+      name: `${skill.name} (Copy)`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+    toast.success("Skill duplicated")
+  }
+
+  const filteredSkills = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return skills.filter(
+      (skill) =>
+        skill.name.toLowerCase().includes(query) ||
+        skill.description.toLowerCase().includes(query)
+    )
+  }, [skills, searchQuery])
+
   return (
     <div className="flex h-[calc(100vh-4rem)] gap-6 p-0">
       {/* Sidebar List */}
@@ -126,6 +152,18 @@ export default function SkillsPage() {
             New
           </Button>
         </div>
+
+        {skills.length > 0 && (
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search skills..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full"
+            />
+          </div>
+        )}
 
         <div className="flex-1 space-y-2 overflow-y-auto pr-2">
           {skills.length === 0 && !isCreating && (
@@ -145,7 +183,7 @@ export default function SkillsPage() {
             </div>
           )}
 
-          {skills.map((skill) => (
+          {filteredSkills.map((skill) => (
             <div
               key={skill.id}
               onClick={() => handleSelect(skill.id)}
@@ -156,24 +194,40 @@ export default function SkillsPage() {
               }`}
             >
               <div className="flex items-start justify-between">
-                <div className="truncate pr-6 font-medium">{skill.name}</div>
+                <div className="truncate pr-12 font-medium">{skill.name}</div>
                 {skill.isEnabled && <CheckCircle2 className="mt-1 h-3 w-3 text-emerald-500" />}
               </div>
-              <div className="mt-1 truncate text-xs text-muted-foreground">{skill.description}</div>
+              <div className="mt-1 truncate text-xs text-muted-foreground pr-12">{skill.description}</div>
 
-              <button
-                type="button"
-                aria-label="Delete skill"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  handleDelete(skill.id)
-                }}
-                className="absolute right-2 top-2 rounded-lg p-1.5 opacity-0 transition-all hover:bg-destructive/20 hover:text-destructive group-hover:opacity-100"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-all group-hover:opacity-100">
+                <button
+                  type="button"
+                  aria-label="Duplicate skill"
+                  onClick={(e) => handleDuplicate(skill.id, e)}
+                  className="rounded-lg p-1.5 hover:bg-primary/20 hover:text-primary"
+                >
+                  <CopyPlus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete skill"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleDelete(skill.id)
+                  }}
+                  className="rounded-lg p-1.5 hover:bg-destructive/20 hover:text-destructive"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
+
+          {filteredSkills.length === 0 && skills.length > 0 && !isCreating && (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No skills found matching &quot;{searchQuery}&quot;
+            </div>
+          )}
         </div>
       </div>
 
