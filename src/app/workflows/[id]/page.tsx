@@ -1,22 +1,24 @@
 "use client";
 
 import {
-    ReactFlow,
-    Background,
-    Controls,
-    MiniMap,
     type Node as FlowNode,
     type Edge,
     addEdge,
-    Connection,
+    type Connection,
     MarkerType,
-    Panel,
     applyNodeChanges,
     applyEdgeChanges,
     type NodeChange,
     type EdgeChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import dynamic from "next/dynamic";
+
+const ReactFlow = dynamic(() => import("@xyflow/react").then(mod => mod.ReactFlow), { ssr: false });
+const Background = dynamic(() => import("@xyflow/react").then(mod => mod.Background), { ssr: false });
+const Controls = dynamic(() => import("@xyflow/react").then(mod => mod.Controls), { ssr: false });
+const MiniMap = dynamic(() => import("@xyflow/react").then(mod => mod.MiniMap), { ssr: false });
+const Panel = dynamic(() => import("@xyflow/react").then(mod => mod.Panel), { ssr: false });
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
