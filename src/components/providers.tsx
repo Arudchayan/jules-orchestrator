@@ -7,6 +7,7 @@ import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 import { CommandMenu } from "@/components/command-menu";
+import { SupabaseSyncProvider } from "@/components/supabase-sync-provider";
 
 function ThemeController() {
     const theme = useAppStore((state) => state.theme);
@@ -106,12 +107,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <SessionProvider>
             <QueryClientProvider client={queryClient}>
-                <ToastProvider>
-                    <ThemeController />
-                    <SchedulerController />
-                    <CommandMenu />
-                    {children}
-                </ToastProvider>
+                <SupabaseSyncProvider>
+                    <ToastProvider>
+                        <ThemeController />
+                        <SchedulerController />
+                        <CommandMenu />
+                        {children}
+                    </ToastProvider>
+                </SupabaseSyncProvider>
             </QueryClientProvider>
         </SessionProvider>
     );
