@@ -4,9 +4,16 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import RemarkGfm from 'remark-gfm';
 import RemarkBreaks from 'remark-breaks';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
+
+// Dynamically import SyntaxHighlighter to keep it out of the main bundle
+const SyntaxHighlighter = dynamic(
+    () => import('react-syntax-highlighter').then((mod) => mod.Prism),
+    { ssr: false }
+);
+
+const stylePromise = import('react-syntax-highlighter/dist/esm/styles/prism').then(mod => mod.vscDarkPlus);
 import type { Components } from 'react-markdown';
 import { Check, Copy } from '@/components/icons';
 
@@ -36,6 +43,12 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
         }
     };
 
+    const [styleObj, setStyleObj] = useState<Record<string, React.CSSProperties>>({});
+
+    React.useEffect(() => {
+        stylePromise.then(s => setStyleObj(s));
+    }, []);
+
     return !inline && match ? (
         <div className="relative group rounded-lg overflow-hidden my-3 border border-white/10 bg-[#1e1e1e]">
             <button
@@ -47,7 +60,7 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
             </button>
             <SyntaxHighlighter
                 {...rest}
-                style={vscDarkPlus}
+                style={styleObj}
                 language={match[1]}
                 PreTag="div"
                 customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}

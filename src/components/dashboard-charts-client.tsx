@@ -1,7 +1,17 @@
 "use client";
 
 import React from "react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import dynamic from "next/dynamic";
+
+const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false })
+const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false })
+const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false })
+const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false })
+const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false })
+const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false })
+const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), { ssr: false })
+const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false })
+const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false })
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export interface SessionsOverTimePoint {

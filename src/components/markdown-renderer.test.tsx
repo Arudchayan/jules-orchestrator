@@ -22,7 +22,7 @@ describe('MarkdownRenderer', () => {
         expect(link).toHaveAttribute('target', '_blank');
     });
 
-    it('renders code blocks', () => {
+    it('renders code blocks', async () => {
         const code = 'console.log("hello")';
         render(
             <MarkdownRenderer>
@@ -31,10 +31,10 @@ ${code}
 \`\`\``}
             </MarkdownRenderer>
         );
-        // SyntaxHighlighter splits text into spans, so we check for tokens
-        expect(screen.getByText('console')).toBeInTheDocument();
-        expect(screen.getByText('log')).toBeInTheDocument();
-        expect(screen.getByText('"hello"')).toBeInTheDocument();
+        // Wait for dynamic import
+        expect(await screen.findByText('console')).toBeInTheDocument();
+        expect(await screen.findByText('log')).toBeInTheDocument();
+        expect(await screen.findByText('"hello"')).toBeInTheDocument();
     });
 
     it('renders copy button in code blocks and copies text', async () => {
