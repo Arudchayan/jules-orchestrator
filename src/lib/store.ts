@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { toast } from "sonner";
 import { getLastRun, getNextRun } from "./scheduler";
+import defaultTemplates from "./default-templates.json";
 import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
 
 // Storage size limits to prevent localStorage quota issues
@@ -451,23 +452,28 @@ export const useAppStore = create<AppState>()(
                 {
                     id: "tpl-unit-test",
                     name: "Unit Test Generator",
+                    category: "Testing",
                     prompt: "Analyze the selected file(s) and write comprehensive unit tests using Vitest/Jest. Cover edge cases and ensure 100% branch coverage where possible.",
                 },
                 {
                     id: "tpl-security",
                     name: "Security Auditor",
+                    category: "Security",
                     prompt: "Scan this codebase for common security vulnerabilities (OWASP Top 10), hardcoded secrets, and unsafe data handling. Suggest specific fixes.",
                 },
                 {
                     id: "tpl-refactor",
                     name: "Refactoring Assistant",
+                    category: "Refactoring",
                     prompt: "Identify code smells, duplicated logic, and opportunities for performance optimization. Propose a cleaner, more modular architecture.",
                 },
                 {
                     id: "tpl-docs",
                     name: "Doc Writer",
+                    category: "Documentation",
                     prompt: "Generate comprehensive TSDoc/JSDoc comments for all exported classes, functions, and interfaces. Include @param, @returns, and @example tags.",
-                }
+                },
+                ...defaultTemplates,
             ],
             setTemplates: (templates) => set({ templates }),
             addTemplate: (template) =>
@@ -653,6 +659,18 @@ export const useAppStore = create<AppState>()(
 
                 return limitedState;
             },
+        version: 1,
+        migrate: (persistedState: unknown, version: number) => {
+            const state = persistedState as Record<string, unknown>;
+            if (version === 0) {
+                // Inject any default templates from default-templates.json that are missing
+                const existing = (state.templates as Array<{ id: string }> | undefined) ?? [];
+                const existingIds = new Set(existing.map((t) => t.id));
+                const missing = defaultTemplates.filter((t) => !existingIds.has(t.id));
+                return { ...state, templates: [...existing, ...missing] };
+            }
+            return state;
+        },
         }
     )
 );
