@@ -149,15 +149,17 @@ export async function GET(request: NextRequest) {
     })),
   ]
 
+  const mappedResults = results.map((result) => ({
+    ...result,
+    _searchIndex: (
+      result.title + " " + result.summary + " " + (result.owner || "") + " " + (result.tags || []).join(" ")
+    ).toLowerCase(),
+    _updatedAtMs: new Date(result.updatedAt).getTime()
+  }))
+
   const filteredResults = query
-    ? results.filter((result) => {
-        const inTitle = result.title.toLowerCase().includes(query)
-        const inSummary = result.summary.toLowerCase().includes(query)
-        const inOwner = result.owner ? result.owner.toLowerCase().includes(query) : false
-        const inTags = (result.tags || []).some((tag) => tag.toLowerCase().includes(query))
-        return inTitle || inSummary || inOwner || inTags
-      })
-    : results
+    ? mappedResults.filter((result) => result._searchIndex.includes(query))
+    : mappedResults
 
   const counts = filteredResults.reduce<Record<string, number>>((accumulator, result) => {
     accumulator[result.type] = (accumulator[result.type] ?? 0) + 1
@@ -166,8 +168,12 @@ export async function GET(request: NextRequest) {
 
   const maxTotal = MAX_RESULTS_PER_TYPE * 3
   const finalResults = filteredResults
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .sort((a, b) => b._updatedAtMs - a._updatedAtMs)
     .slice(0, maxTotal)
+    .map((result) => {
+      const { _searchIndex, _updatedAtMs, ...rest } = result;
+      return rest;
+    })
 
   return NextResponse.json({
     results: finalResults,

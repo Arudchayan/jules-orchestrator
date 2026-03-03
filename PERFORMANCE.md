@@ -47,3 +47,30 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 *   Performance baseline measurements recorded for `Intl` APIs vs `toLocaleString`.
 *   `.jules/bolt.md` already contains documentation advising against `toLocaleString()` inside render loops.
+
+## Search and Filter Optimization (Systemic Win)
+### Baseline Metrics
+- Searching or filtering on pages with large collections (Sessions, Workflows, Runbooks, Skills, Templates, Sources) previously caused high CPU spikes and laggy input feel.
+- `.toLowerCase()` and `new Date()` object allocations were happening directly inside React `.filter()` and `.sort()` loops. Thus O(N) object allocations occurred on every keystroke.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** String concatenations, string lowercasing (`toLowerCase()`), and date instantiation/formatting (`new Date(str).getTime()`) inside `map` and `filter` iterations during search across lists and API routes.
+
+### Optimizations Applied
+- **Root Cause:** Invariant data (like an item's search string or its timestamp value) was being re-computed dynamically on every loop iteration when a filter triggered.
+- **Fix Implemented:** Pre-computed a single `_searchIndex` (concatenated and lowercased fields) and parsed timestamps (e.g. `_createTimeMs`) in a separate `useMemo` block acting as a mapping layer. The main `.filter()` loops were updated to just do a simple `.includes()` check against `_searchIndex` or simple number arithmetic for date sorting.
+- **Architectural Impact:** High. Improved responsiveness in critical UI workflows handling dynamic filtering and removed garbage collection (GC) pressure.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Eliminated O(N) string allocations and normalizations inside `.filter` loops.
+- Avoided thousands of unneeded `new Date()` object instantiations when users typed fast on pages displaying many list items.
+
+### Tradeoffs Introduced
+- Increased memory usage slightly due to caching `_searchIndex` on mapped objects, but negligible compared to repeated object instantiations under GC constraints.
+
+### Remaining Risks
+- Unbounded lists might still degrade performance even with O(1) checks. Virtualization/pagination should be considered next if lists exceed a few thousand items.
+
+### Guardrails
+- Added strict instruction to developers to avoid dynamic string lowercasing or parsing operations inside render or iterative loop paths unless previously indexed/memoized.

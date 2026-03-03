@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { ExternalLink, GitBranch, Lock, RefreshCw, Search, Unlock } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useMemo } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,12 +24,19 @@ export default function SourcesPage() {
 
   const sources = data?.sources || []
 
-  const filteredSources = sources.filter((source) => {
-    if (!search) return true
+  type SearchableSource = Source & { _searchIndex: string }
+  const searchableSources: SearchableSource[] = useMemo(() => {
+    return sources.map((source) => ({
+      ...source,
+      _searchIndex: (`${source.githubRepo?.owner || ""}/${source.githubRepo?.repo || ""} ` + source.name).toLowerCase()
+    }))
+  }, [sources])
+
+  const filteredSources = useMemo(() => {
+    if (!search) return searchableSources
     const searchLower = search.toLowerCase()
-    const repoName = `${source.githubRepo?.owner}/${source.githubRepo?.repo}`.toLowerCase()
-    return repoName.includes(searchLower) || source.name.toLowerCase().includes(searchLower)
-  })
+    return searchableSources.filter((source) => source._searchIndex.includes(searchLower))
+  }, [searchableSources, search])
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
   const isApiKeyError =
@@ -127,7 +134,7 @@ export default function SourcesPage() {
         </div>
       ) : filteredSources.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSources.map((source) => (
+          {filteredSources.map((source: SearchableSource) => (
             <SourceCard key={source.name} source={source} />
           ))}
         </div>
