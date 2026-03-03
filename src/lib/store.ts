@@ -451,21 +451,25 @@ export const useAppStore = create<AppState>()(
                 {
                     id: "tpl-unit-test",
                     name: "Unit Test Generator",
+                    category: "Testing",
                     prompt: "Analyze the selected file(s) and write comprehensive unit tests using Vitest/Jest. Cover edge cases and ensure 100% branch coverage where possible.",
                 },
                 {
                     id: "tpl-security",
                     name: "Security Auditor",
+                    category: "Security",
                     prompt: "Scan this codebase for common security vulnerabilities (OWASP Top 10), hardcoded secrets, and unsafe data handling. Suggest specific fixes.",
                 },
                 {
                     id: "tpl-refactor",
                     name: "Refactoring Assistant",
+                    category: "Refactoring",
                     prompt: "Identify code smells, duplicated logic, and opportunities for performance optimization. Propose a cleaner, more modular architecture.",
                 },
                 {
                     id: "tpl-docs",
                     name: "Doc Writer",
+                    category: "Documentation",
                     prompt: "Generate comprehensive TSDoc/JSDoc comments for all exported classes, functions, and interfaces. Include @param, @returns, and @example tags.",
                 }
             ],
