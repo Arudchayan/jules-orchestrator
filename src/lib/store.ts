@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { toast } from "sonner";
 import { getLastRun, getNextRun } from "./scheduler";
+import defaultTemplates from "./default-templates.json";
 import { getJulesClient, getSessionId, type Session, type Source } from "./jules-api";
 
 // Storage size limits to prevent localStorage quota issues
@@ -471,7 +472,8 @@ export const useAppStore = create<AppState>()(
                     name: "Doc Writer",
                     category: "Documentation",
                     prompt: "Generate comprehensive TSDoc/JSDoc comments for all exported classes, functions, and interfaces. Include @param, @returns, and @example tags.",
-                }
+                },
+                ...defaultTemplates,
             ],
             setTemplates: (templates) => set({ templates }),
             addTemplate: (template) =>
@@ -657,6 +659,18 @@ export const useAppStore = create<AppState>()(
 
                 return limitedState;
             },
+        version: 1,
+        migrate: (persistedState: unknown, version: number) => {
+            const state = persistedState as Record<string, unknown>;
+            if (version === 0) {
+                // Inject any default templates from default-templates.json that are missing
+                const existing = (state.templates as Array<{ id: string }> | undefined) ?? [];
+                const existingIds = new Set(existing.map((t) => t.id));
+                const missing = defaultTemplates.filter((t) => !existingIds.has(t.id));
+                return { ...state, templates: [...existing, ...missing] };
+            }
+            return state;
+        },
         }
     )
 );
