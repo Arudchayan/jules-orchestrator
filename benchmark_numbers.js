@@ -1,4 +1,4 @@
-const { performance } = require('perf_hooks');
+import { performance } from 'perf_hooks';
 
 const numbers = Array.from({ length: 10000 }, (_, i) => i * 1234.56);
 
