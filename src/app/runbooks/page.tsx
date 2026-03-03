@@ -73,14 +73,19 @@ export default function RunbooksPage() {
   const [scheduleIds, setScheduleIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState("")
 
+  const searchableRunbooks = useMemo(() => {
+    return runbooks.map((runbook) => ({
+      ...runbook,
+      _searchIndex: (runbook.name + " " + (runbook.description || "")).toLowerCase()
+    }))
+  }, [runbooks])
+
   const filteredRunbooks = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return runbooks.filter((runbook) => {
-      const matchesName = runbook.name.toLowerCase().includes(query)
-      const matchesDescription = (runbook.description || "").toLowerCase().includes(query)
-      return matchesName || matchesDescription
+    return searchableRunbooks.filter((runbook) => {
+      return runbook._searchIndex.includes(query)
     })
-  }, [runbooks, searchQuery])
+  }, [searchableRunbooks, searchQuery])
 
   const scheduleOptions = useMemo(() => {
     return scheduledJobs.map((job) => {

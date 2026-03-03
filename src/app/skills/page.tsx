@@ -132,14 +132,17 @@ export default function SkillsPage() {
     toast.success("Skill duplicated")
   }
 
+  const searchableSkills = useMemo(() => {
+    return skills.map((skill) => ({
+      ...skill,
+      _searchIndex: (skill.name + " " + skill.description).toLowerCase()
+    }))
+  }, [skills])
+
   const filteredSkills = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return skills.filter(
-      (skill) =>
-        skill.name.toLowerCase().includes(query) ||
-        skill.description.toLowerCase().includes(query)
-    )
-  }, [skills, searchQuery])
+    return searchableSkills.filter((skill) => skill._searchIndex.includes(query))
+  }, [searchableSkills, searchQuery])
 
   return (
     <div className="flex h-[calc(100vh-4rem)] gap-6 p-0">

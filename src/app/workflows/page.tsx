@@ -141,15 +141,19 @@ export default function WorkflowsPage() {
     }
   }
 
+  type SearchableWorkflow = Workflow & { _searchIndex: string, _updatedAtMs: number }
+  const searchableWorkflows: SearchableWorkflow[] = useMemo(() => {
+    return workflows.map((workflow) => ({
+      ...workflow,
+      _searchIndex: (workflow.name + " " + (workflow.description || "")).toLowerCase(),
+      _updatedAtMs: new Date(workflow.updatedAt).getTime()
+    }))
+  }, [workflows])
+
   const filteredWorkflows = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return workflows
-      .filter((workflow) => {
-        return (
-          workflow.name.toLowerCase().includes(query) ||
-          (workflow.description?.toLowerCase() || "").includes(query)
-        )
-      })
+    return searchableWorkflows
+      .filter((workflow) => workflow._searchIndex.includes(query))
       .sort((a, b) => {
         if (sortBy === "name") {
           return a.name.localeCompare(b.name)
@@ -157,7 +161,7 @@ export default function WorkflowsPage() {
         if (sortBy === "createdAt") {
           // Optimization: Use string comparison for ISO dates to avoid expensive Date parsing
           // Benchmark: ~25x faster than new Date().getTime()
-          return b.createdAt > a.createdAt ? 1 : -1
+          return b._updatedAtMs - a._updatedAtMs
         }
         if (sortBy === "stepsCount") {
           return b.steps.length - a.steps.length

@@ -35,14 +35,22 @@ export default function TemplatesPage() {
     return Array.from(unique).sort((a, b) => a.localeCompare(b))
   }, [normalizedTemplates])
 
+  type SearchableTemplate = Template & { _searchIndex: string }
+  const searchableTemplates: SearchableTemplate[] = useMemo(() => {
+    return normalizedTemplates.map((template) => ({
+      ...template,
+      _searchIndex: (template.name + " " + template.prompt).toLowerCase()
+    }))
+  }, [normalizedTemplates])
+
   const filteredTemplates = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return normalizedTemplates.filter((template) => {
+    return searchableTemplates.filter((template) => {
       const matchesCategory = selectedCategory === "All" || template.category === selectedCategory
-      const matchesSearch = template.name.toLowerCase().includes(query) || template.prompt.toLowerCase().includes(query)
+      const matchesSearch = template._searchIndex.includes(query)
       return matchesCategory && matchesSearch
     })
-  }, [normalizedTemplates, selectedCategory, searchQuery])
+  }, [searchableTemplates, selectedCategory, searchQuery])
 
   const handleCreate = () => {
     if (!name || !prompt) return
@@ -244,7 +252,7 @@ export default function TemplatesPage() {
           ) : selectedCategory === "All" ? (
             <div className="space-y-6">
               {categories.map((option) => {
-                const categoryTemplates = normalizedTemplates.filter(
+                const categoryTemplates = searchableTemplates.filter(
                   (template) => template.category === option
                 )
                 if (!categoryTemplates.length) return null

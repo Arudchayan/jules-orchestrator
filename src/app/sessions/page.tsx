@@ -174,29 +174,39 @@ export default function SessionsPage() {
     setLoadMoreError(null)
   }, [data])
 
+  const searchableSessions = useMemo(() => {
+    return sessions.map((session) => ({
+      ...session,
+      _searchIndex: (
+        (session.title || "") +
+        " " +
+        (session.prompt || "") +
+        " " +
+        getRepoLabel(session)
+      ).toLowerCase(),
+      _createTimeMs: new Date(session.createTime).getTime()
+    }))
+  }, [sessions, getRepoLabel])
+
   const filteredSessions = useMemo(() => {
     // Optimization: Lift toLowerCase out of the filter loop
     // Benchmark: Avoids O(N) string allocations and normalizations, significantly improving search performance on large lists.
     const searchLower = search.toLowerCase()
-    return sessions.filter((session) => {
+    return searchableSessions.filter((session) => {
       const matchesFilter =
         filter === "all" ||
         (filter === "active" && ACTIVE_STATES.has(session.state)) ||
         session.state === filter
 
-      const matchesSearch =
-        !searchLower ||
-        session.title?.toLowerCase().includes(searchLower) ||
-        session.prompt?.toLowerCase().includes(searchLower) ||
-        getRepoLabel(session).toLowerCase().includes(searchLower)
+      const matchesSearch = !searchLower || session._searchIndex.includes(searchLower)
 
       return matchesFilter && matchesSearch
     })
-  }, [sessions, filter, search, getRepoLabel])
+  }, [searchableSessions, filter, search])
 
   const groupedSessions = useMemo(() => {
     if (!groupByRepo) return []
-    const groups = new Map<string, Session[]>()
+    const groups = new Map<string, (Session & { _searchIndex: string, _createTimeMs: number })[]>()
     filteredSessions.forEach((session) => {
       const repoLabel = getRepoLabel(session)
       const group = groups.get(repoLabel)
@@ -374,7 +384,7 @@ export default function SessionsPage() {
                               <SessionStatus state={session.state} />
                             </TableCell>
                             <TableCell className="text-sm text-muted-foreground">
-                              {dateFormatter.format(new Date(session.createTime))}
+                              {dateFormatter.format(session._createTimeMs)}
                             </TableCell>
                             <TableCell className="text-right">
                               <DropdownMenu>
@@ -430,7 +440,7 @@ export default function SessionsPage() {
                       <div className="flex items-center gap-2 mt-2">
                         <SessionStatus state={session.state} />
                         <span className="text-[10px] text-muted-foreground">
-                          {dateFormatter.format(new Date(session.createTime))}
+                          {dateFormatter.format(session._createTimeMs)}
                         </span>
                       </div>
                     </div>
@@ -472,7 +482,7 @@ export default function SessionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSessions.map((session) => (
+                {filteredSessions.map((session: any) => (
                   <TableRow key={getSessionId(session)} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="font-mono text-xs text-muted-foreground">
                        {getSessionId(session).substring(0, 8)}
@@ -494,7 +504,7 @@ export default function SessionsPage() {
                       <PresenceAvatars seed={getSessionId(session)} max={3} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                       {dateFormatter.format(new Date(session.createTime))}
+                       {dateFormatter.format(session._createTimeMs)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
