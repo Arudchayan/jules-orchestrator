@@ -279,7 +279,31 @@ export default function SkillsPage() {
               </div>
             </div>
             <div className="ml-4 flex items-center gap-2 border-l pl-4">
-              <Button size="sm" variant="secondary" onClick={() => toast.info("Test runner coming soon!")}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={async () => {
+                  try {
+                    const fn = new Function(
+                      "args",
+                      `
+      return (async () => {
+        ${code}
+        if (typeof execute === 'function') {
+          return await execute(args);
+        }
+        throw new Error('No execute() function found in skill code');
+      })();
+    `
+                    ) as (args: unknown) => Promise<unknown>
+
+                    const result = await fn({ test: true, dryRun: true })
+                    toast.success(`Test passed: ${JSON.stringify(result)}`)
+                  } catch (err) {
+                    toast.error(`Test failed: ${err instanceof Error ? err.message : String(err)}`)
+                  }
+                }}
+              >
                 <Play className="mr-2 h-4 w-4" />
                 Test Run
               </Button>

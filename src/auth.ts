@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js"
 import prisma from "@/lib/db"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+    trustHost: true,
     secret: process.env.AUTH_SECRET || (process.env.NODE_ENV !== "production" ? "local-dev-auth-secret" : undefined),
     providers: [
         ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET ? [Google] : []),

@@ -38,7 +38,7 @@ export function MobileNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 flex-1 h-full min-w-0 px-1 transition-colors",
+                "flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 transition-colors",
                 active
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
@@ -58,7 +58,7 @@ export function MobileNav() {
           type="button"
           onClick={toggleSidebar}
           aria-label="Toggle Sidebar"
-          className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <Menu className="h-5 w-5 shrink-0" />
           <span className="text-[10px] leading-none font-medium">More</span>

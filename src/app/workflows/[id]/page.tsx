@@ -1,26 +1,21 @@
 "use client";
 
 import {
-    ReactFlow,
-    Background,
-    Controls,
-    MiniMap,
     type Node as FlowNode,
     type Edge,
     addEdge,
-    Connection,
+    type Connection,
     MarkerType,
-    Panel,
     applyNodeChanges,
     applyEdgeChanges,
     type NodeChange,
     type EdgeChange,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useAppStore, type WorkflowStep } from "@/lib/store";
 import { Button } from "@/components/ui";
-import { ArrowLeft, LayoutGrid, Plus, Save, RotateCcw, Undo, Redo } from "@/components/icons";
+import { ArrowLeft, LayoutGrid, Save, RotateCcw, Undo, Redo } from "@/components/icons";
 import { Loader2, Check } from "lucide-react";
 import { useCallback, useEffect, useState, useRef } from "react";
 import dagre from "dagre";
@@ -35,6 +30,15 @@ import { useMemo } from "react";
 
 const nodeWidth = 172;
 const nodeHeight = 36;
+
+const FlowCanvas = dynamic(() => import("./components/flow-canvas"), {
+    ssr: false,
+    loading: () => (
+        <div className="flex-1 flex items-center justify-center bg-slate-950">
+            <div className="text-slate-400 text-sm animate-pulse">Loading editor...</div>
+        </div>
+    ),
+});
 
 const getLayoutedElements = (nodes: FlowNode[], edges: Edge[]) => {
   const dagreGraph = new dagre.graphlib.Graph();
@@ -525,28 +529,16 @@ export default function WorkflowEditorPage() {
             </div>
 
             {/* Editor Canvas */}
-            <div className="flex-1 w-full h-full relative">
-                <ReactFlow
-                    nodes={nodes}
-                    edges={edges}
-                    onNodesChange={onNodesChange}
-                    onEdgesChange={onEdgesChange}
-                    onConnect={onConnect}
-                    onNodeDragStop={onNodeDragStop}
-                    onNodeClick={onNodeClick}
-                    fitView
-                    className="bg-slate-950"
-                >
-                    <Background color="#334155" gap={16} />
-                    <Controls className="bg-slate-800 border-slate-700 fill-slate-300" />
-                    <MiniMap className="!bg-slate-900 border-slate-700" maskColor="rgb(15 23 42 / 0.5)" nodeColor="#64748b" />
-                    <Panel position="top-right">
-                        <Button size="sm" onClick={handleAddStep} variant="secondary" className="min-h-[44px] sm:min-h-0">
-                            <Plus className="h-4 w-4 mr-2" /> Add Step
-                        </Button>
-                    </Panel>
-                </ReactFlow>
-            </div>
+            <FlowCanvas
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                onNodeDragStop={onNodeDragStop}
+                onNodeClick={onNodeClick}
+                onAddStep={handleAddStep}
+            />
 
             <Sheet
                 open={isSheetOpen}

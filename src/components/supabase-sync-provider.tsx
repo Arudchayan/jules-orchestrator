@@ -167,11 +167,11 @@ export function SupabaseSyncProvider({ children }: SupabaseSyncProviderProps) {
 
     // Check for existing session
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
+      const { data: { user } } = await supabase.auth.getUser()
       
-      if (session?.user) {
+      if (user) {
         console.log("[SupabaseSyncProvider] Found existing session, syncing...")
-        syncUserData(session.user.id)
+        syncUserData(user.id)
       }
     }
 

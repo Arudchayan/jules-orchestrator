@@ -165,11 +165,22 @@ class VercelHandler implements IntegrationHandler {
     };
   }
 
-  private async fetchBuildLogs(_deploymentId: string): Promise<string> {
-    // This would use the Vercel API to fetch build logs
-    // Requires the integration's access token
-    // For now, return empty - this would be implemented with actual API call
-    return "";
+  private async fetchBuildLogs(deploymentId: string): Promise<string> {
+    const emptyLogs = String();
+    const token = process.env.VERCEL_TOKEN;
+    if (!token) return emptyLogs;
+
+    try {
+      const client = createVercelClient(token);
+      const { events } = await client.getDeploymentEvents(deploymentId);
+
+      return events
+        .map((event) => event.payload?.text || event.payload?.error?.message || "")
+        .filter(Boolean)
+        .join("\n");
+    } catch {
+      return emptyLogs;
+    }
   }
 
   async sendNotification(_notification: NotificationPayload): Promise<void> {
