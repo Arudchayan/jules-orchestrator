@@ -1,4 +1,4 @@
-import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill } from "./store";
+import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill, type Runbook } from "./store";
 
 interface BackupData {
     version: number;
@@ -202,5 +202,35 @@ export function duplicateWorkflow(workflow: Workflow): { success: boolean; messa
     } catch (e) {
         console.error("Workflow duplication failed:", e);
         return { success: false, message: "Failed to duplicate workflow." };
+    }
+}
+
+
+
+export function duplicateRunbook(runbook: Runbook): { success: boolean; message: string; runbookId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newRunbookId = crypto.randomUUID();
+        const newSteps = runbook.steps.map(step => ({
+            ...step,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRunbook: Runbook = {
+            ...runbook,
+            id: newRunbookId,
+            name: `${runbook.name} (Copy)`,
+            steps: newSteps,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addRunbook(newRunbook);
+
+        return { success: true, message: "Runbook duplicated successfully.", runbookId: newRunbook.id };
+    } catch (e) {
+        console.error("Runbook duplication failed:", e);
+        return { success: false, message: "Failed to duplicate runbook." };
     }
 }

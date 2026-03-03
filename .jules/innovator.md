@@ -29,3 +29,8 @@ Prevention: Ensure all collection-based UI views (Templates, Runbooks, Skills) h
 Opportunity: The Templates and Runbooks pages lacked search functionality. As these collections grow, users find it increasingly difficult to locate specific items. This is a common pattern across all collection-based views in the application (like Workflows, which already had search).
 Learning: Re-using the `Search` icon with an `Input` field and a `useMemo` hook for filtering (checking against multiple fields like name and description/prompt) is a consistent, performant, and easily adaptable pattern for adding search to any list view. Normalizing strings to lowercase within the hook ensures case-insensitive matching.
 Prevention: When building new collection views, ensure search/filtering is included from the start, following the established `useMemo` pattern to maintain consistency and usability.
+
+2024-05-24 — Runbook Duplication
+Opportunity: Runbooks were the only collection-based UI missing a duplication feature. Following the previous learning for templates and workflows, adding this allows users to easily iterate on response plans.
+Learning: Leveraging `crypto.randomUUID()` when cloning deeply nested structures like Runbook steps is essential to prevent React key conflicts and maintain state independence between the original and duplicated runbooks.
+Prevention: Standardize duplication mechanics across all new collection-based features by default.
