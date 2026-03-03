@@ -368,10 +368,22 @@ Please update the dependency to a safe version. Make sure to:
     };
   }
 
-  private async fetchWorkflowLogs(_owner: string, _repo: string, _runId: string): Promise<string> {
-    // This would use the GitHub API to fetch logs
-    // Requires the integration's access token
-    return "";
+  private async fetchWorkflowLogs(owner: string, repo: string, runId: string): Promise<string> {
+    const emptyLogs = String();
+    const token = process.env.GITHUB_TOKEN;
+    if (!token) return emptyLogs;
+
+    const parsedRunId = Number.parseInt(runId, 10);
+    if (Number.isNaN(parsedRunId)) return emptyLogs;
+
+    try {
+      const client = createGitHubClient(token);
+      const buffer = await client.getWorkflowRunLogs(owner, repo, parsedRunId);
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
+      return text.replace(/[^\x09\x0A\x0D\x20-\x7E]/g, "").trim();
+    } catch {
+      return emptyLogs;
+    }
   }
 }
 

@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
         optimizePackageImports: [
             "lucide-react",
             "recharts",
+            "@xyflow/react",
+            "@monaco-editor/react",
             "@tanstack/react-query",
             "@radix-ui/react-dialog",
             "@radix-ui/react-dropdown-menu",

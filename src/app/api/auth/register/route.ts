@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
         }
 
         return NextResponse.json({ success: true })
-    } catch {
+    } catch (err) {
+        console.error("[Register] Unexpected error:", err)
         return NextResponse.json({ error: "Failed to register account" }, { status: 500 })
     }
 }
