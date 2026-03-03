@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CalendarClock,
   ClipboardList,
+  CopyPlus,
   Plus,
   Search,
   Trash2,
@@ -18,6 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Runbook, RunbookStep, useAppStore } from "@/lib/store"
+import { duplicateRunbook } from "@/lib/data-management"
+import { toast } from "sonner"
 
 type AlertOption = {
   id: string
@@ -106,6 +109,16 @@ export default function RunbooksPage() {
     setAlertIds([])
     setScheduleIds([])
     setIsCreating(false)
+  }
+
+  const handleDuplicate = (runbook: Runbook, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const result = duplicateRunbook(runbook)
+    if (result.success) {
+      toast.success(result.message)
+    } else {
+      toast.error(result.message)
+    }
   }
 
   const handleCreate = () => {
@@ -363,15 +376,26 @@ export default function RunbooksPage() {
                     <p className="text-sm text-muted-foreground mt-1">{runbook.description}</p>
                   )}
                 </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={`Delete runbook ${runbook.name}`}
-                  onClick={() => removeRunbook(runbook.id)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-primary"
+                    aria-label={`Duplicate runbook ${runbook.name}`}
+                    onClick={(e) => handleDuplicate(runbook, e)}
+                  >
+                    <CopyPlus className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label={`Delete runbook ${runbook.name}`}
+                    onClick={() => removeRunbook(runbook.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
