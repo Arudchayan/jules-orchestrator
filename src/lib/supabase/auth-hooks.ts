@@ -60,7 +60,13 @@ export function useSignIn() {
         })
 
         if (!result || result.error) {
-            const message = result?.error || "Invalid email or password"
+            const raw = result?.error ?? "Unknown"
+            // Map NextAuth internal error codes to human-readable messages
+            const message =
+                raw === "CredentialsSignin" ? "Invalid email or password. Make sure your email is verified."
+                : raw === "CallbackRouteError" ? "Sign in failed due to a server error. Please try again."
+                : raw === "AccessDenied" ? "Access denied. Please contact support."
+                : raw
             setState({ loading: false, error: message })
             return { success: false, error: message }
         }

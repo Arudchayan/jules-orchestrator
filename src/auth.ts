@@ -37,6 +37,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
                 const { data, error } = await supabase.auth.signInWithPassword({ email, password })
                 if (error || !data.user?.email) {
+                    console.error("[Auth] Supabase signInWithPassword error:", error?.message ?? "no user returned")
                     return null
                 }
 
@@ -55,18 +56,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 return false
             }
 
-            await prisma.user.upsert({
-                where: { email: user.email },
-                update: {
-                    name: user.name ?? undefined,
-                    image: user.image ?? undefined,
-                },
-                create: {
-                    email: user.email,
-                    name: user.name ?? undefined,
-                    image: user.image ?? undefined,
-                },
-            })
+            try {
+                await prisma.user.upsert({
+                    where: { email: user.email },
+                    update: {
+                        name: user.name ?? undefined,
+                        image: user.image ?? undefined,
+                    },
+                    create: {
+                        email: user.email,
+                        name: user.name ?? undefined,
+                        image: user.image ?? undefined,
+                    },
+                })
+            } catch (err) {
+                console.error("[Auth] Prisma upsert failed (non-blocking):", err)
+            }
 
             return true
         },
