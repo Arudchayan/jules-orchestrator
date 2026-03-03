@@ -1,4 +1,4 @@
-const { performance } = require('perf_hooks');
+import { performance } from 'perf_hooks';
 
 const dates = Array.from({ length: 10000 }, (_, i) => new Date(Date.now() - i * 1000000));
 
