@@ -34,3 +34,8 @@ Prevention: When building new collection views, ensure search/filtering is inclu
 Opportunity: Runbooks were the only collection-based UI missing a duplication feature. Following the previous learning for templates and workflows, adding this allows users to easily iterate on response plans.
 Learning: Leveraging `crypto.randomUUID()` when cloning deeply nested structures like Runbook steps is essential to prevent React key conflicts and maintain state independence between the original and duplicated runbooks.
 Prevention: Standardize duplication mechanics across all new collection-based features by default.
+
+2026-03-04 — Runbook Export/Import
+Opportunity: Following the precedent set by Workflows and Templates, Runbooks (which are also complex JSON data structures) needed a way to be shared or backed up individually. Implementing Export/Import fulfills this need and matches the UI expectations established on other collection pages.
+Learning: Export/Import functionality requires careful ID regeneration (similar to duplication) when importing to prevent collisions with existing entities, while maintaining referential integrity within the imported item itself.
+Prevention: When building complex, nested collection items that might need to be shared, plan for both duplication and export/import capabilities as standard features, sharing the ID regeneration logic where possible.

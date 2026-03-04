@@ -8,8 +8,10 @@ import {
   Plus,
   Search,
   Trash2,
+  Download,
+  Upload,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useRef } from "react"
 
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -19,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Runbook, RunbookStep, useAppStore } from "@/lib/store"
-import { duplicateRunbook } from "@/lib/data-management"
+import { duplicateRunbook, exportRunbook, importRunbook } from "@/lib/data-management"
 import { toast } from "sonner"
 
 type AlertOption = {
@@ -72,6 +74,7 @@ export default function RunbooksPage() {
   const [alertIds, setAlertIds] = useState<string[]>([])
   const [scheduleIds, setScheduleIds] = useState<string[]>([])
   const [searchQuery, setSearchQuery] = useState("")
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const searchableRunbooks = useMemo(() => {
     return runbooks.map((runbook) => ({
@@ -177,16 +180,59 @@ export default function RunbooksPage() {
     )
   }
 
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = importRunbook(text)
+
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to read runbook file")
+    } finally {
+      // Reset input
+      if (e.target) e.target.value = ""
+    }
+  }
+
+  const handleExport = (runbook: Runbook) => {
+    exportRunbook(runbook)
+  }
+
   return (
     <div className="flex flex-col gap-6 p-0">
       <PageHeader
         title="Runbooks"
         description="Define step-by-step response plans and link them to alerts or schedules."
       >
-        <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Runbook
-        </Button>
+        <div className="flex gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept=".json"
+            onChange={handleFileChange}
+          />
+          <Button variant="outline" onClick={handleImportClick}>
+            <Upload className="mr-2 h-4 w-4" />
+            Import
+          </Button>
+          <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
+            <Plus className="mr-2 h-4 w-4" />
+            New Runbook
+          </Button>
+        </div>
       </PageHeader>
 
       {isCreating && (
@@ -382,6 +428,15 @@ export default function RunbooksPage() {
                   )}
                 </div>
                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label={`Export runbook ${runbook.name}`}
+                    onClick={() => handleExport(runbook)}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
                   <Button
                     size="icon"
                     variant="ghost"
