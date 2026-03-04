@@ -21,6 +21,13 @@ interface WorkflowExportData {
     data: Workflow;
 }
 
+interface RunbookExportData {
+    version: number;
+    type: "runbook";
+    timestamp: string;
+    data: Runbook;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -54,6 +61,18 @@ export function exportWorkflow(workflow: Workflow): void {
     downloadJson(exportData, filename);
 }
 
+export function exportRunbook(runbook: Runbook): void {
+    const exportData: RunbookExportData = {
+        version: BACKUP_VERSION,
+        type: "runbook",
+        timestamp: new Date().toISOString(),
+        data: runbook,
+    };
+
+    const filename = `runbook-${runbook.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
 function downloadJson(data: unknown, filename: string): void {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -77,7 +96,7 @@ export function validateImportData(json: unknown): json is BackupData {
     if (!data.data || typeof data.data !== "object") return false;
 
     // Check if it's a full backup
-    if (data.type === "workflow") return false;
+    if (data.type === "workflow" || data.type === "runbook") return false;
 
     const d = data.data;
     return (
@@ -103,6 +122,23 @@ function validateWorkflowImport(json: unknown): json is WorkflowExportData {
         typeof data.data.id === "string" &&
         typeof data.data.name === "string" &&
         Array.isArray(data.data.steps)
+    );
+}
+
+function validateRunbookImport(json: unknown): json is RunbookExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "runbook" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        Array.isArray(data.data.steps) &&
+        Array.isArray(data.data.alertIds) &&
+        Array.isArray(data.data.scheduleIds)
     );
 }
 
@@ -232,5 +268,40 @@ export function duplicateRunbook(runbook: Runbook): { success: boolean; message:
     } catch (e) {
         console.error("Runbook duplication failed:", e);
         return { success: false, message: "Failed to duplicate runbook." };
+    }
+}
+
+export function importRunbook(jsonData: string): { success: boolean; message: string; runbookId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateRunbookImport(parsed)) {
+            return { success: false, message: "Invalid runbook file format." };
+        }
+
+        const runbook = parsed.data;
+        const store = useAppStore.getState();
+
+        const newRunbookId = crypto.randomUUID();
+        const newSteps = runbook.steps.map(step => ({
+            ...step,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRunbook: Runbook = {
+            ...runbook,
+            id: newRunbookId,
+            name: `${runbook.name} (Imported)`,
+            steps: newSteps,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addRunbook(newRunbook);
+
+        return { success: true, message: "Runbook imported successfully.", runbookId: newRunbook.id };
+    } catch (e) {
+        console.error("Runbook import failed:", e);
+        return { success: false, message: "Failed to parse runbook file." };
     }
 }
