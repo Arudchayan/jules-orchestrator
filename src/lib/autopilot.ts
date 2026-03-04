@@ -251,7 +251,7 @@ export const useAutopilotStore = create<AutopilotState>()(
                          // Find the last agent message or useful output
                          const lastMessage = activities
                             .filter(a => a.agentMessaged)
-                            .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime())[0];
+                            .sort((a, b) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
 
                          if (lastMessage?.agentMessaged?.agentMessage) {
                              set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });

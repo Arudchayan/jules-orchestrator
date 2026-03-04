@@ -76,7 +76,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
       });
     });
     return collected.sort(
-      (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime()
+      (a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0)
     );
   }, [activities]);
 

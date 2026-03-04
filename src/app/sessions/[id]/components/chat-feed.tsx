@@ -34,7 +34,7 @@ export function ChatFeed({
     // Sort activities by time (oldest first for display)
     const sortedActivities = useMemo(() => {
         return [...activities].sort((a, b) =>
-            new Date(a.createTime).getTime() - new Date(b.createTime).getTime()
+            a.createTime > b.createTime ? 1 : a.createTime < b.createTime ? -1 : 0
         );
     }, [activities]);
 
