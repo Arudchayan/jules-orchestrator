@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
     _searchIndex: (
       result.title + " " + result.summary + " " + (result.owner || "") + " " + (result.tags || []).join(" ")
     ).toLowerCase(),
-    _updatedAtMs: new Date(result.updatedAt).getTime()
+    _updatedAtMs: Date.parse(result.updatedAt)
   }))
 
   const filteredResults = query

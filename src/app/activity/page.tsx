@@ -171,7 +171,7 @@ function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }
 
       <div className="flex flex-col items-end gap-2 shrink-0">
         <span className="text-xs text-muted-foreground">
-          {formatTimeAgo(activity.timestamp ?? new Date(activity.createdAt).getTime(), now)}
+          {formatTimeAgo(activity.timestamp ?? Date.parse(activity.createdAt), now)}
         </span>
         {activity.user && (
           <div className="flex items-center gap-1">
