@@ -53,6 +53,10 @@ cp env.example .env
 
 Edit `.env` and add the required variables (Auth Secret, Database URL, etc.).
 
+Required for production deployments:
+- `INTEGRATION_CONFIG_ENCRYPTION_KEY` (used to encrypt/decrypt integration config values at rest)
+- `DIRECT_URL` (required by Prisma for direct database access in this schema)
+
 ### 3. Set up the database
 
 ```bash
