@@ -1,11 +1,17 @@
 // Individual integration management
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { sanitizeConfig } from "@/lib/security";
+import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { auth } from "@/auth";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { updateIntegrationSchema, validateBody } from "@/lib/validations";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
+}
+
+function errorResponse(message: string, status: number, headers?: HeadersInit) {
+  return NextResponse.json({ error: message }, { status, headers });
 }
 
 // GET /api/integrations/[id] - Get integration details
@@ -13,7 +19,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const user = await prisma.user.findUnique({
@@ -22,7 +28,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const { id } = await params;
@@ -40,10 +46,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     });
 
     if (!integration) {
-      return NextResponse.json(
-        { error: "Integration not found" },
-        { status: 404 }
-      );
+      return errorResponse("Integration not found", 404);
     }
 
     // Authorization check
@@ -63,30 +66,53 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     }
 
     if (!isAuthorized) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse("Forbidden", 403);
     }
 
     return NextResponse.json({
       integration: {
         ...integration,
-        config: sanitizeConfig(integration.config as string),
+        config: sanitizeConfig(
+          typeof integration.config === "string"
+            ? (() => {
+                try {
+                  return decryptConfig(integration.config)
+                } catch {
+                  return integration.config
+                }
+              })()
+            : integration.config
+        ),
       },
     });
   } catch (error) {
     console.error("Failed to fetch integration:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch integration" },
-      { status: 500 }
-    );
+    return errorResponse("Failed to fetch integration", 500);
   }
 }
 
 // PATCH /api/integrations/[id] - Update integration
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const ip = getClientIp(request);
+  const rateLimit = checkRateLimit(`integrations:patch:${ip}`, RATE_LIMITS.write);
+  if (!rateLimit.success) {
+    return errorResponse("Too many requests", 429, rateLimitHeaders(rateLimit));
+  }
+
+  const activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
+    }
+
+    const userId = session.user.id || session.user.email;
+    if (userId) {
+      const userRateLimit = checkRateLimit(`integrations:patch:user:${userId}`, RATE_LIMITS.write);
+      if (!userRateLimit.success) {
+        return errorResponse("Too many requests", 429, rateLimitHeaders(userRateLimit));
+      }
     }
 
     const user = await prisma.user.findUnique({
@@ -95,7 +121,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const { id } = await params;
@@ -106,7 +132,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ error: "Integration not found" }, { status: 404 });
+      return errorResponse("Integration not found", 404);
     }
 
     // Check authorization
@@ -124,15 +150,20 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
 
     if (!isAuthorized) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse("Forbidden", 403);
     }
 
     const body = await request.json();
-    const { name, config, isActive } = body;
+    const validation = validateBody(updateIntegrationSchema, body);
+    if (!validation.success) {
+      return errorResponse(validation.error, 400, rateLimitHeaders(activeRateLimit));
+    }
+
+    const { name, config, isActive } = validation.data;
 
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
-    if (config !== undefined) updateData.config = JSON.stringify(config);
+    if (config !== undefined) updateData.config = encryptConfig(config);
     if (isActive !== undefined) updateData.isActive = isActive;
 
     const integration = await prisma.integration.update({
@@ -140,27 +171,53 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       data: updateData,
     });
 
-    return NextResponse.json({
-      integration: {
-        ...integration,
-        config: sanitizeConfig(integration.config as string),
+    return NextResponse.json(
+      {
+        integration: {
+          ...integration,
+          config: sanitizeConfig(
+            typeof integration.config === "string"
+              ? (() => {
+                  try {
+                    return decryptConfig(integration.config)
+                  } catch {
+                    return integration.config
+                  }
+                })()
+              : integration.config
+          ),
+        },
       },
-    });
+      { headers: rateLimitHeaders(activeRateLimit) }
+    );
   } catch (error) {
     console.error("Failed to update integration:", error);
-    return NextResponse.json(
-      { error: "Failed to update integration" },
-      { status: 500 }
-    );
+    return errorResponse("Failed to update integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
 
 // DELETE /api/integrations/[id] - Delete integration
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+  const ip = getClientIp(_request);
+  const rateLimit = checkRateLimit(`integrations:delete:${ip}`, RATE_LIMITS.write);
+  if (!rateLimit.success) {
+    return errorResponse("Too many requests", 429, rateLimitHeaders(rateLimit));
+  }
+
+  const activeRateLimit = rateLimit;
+
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
+    }
+
+    const userId = session.user.id || session.user.email;
+    if (userId) {
+      const userRateLimit = checkRateLimit(`integrations:delete:user:${userId}`, RATE_LIMITS.write);
+      if (!userRateLimit.success) {
+        return errorResponse("Too many requests", 429, rateLimitHeaders(userRateLimit));
+      }
     }
 
     const user = await prisma.user.findUnique({
@@ -169,7 +226,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const { id } = await params;
@@ -180,7 +237,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ error: "Integration not found" }, { status: 404 });
+      return errorResponse("Integration not found", 404);
     }
 
     // Check authorization
@@ -198,19 +255,16 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
 
     if (!isAuthorized) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return errorResponse("Forbidden", 403);
     }
 
     await prisma.integration.delete({
       where: { id },
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
     console.error("Failed to delete integration:", error);
-    return NextResponse.json(
-      { error: "Failed to delete integration" },
-      { status: 500 }
-    );
+    return errorResponse("Failed to delete integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }

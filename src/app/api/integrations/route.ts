@@ -4,9 +4,13 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
-import { sanitizeConfig } from "@/lib/security";
+import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
+
+function errorResponse(message: string, status: number, headers?: HeadersInit) {
+  return NextResponse.json({ error: message }, { status, headers });
+}
 
 // GET /api/integrations - List all integrations
 export async function GET(request: NextRequest) {
@@ -14,10 +18,7 @@ export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`integrations:get:${ip}`, RATE_LIMITS.api);
   if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: "Too many requests" },
-      { status: 429, headers: rateLimitHeaders(rateLimit) }
-    );
+    return errorResponse("Too many requests", 429, rateLimitHeaders(rateLimit));
   }
 
   let activeRateLimit = rateLimit;
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     // Rate limiting by user (prevent IP rotation bypass)
@@ -35,10 +36,7 @@ export async function GET(request: NextRequest) {
       activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
 
       if (!activeRateLimit.success) {
-        return NextResponse.json(
-          { error: "Too many requests" },
-          { status: 429, headers: rateLimitHeaders(activeRateLimit) }
-        );
+        return errorResponse("Too many requests", 429, rateLimitHeaders(activeRateLimit));
       }
     }
 
@@ -54,7 +52,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const teamIds = user.teamMemberships.map((m) => m.teamId);
@@ -81,9 +79,19 @@ export async function GET(request: NextRequest) {
 
     // Don't expose sensitive config data
     const sanitized = integrations.map((integration) => {
+      let parsedConfig: unknown = integration.config;
+
+      if (typeof integration.config === "string") {
+        try {
+          parsedConfig = decryptConfig(integration.config);
+        } catch {
+          parsedConfig = integration.config;
+        }
+      }
+
       return {
         ...integration,
-        config: sanitizeConfig(integration.config),
+        config: sanitizeConfig(parsedConfig),
       };
     });
 
@@ -93,10 +101,7 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("Failed to fetch integrations:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch integrations" },
-      { status: 500, headers: rateLimitHeaders(activeRateLimit) }
-    );
+    return errorResponse("Failed to fetch integrations", 500, rateLimitHeaders(activeRateLimit));
   }
 }
 
@@ -106,10 +111,7 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`integrations:post:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
-    return NextResponse.json(
-      { error: "Too many requests" },
-      { status: 429, headers: rateLimitHeaders(rateLimit) }
-    );
+    return errorResponse("Too many requests", 429, rateLimitHeaders(rateLimit));
   }
 
   let activeRateLimit = rateLimit;
@@ -117,7 +119,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     // Rate limiting by user (prevent IP rotation bypass)
@@ -127,10 +129,7 @@ export async function POST(request: NextRequest) {
       activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
 
       if (!activeRateLimit.success) {
-        return NextResponse.json(
-          { error: "Too many requests" },
-          { status: 429, headers: rateLimitHeaders(activeRateLimit) }
-        );
+        return errorResponse("Too many requests", 429, rateLimitHeaders(activeRateLimit));
       }
     }
 
@@ -140,7 +139,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return errorResponse("Unauthorized", 401);
     }
 
     const body = await request.json();
@@ -148,10 +147,7 @@ export async function POST(request: NextRequest) {
     // Validate with Zod
     const validation = validateBody(createIntegrationSchema, body);
     if (!validation.success) {
-      return NextResponse.json(
-        { error: validation.error },
-        { status: 400 }
-      );
+      return errorResponse(validation.error, 400);
     }
 
     const { type, name, config } = validation.data;
@@ -160,7 +156,7 @@ export async function POST(request: NextRequest) {
       data: {
         type,
         name,
-        config: JSON.stringify(config),
+        config: encryptConfig(config),
         isActive: true,
         userId: user.id, // Assign ownership
       },
@@ -178,9 +174,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Failed to create integration:", error);
-    return NextResponse.json(
-      { error: "Failed to create integration" },
-      { status: 500, headers: rateLimitHeaders(activeRateLimit) }
-    );
+    return errorResponse("Failed to create integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }

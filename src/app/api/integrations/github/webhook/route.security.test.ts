@@ -6,7 +6,7 @@ import { NextRequest } from 'next/server';
 vi.mock('@/lib/db', () => ({
   default: {
     integration: {
-      findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
     integrationEvent: {
       create: vi.fn().mockResolvedValue({ id: 'event-1' }),
@@ -32,7 +32,7 @@ describe('GitHub Webhook Security', () => {
 
   it('should verify signature when secret is configured', async () => {
     // Setup: Integration with webhookSecret
-    vi.mocked(prisma.integration.findFirst).mockResolvedValue({
+    vi.mocked(prisma.integration.findMany).mockResolvedValue([{ 
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
@@ -40,7 +40,7 @@ describe('GitHub Webhook Security', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',
-    } as unknown as never);
+    } as unknown as never]);
 
     // Request WITHOUT signature header
     const req = new NextRequest('http://localhost:3000/api/integrations/github/webhook', {
@@ -64,7 +64,7 @@ describe('GitHub Webhook Security', () => {
 
   it('should reject webhook when secret is NOT configured', async () => {
     // Setup: Integration WITHOUT webhookSecret
-    vi.mocked(prisma.integration.findFirst).mockResolvedValue({
+    vi.mocked(prisma.integration.findMany).mockResolvedValue([{ 
       id: 'int-1',
       type: 'github_actions',
       isActive: true,
@@ -72,7 +72,7 @@ describe('GitHub Webhook Security', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'GitHub',
-    } as unknown as never);
+    } as unknown as never]);
 
     const req = new NextRequest('http://localhost:3000/api/integrations/github/webhook', {
       method: 'POST',

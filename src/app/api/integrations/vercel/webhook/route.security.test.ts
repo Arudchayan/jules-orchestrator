@@ -9,7 +9,7 @@ import { NextRequest } from 'next/server';
 vi.mock('@/lib/db', () => ({
   default: {
     integration: {
-      findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
     integrationEvent: {
       create: vi.fn().mockResolvedValue({ id: 'event-1' }),
@@ -38,7 +38,7 @@ describe('Vercel Webhook Security', () => {
 
   it('SHOULD fail if signature is missing when secret IS configured', async () => {
     // Setup: Integration with webhookSecret
-    vi.mocked(prisma.integration.findFirst).mockResolvedValue({
+    vi.mocked(prisma.integration.findMany).mockResolvedValue([{ 
       id: 'int-vercel-1',
       type: 'vercel',
       isActive: true,
@@ -46,7 +46,7 @@ describe('Vercel Webhook Security', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
       name: 'Vercel Integration',
-    } as unknown as never);
+    } as unknown as never]);
 
     // Request WITHOUT signature header
     // The vulnerability is that this request currently SUCCEEDS (200 OK) instead of failing (401 Unauthorized)

@@ -2,9 +2,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { githubActionsHandler } from "@/lib/integrations/github/handler";
+import { decryptConfig } from "@/lib/security";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 // POST /api/integrations/github/webhook
 export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(`integrations:webhook:github:${getClientIp(request)}`, RATE_LIMITS.webhook);
+  if (!rateLimit.success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rateLimit) });
+  }
+
   try {
     const payload = await request.text();
     const signature = request.headers.get("x-hub-signature-256") || "";
@@ -19,24 +26,26 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
     }
 
-    // Find the GitHub integration to get the secret
-    const integration = await prisma.integration.findFirst({
+    const integrations = await prisma.integration.findMany({
       where: {
         type: "github_actions",
         isActive: true,
       },
     });
 
-    if (!integration) {
+    if (integrations.length === 0) {
       console.warn("Received GitHub webhook but no active integration found");
       return NextResponse.json({ error: "No active GitHub integration" }, { status: 404 });
     }
 
-    // Parse integration config
-    const config = JSON.parse(integration.config);
+    const integrationWithSecret = integrations
+      .map((integration) => ({
+        integration,
+        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
+      }))
+      .find((candidate) => typeof candidate.config.webhookSecret === "string" && candidate.config.webhookSecret.length > 0);
 
-    // Verify signature
-    if (!config.webhookSecret) {
+    if (!integrationWithSecret?.config.webhookSecret) {
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
     }
 
@@ -44,10 +53,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
 
-    const isValid = githubActionsHandler.verifySignature(payload, signature, config.webhookSecret);
-    if (!isValid) {
+    const matchedIntegration = integrations
+      .map((integration) => ({
+        integration,
+        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
+      }))
+      .find((candidate) => {
+        const secret = candidate.config.webhookSecret;
+        return typeof secret === "string" && secret.length > 0
+          ? githubActionsHandler.verifySignature(payload, signature, secret)
+          : false;
+      });
+
+    if (!matchedIntegration) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
     }
+
+    const integration = matchedIntegration.integration;
 
     // Parse the webhook event
     const headers: Record<string, string> = {
