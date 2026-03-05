@@ -36,9 +36,18 @@ export default function NewSessionPage() {
   const [requireApproval, setRequireApproval] = useState(true)
   const [autoCreatePR, setAutoCreatePR] = useState(true)
   const [showErrors, setShowErrors] = useState(false)
+  const titleInputId = "session-title"
+  const titleErrorId = "session-title-error"
   const titleCountId = "session-title-count"
+  const promptInputId = "session-prompt"
+  const promptErrorId = "session-prompt-error"
   const promptCountId = "session-prompt-count"
+  const sourceFilterInputId = "session-source-filter"
+  const sourceErrorId = "session-source-error"
   const sourceFilterCountId = "session-source-filter-count"
+  const branchExistingInputId = "session-existing-branch"
+  const branchNewInputId = "session-new-branch"
+  const branchErrorId = "session-branch-error"
 
   const sourcesQuery = useInfiniteQuery({
     queryKey: ["sources", sourceFilter],
@@ -167,11 +176,11 @@ export default function NewSessionPage() {
     <div className="flex max-w-3xl flex-col gap-6 p-0">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link href="/sessions">
-          <Button variant="ghost" size="icon" aria-label="Back to sessions">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/sessions" aria-label="Back to sessions">
             <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
+          </Link>
+        </Button>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">New Session</h1>
           <p className="text-muted-foreground mt-1">Create a new coding task for Jules</p>
@@ -187,16 +196,17 @@ export default function NewSessionPage() {
         <CardContent className="space-y-6">
           {/* Title */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">Title (Optional)</label>
+            <label htmlFor={titleInputId} className="text-sm font-medium">Title (Optional)</label>
             <Input
+              id={titleInputId}
               placeholder="e.g., Add unit tests for auth module"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              aria-describedby={titleCountId}
+              aria-describedby={showErrors && validationErrors.title ? `${titleCountId} ${titleErrorId}` : titleCountId}
               className={showErrors && validationErrors.title ? "border-destructive" : ""}
             />
             {showErrors && validationErrors.title && (
-              <p className="text-xs text-destructive">{validationErrors.title}</p>
+              <p id={titleErrorId} className="text-xs text-destructive">{validationErrors.title}</p>
             )}
             <p id={titleCountId} className="text-xs text-muted-foreground text-right">
               {title.length} characters
@@ -205,19 +215,20 @@ export default function NewSessionPage() {
 
           {/* Prompt */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">
+            <label htmlFor={promptInputId} className="text-sm font-medium">
               Prompt <span className="text-destructive">*</span>
             </label>
             <Textarea
+              id={promptInputId}
               placeholder="Describe the task in detail. Be specific about what you want Jules to accomplish..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onBlur={() => setShowErrors(true)}
               className={`min-h-[150px] ${showErrors && validationErrors.prompt ? "border-destructive" : ""}`}
-              aria-describedby={promptCountId}
+              aria-describedby={showErrors && validationErrors.prompt ? `${promptCountId} ${promptErrorId}` : promptCountId}
             />
             {showErrors && validationErrors.prompt && (
-              <p className="text-xs text-destructive">{validationErrors.prompt}</p>
+              <p id={promptErrorId} className="text-xs text-destructive">{validationErrors.prompt}</p>
             )}
             <p id={promptCountId} className="text-xs text-muted-foreground text-right">
               {prompt.length} characters
@@ -227,10 +238,10 @@ export default function NewSessionPage() {
           {/* Quick Start Templates */}
           {templates.length > 0 && (
             <div className="space-y-3">
-              <label className="flex items-center gap-2 text-sm font-medium">
+              <p className="flex items-center gap-2 text-sm font-medium">
                 <Sparkles className="h-4 w-4 text-amber-500" />
                 Quick Start Templates
-              </label>
+              </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {templates.map((t) => (
                   <button
@@ -256,14 +267,15 @@ export default function NewSessionPage() {
 
           {/* Source Selection */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">
+            <label htmlFor={sourceFilterInputId} className="text-sm font-medium">
               Repository <span className="text-destructive">*</span>
             </label>
             <Input
+              id={sourceFilterInputId}
               placeholder="Search repositories..."
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value)}
-              aria-describedby={sourceFilterCountId}
+              aria-describedby={showErrors && validationErrors.source ? `${sourceFilterCountId} ${sourceErrorId}` : sourceFilterCountId}
               className={showErrors && validationErrors.source ? "border-destructive" : ""}
             />
             <p id={sourceFilterCountId} className="text-xs text-muted-foreground text-right">
@@ -338,16 +350,14 @@ export default function NewSessionPage() {
                     Clear search
                   </Button>
                 ) : (
-                  <Link href="/settings" className="inline-flex">
-                    <Button variant="outline" size="sm">
-                      Go to Settings
-                    </Button>
-                  </Link>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href="/settings">Go to Settings</Link>
+                  </Button>
                 )}
               </div>
             )}
             {showErrors && validationErrors.source && (
-              <p className="text-xs text-destructive">{validationErrors.source}</p>
+              <p id={sourceErrorId} className="text-xs text-destructive">{validationErrors.source}</p>
             )}
           </div>
 
@@ -411,7 +421,7 @@ export default function NewSessionPage() {
           {/* Branching */}
           {selectedSourceObj && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Branching</label>
+              <p className="text-sm font-medium">Branching</p>
               <p className="text-xs text-muted-foreground">
                 Choose an existing branch or create a new one for this session.
               </p>
@@ -455,9 +465,12 @@ export default function NewSessionPage() {
                         View branches
                       </summary>
                       <div className="p-3 pt-2">
+                        <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
                         <select
+                          id={branchExistingInputId}
                           value={branch}
                           onChange={(e) => setBranch(e.target.value)}
+                          aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
                           className="h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                         >
                           {branchOptions.map((b) => (
@@ -469,9 +482,13 @@ export default function NewSessionPage() {
                       </div>
                     </details>
                   ) : (
+                    <>
+                    <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
                     <select
+                      id={branchExistingInputId}
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
+                      aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
                       className="h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
                       {branchOptions.map((b) => (
@@ -480,19 +497,26 @@ export default function NewSessionPage() {
                         </option>
                       ))}
                     </select>
+                    </>
+                  )}
+                  {showErrors && validationErrors.branch && (
+                    <p id={branchErrorId} className="text-xs text-destructive">{validationErrors.branch}</p>
                   )}
                 </>
               ) : (
                 <div className="space-y-2">
+                  <label htmlFor={branchNewInputId} className="text-sm font-medium">New branch name</label>
                   <Input
+                    id={branchNewInputId}
                     placeholder="e.g., jules/new-feature"
                     value={newBranchName}
                     onChange={(e) => setNewBranchName(e.target.value)}
                     onBlur={() => setShowErrors(true)}
+                    aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
                     className={showErrors && validationErrors.branch ? "border-destructive" : ""}
                   />
                   {showErrors && validationErrors.branch && (
-                    <p className="text-xs text-destructive">{validationErrors.branch}</p>
+                    <p id={branchErrorId} className="text-xs text-destructive">{validationErrors.branch}</p>
                   )}
                   <p className="text-xs text-muted-foreground">
                     New branches are created from the default branch.
@@ -536,9 +560,9 @@ export default function NewSessionPage() {
 
       {/* Submit */}
       <div className="flex justify-end gap-3">
-        <Link href="/sessions">
-          <Button variant="outline">Cancel</Button>
-        </Link>
+        <Button variant="outline" asChild>
+          <Link href="/sessions">Cancel</Link>
+        </Button>
         <Button
           onClick={() => {
             setShowErrors(true)

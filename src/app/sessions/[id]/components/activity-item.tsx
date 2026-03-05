@@ -29,6 +29,20 @@ interface ActivityItemProps {
     onActivityClick: (id: string) => void;
 }
 
+function getArtifactFingerprint(artifact: Artifact): string {
+    const changeSet = artifact.changeSet
+        ? `${artifact.changeSet.source ?? ""}|${artifact.changeSet.gitPatch?.unidiffPatch ?? ""}`
+        : "";
+    const bashOutput = artifact.bashOutput
+        ? `${artifact.bashOutput.command ?? ""}|${artifact.bashOutput.exitCode ?? ""}|${artifact.bashOutput.output ?? ""}`
+        : "";
+    const media = artifact.media
+        ? `${artifact.media.mimeType}|${artifact.media.data.length}|${artifact.media.data.slice(0, 64)}`
+        : "";
+
+    return `${changeSet}::${bashOutput}::${media}`;
+}
+
 function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
     if (prev.activity.id !== next.activity.id) return false;
     if (prev.approvePending !== next.approvePending) return false;
@@ -39,7 +53,14 @@ function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
     // Check mutable fields
     if (prev.activity.planApproved?.planId !== next.activity.planApproved?.planId) return false;
     if (prev.activity.description !== next.activity.description) return false;
-    if ((prev.activity.artifacts?.length ?? 0) !== (next.activity.artifacts?.length ?? 0)) return false;
+    const prevArtifacts = prev.activity.artifacts ?? [];
+    const nextArtifacts = next.activity.artifacts ?? [];
+    if (prevArtifacts.length !== nextArtifacts.length) return false;
+    for (let index = 0; index < prevArtifacts.length; index += 1) {
+        if (getArtifactFingerprint(prevArtifacts[index]) !== getArtifactFingerprint(nextArtifacts[index])) {
+            return false;
+        }
+    }
 
     // Check message content updates
     if (prev.activity.userMessaged?.userMessage !== next.activity.userMessaged?.userMessage) return false;
@@ -126,14 +147,23 @@ export const ActivityItem = memo(function ActivityItem({
                             <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                                 {isUser ? "You" : "Jules"} • {timeFormatter.format(new Date(activity.createTime))}
                             </span>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-[10px]"
+                                onClick={() => onActivityClick(activity.id)}
+                                aria-label="Open activity details"
+                            >
+                                Jump
+                            </Button>
                         </div>
                     )}
 
                     {/* Bubble */}
                     <div
-                        onClick={() => onActivityClick(activity.id)}
                         className={cn(
-                            "group relative rounded-2xl px-4 py-3 transition-all duration-200 cursor-pointer border",
+                            "group relative rounded-2xl px-4 py-3 transition-all duration-200 border",
                             isUser
                                 ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
                                 : isSystem

@@ -71,14 +71,14 @@ export function ChatFeed({
                 {/* Infinite Scroll Trigger */}
                 <div ref={observerTarget} className="h-10 w-full flex justify-center items-center mb-8">
                     {isLoadingMore ? (
-                        <div className="flex items-center gap-2 text-white/30 text-[10px] uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
                             <Spinner className="h-3 w-3" />
                             <span>Loading history...</span>
                         </div>
                     ) : hasMore ? (
                         <div className="h-1 w-full" />
                     ) : sortedActivities.length > 0 ? (
-                        <span className="text-[10px] text-white/10 uppercase tracking-[0.2em] font-medium border-t border-white/5 pt-4 w-full text-center">
+                        <span className="w-full border-t border-border pt-4 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
                             Session Commenced
                         </span>
                     ) : null}
@@ -100,12 +100,12 @@ export function ChatFeed({
 
                 {/* Empty State */}
                 {sortedActivities.length === 0 && !isLoadingMore && (
-                    <div className="flex flex-col items-center justify-center py-32 text-center opacity-40">
-                        <div className="h-16 w-16 rounded-full bg-white/5 flex items-center justify-center mb-6">
-                            <MessageSquare className="h-8 w-8 text-white/40" />
+                    <div className="flex flex-col items-center justify-center py-32 text-center">
+                        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                            <MessageSquare className="h-8 w-8 text-muted-foreground" />
                         </div>
-                        <h3 className="text-lg font-medium text-white/80 mb-2">No activity recorded</h3>
-                        <p className="text-sm text-white/50 max-w-xs px-6">
+                        <h3 className="mb-2 text-lg font-medium text-foreground">No activity recorded</h3>
+                        <p className="max-w-xs px-6 text-sm text-muted-foreground">
                             Waiting for the first activity event from Jules Orchestrator.
                         </p>
                     </div>

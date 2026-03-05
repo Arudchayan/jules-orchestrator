@@ -72,17 +72,17 @@ export function SessionHeader({
     return (
         <div className="flex items-start justify-between">
             <div className="flex items-center gap-4">
-                <Link href="/sessions">
-                    <Button variant="ghost" size="icon" aria-label="Back to sessions">
+                <Button asChild variant="ghost" size="icon" aria-label="Back to sessions">
+                    <Link href="/sessions">
                         <ArrowLeft className="h-5 w-5" />
-                    </Button>
-                </Link>
+                    </Link>
+                </Button>
                 <div>
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl font-bold">{session.title || "Untitled Session"}</h1>
                         <SessionStatus state={session.state} />
                     </div>
-                    <p className="text-white/50 mt-1 text-sm">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Created {dateTimeFormatter.format(new Date(session.createTime))}
                     </p>
                 </div>

@@ -27,17 +27,17 @@ const EVENT_STYLES: Record<
   diff: {
     label: "Diff",
     Icon: Code,
-    className: "text-sky-500/80 border-sky-500/30 bg-sky-500/10",
+    className: "text-sky-700 dark:text-sky-300 border-sky-500/40 bg-sky-500/15",
   },
   terminal: {
     label: "Terminal",
     Icon: Terminal,
-    className: "text-amber-500/80 border-amber-500/30 bg-amber-500/10",
+    className: "text-amber-700 dark:text-amber-300 border-amber-500/40 bg-amber-500/15",
   },
   media: {
     label: "Media",
     Icon: ImageIcon,
-    className: "text-emerald-500/80 border-emerald-500/30 bg-emerald-500/10",
+    className: "text-emerald-700 dark:text-emerald-300 border-emerald-500/40 bg-emerald-500/15",
   },
 };
 
@@ -90,11 +90,11 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               Key Events
             </p>
-            <p className="text-[11px] text-muted-foreground/70">
+            <p className="text-xs text-muted-foreground">
               Jump to diffs, terminals, and media moments.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground/70">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>{events.filter((event) => event.type === "diff").length} diffs</span>
             <span>•</span>
             <span>
@@ -115,7 +115,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
                 onClick={() => onJump(event.activityId)}
                 title={label}
                 className={cn(
-                  "flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium transition hover:bg-muted",
+                  "flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition hover:bg-muted",
                   style.className
                 )}
               >

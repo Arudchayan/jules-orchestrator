@@ -205,9 +205,9 @@ export default function SessionDetailPage() {
             </p>
             <div className="flex gap-3">
               <Button onClick={() => refetchSession()}>Reconnect</Button>
-              <Link href="/sessions">
-                <Button variant="ghost">Dashboard</Button>
-              </Link>
+              <Button asChild variant="ghost">
+                <Link href="/sessions">Sessions</Link>
+              </Button>
             </div>
           </CardContent>
         </Card>
