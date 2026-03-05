@@ -5,25 +5,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
+  --background: 210 20% 99%;
+  --foreground: 222 22% 12%;
   --card: 0 0% 100%;
   --card-foreground: 240 10% 3.9%;
   --popover: 0 0% 100%;
   --popover-foreground: 240 10% 3.9%;
-  --primary: 240 5.9% 10%;
+  --primary: 214 76% 42%;
   --primary-foreground: 0 0% 98%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
+  --secondary: 210 26% 95%;
+  --secondary-foreground: 222 20% 20%;
+  --muted: 210 22% 95%;
+  --muted-foreground: 219 10% 42%;
+  --accent: 206 42% 93%;
+  --accent-foreground: 216 35% 18%;
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 0 0% 98%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 240 5.9% 10%;
+  --border: 214 18% 88%;
+  --input: 214 18% 88%;
+  --ring: 214 76% 42%;
   --radius: 0.5rem;
   --chart-1: 12 76% 61%;
   --chart-2: 173 58% 39%;
@@ -42,40 +42,39 @@
 }
 
 .dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  --primary: 0 0% 98%;
-  --primary-foreground: 240 5.9% 10%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
-  /* Tune destructive to work for both text and button contrast in dark mode. */
-  --destructive: 0 74% 42%;
+  --background: 222 22% 8%;
+  --foreground: 210 24% 96%;
+  --card: 222 20% 10%;
+  --card-foreground: 210 24% 96%;
+  --popover: 222 20% 10%;
+  --popover-foreground: 210 24% 96%;
+  --primary: 206 90% 68%;
+  --primary-foreground: 218 42% 10%;
+  --secondary: 222 15% 18%;
+  --secondary-foreground: 210 24% 96%;
+  --muted: 222 15% 16%;
+  --muted-foreground: 215 16% 70%;
+  --accent: 222 18% 20%;
+  --accent-foreground: 210 24% 96%;
+  --destructive: 0 70% 46%;
   --destructive-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 240 4.9% 83.9%;
-  --chart-1: 220 70% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+  --border: 222 16% 22%;
+  --input: 222 16% 22%;
+  --ring: 206 90% 68%;
+  --chart-1: 206 90% 64%;
+  --chart-2: 160 64% 48%;
+  --chart-3: 40 88% 56%;
+  --chart-4: 278 70% 66%;
+  --chart-5: 338 76% 58%;
 
-  --sidebar-background: 240 5.9% 10%;
-  --sidebar-foreground: 240 4.8% 95.9%;
-  --sidebar-primary: 224.3 76.3% 48%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 240 3.7% 15.9%;
-  --sidebar-accent-foreground: 240 4.8% 95.9%;
-  --sidebar-border: 240 3.7% 15.9%;
-  --sidebar-ring: 217.2 91.2% 59.8%;
+  --sidebar-background: 222 20% 11%;
+  --sidebar-foreground: 210 24% 96%;
+  --sidebar-primary: 206 90% 68%;
+  --sidebar-primary-foreground: 218 42% 10%;
+  --sidebar-accent: 222 15% 18%;
+  --sidebar-accent-foreground: 210 24% 96%;
+  --sidebar-border: 222 16% 22%;
+  --sidebar-ring: 206 90% 68%;
 }
 
 @theme inline {
@@ -143,9 +142,11 @@
     border-color: var(--border);
   }
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    font-family: var(--font-jakarta), ui-sans-serif, sans-serif;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     overflow-x: hidden;
+    background-image: radial-gradient(circle at top, hsl(var(--accent) / 0.38), transparent 42%);
   }
 }
 

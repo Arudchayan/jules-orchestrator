@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
@@ -11,9 +11,9 @@ import { AppHeader } from "@/components/app-header";
 import { MobileNav } from "@/components/mobile-nav";
 import { EnvInit } from "@/components/env-init";
 
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-jakarta",
 });
 
 export const metadata: Metadata = {
@@ -33,28 +33,30 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased bg-background text-foreground min-h-screen`}>
-        <EnvInit julesApi={process.env.JULES_API} geminiApi={process.env.GEMINI_API} />
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${jakarta.variable} font-sans antialiased bg-background text-foreground min-h-screen`}>
+        <a
+          href="#main-content"
+          className="fixed -left-[9999px] top-4 z-[100] rounded-md bg-background px-3 py-2 text-sm shadow focus:left-4"
+        >
+          Skip to main content
+        </a>
+        <EnvInit />
         <Providers>
           <SidebarProvider>
             <AppSidebar />
-            <SidebarInset id="main-content">
+            <SidebarInset id="main-content" tabIndex={-1}>
               <AppHeader />
-              <a
-                href="#main-content"
-                className="fixed -left-[9999px] top-4 z-[100] rounded-md bg-background px-3 py-2 text-sm shadow focus:left-4"
-              >
-                Skip to main content
-              </a>
-              <div className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-4 lg:p-6 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-4 lg:pb-6">
+              <div className="flex flex-1 flex-col gap-4 p-3 md:gap-6 md:p-5 lg:p-8 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-6 lg:pb-8">
                 <JobRunner />
-                <ErrorBoundary>{children}</ErrorBoundary>
+                <ErrorBoundary>
+                  <div className="mx-auto w-full max-w-[1400px]">{children}</div>
+                </ErrorBoundary>
               </div>
             </SidebarInset>
             <MobileNav />
           </SidebarProvider>
-          <Toaster theme="dark" position="bottom-center" richColors className="mb-16 md:mb-0" />
+          <Toaster theme="system" position="bottom-center" richColors className="mb-16 md:mb-0" />
         </Providers>
       </body>
     </html>
