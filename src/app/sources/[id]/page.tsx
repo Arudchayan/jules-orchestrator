@@ -68,13 +68,6 @@ export default function SourceDetailPage() {
     return () => clearTimeout(timer)
   }, [baseBranch, branchOptions, compareBranch, defaultBranch, hasBranchOptions])
 
-  const diffSummary = baseBranch && compareBranch ? {
-    filesChanged: 0,
-    additions: 0,
-    deletions: 0,
-  } : null
-  const changedFiles: Array<{ path: string; status: string }> = []
-
   if (isLoading) {
     return (
       <div className="flex justify-center py-20">
@@ -88,24 +81,31 @@ export default function SourceDetailPage() {
       <Card>
         <CardContent className="space-y-4 py-12 text-center">
           <p className="text-muted-foreground">Source not found</p>
-          <Link href="/sessions/new">
-            <Button variant="outline">Back to new session</Button>
-          </Link>
+          <Button variant="outline" asChild>
+            <Link href="/sessions/new">Back to new session</Link>
+          </Button>
         </CardContent>
       </Card>
     )
   }
 
   const privacy = privacyLabel(source)
+  const compareUrl =
+    source.githubRepo &&
+    baseBranch &&
+    compareBranch &&
+    baseBranch !== compareBranch
+      ? `https://github.com/${source.githubRepo.owner}/${source.githubRepo.repo}/compare/${encodeURIComponent(baseBranch)}...${encodeURIComponent(compareBranch)}`
+      : null
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-4">
-        <Link href="/sessions/new">
-          <Button variant="ghost" size="icon" aria-label="Back to new session">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/sessions/new" aria-label="Back to new session">
             <ArrowLeft className="h-5 w-5" />
-          </Button>
-        </Link>
+          </Link>
+        </Button>
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold">{displayName}</h1>
@@ -116,16 +116,16 @@ export default function SourceDetailPage() {
           </p>
         </div>
         {source.githubRepo && (
-          <a
-            href={`https://github.com/${source.githubRepo.owner}/${source.githubRepo.repo}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" asChild>
+            <a
+              href={`https://github.com/${source.githubRepo.owner}/${source.githubRepo.repo}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               <ExternalLink className="mr-2 h-4 w-4" />
               GitHub
-            </Button>
-          </a>
+            </a>
+          </Button>
         )}
       </div>
 
@@ -223,41 +223,22 @@ export default function SourceDetailPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border px-4 py-3">
-              <p className="text-xs uppercase text-muted-foreground">Files changed</p>
-              <p className="text-2xl font-semibold">{diffSummary?.filesChanged ?? "—"}</p>
-            </div>
-            <div className="rounded-lg border px-4 py-3">
-              <p className="text-xs uppercase text-muted-foreground">Additions</p>
-              <p className="text-2xl font-semibold text-emerald-600">
-                {diffSummary?.additions ?? "—"}
+          <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Use GitHub&apos;s native compare view for accurate commit and file-level changes between branches.
+            </p>
+            {compareUrl ? (
+              <Button variant="outline" size="sm" asChild>
+                <a href={compareUrl} target="_blank" rel="noreferrer">
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Open GitHub compare
+                </a>
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Select two different branches to open the comparison.
               </p>
-            </div>
-            <div className="rounded-lg border px-4 py-3">
-              <p className="text-xs uppercase text-muted-foreground">Deletions</p>
-              <p className="text-2xl font-semibold text-rose-600">
-                {diffSummary?.deletions ?? "—"}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-lg border">
-            <div className="border-b px-4 py-2 text-sm font-medium">Changed files</div>
-            <div className="px-4 py-3 text-sm text-muted-foreground">
-              {changedFiles.length > 0 ? (
-                <ul className="space-y-2">
-                  {changedFiles.map((file) => (
-                    <li key={file.path} className="flex items-center justify-between">
-                      <span className="font-mono text-xs text-foreground">{file.path}</span>
-                      <Badge variant="outline">{file.status}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Select two branches to view diff details.</p>
-              )}
-            </div>
+            )}
           </div>
         </CardContent>
       </Card>

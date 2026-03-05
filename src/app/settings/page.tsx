@@ -72,6 +72,38 @@ export default function SettingsPage() {
         applyThemeToRoot(nextTheme)
     }
 
+    const themeOptions: Array<{ value: "dark" | "light" | "system"; icon: typeof Moon; label: string }> = [
+      { value: "dark", icon: Moon, label: "Dark" },
+      { value: "light", icon: Sun, label: "Light" },
+      { value: "system", icon: Monitor, label: "System" },
+    ]
+
+    const handleThemePickerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const currentIndex = themeOptions.findIndex((option) => option.value === theme)
+
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        event.preventDefault()
+        const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % themeOptions.length : 0
+        handleThemeChange(themeOptions[nextIndex].value)
+      }
+
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault()
+        const prevIndex = currentIndex >= 0 ? (currentIndex - 1 + themeOptions.length) % themeOptions.length : 0
+        handleThemeChange(themeOptions[prevIndex].value)
+      }
+
+      if (event.key === "Home") {
+        event.preventDefault()
+        handleThemeChange(themeOptions[0].value)
+      }
+
+      if (event.key === "End") {
+        event.preventDefault()
+        handleThemeChange(themeOptions[themeOptions.length - 1].value)
+      }
+    }
+
     useEffect(() => {
         setHasKey(hasApiKey())
     }, [])
@@ -162,10 +194,10 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-2xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
+        <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
             <PageHeader
                 title="Settings"
-                description="Configure your Jules Orchestrator"
+                description="Configure authentication, API access, data backups, and visual preferences."
             />
 
             {/* Account */}
@@ -254,6 +286,7 @@ export default function SettingsPage() {
                                 <Input
                                     type="password"
                                     placeholder="Enter your Jules API key..."
+                                    aria-label="Jules API key"
                                     value={apiKeyInput}
                                     onChange={(e) => setApiKeyInput(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleSaveApiKey()}
@@ -356,12 +389,13 @@ export default function SettingsPage() {
                     <CardDescription>Customize the look and feel</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="flex gap-3" role="radiogroup" aria-label="Select a theme">
-                        {[
-                            { value: "dark", icon: Moon, label: "Dark" },
-                            { value: "light", icon: Sun, label: "Light" },
-                            { value: "system", icon: Monitor, label: "System" },
-                        ].map(({ value, icon: Icon, label }) => {
+                    <div
+                      className="grid gap-3 sm:grid-cols-3"
+                      role="radiogroup"
+                      aria-label="Select a theme"
+                      onKeyDown={handleThemePickerKeyDown}
+                    >
+                        {themeOptions.map(({ value, icon: Icon, label }) => {
                             const selected = theme === value
 
                             return (
@@ -370,6 +404,7 @@ export default function SettingsPage() {
                                     type="button"
                                     role="radio"
                                     aria-checked={selected}
+                                    tabIndex={selected ? 0 : -1}
                                     onClick={() => handleThemeChange(value as "dark" | "light" | "system")}
                                     className={`group flex flex-1 flex-col items-center gap-2 rounded-xl border p-4 transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                                         selected

@@ -46,7 +46,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
 import { useIsMobile } from "@/hooks/use-mobile"
 
 const ACTIVE_STATES = new Set([
@@ -91,6 +91,7 @@ const sessionsTourSteps: OnboardingStep[] = [
 
 export default function SessionsPage() {
   const client = getJulesClient()
+  const hasConfiguredApiKey = hasApiKey()
   const [filter, setFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
   const [groupByRepo, setGroupByRepo] = useState(false)
@@ -105,6 +106,12 @@ export default function SessionsPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const isMobile = useIsMobile()
+
+  useEffect(() => {
+    if (isMobile && groupByRepo) {
+      setGroupByRepo(false)
+    }
+  }, [isMobile, groupByRepo])
 
   const getRepoLabel = useCallback((session: Session) => {
     const source = session.sourceContext?.source
@@ -128,7 +135,7 @@ export default function SessionsPage() {
       if (!client) {
         throw new Error("Jules client is not available")
       }
-      return client.deleteSession(sessionId)
+      return client.deleteSession(`sessions/${sessionId}`)
     },
     onMutate: async (sessionId) => {
       await queryClient.cancelQueries({ queryKey: ["sessions"] })
@@ -165,11 +172,24 @@ export default function SessionsPage() {
   })
 
   useEffect(() => {
-    setSessions(data?.sessions || [])
+    const latestSessions = data?.sessions || []
+
+    setSessions((previousSessions) => {
+      if (previousSessions.length === 0) {
+        return latestSessions
+      }
+
+      const latestIds = new Set(latestSessions.map((session) => getSessionId(session)))
+      const appendedSessions = previousSessions.filter(
+        (session) => !latestIds.has(getSessionId(session))
+      )
+
+      return [...latestSessions, ...appendedSessions]
+    })
     setPagination((prev) => ({
       ...prev,
-      page: 1,
-      nextPageToken: data?.nextPageToken,
+      page: prev.page === 1 ? 1 : prev.page,
+      nextPageToken: prev.page === 1 ? data?.nextPageToken : prev.nextPageToken,
     }))
     setLoadMoreError(null)
   }, [data])
@@ -231,6 +251,7 @@ export default function SessionsPage() {
   ]
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
+  const activeSessionsCount = filteredSessions.filter((session) => ACTIVE_STATES.has(session.state)).length
 
   const handleLoadMore = async () => {
     if (!client || !pagination.nextPageToken) return
@@ -238,7 +259,13 @@ export default function SessionsPage() {
     setLoadMoreError(null)
     try {
       const nextPage = await client.listSessions(pagination.limit, pagination.nextPageToken)
-      setSessions((prev) => [...prev, ...(nextPage.sessions || [])])
+      setSessions((prev) => {
+        const existingIds = new Set(prev.map((session) => getSessionId(session)))
+        const dedupedNewSessions = (nextPage.sessions || []).filter(
+          (session) => !existingIds.has(getSessionId(session))
+        )
+        return [...prev, ...dedupedNewSessions]
+      })
       setPagination((prev) => ({
         ...prev,
         page: prev.page + 1,
@@ -255,11 +282,11 @@ export default function SessionsPage() {
     <div className="flex flex-col gap-6 p-0">
       <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
       <PageHeader title="Sessions" description="Manage your Jules coding sessions">
-        <Link href="/sessions/new" data-tour="sessions-new">
-          <Button>
+        <Button asChild data-tour="sessions-new">
+          <Link href="/sessions/new">
             <Plus className="mr-2 h-4 w-4" /> New Session
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </PageHeader>
       <AssistantPanel
         title="Sessions Assistant"
@@ -280,7 +307,7 @@ export default function SessionsPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
         <div className="relative" data-tour="sessions-search">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -291,29 +318,40 @@ export default function SessionsPage() {
             aria-label="Search sessions"
           />
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-wrap">
-          <Button
-            variant={groupByRepo ? "default" : "outline"}
-            size="sm"
-            onClick={() => setGroupByRepo((prev) => !prev)}
-            aria-pressed={groupByRepo}
-            className="shrink-0"
-          >
-            {groupByRepo ? "Grouped by Repo" : "Group by Repo"}
-          </Button>
-          <div className="flex items-center gap-2 shrink-0" data-tour="sessions-filters">
-            {filterOptions.map((option) => (
-              <Button
-                key={option.value}
-                variant={filter === option.value ? "default" : "outline"}
-                size="sm"
-                onClick={() => setFilter(option.value)}
-                aria-pressed={filter === option.value}
-                className="shrink-0"
-              >
-                {option.label}
-              </Button>
-            ))}
+        <div className="rounded-lg border bg-card/70 p-3">
+          <div className="mb-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+            <div>
+              <span className="font-medium text-foreground">{filteredSessions.length}</span> total sessions
+            </div>
+            <div className="text-right">
+              <span className="font-medium text-foreground">{activeSessionsCount}</span> active now
+            </div>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-wrap">
+            <Button
+              variant={groupByRepo ? "default" : "outline"}
+              size="sm"
+              onClick={() => setGroupByRepo((prev) => !prev)}
+              aria-pressed={groupByRepo}
+              disabled={isMobile}
+              className="shrink-0"
+            >
+              {isMobile ? "Group by Repo (desktop)" : groupByRepo ? "Grouped by Repo" : "Group by Repo"}
+            </Button>
+            <div className="flex items-center gap-2 shrink-0" data-tour="sessions-filters">
+              {filterOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  variant={filter === option.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setFilter(option.value)}
+                  aria-pressed={filter === option.value}
+                  className="shrink-0"
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -396,9 +434,9 @@ export default function SessionsPage() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <Link href={`/sessions/${getSessionId(session)}`}>
-                                    <DropdownMenuItem>View Details</DropdownMenuItem>
-                                  </Link>
+                                  <DropdownMenuItem asChild>
+                                    <Link href={`/sessions/${getSessionId(session)}`}>View Details</Link>
+                                  </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem
                                     className="text-destructive focus:text-destructive"
@@ -453,9 +491,9 @@ export default function SessionsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <Link href={`/sessions/${getSessionId(session)}`}>
-                          <DropdownMenuItem>View Details</DropdownMenuItem>
-                        </Link>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/sessions/${getSessionId(session)}`}>View Details</Link>
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
@@ -482,7 +520,7 @@ export default function SessionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSessions.map((session: any) => (
+                {filteredSessions.map((session) => (
                   <TableRow key={getSessionId(session)} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="font-mono text-xs text-muted-foreground">
                        {getSessionId(session).substring(0, 8)}
@@ -516,9 +554,9 @@ export default function SessionsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <Link href={`/sessions/${getSessionId(session)}`}>
-                             <DropdownMenuItem>View Details</DropdownMenuItem>
-                          </Link>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/sessions/${getSessionId(session)}`}>View Details</Link>
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
@@ -538,20 +576,40 @@ export default function SessionsPage() {
             )
           ) : (
             <EmptyState
-              icon={search || filter !== "all" ? Search : Bot}
-              title={search || filter !== "all" ? "No matches found" : "No sessions found"}
+              icon={!client ? AlertCircle : search || filter !== "all" ? Search : Bot}
+              title={
+                !client
+                  ? hasConfiguredApiKey
+                    ? "Client unavailable"
+                    : "API key required"
+                  : search || filter !== "all"
+                    ? "No matches found"
+                    : "No sessions found"
+              }
               description={
-                search || filter !== "all"
-                  ? "Try adjusting your filters or search query."
-                  : "Start your first automation session to get things moving."
+                !client
+                  ? hasConfiguredApiKey
+                    ? "Reload the app and try again."
+                    : "Add your Jules API key in settings before viewing sessions."
+                  : search || filter !== "all"
+                    ? "Try adjusting your filters or search query."
+                    : "Start your first automation session to get things moving."
               }
               action={
-                (search || filter !== "all") ? (
+                !client ? (
+                  hasConfiguredApiKey ? (
+                    <Button variant="outline" onClick={() => window.location.reload()}>Reload</Button>
+                  ) : (
+                    <Button asChild>
+                      <Link href="/settings">Open Settings</Link>
+                    </Button>
+                  )
+                ) : (search || filter !== "all") ? (
                   <Button variant="outline" onClick={() => { setSearch(""); setFilter("all"); }}>Clear Filters</Button>
                 ) : (
-                  <Link href="/sessions/new">
-                    <Button>Create Session</Button>
-                  </Link>
+                  <Button asChild>
+                    <Link href="/sessions/new">Create Session</Link>
+                  </Button>
                 )
               }
               className="border-none shadow-none"

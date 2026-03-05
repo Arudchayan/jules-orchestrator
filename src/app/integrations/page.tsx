@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react"
 import { useState } from "react"
+import { toast } from "sonner"
 import {
   SiDatadog,
   SiDiscord,
@@ -242,6 +243,20 @@ const CATEGORY_COLORS: Record<string, string> = {
 // Optimization: Shared formatters to prevent parsing locale on render
 const dateFormatter = new Intl.DateTimeFormat()
 
+async function getApiErrorMessage(response: Response, fallback: string) {
+  try {
+    const payload = (await response.json()) as { error?: string; message?: string }
+    return payload.error || payload.message || fallback
+  } catch {
+    return fallback
+  }
+}
+
+const WEBHOOK_PATHS: Record<string, string> = {
+  vercel: "vercel",
+  github_actions: "github",
+}
+
 export default function IntegrationsPage() {
   const queryClient = useQueryClient()
   const [isAddingNew, setIsAddingNew] = useState(false)
@@ -253,11 +268,11 @@ export default function IntegrationsPage() {
   const [secretScopes, setSecretScopes] = useState<string[]>([])
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
 
-  const { data } = useQuery<{ integrations: Integration[] }>({
+  const { data, isLoading, isError, error, refetch } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
     queryFn: async () => {
       const response = await fetch("/api/integrations")
-      if (!response.ok) throw new Error("Failed to fetch integrations")
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to fetch integrations"))
       return response.json()
     },
   })
@@ -269,22 +284,30 @@ export default function IntegrationsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
-      if (!response.ok) throw new Error("Failed to create integration")
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to create integration"))
       return response.json()
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
       resetForm()
+      toast.success("Integration connected")
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Failed to create integration")
     },
   })
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" })
-      if (!response.ok) throw new Error("Failed to delete integration")
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to delete integration"))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
+      toast.success("Integration deleted")
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Failed to delete integration")
     },
   })
 
@@ -295,10 +318,14 @@ export default function IntegrationsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
       })
-      if (!response.ok) throw new Error("Failed to update integration")
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to update integration"))
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
+      toast.success("Integration updated")
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Failed to update integration")
     },
   })
 
@@ -328,6 +355,7 @@ export default function IntegrationsPage() {
   }
 
   const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
+  const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = data?.integrations ?? []
   const groupedByCategory = INTEGRATION_TYPES.reduce(
@@ -343,13 +371,34 @@ export default function IntegrationsPage() {
     <div className="flex flex-col gap-6 p-0">
       <PageHeader
         title="Integrations"
-        description="Connect external services to automate workflows"
+        description="Connect external services and keep automation channels healthy."
       >
         <Button onClick={() => setIsAddingNew(true)}>
           <Plus className="mr-2 h-4 w-4" />
           Add Integration
         </Button>
       </PageHeader>
+
+      {isLoading && (
+        <Card>
+          <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+            <Spinner className="h-4 w-4" />
+            Loading integrations...
+          </CardContent>
+        </Card>
+      )}
+
+      {isError && (
+        <Card className="border-destructive/50 bg-destructive/10">
+          <CardContent className="space-y-3 p-4">
+            <p className="text-sm font-medium text-destructive">Failed to load integrations</p>
+            <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Active Integrations */}
       {integrations.length > 0 && (
@@ -434,10 +483,16 @@ export default function IntegrationsPage() {
                         variant="outline"
                         size="sm"
                         className="flex-1"
+                        aria-pressed={integration.isActive}
+                        aria-label={
+                          integration.isActive
+                            ? "Integration is enabled. Click to disable"
+                            : "Integration is disabled. Click to enable"
+                        }
                         onClick={() => toggleMutation.mutate({ id: integration.id, isActive: !integration.isActive })}
                       >
                         {integration.isActive ? <X className="mr-2 h-3 w-3" /> : <Check className="mr-2 h-3 w-3" />}
-                        {integration.isActive ? "Disable" : "Enable"}
+                        {integration.isActive ? "Enabled" : "Disabled"}
                       </Button>
                       <Button
                         variant="ghost"
@@ -601,13 +656,21 @@ export default function IntegrationsPage() {
                       {SECRET_SCOPES.map((scope) => (
                         <div key={scope.value} className="flex items-start justify-between gap-4">
                           <div>
-                            <p className="text-sm font-medium">{scope.label}</p>
-                            <p className="text-xs text-muted-foreground">{scope.description}</p>
+                            <p id={`secret-scope-label-${scope.value}`} className="text-sm font-medium">
+                              {scope.label}
+                            </p>
+                            <p id={`secret-scope-desc-${scope.value}`} className="text-xs text-muted-foreground">
+                              {scope.description}
+                            </p>
                           </div>
                           <Button
                             type="button"
                             size="sm"
                             variant={secretScopes.includes(scope.value) ? "default" : "outline"}
+                            aria-pressed={secretScopes.includes(scope.value)}
+                            aria-labelledby={`secret-scope-label-${scope.value}`}
+                            aria-describedby={`secret-scope-desc-${scope.value}`}
+                            aria-label={`${scope.label} ${secretScopes.includes(scope.value) ? "enabled" : "disabled"}. Toggle state`}
                             onClick={() => {
                               setSecretScopes((prev) =>
                                 prev.includes(scope.value)
@@ -638,14 +701,13 @@ export default function IntegrationsPage() {
                   </div>
                 )}
 
-                {selectedTypeInfo?.type && (
+                {selectedTypeInfo?.type && selectedWebhookPath && (
                     <div className="p-3 rounded-lg bg-muted border">
                     <p className="text-xs text-muted-foreground">
                         <strong>Webhook URL:</strong>
                     </p>
                     <code className="text-xs text-primary">
-                        {typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/
-                        {selectedTypeInfo.type}/webhook
+                        {`${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/${selectedWebhookPath}/webhook`}
                     </code>
                     </div>
                 )}

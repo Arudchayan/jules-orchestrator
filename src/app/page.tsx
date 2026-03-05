@@ -11,7 +11,8 @@ import {
 } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import React, { useEffect, useMemo, useRef } from "react"
+import { useRouter } from "next/navigation"
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { toast } from "sonner"
 
 import { SessionStatus } from "@/components/session-status"
@@ -62,7 +63,7 @@ function MetricCard({
   description?: string
 }) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="border-border/70 bg-card/80 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-3 md:p-6">
         <CardTitle className="text-xs md:text-sm font-medium">{title}</CardTitle>
         <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 text-muted-foreground" />
@@ -79,14 +80,14 @@ function MetricCard({
 
 function NoApiKeyState() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-4 animate-in fade-in-50">
+    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center rounded-2xl border bg-card/70 p-8 text-center shadow-sm space-y-4 animate-in fade-in-50">
       <div className="rounded-full bg-muted p-4">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
       <div>
-        <h1 className="text-2xl font-bold">API Key Required</h1>
+        <h1 className="text-2xl font-bold">Connect your Jules account</h1>
         <p className="text-muted-foreground max-w-md mt-2">
-          Connect your Jules API key to start managing sessions and workflows.
+          Add your Jules API key to unlock dashboards, sessions, workflows, and automation controls.
         </p>
       </div>
       <Button asChild size="lg">
@@ -98,6 +99,7 @@ function NoApiKeyState() {
 
 function DashboardContent() {
     const client = getJulesClient()
+    const router = useRouter()
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions", "dashboard"],
         queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
@@ -130,7 +132,7 @@ function DashboardContent() {
                 description: `Session "${session.title || sessionId}" needs review.`,
                 action: {
                 label: "View",
-                onClick: () => (window.location.href = `/sessions/${sessionId}`),
+                onClick: () => router.push(`/sessions/${sessionId}`),
                 },
             })
             }
@@ -140,7 +142,7 @@ function DashboardContent() {
         })
 
         prevSessionsRef.current = newSessionMap
-    }, [data?.sessions])
+    }, [data?.sessions, router])
 
     // Optimization: Calculate stats and chart data in one pass inside buildSessionChartData
     const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions])
@@ -203,9 +205,14 @@ function DashboardContent() {
                 </div>
             </div>
 
-            <Card>
+            <Card className="border-border/70">
                 <CardHeader>
-                    <CardTitle>Recent Activity</CardTitle>
+                    <div className="flex items-center justify-between gap-3">
+                      <CardTitle>Recent Activity</CardTitle>
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href="/sessions">View all</Link>
+                      </Button>
+                    </div>
                     <CardDescription>
                         Your recent automation sessions.
                     </CardDescription>
@@ -281,7 +288,14 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  const hasKey = typeof window !== "undefined" && hasApiKey()
+  const hasKey = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("storage", onStoreChange)
+      return () => window.removeEventListener("storage", onStoreChange)
+    },
+    () => hasApiKey(),
+    () => false
+  )
 
   if (!hasKey) {
     return <NoApiKeyState />
@@ -301,7 +315,7 @@ export default function DashboardPage() {
       </PageHeader>
 
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
+        <TabsList className="grid w-full max-w-md grid-cols-2">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="autopilot">Autopilot</TabsTrigger>
         </TabsList>

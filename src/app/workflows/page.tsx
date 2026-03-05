@@ -38,6 +38,15 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
   second: "numeric",
 })
 
+async function getApiErrorMessage(response: Response, fallback: string) {
+  try {
+    const payload = (await response.json()) as { error?: string; message?: string }
+    return payload.error || payload.message || fallback
+  } catch {
+    return fallback
+  }
+}
+
 export default function WorkflowsPage() {
   const workflows = useAppStore((state) => state.workflows)
   const addWorkflow = useAppStore((state) => state.addWorkflow)
@@ -108,11 +117,11 @@ export default function WorkflowsPage() {
         }),
       })
 
-      const data = await response.json()
-
       if (!response.ok) {
-        throw new Error(data.error || "Failed to generate workflow")
+        throw new Error(await getApiErrorMessage(response, "Failed to generate workflow"))
       }
+
+      const data = await response.json()
 
       if (data.success && data.workflow) {
         const generatedWorkflow = data.workflow
@@ -342,7 +351,7 @@ export default function WorkflowsPage() {
       {/* Header */}
       <PageHeader
         title="Workflows"
-        description="Chain tasks together for automation"
+        description="Build and run repeatable automation flows with clear step-level controls."
       >
         <div className="flex gap-2">
           <input
@@ -372,11 +381,13 @@ export default function WorkflowsPage() {
           <CardContent className="space-y-4">
             <Input
               placeholder="Workflow name..."
+              aria-label="Workflow name"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <Textarea
               placeholder="Description (optional)..."
+              aria-label="Workflow description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="min-h-[100px]"
@@ -410,10 +421,14 @@ export default function WorkflowsPage() {
 
       {workflows.length > 0 && (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="rounded-lg border bg-card/70 px-3 py-2 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{workflows.length}</span> workflows
+          </div>
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search workflows..."
+              aria-label="Search workflows"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 w-full md:w-[300px]"
