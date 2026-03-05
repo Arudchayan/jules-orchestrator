@@ -26,7 +26,7 @@ export const createIntegrationSchema = z.object({
   config: z.record(z.string(), z.unknown()),
 });
 
-const updateIntegrationSchema = z.object({
+export const updateIntegrationSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
   config: z.record(z.string(), z.unknown()).optional(),
   isActive: z.boolean().optional(),

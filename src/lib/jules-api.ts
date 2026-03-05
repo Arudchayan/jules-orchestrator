@@ -251,7 +251,23 @@ let clientInstance: JulesClient | null = null;
 let currentApiKey: string | null = null;
 
 const COOKIE_NAME = "jules_api_key";
-const COOKIE_OPTIONS = { expires: 30, secure: true, sameSite: "strict" as const };
+const COOKIE_OPTIONS_BASE = { expires: 30, sameSite: "strict" as const };
+
+function getCookieOptions() {
+    if (typeof window === "undefined") {
+        return { ...COOKIE_OPTIONS_BASE, secure: true };
+    }
+
+    return {
+        ...COOKIE_OPTIONS_BASE,
+        secure: window.location.protocol === "https:",
+    };
+}
+
+function persistApiKey(key: string) {
+    Cookies.set(COOKIE_NAME, key, getCookieOptions());
+    window.localStorage.setItem(COOKIE_NAME, key);
+}
 
 export function getJulesClient(): JulesClient | null {
     if (typeof window === "undefined") return null;
@@ -261,12 +277,10 @@ export function getJulesClient(): JulesClient | null {
         if (storedKey) {
             currentApiKey = storedKey;
         } else {
-            // Fallback for legacy local storage, migrate to cookie
             const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
             if (legacyStoredKey) {
                 currentApiKey = legacyStoredKey;
-                Cookies.set(COOKIE_NAME, legacyStoredKey, COOKIE_OPTIONS);
-                window.localStorage.removeItem(COOKIE_NAME);
+                Cookies.set(COOKIE_NAME, legacyStoredKey, getCookieOptions());
             }
         }
     }
@@ -282,7 +296,7 @@ export function getJulesClient(): JulesClient | null {
 export function setApiKey(key: string) {
     if (typeof window === "undefined") return;
     currentApiKey = key;
-    Cookies.set(COOKIE_NAME, key, COOKIE_OPTIONS);
+    persistApiKey(key);
     clientInstance = new JulesClient(key);
 }
 
@@ -307,8 +321,7 @@ export function hasApiKey(): boolean {
     const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
     if (legacyStoredKey) {
         currentApiKey = legacyStoredKey;
-        Cookies.set(COOKIE_NAME, legacyStoredKey, COOKIE_OPTIONS);
-        window.localStorage.removeItem(COOKIE_NAME);
+        Cookies.set(COOKIE_NAME, legacyStoredKey, getCookieOptions());
         return true;
     }
 

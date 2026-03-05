@@ -3,6 +3,55 @@ import { isIP } from "net";
 import { lookup } from "dns/promises";
 import http from "http";
 import https from "https";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+
+const ENCRYPTED_CONFIG_PREFIX = "enc:v1:";
+
+function getConfigEncryptionKey(): Buffer {
+  const secret = process.env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
+
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Missing integration config encryption secret");
+    }
+
+    return createHash("sha256").update("jules-orchestrator-dev-config-key").digest();
+  }
+
+  return createHash("sha256").update(secret).digest();
+}
+
+export function encryptConfig(config: unknown): string {
+  const key = getConfigEncryptionKey();
+  const iv = randomBytes(12);
+  const plaintext = JSON.stringify(config);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  const payload = Buffer.concat([iv, authTag, ciphertext]).toString("base64url");
+
+  return `${ENCRYPTED_CONFIG_PREFIX}${payload}`;
+}
+
+export function decryptConfig<T = unknown>(storedConfig: string): T {
+  if (!storedConfig.startsWith(ENCRYPTED_CONFIG_PREFIX)) {
+    return JSON.parse(storedConfig) as T;
+  }
+
+  const key = getConfigEncryptionKey();
+  const payload = Buffer.from(storedConfig.slice(ENCRYPTED_CONFIG_PREFIX.length), "base64url");
+
+  const iv = payload.subarray(0, 12);
+  const authTag = payload.subarray(12, 28);
+  const ciphertext = payload.subarray(28);
+
+  const decipher = createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(authTag);
+
+  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+
+  return JSON.parse(plaintext) as T;
+}
 
 /**
  * Validates if an IP address is safe (not private/loopback)
