@@ -204,7 +204,7 @@ export default function SessionsPage() {
         " " +
         getRepoLabel(session)
       ).toLowerCase(),
-      _createTimeMs: new Date(session.createTime).getTime()
+      _createTimeMs: Date.parse(session.createTime)
     }))
   }, [sessions, getRepoLabel])
 

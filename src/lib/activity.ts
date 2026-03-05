@@ -108,7 +108,7 @@ export function enrichActivities<
       user: activity.user,
       parsedMetadata,
     });
-    const timestamp = new Date(activity.createdAt).getTime();
+    const timestamp = Date.parse(activity.createdAt);
     const enriched: ActivityEnrichment = { originator, parsedMetadata, timestamp };
     cache?.set(activity.id, enriched);
 

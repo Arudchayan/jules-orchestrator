@@ -142,7 +142,7 @@ export default function MemoryPage() {
     const filteredNodes = MOCK_GRAPH_DATA.nodes.filter((node) => {
       if (topicFilter !== "all" && node.group !== topicFilter) return false
       if (timeCutoff) {
-        const updatedAt = new Date(node.updatedAt).getTime()
+        const updatedAt = Date.parse(node.updatedAt)
         if (Number.isNaN(updatedAt) || updatedAt < timeCutoff) return false
       }
       if (normalizedSearch && getRelevanceScore(node) < minScore) return false

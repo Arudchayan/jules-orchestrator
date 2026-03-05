@@ -155,7 +155,7 @@ export default function WorkflowsPage() {
     return workflows.map((workflow) => ({
       ...workflow,
       _searchIndex: (workflow.name + " " + (workflow.description || "")).toLowerCase(),
-      _updatedAtMs: new Date(workflow.updatedAt).getTime()
+      _updatedAtMs: Date.parse(workflow.updatedAt)
     }))
   }, [workflows])
 

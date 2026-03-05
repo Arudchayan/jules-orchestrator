@@ -381,7 +381,7 @@ export default function AuditLogPage() {
                   </Badge>
                   <Badge variant={originatorVariant}>{originatorLabel}</Badge>
                   <span className="text-xs text-muted-foreground">
-                    {formatAuditTimestamp(activity.timestamp ?? new Date(activity.createdAt).getTime())}
+                    {formatAuditTimestamp(activity.timestamp ?? Date.parse(activity.createdAt))}
                   </span>
                 </div>
 
