@@ -1,12 +1,13 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
 import { useEffect, useState, useRef } from "react";
 import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 import { CommandMenu } from "@/components/command-menu";
+import { toast as sonnerToast } from "sonner";
 
 function ThemeController() {
     const theme = useAppStore((state) => state.theme);
@@ -91,16 +92,40 @@ function SchedulerController() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+    useEffect(() => {
+        document.body.setAttribute('data-hydrated', 'true');
+    }, []);
+
     const [queryClient] = useState(
-        () =>
-            new QueryClient({
+        () => {
+            const handleRateLimitError = (error: unknown) => {
+                if (error instanceof Error && error.message.includes("429")) {
+                    sonnerToast.error("Rate Limit Exceeded", { description: "Please wait before trying again." });
+                } else if ((error as { status?: number })?.status === 429) {
+                    sonnerToast.error("Rate Limit Exceeded", { description: "Please wait before trying again." });
+                }
+            };
+
+            return new QueryClient({
+                queryCache: new QueryCache({
+                    onError: handleRateLimitError,
+                }),
+                mutationCache: new MutationCache({
+                    onError: handleRateLimitError,
+                }),
                 defaultOptions: {
                     queries: {
                         staleTime: 30 * 1000, // 30 seconds
                         refetchInterval: 30 * 1000, // Poll every 30 seconds
+                        retry: (failureCount, error: unknown) => {
+                            const err = error as { status?: number, message?: string };
+                            if (err?.status === 429 || err?.message?.includes("429")) return false;
+                            return failureCount < 3;
+                        }
                     },
                 },
-            })
+            });
+        }
     );
 
     return (
