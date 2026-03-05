@@ -13,15 +13,15 @@ import { cn } from "@/lib/utils"
 import { useSidebar } from "@/components/ui/sidebar"
 
 const navItems = [
-  { href: "/", label: "Home", icon: LayoutDashboard },
+  { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/sessions", label: "Sessions", icon: Bot },
   { href: "/workflows", label: "Workflows", icon: GitBranch },
-  { href: "/integrations", label: "Integrate", icon: Plug },
+  { href: "/integrations", label: "Integrations", icon: Plug },
 ]
 
 export function MobileNav() {
   const pathname = usePathname()
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, openMobile } = useSidebar()
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/"
@@ -37,6 +37,8 @@ export function MobileNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-label={item.label}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 transition-colors",
                 active
@@ -46,7 +48,7 @@ export function MobileNav() {
             >
               <item.icon className={cn("h-5 w-5 shrink-0", active && "stroke-[2.5]")} />
               <span className={cn(
-                "text-[10px] leading-none truncate",
+                "max-w-full truncate whitespace-nowrap text-xs leading-none",
                 active ? "font-semibold" : "font-medium"
               )}>
                 {item.label}
@@ -57,11 +59,12 @@ export function MobileNav() {
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label="Toggle Sidebar"
+          aria-label="More navigation"
+          aria-expanded={openMobile}
           className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
         >
           <Menu className="h-5 w-5 shrink-0" />
-          <span className="text-[10px] leading-none font-medium">More</span>
+          <span className="text-xs leading-none font-medium">More</span>
         </button>
       </div>
     </nav>

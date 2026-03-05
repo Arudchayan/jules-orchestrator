@@ -16,12 +16,10 @@ export function EnvInit({ julesApi, geminiApi }: EnvInitProps) {
     if (initialized.current) return;
     initialized.current = true;
 
-    // Initialize Jules API key if provided and not already set
     if (julesApi && !hasApiKey()) {
       setApiKey(julesApi);
     }
 
-    // Initialize Gemini API key if provided and not already set
     const currentGeminiKey = useAutopilotStore.getState().geminiKey;
     if (geminiApi && !currentGeminiKey) {
       useAutopilotStore.getState().setGeminiKey(geminiApi);

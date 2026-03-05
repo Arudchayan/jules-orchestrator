@@ -2,10 +2,11 @@
 
 import * as React from "react"
 import {
-  BookOpen,
   Bot,
+  LifeBuoy,
   Settings2,
   SquareTerminal,
+  Workflow,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -26,69 +27,45 @@ const data = {
       title: "Dashboard",
       url: "/",
       icon: SquareTerminal,
-      isActive: true,
       items: [
         {
           title: "Overview",
           url: "/",
         },
         {
-          title: "Activity",
+          title: "Live Activity",
           url: "/activity",
-        },
-        {
-          title: "Search",
-          url: "/search",
-        },
-        {
-          title: "Audit Log",
-          url: "/audit",
-        },
-        {
-          title: "Incidents",
-          url: "/incidents",
         },
         {
           title: "Analytics",
           url: "/analytics",
         },
         {
-          title: "Codebase Health",
+          title: "System Health",
           url: "/health",
         },
       ],
     },
     {
-      title: "Sessions",
+      title: "Delivery",
       url: "/sessions",
-      icon: Bot,
+      icon: Workflow,
       items: [
         {
-          title: "Active Sessions",
+          title: "Sessions",
+          url: "/sessions",
+        },
+        {
+          title: "Running",
           url: "/sessions?status=running",
         },
         {
-          title: "History",
-          url: "/sessions",
-        },
-      ],
-    },
-    {
-      title: "Workflows",
-      url: "/workflows",
-      icon: BookOpen,
-      items: [
-        {
-          title: "All Workflows",
+          title: "Workflows",
           url: "/workflows",
         },
         {
           title: "Runbooks",
           url: "/runbooks",
-        },
-        {
-          title: "Templates",
-          url: "/templates",
         },
         {
           title: "Scheduler",
@@ -97,8 +74,31 @@ const data = {
       ],
     },
     {
+      title: "Operations",
+      url: "/incidents",
+      icon: LifeBuoy,
+      items: [
+        {
+          title: "Incidents",
+          url: "/incidents",
+        },
+        {
+          title: "Audit Log",
+          url: "/audit",
+        },
+        {
+          title: "Search",
+          url: "/search",
+        },
+        {
+          title: "Templates",
+          url: "/templates",
+        },
+      ],
+    },
+    {
       title: "Configuration",
-      url: "#",
+      url: "/settings",
       icon: Settings2,
       items: [
         {
@@ -124,10 +124,6 @@ const data = {
         {
           title: "Skills",
           url: "/skills",
-        },
-        {
-          title: "Settings",
-          url: "/settings",
         },
       ],
     },
