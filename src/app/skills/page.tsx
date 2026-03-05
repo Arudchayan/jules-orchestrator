@@ -1,8 +1,8 @@
 "use client"
 
-import { CheckCircle2, Code as CodeIcon, CopyPlus, Play, Plus, Search, Save, Trash2 } from "lucide-react"
+import { CheckCircle2, Code as CodeIcon, CopyPlus, Play, Plus, Search, Save, Trash2, Download, Upload } from "lucide-react"
 import dynamic from "next/dynamic"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useRef } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { useAppStore } from "@/lib/store"
+import { exportSkill, importSkill } from "@/lib/data-management"
 
 // Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
 const Editor = dynamic(() => import("@monaco-editor/react"), {
@@ -47,6 +48,7 @@ export default function SkillsPage() {
   const [isCreating, setIsCreating] = useState(false)
   const [skillToDelete, setSkillToDelete] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Form State
   const [name, setName] = useState("")
@@ -132,6 +134,39 @@ export default function SkillsPage() {
     toast.success("Skill duplicated")
   }
 
+  const handleExport = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const skill = skills.find((s) => s.id === id)
+    if (!skill) return
+    exportSkill(skill)
+  }
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = importSkill(text)
+
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to read skill file")
+    } finally {
+      // Reset input
+      if (e.target) e.target.value = ""
+    }
+  }
+
   const searchableSkills = useMemo(() => {
     return skills.map((skill) => ({
       ...skill,
@@ -150,10 +185,23 @@ export default function SkillsPage() {
       <div className="flex w-80 flex-shrink-0 flex-col gap-4">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold tracking-tight">Custom Skills</h1>
-          <Button size="sm" onClick={handleCreate}>
-            <Plus className="mr-2 h-4 w-4" />
-            New
-          </Button>
+          <div className="flex gap-1">
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept=".json"
+              onChange={handleFileChange}
+            />
+            <Button size="icon" variant="ghost" onClick={handleImportClick} title="Import Skill">
+              <Upload className="h-4 w-4" />
+              <span className="sr-only">Import Skill</span>
+            </Button>
+            <Button size="sm" onClick={handleCreate}>
+              <Plus className="mr-2 h-4 w-4" />
+              New
+            </Button>
+          </div>
         </div>
 
         {skills.length > 0 && (
@@ -203,6 +251,14 @@ export default function SkillsPage() {
               <div className="mt-1 truncate text-xs text-muted-foreground pr-12">{skill.description}</div>
 
               <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-all group-hover:opacity-100">
+                <button
+                  type="button"
+                  aria-label="Export skill"
+                  onClick={(e) => handleExport(skill.id, e)}
+                  className="rounded-lg p-1.5 hover:bg-primary/20 hover:text-primary"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   aria-label="Duplicate skill"

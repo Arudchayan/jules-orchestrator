@@ -39,3 +39,8 @@ Prevention: Standardize duplication mechanics across all new collection-based fe
 Opportunity: Following the precedent set by Workflows and Templates, Runbooks (which are also complex JSON data structures) needed a way to be shared or backed up individually. Implementing Export/Import fulfills this need and matches the UI expectations established on other collection pages.
 Learning: Export/Import functionality requires careful ID regeneration (similar to duplication) when importing to prevent collisions with existing entities, while maintaining referential integrity within the imported item itself.
 Prevention: When building complex, nested collection items that might need to be shared, plan for both duplication and export/import capabilities as standard features, sharing the ID regeneration logic where possible.
+
+2026-03-05 — Skills Export/Import
+Opportunity: Custom Skills are significant pieces of logic (code) that users may want to share or back up. While duplication existed, Export/Import was missing from Skills, breaking the consistency established by Workflows, Templates, and Runbooks.
+Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
+Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.

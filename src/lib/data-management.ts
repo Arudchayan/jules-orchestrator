@@ -28,6 +28,13 @@ interface RunbookExportData {
     data: Runbook;
 }
 
+interface SkillExportData {
+    version: number;
+    type: "skill";
+    timestamp: string;
+    data: CustomSkill;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -70,6 +77,18 @@ export function exportRunbook(runbook: Runbook): void {
     };
 
     const filename = `runbook-${runbook.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportSkill(skill: CustomSkill): void {
+    const exportData: SkillExportData = {
+        version: BACKUP_VERSION,
+        type: "skill",
+        timestamp: new Date().toISOString(),
+        data: skill,
+    };
+
+    const filename = `skill-${skill.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -139,6 +158,21 @@ function validateRunbookImport(json: unknown): json is RunbookExportData {
         Array.isArray(data.data.steps) &&
         Array.isArray(data.data.alertIds) &&
         Array.isArray(data.data.scheduleIds)
+    );
+}
+
+function validateSkillImport(json: unknown): json is SkillExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "skill" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        typeof data.data.code === "string"
     );
 }
 
@@ -303,5 +337,33 @@ export function importRunbook(jsonData: string): { success: boolean; message: st
     } catch (e) {
         console.error("Runbook import failed:", e);
         return { success: false, message: "Failed to parse runbook file." };
+    }
+}
+
+export function importSkill(jsonData: string): { success: boolean; message: string; skillId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateSkillImport(parsed)) {
+            return { success: false, message: "Invalid skill file format." };
+        }
+
+        const skill = parsed.data;
+        const store = useAppStore.getState();
+
+        const newSkill: CustomSkill = {
+            ...skill,
+            id: crypto.randomUUID(),
+            name: `${skill.name} (Imported)`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addSkill(newSkill);
+
+        return { success: true, message: "Skill imported successfully.", skillId: newSkill.id };
+    } catch (e) {
+        console.error("Skill import failed:", e);
+        return { success: false, message: "Failed to parse skill file." };
     }
 }
