@@ -35,6 +35,13 @@ interface SkillExportData {
     data: CustomSkill;
 }
 
+interface TemplateExportData {
+    version: number;
+    type: "template";
+    timestamp: string;
+    data: Template;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -89,6 +96,18 @@ export function exportSkill(skill: CustomSkill): void {
     };
 
     const filename = `skill-${skill.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportTemplate(template: Template): void {
+    const exportData: TemplateExportData = {
+        version: BACKUP_VERSION,
+        type: "template",
+        timestamp: new Date().toISOString(),
+        data: template,
+    };
+
+    const filename = `template-${template.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -173,6 +192,21 @@ function validateSkillImport(json: unknown): json is SkillExportData {
         typeof data.data.id === "string" &&
         typeof data.data.name === "string" &&
         typeof data.data.code === "string"
+    );
+}
+
+function validateTemplateImport(json: unknown): json is TemplateExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "template" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        typeof data.data.prompt === "string"
     );
 }
 
@@ -365,5 +399,31 @@ export function importSkill(jsonData: string): { success: boolean; message: stri
     } catch (e) {
         console.error("Skill import failed:", e);
         return { success: false, message: "Failed to parse skill file." };
+    }
+}
+
+export function importTemplate(jsonData: string): { success: boolean; message: string; templateId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateTemplateImport(parsed)) {
+            return { success: false, message: "Invalid template file format." };
+        }
+
+        const template = parsed.data;
+        const store = useAppStore.getState();
+
+        const newTemplate: Template = {
+            ...template,
+            id: crypto.randomUUID(),
+            name: `${template.name} (Imported)`,
+        };
+
+        store.addTemplate(newTemplate);
+
+        return { success: true, message: "Template imported successfully.", templateId: newTemplate.id };
+    } catch (e) {
+        console.error("Template import failed:", e);
+        return { success: false, message: "Failed to parse template file." };
     }
 }

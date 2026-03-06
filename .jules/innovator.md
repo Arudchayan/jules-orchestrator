@@ -44,3 +44,8 @@ Prevention: When building complex, nested collection items that might need to be
 Opportunity: Custom Skills are significant pieces of logic (code) that users may want to share or back up. While duplication existed, Export/Import was missing from Skills, breaking the consistency established by Workflows, Templates, and Runbooks.
 Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
 Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.
+
+2024-05-24 — Template Export/Import
+Opportunity: Following the precedent set by Workflows, Runbooks, and Skills, Templates (which are complex data structures) needed a way to be shared or backed up individually. Implementing Export/Import fulfills this need and matches the UI expectations established on other collection pages.
+Learning: Export/Import functionality requires careful ID regeneration when importing to prevent collisions with existing entities. Additionally, it is important to verify the exact interface properties of the entity being imported (e.g., `Template` lacks `createdAt` and `updatedAt` fields unlike `CustomSkill`) to avoid Next.js build-time type checking failures.
+Prevention: When building complex, nested collection items that might need to be shared, plan for both duplication and export/import capabilities as standard features, verifying strict type interfaces to prevent build errors.
