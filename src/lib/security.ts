@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Security utilities
 import { isIP } from "net";
 import { lookup } from "dns/promises";
@@ -8,10 +9,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypt
 const ENCRYPTED_CONFIG_PREFIX = "enc:v1:";
 
 function getConfigEncryptionKey(): Buffer {
-  const secret = process.env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
+  const secret = env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
 
   if (!secret) {
-    if (process.env.NODE_ENV === "production") {
+    if (env.NODE_ENV === "production") {
       throw new Error("Missing integration config encryption secret");
     }
 

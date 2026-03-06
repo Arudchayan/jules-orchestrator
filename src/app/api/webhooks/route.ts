@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Webhook management API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
@@ -173,7 +174,7 @@ export async function POST(request: NextRequest) {
       {
         webhook,
         // Return full secret only on creation
-        triggerUrl: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
+        triggerUrl: `${env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
       },
       { headers: rateLimitHeaders(activeRateLimit) }
     );

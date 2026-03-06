@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Analytics API
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
@@ -8,7 +9,7 @@ import { calculateSessionMetrics, SessionSummary } from "@/lib/analytics";
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
-    if (!session && process.env.E2E_BYPASS_AUTH !== "true") {
+    if (!session && env.E2E_BYPASS_AUTH !== "true") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const searchParams = request.nextUrl.searchParams;

@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { NextRequest, NextResponse } from "next/server"
 
 import { createSupabaseAuthClient } from "@/lib/supabase/server"
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
         }
 
         const supabase = await createSupabaseAuthClient()
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+        const appUrl = env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
         const callbackUrl = `${appUrl}/api/auth/callback/supabase`
         const { error } = await supabase.auth.signUp({
             email,

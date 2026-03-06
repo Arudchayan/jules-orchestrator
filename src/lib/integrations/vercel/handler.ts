@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Vercel Integration Handler
 import type {
   IntegrationHandler,
@@ -167,7 +168,7 @@ class VercelHandler implements IntegrationHandler {
 
   private async fetchBuildLogs(deploymentId: string): Promise<string> {
     const emptyLogs = String();
-    const token = process.env.VERCEL_TOKEN;
+    const token = env.VERCEL_TOKEN;
     if (!token) return emptyLogs;
 
     try {

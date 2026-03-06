@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Discord Integration Handler
 import { safeFetch } from "@/lib/security";
 import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";
@@ -198,7 +199,7 @@ export const discordTemplates = {
     data: {
       sessionId,
       buttons: [
-        { text: "View Session", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
+        { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
       ],
     },
   }),
@@ -214,9 +215,9 @@ export const discordTemplates = {
       buttons: prUrl
         ? [
             { text: "View PR", url: prUrl },
-            { text: "View Session", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
+            { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
           ]
-        : [{ text: "View Session", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }],
+        : [{ text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }],
     },
   }),
 
@@ -228,7 +229,7 @@ export const discordTemplates = {
     data: {
       sessionId,
       buttons: [
-        { text: "View Session", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
+        { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
       ],
     },
   }),
@@ -241,7 +242,7 @@ export const discordTemplates = {
     data: {
       sessionId,
       buttons: [
-        { text: "Review & Approve", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
+        { text: "Review & Approve", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
       ],
     },
   }),
@@ -254,7 +255,7 @@ export const discordTemplates = {
     data: {
       sessionId,
       buttons: sessionId
-        ? [{ text: "View Fix", url: `${process.env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }]
+        ? [{ text: "View Fix", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }]
         : [],
     },
   }),

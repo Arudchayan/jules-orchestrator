@@ -507,3 +507,10 @@ Low risk. Will cause immediate fast-failures on deployment if config is invalid,
 
 **Validation Strategy:**
 Start the server with a missing required variable and verify it crashes immediately with a clear, descriptive error message.
+
+**Status:** ✅ Completed
+- **Date:** 2024-05-14
+- **Implementation Summary:** Implemented a centralized `src/env.ts` file using `@t3-oss/env-nextjs` and `zod` to parse, validate, and type-cast `process.env`. Replaced all direct `process.env` access throughout the codebase with the validated `env` object.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit` and `npm run lint`.
+- **Performance Impact:** Negligible initialization overhead; significantly improves system reliability and type safety.
+- **Risk Notes:** Any missing required environment variable will now properly fail on startup or during build.
