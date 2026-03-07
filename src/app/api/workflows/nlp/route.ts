@@ -4,12 +4,14 @@ import { createWorkflowFromDescription, NLP_EXAMPLES } from "@/lib/workflow-nlp"
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_NAME_LENGTH = 100;
 
 // POST /api/workflows/nlp - Create workflow from natural language
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   // Rate limiting (IP based)
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`nlp:post:${ip}`, RATE_LIMITS.search); // Using search limit (60/min) as it's computationally heavier
@@ -148,7 +150,7 @@ export async function POST(request: NextRequest) {
 }
 
 // GET /api/workflows/nlp/examples - Get example descriptions
-export async function GET() {
+async function GET_HANDLER() {
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -164,3 +166,7 @@ export async function GET() {
     ],
   });
 }
+
+export const POST = withErrorHandler(POST_HANDLER);
+
+export const GET = withErrorHandler(GET_HANDLER);

@@ -3,9 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { calculateSessionMetrics, SessionSummary } from "@/lib/analytics";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 // GET /api/analytics - Get analytics overview
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   try {
     const session = await auth();
     if (!session && process.env.E2E_BYPASS_AUTH !== "true") {
@@ -102,3 +104,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);

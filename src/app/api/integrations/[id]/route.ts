@@ -5,6 +5,8 @@ import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { updateIntegrationSchema, validateBody } from "@/lib/validations";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -15,7 +17,7 @@ function errorResponse(message: string, status: number, headers?: HeadersInit) {
 }
 
 // GET /api/integrations/[id] - Get integration details
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
@@ -92,7 +94,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 }
 
 // PATCH /api/integrations/[id] - Update integration
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
+async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`integrations:patch:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
@@ -197,7 +199,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 }
 
 // DELETE /api/integrations/[id] - Delete integration
-export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(_request);
   const rateLimit = checkRateLimit(`integrations:delete:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
@@ -268,3 +270,9 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     return errorResponse("Failed to delete integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const PATCH = withErrorHandler(PATCH_HANDLER);
+
+export const DELETE = withErrorHandler(DELETE_HANDLER);

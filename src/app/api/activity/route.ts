@@ -4,9 +4,11 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { createActivitySchema, paginationSchema, validateBody, validateQuery } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 // GET /api/activity - Get activity feed
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   // Rate limiting
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`activity:get:${ip}`, RATE_LIMITS.api);
@@ -100,7 +102,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/activity - Log an activity
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   // Rate limiting (stricter for write operations)
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`activity:post:${ip}`, RATE_LIMITS.write);
@@ -174,3 +176,7 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const POST = withErrorHandler(POST_HANDLER);

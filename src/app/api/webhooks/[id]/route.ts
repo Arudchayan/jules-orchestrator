@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
 import { auth } from "@/auth";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -22,7 +24,7 @@ async function getUserId() {
 }
 
 // GET /api/webhooks/[id] - Get webhook details
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
   const userId = await getUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -76,7 +78,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 }
 
 // PATCH /api/webhooks/[id] - Update webhook
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
+async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
   const userId = await getUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -138,7 +140,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 }
 
 // DELETE /api/webhooks/[id] - Delete webhook
-export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
   const userId = await getUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -173,3 +175,9 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     );
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const PATCH = withErrorHandler(PATCH_HANDLER);
+
+export const DELETE = withErrorHandler(DELETE_HANDLER);

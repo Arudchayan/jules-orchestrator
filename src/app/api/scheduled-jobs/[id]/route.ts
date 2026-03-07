@@ -3,12 +3,14 @@ import { auth } from "@/auth";
 import { deleteScheduledJob, updateScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
 import prisma from "@/lib/db";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 interface RouteParams {
     params: Promise<{ id: string }>;
 }
 
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
+async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     const session = await auth();
     if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -72,7 +74,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ job: updated });
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
     const session = await auth();
     if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -118,3 +120,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ deleted: true });
 }
+
+export const PATCH = withErrorHandler(PATCH_HANDLER);
+
+export const DELETE = withErrorHandler(DELETE_HANDLER);

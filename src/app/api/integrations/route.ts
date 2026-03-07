@@ -5,6 +5,8 @@ import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
@@ -13,7 +15,7 @@ function errorResponse(message: string, status: number, headers?: HeadersInit) {
 }
 
 // GET /api/integrations - List all integrations
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   // Rate limiting
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`integrations:get:${ip}`, RATE_LIMITS.api);
@@ -106,7 +108,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/integrations - Create a new integration
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   // Rate limiting (stricter for write operations)
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`integrations:post:${ip}`, RATE_LIMITS.write);
@@ -177,3 +179,7 @@ export async function POST(request: NextRequest) {
     return errorResponse("Failed to create integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const POST = withErrorHandler(POST_HANDLER);

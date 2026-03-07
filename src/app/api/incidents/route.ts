@@ -1,3 +1,4 @@
+import { withErrorHandler } from "@/lib/api-error-handler";
 // Incident API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
@@ -16,7 +17,7 @@ import {
   combineRateLimits,
 } from "@/lib/rate-limit";
 
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`incidents:get:${ip}`, RATE_LIMITS.api);
   if (!rateLimit.success) {
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`incidents:post:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
@@ -160,3 +161,8 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+
+
+export const GET = withErrorHandler(GET_HANDLER);
+export const POST = withErrorHandler(POST_HANDLER);

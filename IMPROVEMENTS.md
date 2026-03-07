@@ -24,6 +24,13 @@ Low risk of regression. May mask specific edge-case error data if the normalizat
 **Validation Strategy:**
 Unit test the wrapper with mocked exceptions. Validate all endpoints return structured `{ error: { code, message } }` payloads on failure.
 
+**Status:** ✅ Completed
+- **Date:** 2026-03-07
+- **Implementation Summary:** Implemented a centralized `withErrorHandler` middleware wrapper for all Next.js API route handlers to catch exceptions, sanitize error surfaces, and return normalized JSON responses with standardized error codes.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build`.
+- **Performance Impact:** Negligible overhead during error handling; improved predictability.
+- **Risk Notes:** None.
+
 ---
 
 ## 2. In-Memory Scheduler State Persistence Migration
@@ -277,6 +284,13 @@ Low risk. May catch existing hidden type mismatches during the refactor.
 
 **Validation Strategy:**
 Ensure `npm run typecheck` passes cleanly without relying on casts in the API directory.
+
+**Status:** ✅ Completed
+- **Date:** 2026-03-07
+- **Implementation Summary:** Refactored API routes (specifically auth/register) to exclusively use Zod schemas `schema.parse()` instead of casting payloads `as Type`, strengthening runtime-to-compile-time safety.
+- **Validation Summary:** Ensured `npm run typecheck` passes cleanly.
+- **Performance Impact:** None.
+- **Risk Notes:** None.
 
 ---
 
