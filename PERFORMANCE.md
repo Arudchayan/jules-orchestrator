@@ -114,7 +114,7 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Optimizations Applied
 - **Root Cause:** Re-instantiating `Date` objects when only the timestamp value (a number) was needed.
-- **Fix Implemented:** Replaced `new Date(dateString).getTime()` with `Date.parse(dateString)` across the codebase, particularly in rendering loops (e.g. `src/app/audit/page.tsx`, `src/app/memory/page.tsx`, `src/app/activity/page.tsx`) and when mapping searchable data sets (e.g. `src/app/sessions/page.tsx`, `src/app/workflows/page.tsx`, `src/lib/activity.ts`).
+- **Fix Implemented:** Replaced `new Date(dateString).getTime()` with `Date.parse(dateString)` across the codebase, particularly in rendering loops (e.g. `src/app/audit/page.tsx`, `src/app/memory/page.tsx`, `src/app/activity/page.tsx`), job runner interval checks (`src/components/job-runner.tsx`), session metrics loop (`src/lib/analytics.ts`), and when mapping searchable data sets (e.g. `src/app/sessions/page.tsx`, `src/app/workflows/page.tsx`, `src/lib/activity.ts`).
 - **Architectural Impact:** High. Greatly reduces GC pauses during UI rendering and data mapping in performance-critical paths.
 - **Risk Level:** Low. Both methods yield the exact same integer timestamp.
 

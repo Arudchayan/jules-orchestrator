@@ -27,7 +27,7 @@ export function JobRunner() {
 
                 if (isDue(job.cron, now)) {
                     // Check if we haven't already run this job this minute (simple protection)
-                    const lastRunTime = job.lastRun ? new Date(job.lastRun).getTime() : 0;
+                    const lastRunTime = job.lastRun ? Date.parse(job.lastRun) : 0;
                     const timeSinceLastRun = now.getTime() - lastRunTime;
 
                     if (timeSinceLastRun > 60000) {
