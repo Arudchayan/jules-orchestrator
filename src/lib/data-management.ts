@@ -1,4 +1,4 @@
-import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill, type Runbook } from "./store";
+import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill, type Runbook, type AlertRule } from "./store";
 
 interface BackupData {
     version: number;
@@ -28,6 +28,13 @@ interface RunbookExportData {
     data: Runbook;
 }
 
+
+interface AlertRuleExportData {
+    version: number;
+    type: "alertRule";
+    timestamp: string;
+    data: AlertRule;
+}
 interface SkillExportData {
     version: number;
     type: "skill";
@@ -80,6 +87,19 @@ export function exportRunbook(runbook: Runbook): void {
     downloadJson(exportData, filename);
 }
 
+
+export function exportAlertRule(rule: AlertRule): void {
+    const exportData: AlertRuleExportData = {
+        version: BACKUP_VERSION,
+        type: "alertRule",
+        timestamp: new Date().toISOString(),
+        data: rule,
+    };
+
+    const filename = `alert-${rule.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
 export function exportSkill(skill: CustomSkill): void {
     const exportData: SkillExportData = {
         version: BACKUP_VERSION,
@@ -115,7 +135,7 @@ export function validateImportData(json: unknown): json is BackupData {
     if (!data.data || typeof data.data !== "object") return false;
 
     // Check if it's a full backup
-    if (data.type === "workflow" || data.type === "runbook") return false;
+    if (data.type === "workflow" || data.type === "runbook" || data.type === "alertRule") return false;
 
     const d = data.data;
     return (
@@ -158,6 +178,23 @@ function validateRunbookImport(json: unknown): json is RunbookExportData {
         Array.isArray(data.data.steps) &&
         Array.isArray(data.data.alertIds) &&
         Array.isArray(data.data.scheduleIds)
+    );
+}
+
+
+function validateAlertRuleImport(json: unknown): json is AlertRuleExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "alertRule" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        Array.isArray(data.data.conditions) &&
+        Array.isArray(data.data.escalations)
     );
 }
 
@@ -365,5 +402,80 @@ export function importSkill(jsonData: string): { success: boolean; message: stri
     } catch (e) {
         console.error("Skill import failed:", e);
         return { success: false, message: "Failed to parse skill file." };
+    }
+}
+
+
+export function duplicateAlertRule(rule: AlertRule): { success: boolean; message: string; ruleId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newRuleId = crypto.randomUUID();
+        const newConditions = rule.conditions.map(condition => ({
+            ...condition,
+            id: crypto.randomUUID(),
+        }));
+        const newEscalations = rule.escalations.map(escalation => ({
+            ...escalation,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRule: AlertRule = {
+            ...rule,
+            id: newRuleId,
+            name: `${rule.name} (Copy)`,
+            conditions: newConditions,
+            escalations: newEscalations,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addAlertRule(newRule);
+
+        return { success: true, message: "Alert rule duplicated successfully.", ruleId: newRule.id };
+    } catch (e) {
+        console.error("Alert rule duplication failed:", e);
+        return { success: false, message: "Failed to duplicate alert rule." };
+    }
+}
+
+
+export function importAlertRule(jsonData: string): { success: boolean; message: string; ruleId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateAlertRuleImport(parsed)) {
+            return { success: false, message: "Invalid alert rule file format." };
+        }
+
+        const rule = parsed.data;
+        const store = useAppStore.getState();
+
+        const newRuleId = crypto.randomUUID();
+        const newConditions = rule.conditions.map((condition: any) => ({
+            ...condition,
+            id: crypto.randomUUID(),
+        }));
+        const newEscalations = rule.escalations.map((escalation: any) => ({
+            ...escalation,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRule: AlertRule = {
+            ...rule,
+            id: newRuleId,
+            name: `${rule.name} (Imported)`,
+            conditions: newConditions,
+            escalations: newEscalations,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addAlertRule(newRule);
+
+        return { success: true, message: "Alert rule imported successfully.", ruleId: newRule.id };
+    } catch (e) {
+        console.error("Alert rule import failed:", e);
+        return { success: false, message: "Failed to parse alert rule file." };
     }
 }

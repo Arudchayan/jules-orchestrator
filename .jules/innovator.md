@@ -44,3 +44,8 @@ Prevention: When building complex, nested collection items that might need to be
 Opportunity: Custom Skills are significant pieces of logic (code) that users may want to share or back up. While duplication existed, Export/Import was missing from Skills, breaking the consistency established by Workflows, Templates, and Runbooks.
 Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
 Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.
+
+2026-03-07 — Alert Rules Export/Import/Duplicate & Search Parity
+Opportunity: The Alert Rules page lacked the standard collection-view features present on other pages like Workflows, Runbooks, and Templates. Adding Export, Import, Duplicate, and Search brings the UX to parity.
+Learning: When adding search capabilities via `useMemo` indexing (`_searchIndex`), any optional text fields on the entity (like `rule.message`) must be safely coalesced to a string (e.g. `(rule.message || "")`) before concatenation and lowercasing to avoid TypeScript build errors and runtime null reference exceptions. Also, ensure throwaway scripting files (like `patch.js`) are safely removed to prevent repository pollution.
+Prevention: Validate entity properties when creating search indices to ensure null safety, and strictly clean up any generation scripts from the file system.

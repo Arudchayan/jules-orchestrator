@@ -1,6 +1,9 @@
 "use client"
 
-import { AlertCircle, Plus, Trash2 } from "lucide-react"
+import { AlertCircle, Plus, Trash2, Search, Download, CopyPlus, Upload } from "lucide-react"
+import { useMemo, useState, useRef } from "react"
+import { toast } from "sonner"
+import { exportAlertRule, importAlertRule, duplicateAlertRule } from "@/lib/data-management"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
@@ -61,6 +64,24 @@ const createCondition = (overrides: Partial<AlertCondition> = {}): AlertConditio
 export default function AlertsPage() {
   const { alertRules, addAlertRule, updateAlertRule, removeAlertRule } = useAppStore()
 
+  const [searchQuery, setSearchQuery] = useState("")
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const searchableAlertRules = useMemo(() => {
+    return alertRules.map((rule) => ({
+      ...rule,
+      _searchIndex: (rule.name + " " + (rule.message || "")).toLowerCase()
+    }))
+  }, [alertRules])
+
+  const filteredAlertRules = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return searchableAlertRules.filter((rule) => {
+      return rule._searchIndex.includes(query)
+    })
+  }, [searchableAlertRules, searchQuery])
+
+
   const handleAddRule = () => {
     const now = new Date().toISOString()
     const newRule: AlertRule = {
@@ -93,6 +114,46 @@ export default function AlertsPage() {
       condition.id === conditionId ? { ...condition, ...updates } : condition
     )
     updateRule(rule.id, { conditions })
+  }
+
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = importAlertRule(text)
+
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to read alert rule file")
+    } finally {
+      if (e.target) e.target.value = ""
+    }
+  }
+
+  const handleExport = (rule: AlertRule) => {
+    exportAlertRule(rule)
+  }
+
+  const handleDuplicate = (rule: AlertRule, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const result = duplicateAlertRule(rule)
+    if (result.success) {
+      toast.success(result.message)
+    } else {
+      toast.error(result.message)
+    }
   }
 
   const removeCondition = (rule: AlertRule, conditionId: string) => {
@@ -146,11 +207,41 @@ export default function AlertsPage() {
         title="Alert Rules"
         description="Build if/then rules to route alerts, fan out across channels, and escalate when needed."
       >
-        <Button onClick={handleAddRule}>
-          <Plus className="mr-2 h-4 w-4" />
-          New rule
-        </Button>
+
+        <div className="flex gap-2">
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            accept=".json"
+            onChange={handleFileChange}
+          />
+          <Button variant="outline" onClick={handleImportClick}>
+            <Upload className="mr-2 h-4 w-4" />
+            Import
+          </Button>
+          <Button onClick={handleAddRule}>
+            <Plus className="mr-2 h-4 w-4" />
+            New rule
+          </Button>
+        </div>
+
       </PageHeader>
+
+
+      {alertRules.length > 0 && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search alert rules..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full md:w-[300px]"
+            />
+          </div>
+        </div>
+      )}
 
       {alertRules.length === 0 ? (
         <EmptyState
@@ -166,8 +257,13 @@ export default function AlertsPage() {
         />
       ) : (
         <div className="space-y-6">
-          {alertRules.map((rule) => (
-            <Card key={rule.id}>
+          {filteredAlertRules.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              No alert rules found matching "{searchQuery}"
+            </div>
+          ) : (
+          filteredAlertRules.map((rule) => (
+            <Card key={rule.id} className="group">
               <CardHeader className="gap-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex-1 space-y-2">
@@ -187,14 +283,37 @@ export default function AlertsPage() {
                       />
                       Enabled
                     </label>
+
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button
-                      variant="ghost"
                       size="icon"
-                      onClick={() => removeAlertRule(rule.id)}
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-foreground"
+                      aria-label={`Export alert rule ${rule.name}`}
+                      onClick={() => handleExport(rule)}
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-primary"
+                      aria-label={`Duplicate alert rule ${rule.name}`}
+                      onClick={(e) => handleDuplicate(rule, e)}
+                    >
+                      <CopyPlus className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="text-muted-foreground hover:text-destructive"
                       aria-label="Remove rule"
+                      onClick={() => removeAlertRule(rule.id)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
+                  </div>
+
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -416,7 +535,8 @@ export default function AlertsPage() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          ))
+          )}
         </div>
       )}
     </div>
