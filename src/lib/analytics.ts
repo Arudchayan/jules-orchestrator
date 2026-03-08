@@ -141,13 +141,13 @@ export function calculateSessionMetrics(
     // Optimized: Pre-calculate timestamp to avoid redundant getTime() calls and checks
     const createdAtTime = session.createdAt instanceof Date
       ? session.createdAt.getTime()
-      : new Date(session.createdAt).getTime();
+      : Date.parse(session.createdAt as unknown as string);
 
     // Duration
     if (session.state === "COMPLETED" && session.completedAt) {
       const completedAtTime = session.completedAt instanceof Date
         ? session.completedAt.getTime()
-        : new Date(session.completedAt).getTime();
+        : Date.parse(session.completedAt as unknown as string);
       totalDuration += (completedAtTime - createdAtTime) / 1000;
       completedWithDurationCount++;
     }
