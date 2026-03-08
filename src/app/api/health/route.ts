@@ -3,9 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { codebaseHealthService, type HealthMetrics } from "@/lib/codebase-health";
 import { auth } from "@/auth";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 // GET /api/health - Get health overview for all repos
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -95,7 +97,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/health - Record new health measurement
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -136,3 +138,7 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const POST = withErrorHandler(POST_HANDLER);

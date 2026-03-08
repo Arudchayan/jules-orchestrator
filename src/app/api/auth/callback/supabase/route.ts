@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { createSupabaseAuthClient } from "@/lib/supabase/server"
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function GET(request: NextRequest) {
+
+async function GET_HANDLER(request: NextRequest) {
     const redirectUrl = new URL("/login", request.nextUrl)
     redirectUrl.searchParams.set("verified", "1")
 
@@ -21,3 +23,5 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.redirect(redirectUrl)
 }
+
+export const GET = withErrorHandler(GET_HANDLER);

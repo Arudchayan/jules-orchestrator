@@ -2,13 +2,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
 // POST /api/approvals/[id]/approve
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
     const session = await auth();
@@ -136,3 +138,5 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
   }
 }
+
+export const POST = withErrorHandler(POST_HANDLER);

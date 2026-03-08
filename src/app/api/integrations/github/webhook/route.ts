@@ -4,9 +4,11 @@ import prisma from "@/lib/db";
 import { githubActionsHandler } from "@/lib/integrations/github/handler";
 import { decryptConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 // POST /api/integrations/github/webhook
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:github:${getClientIp(request)}`, RATE_LIMITS.webhook);
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rateLimit) });
@@ -383,3 +385,5 @@ async function handleVulnerability(
 
   return NextResponse.json({ success: true, message: "Vulnerability tracked" });
 }
+
+export const POST = withErrorHandler(POST_HANDLER);

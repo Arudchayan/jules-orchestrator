@@ -3,13 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { verifyHmacSignature } from "@/lib/integrations/utils";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
 // POST /api/webhooks/[id]/trigger - Trigger a webhook
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
   // Rate limiting for webhook endpoints
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhook:trigger:${ip}`, RATE_LIMITS.webhook);
@@ -228,3 +230,5 @@ async function logInvocation(
     console.error("Failed to log webhook invocation:", error);
   }
 }
+
+export const POST = withErrorHandler(POST_HANDLER);

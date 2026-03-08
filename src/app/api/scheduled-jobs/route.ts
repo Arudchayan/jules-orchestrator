@@ -3,8 +3,10 @@ import { auth } from "@/auth";
 import { createScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
 import prisma from "@/lib/db";
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function GET() {
+
+async function GET_HANDLER() {
     const session = await auth();
     if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -34,7 +36,7 @@ export async function GET() {
     return NextResponse.json({ jobs: authorizedJobs });
 }
 
-export async function POST(request: Request) {
+async function POST_HANDLER(request: Request) {
     const session = await auth();
     if (!session || !session.user?.email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -79,3 +81,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ job: created }, { status: 201 });
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const POST = withErrorHandler(POST_HANDLER);

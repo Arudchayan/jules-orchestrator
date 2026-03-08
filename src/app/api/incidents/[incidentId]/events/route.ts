@@ -1,3 +1,4 @@
+import { withErrorHandler } from "@/lib/api-error-handler";
 // Incident timeline events API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
@@ -19,7 +20,7 @@ interface RouteParams {
   }>;
 }
 
-export async function GET(request: NextRequest, { params }: RouteParams) {
+async function GET_HANDLER(request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`incidents:events:get:${ip}`, RATE_LIMITS.api);
   if (!rateLimit.success) {
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
+async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`incidents:events:post:${ip}`, RATE_LIMITS.write);
   if (!rateLimit.success) {
@@ -128,3 +129,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
   }
 }
+
+
+
+export const GET = withErrorHandler(GET_HANDLER);
+export const POST = withErrorHandler(POST_HANDLER);

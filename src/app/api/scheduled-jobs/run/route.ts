@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { runScheduledJobs } from "@/lib/scheduled-jobs";
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function POST() {
+
+async function POST_HANDLER() {
     const session = await auth();
     if (!session) {
         // If no session, check for a secret header (for cron jobs)
@@ -12,3 +14,5 @@ export async function POST() {
     const result = runScheduledJobs();
     return NextResponse.json(result);
 }
+
+export const POST = withErrorHandler(POST_HANDLER);

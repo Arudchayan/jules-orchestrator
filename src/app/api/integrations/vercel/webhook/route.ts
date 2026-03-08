@@ -4,9 +4,11 @@ import prisma from "@/lib/db";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import { decryptConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 // POST /api/integrations/vercel/webhook
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:vercel:${getClientIp(request)}`, RATE_LIMITS.webhook);
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rateLimit) });
@@ -178,3 +180,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = withErrorHandler(POST_HANDLER);

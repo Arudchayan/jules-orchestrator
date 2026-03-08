@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { auth } from "@/auth"
 import prisma from "@/lib/db"
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 type SearchResult = {
   id: string
@@ -25,7 +27,7 @@ const TYPE_MAP: Record<string, SearchResult["type"]> = {
 
 const MAX_RESULTS_PER_TYPE = 20
 
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   const session = await auth()
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -186,3 +188,5 @@ export async function GET(request: NextRequest) {
     },
   })
 }
+
+export const GET = withErrorHandler(GET_HANDLER);

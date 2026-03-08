@@ -5,11 +5,13 @@ import { generateWebhookSecret } from "@/lib/integrations/utils";
 import { auth } from "@/auth";
 import { createWebhookSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
+
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
 
 // GET /api/webhooks - List all webhooks
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   // Rate limiting
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhooks:get:${ip}`, RATE_LIMITS.api);
@@ -95,7 +97,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/webhooks - Create a new webhook
-export async function POST(request: NextRequest) {
+async function POST_HANDLER(request: NextRequest) {
   // Rate limiting (stricter for write operations)
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`webhooks:post:${ip}`, RATE_LIMITS.write);
@@ -185,3 +187,7 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = withErrorHandler(GET_HANDLER);
+
+export const POST = withErrorHandler(POST_HANDLER);

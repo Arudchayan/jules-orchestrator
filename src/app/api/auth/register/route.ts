@@ -1,20 +1,18 @@
+import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server"
 
 import { createSupabaseAuthClient } from "@/lib/supabase/server"
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function POST(request: NextRequest) {
-    try {
-        const body = (await request.json()) as { email?: string; password?: string }
-        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
-        const password = typeof body.password === "string" ? body.password : ""
 
-        if (!email || !password) {
-            return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
-        }
-
-        if (password.length < 6) {
-            return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 })
-        }
+async function POST_HANDLER(request: NextRequest) {
+            const schema = z.object({
+            email: z.string().email(),
+            password: z.string().min(6)
+        });
+        const body = schema.parse(await request.json());
+        const email = body.email.trim().toLowerCase();
+        const password = body.password;
 
         const supabase = await createSupabaseAuthClient()
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
@@ -30,8 +28,6 @@ export async function POST(request: NextRequest) {
         }
 
         return NextResponse.json({ success: true })
-    } catch (err) {
-        console.error("[Register] Unexpected error:", err)
-        return NextResponse.json({ error: "Failed to register account" }, { status: 500 })
-    }
 }
+
+export const POST = withErrorHandler(POST_HANDLER);
