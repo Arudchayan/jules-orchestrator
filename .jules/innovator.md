@@ -44,3 +44,8 @@ Prevention: When building complex, nested collection items that might need to be
 Opportunity: Custom Skills are significant pieces of logic (code) that users may want to share or back up. While duplication existed, Export/Import was missing from Skills, breaking the consistency established by Workflows, Templates, and Runbooks.
 Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
 Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.
+
+2026-03-06 — Alert Rules Export/Import, Duplication & Search
+Opportunity: Alert Rules configure critical routing and escalations. They were missing the Export/Import, Duplication, and Search functionalities that exist for other complex entity collections like Workflows, Templates, Runbooks, and Skills. This broke the consistency and constrained users needing to backup rules or quickly create variants.
+Learning: Applying the established patterns (`useMemo` for search string concatenation, `crypto.randomUUID()` for regenerating nested step IDs during import/duplication) ensures a consistent, functional UX across all collection management pages. Alert Rule duplication requires generating new IDs not only for the rule itself but also its nested `conditions` and `escalations`.
+Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
