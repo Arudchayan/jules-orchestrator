@@ -130,3 +130,30 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to always prefer `Date.parse(string)` over `new Date(string).getTime()` when only the numeric timestamp is needed, avoiding unnecessary object instantiation.
+
+## React Hook Optimization (Dependency Accuracy)
+### Baseline Metrics
+- In `src/app/workflows/page.tsx`, filtering workflows caused warnings regarding missing dependencies (`searchableWorkflows`).
+- Sorting operations occasionally referenced stale state if `searchableWorkflows` updated but `workflows` did not trigger a re-render appropriately.
+
+### Identified Bottlenecks
+- **Frontend Issues: State & Data Problems:** Stale closures and unnecessary re-evaluations triggered by using `workflows` directly in a hook where the actual derived dependency (`searchableWorkflows`) was being used for sorting and filtering.
+
+### Optimizations Applied
+- **Root Cause:** React hooks relying on a mapped array without including it in the dependency list.
+- **Fix Implemented:** Replaced `workflows` with `searchableWorkflows` in the dependency array of the `filteredWorkflows` memoized hook in `src/app/workflows/page.tsx`.
+- **Architectural Impact:** Low but crucial for correctness. Eliminates linter warnings and prevents potential stale closures during list filtering/sorting, ensuring UI updates are synchronized with the memoized data structures.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Eliminated React hook exhaustive-deps warning.
+- Ensures O(1) correctness when filtering large lists that depend on memoized mapping layers.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- Missing hook dependencies remain an anti-pattern. Linters should be strictly enforced in CI.
+
+### Guardrails
+- React hooks must strictly adhere to `eslint-plugin-react-hooks` rules. Any missing dependency must be explicitly resolved by adding it to the array or decoupling the state.
