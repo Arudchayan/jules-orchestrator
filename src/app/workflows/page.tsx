@@ -177,7 +177,7 @@ export default function WorkflowsPage() {
         }
         return 0
       })
-  }, [workflows, searchQuery, sortBy])
+  }, [searchableWorkflows, searchQuery, sortBy])
 
   const handleCreate = () => {
     if (!name) return
