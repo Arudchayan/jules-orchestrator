@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { createWebhookSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { env } from "@/env";
 
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
@@ -175,7 +176,7 @@ async function POST_HANDLER(request: NextRequest) {
       {
         webhook,
         // Return full secret only on creation
-        triggerUrl: `${process.env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
+        triggerUrl: `${env.NEXT_PUBLIC_APP_URL || ""}/api/webhooks/${webhook.id}/trigger`,
       },
       { headers: rateLimitHeaders(activeRateLimit) }
     );

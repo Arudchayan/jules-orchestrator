@@ -5,6 +5,7 @@ import type {
   AutoFixRequest,
 } from "../types";
 import { verifyHmacSignature, buildAutoFixPrompt, parseErrorLogs } from "../utils";
+import { env } from "@/env";
 
 interface GitHubWorkflowRunPayload {
   action: "completed" | "requested" | "in_progress";
@@ -370,7 +371,7 @@ Please update the dependency to a safe version. Make sure to:
 
   private async fetchWorkflowLogs(owner: string, repo: string, runId: string): Promise<string> {
     const emptyLogs = String();
-    const token = process.env.GITHUB_TOKEN;
+    const token = env.GITHUB_TOKEN;
     if (!token) return emptyLogs;
 
     const parsedRunId = Number.parseInt(runId, 10);

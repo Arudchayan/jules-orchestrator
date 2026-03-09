@@ -521,3 +521,10 @@ Low risk. Will cause immediate fast-failures on deployment if config is invalid,
 
 **Validation Strategy:**
 Start the server with a missing required variable and verify it crashes immediately with a clear, descriptive error message.
+
+**Status:** ✅ Completed
+- **Date:** 2026-03-07
+- **Implementation Summary:** Implemented `src/env.ts` with Zod and `@t3-oss/env-nextjs` for centralized validation. Replaced `process.env` with `env` across the application, and enforced this programmatically via a custom ESLint `no-restricted-properties` rule.
+- **Validation Summary:** Verified via passing `npm run typecheck`, `npm run test:unit`, and `npm run lint`. Missing critical server-side variables now cause immediate startup failure with descriptive errors.
+- **Performance Impact:** None; improves deployment safety.
+- **Risk Notes:** Ensure local `.env` and platform environment settings align exactly with schema definitions.

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { createSupabaseAuthClient } from "@/lib/supabase/server"
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { env } from "@/env";
 
 
 async function POST_HANDLER(request: NextRequest) {
@@ -15,7 +16,7 @@ async function POST_HANDLER(request: NextRequest) {
         const password = body.password;
 
         const supabase = await createSupabaseAuthClient()
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
+        const appUrl = env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin
         const callbackUrl = `${appUrl}/api/auth/callback/supabase`
         const { error } = await supabase.auth.signUp({
             email,

@@ -4,6 +4,13 @@ import { GET, PATCH } from './route';
 import { NextRequest } from 'next/server';
 import prisma from '@/lib/db';
 
+vi.mock('@/env', () => ({
+  env: {
+    NODE_ENV: 'test',
+    INTEGRATION_CONFIG_ENCRYPTION_KEY: 'test-key',
+  }
+}));
+
 // Mock the auth module
 vi.mock('@/auth', () => ({
   auth: vi.fn(),

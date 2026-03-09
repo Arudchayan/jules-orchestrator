@@ -214,7 +214,7 @@ ${secrets
 
 Required actions:
 1. Remove the secret values from the files
-2. Replace with environment variable references (e.g., process.env.API_KEY)
+2. Replace with environment variable references (e.g., env.API_KEY)
 3. Add the environment variables to .env.example (without actual values)
 4. Update any documentation about required environment variables
 5. Ensure .env files are in .gitignore

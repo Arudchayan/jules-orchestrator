@@ -4,12 +4,13 @@ import Google from "next-auth/providers/google"
 import { createClient } from "@supabase/supabase-js"
 
 import prisma from "@/lib/db"
+import { env } from "@/env"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
     trustHost: true,
-    secret: process.env.AUTH_SECRET || (process.env.NODE_ENV !== "production" ? "local-dev-auth-secret" : undefined),
+    secret: env.AUTH_SECRET || (env.NODE_ENV !== "production" ? "local-dev-auth-secret" : undefined),
     providers: [
-        ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET ? [Google] : []),
+        ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET ? [Google] : []),
         Credentials({
             name: "Email and Password",
             credentials: {
@@ -24,8 +25,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                     return null
                 }
 
-                const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-                const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+                const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL
+                const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
                 if (!supabaseUrl || !supabaseAnonKey) {
                     return null

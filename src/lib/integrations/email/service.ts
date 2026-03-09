@@ -1,6 +1,7 @@
 // Email Digest & Alerts Service
 import prisma from "@/lib/db";
 import { sendEmail, type EmailTemplate } from "./transport";
+import { env } from "@/env";
 
 export { sendEmail, type EmailTemplate };
 
@@ -102,7 +103,7 @@ export function buildDailyDigestEmail(data: DigestData): EmailTemplate {
           
           <div class="footer">
             <p>You're receiving this because you have email digests enabled.</p>
-            <p><a href="${process.env.NEXT_PUBLIC_APP_URL}/settings" style="color: #6366f1;">Manage preferences</a></p>
+            <p><a href="${env.NEXT_PUBLIC_APP_URL}/settings" style="color: #6366f1;">Manage preferences</a></p>
           </div>
         </div>
       </body>

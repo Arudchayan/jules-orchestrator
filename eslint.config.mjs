@@ -15,6 +15,44 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+      "no-restricted-properties": [
+        "error",
+        {
+          "object": "process",
+          "property": "env",
+          "message": "Use `import { env } from '@/env'` instead to ensure validated types."
+        }
+      ],
+    },
+  },
+  {
+    files: ["src/env.ts"],
+    rules: {
+      "no-restricted-properties": "off",
+    },
+  },
+  {
+    files: ["scripts/**/*"],
+    rules: {
+      "no-restricted-properties": "off",
+    },
+  },
+  {
+    files: ["next.config.ts"],
+    rules: {
+      "no-restricted-properties": "off",
+    },
+  },
+  {
+    files: ["playwright.config.ts"],
+    rules: {
+      "no-restricted-properties": "off",
+    },
+  },
+  {
+    files: ["vitest.config.ts"],
+    rules: {
+      "no-restricted-properties": "off",
     },
   },
   // Override default ignores of eslint-config-next.
