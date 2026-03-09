@@ -1,5 +1,6 @@
 import { auth } from "@/auth"
 import { NextResponse } from "next/server"
+import { env } from "@/env"
 
 const authMiddleware = auth((req) => {
     const isLoggedIn = !!req.auth
@@ -24,7 +25,7 @@ export default function middleware(...args: Parameters<typeof authMiddleware>) {
     // Allow deterministic local E2E/perf runs without external OAuth.
     // Guarded by hostname to reduce the risk of accidental use in real deployments.
     const isLocalhost = req.nextUrl.hostname === "localhost" || req.nextUrl.hostname === "127.0.0.1"
-    if (process.env.E2E_BYPASS_AUTH === "true" && isLocalhost) {
+    if (env.E2E_BYPASS_AUTH === "true" && isLocalhost) {
         return NextResponse.next()
     }
 

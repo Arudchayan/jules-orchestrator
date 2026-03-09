@@ -4,13 +4,14 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { calculateSessionMetrics, SessionSummary } from "@/lib/analytics";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { env } from "@/env";
 
 
 // GET /api/analytics - Get analytics overview
 async function GET_HANDLER(request: NextRequest) {
   try {
     const session = await auth();
-    if (!session && process.env.E2E_BYPASS_AUTH !== "true") {
+    if (!session && env.E2E_BYPASS_AUTH !== "true") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const searchParams = request.nextUrl.searchParams;
