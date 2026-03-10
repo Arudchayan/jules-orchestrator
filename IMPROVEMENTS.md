@@ -189,6 +189,14 @@ Low risk. May require careful handling of intentional loops if "retry" semantics
 **Validation Strategy:**
 Unit tests with cyclic and acyclic graph definitions ensuring validation throws only on true cycles.
 
+**Status:** ✅ Completed
+- **Date:** 2026-03-10
+- **Implementation Summary:** Implemented a DFS recursion stack tracking algorithm in `src/lib/workflow-engine.cycle-detector.ts` to detect loops in workflows. Integrated this cycle check inside the `addWorkflow` and `updateWorkflow` operations of the global Zustand store to reject cycles immediately. Similarly updated the `POST /api/workflows/nlp` route to prevent saving and creating cyclic natural language generation workflows.
+- **Validation Summary:** Wrote specific test cases in `src/lib/workflow-engine.test.ts` to ensure workflows with cycles throw errors during creation rather than running until maximum execution limit is reached. Tested via `npm run test:unit`.
+- **Performance Impact:** O(V + E) complexity algorithm checking when modifying workflows adds negligible CPU overhead but effectively eliminates the infinite execution loop risks in backend servers and client executions.
+- **Risk Notes:** Intentional looping using "next step" is no longer supported, users must use explicit "Retry" step types or configurations for loop semantics if supported in the future.
+- **Observability Hooks Added:** None directly. Errors are surfaced plainly on rejection.
+
 ---
 
 ## 8. Client-Side Rate Limiting Synchronization

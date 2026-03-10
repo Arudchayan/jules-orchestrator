@@ -172,27 +172,29 @@ describe("Workflow Engine", () => {
     expect(toast.info).toHaveBeenCalledWith("Step 2", expect.anything());
   });
 
-  it("should handle loops with max steps limit", async () => {
-     const workflow: Workflow = {
+  it("should reject workflows with cycles during creation", async () => {
+    const cyclicWorkflow = {
       id: "wf-loop",
-      name: "Loop",
+      name: "Loop Workflow",
       steps: [
         {
-          id: "step-1",
-          type: "notification",
-          config: { message: "Loop" },
-          nextStepId: "step-1", // Self loop
+          id: "step1",
+          type: "delay",
+          config: { delay: 1 },
+          nextStepId: "step2",
+        },
+        {
+          id: "step2",
+          type: "delay",
+          config: { delay: 1 },
+          nextStepId: "step1",
         },
       ],
-      createdAt: "",
-      updatedAt: "",
-    };
+    } as Workflow;
 
-    useAppStore.getState().addWorkflow(workflow);
-    await useAppStore.getState().runWorkflow("wf-loop");
-
-    // Should run 100 times then stop
-    expect(toast.info).toHaveBeenCalledTimes(100);
+    expect(() => {
+      useAppStore.getState().addWorkflow(cyclicWorkflow);
+    }).toThrow("Workflow contains infinite loops (cycles) and cannot be saved.");
   });
 
   it("should evaluate $lastSessionState correctly", async () => {

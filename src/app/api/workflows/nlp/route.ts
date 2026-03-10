@@ -1,5 +1,6 @@
 // Natural Language Workflow API
 import { NextRequest, NextResponse } from "next/server";
+import { hasCycles } from "@/lib/workflow-engine.cycle-detector";
 import { createWorkflowFromDescription, NLP_EXAMPLES } from "@/lib/workflow-nlp";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
@@ -82,6 +83,13 @@ async function POST_HANDLER(request: NextRequest) {
           errors: result.errors,
           suggestions: result.suggestions,
         },
+        { status: 400, headers: rateLimitHeaders(activeRateLimit) }
+      );
+    }
+
+    if (result.workflow && hasCycles(result.workflow)) {
+      return NextResponse.json(
+        { error: "Generated workflow contains infinite loops (cycles) and cannot be executed." },
         { status: 400, headers: rateLimitHeaders(activeRateLimit) }
       );
     }

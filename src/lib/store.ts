@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { hasCycles } from "./workflow-engine.cycle-detector";
 import { persist } from "zustand/middleware";
 import { toast } from "sonner";
 import { getLastRun, getNextRun } from "./scheduler";
@@ -265,14 +266,29 @@ export const useAppStore = create<AppState>()(
             // Workflows
             workflows: [],
             setWorkflows: (workflows) => set({ workflows }),
-            addWorkflow: (workflow) =>
-                set((state) => ({ workflows: [...state.workflows, workflow] })),
-            updateWorkflow: (id, updates) =>
-                set((state) => ({
-                    workflows: state.workflows.map((w) =>
-                        w.id === id ? { ...w, ...updates } : w
-                    ),
-                })),
+            addWorkflow: (workflow) => {
+                if (hasCycles(workflow)) {
+                    throw new Error("Workflow contains infinite loops (cycles) and cannot be saved.");
+                }
+                set((state) => ({ workflows: [...state.workflows, workflow] }));
+            },
+            updateWorkflow: (id, updates) => {
+                set((state) => {
+                    const currentWorkflow = state.workflows.find(w => w.id === id);
+                    if (currentWorkflow) {
+                        const updatedWorkflow = { ...currentWorkflow, ...updates };
+                        if (hasCycles(updatedWorkflow)) {
+                            throw new Error("Workflow contains infinite loops (cycles) and cannot be saved.");
+                        }
+                    }
+
+                    return {
+                        workflows: state.workflows.map((w) =>
+                            w.id === id ? { ...w, ...updates } : w
+                        ),
+                    };
+                });
+            },
             removeWorkflow: (id) =>
                 set((state) => ({
                     workflows: state.workflows.filter((w) => w.id !== id),
