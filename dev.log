@@ -10,17 +10,19 @@
 
  ✓ Starting...
  ○ Compiling middleware ...
- ✓ Compiled middleware in 1014ms
- ✓ Ready in 2.6s
+ ✓ Compiled middleware in 1627ms
+ ✓ Ready in 3.3s
 WARN: DATABASE_URL is not defined. Database connections will fail.
- ○ Compiling / ...
- ✓ Compiled / in 8.2s
- GET / 200 in 9442ms
- ○ Compiling /alerts ...
- GET /alerts 200 in 2792ms
- ✓ Compiled /alerts in 2.9s
+ ○ Compiling /incidents ...
+ ✓ Compiled /incidents in 11.1s
+ GET /incidents 200 in 13077ms
+ ○ Compiling /api/auth/[...nextauth] ...
+ ✓ Compiled /api/auth/[...nextauth] in 3s
 WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /api/auth/session 200 in 3832ms
+ GET /api/incidents 200 in 3481ms
 WARN: DATABASE_URL is not defined. Database connections will fail.
- GET /api/auth/session 200 in 1403ms
- GET /api/auth/session 200 in 355ms
+ GET /incidents 200 in 460ms
+ GET /api/auth/session 200 in 394ms
+ GET /api/auth/session 200 in 343ms
 WARN: DATABASE_URL is not defined. Database connections will fail.

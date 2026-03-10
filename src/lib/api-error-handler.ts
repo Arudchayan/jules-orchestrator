@@ -11,8 +11,10 @@ export interface ApiErrorResponse {
 }
 
 export function withErrorHandler(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   handler: (...args: any[]) => Promise<NextResponse | Response> | NextResponse | Response
 ) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return async (...args: any[]): Promise<NextResponse | Response> => {
     try {
       return await handler(...args);
@@ -25,6 +27,7 @@ export function withErrorHandler(
             error: {
               code: "VALIDATION_ERROR",
               message: "Invalid request payload",
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               details: (error as any).errors,
             },
           },
@@ -62,6 +65,7 @@ export function withErrorHandler(
         );
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const statusCode = (error as any)?.statusCode || (error as any)?.status || 500;
 
       return NextResponse.json(
