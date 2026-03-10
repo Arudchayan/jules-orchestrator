@@ -49,3 +49,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one s
 Opportunity: Alert Rules configure critical routing and escalations. They were missing the Export/Import, Duplication, and Search functionalities that exist for other complex entity collections like Workflows, Templates, Runbooks, and Skills. This broke the consistency and constrained users needing to backup rules or quickly create variants.
 Learning: Applying the established patterns (`useMemo` for search string concatenation, `crypto.randomUUID()` for regenerating nested step IDs during import/duplication) ensures a consistent, functional UX across all collection management pages. Alert Rule duplication requires generating new IDs not only for the rule itself but also its nested `conditions` and `escalations`.
 Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
+
+2026-03-10 — Incidents Search Functionality
+Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
+Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
+Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.

@@ -7,6 +7,7 @@ import {
   Clock,
   Plus,
   RefreshCw,
+  Search,
 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
@@ -147,6 +148,7 @@ export default function IncidentsPage() {
   const queryClient = useQueryClient()
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const [incidentForm, setIncidentForm] = useState({
     title: "",
@@ -175,15 +177,29 @@ export default function IncidentsPage() {
 
   const incidents = useMemo(() => data?.incidents ?? [], [data])
 
+  type SearchableIncident = Incident & { _searchIndex: string }
+  const searchableIncidents: SearchableIncident[] = useMemo(() => {
+    return incidents.map((incident) => ({
+      ...incident,
+      _searchIndex: `${incident.title} ${incident.description || ""} ${incident.status} ${incident.severity}`.toLowerCase(),
+    }))
+  }, [incidents])
+
+  const filteredIncidents = useMemo(() => {
+    if (!searchQuery.trim()) return searchableIncidents
+    const query = searchQuery.toLowerCase().trim()
+    return searchableIncidents.filter((incident) => incident._searchIndex.includes(query))
+  }, [searchableIncidents, searchQuery])
+
   useEffect(() => {
-    if (!selectedIncidentId && incidents.length > 0) {
+    if (!selectedIncidentId && filteredIncidents.length > 0) {
       // Use a timeout to avoid synchronous state updates during render
       const timer = setTimeout(() => {
-        setSelectedIncidentId(incidents[0].id)
+        setSelectedIncidentId(filteredIncidents[0].id)
       }, 0)
       return () => clearTimeout(timer)
     }
-  }, [incidents, selectedIncidentId])
+  }, [filteredIncidents, selectedIncidentId])
 
   const selectedIncident = useMemo(
     () => incidents.find((incident) => incident.id === selectedIncidentId) || null,
@@ -290,9 +306,22 @@ export default function IncidentsPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr]">
         <Card>
           <CardContent className="p-3 md:p-4">
-            <div className="mb-4 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
-              <h2 className="text-sm font-semibold">Active Incidents</h2>
+            <div className="mb-4 flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <h2 className="text-sm font-semibold">Active Incidents</h2>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search incidents..."
+                  aria-label="Search incidents"
+                  className="w-full pl-9 bg-background"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
             </div>
             {isLoading ? (
               <div className="flex items-center justify-center py-10">
@@ -302,9 +331,13 @@ export default function IncidentsPage() {
               <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                 No incidents yet. Create one to start capturing timeline events.
               </div>
+            ) : filteredIncidents.length === 0 ? (
+              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                No incidents match your search.
+              </div>
             ) : (
               <div className="space-y-3">
-                {incidents.map((incident) => (
+                {filteredIncidents.map((incident) => (
                   <button
                     key={incident.id}
                     type="button"
