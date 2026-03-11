@@ -18,14 +18,6 @@ async function POST_HANDLER(request: NextRequest) {
     const payload = await request.text();
     const signature = request.headers.get("x-vercel-signature") || "";
 
-    // Parse the payload
-    let parsedPayload: Record<string, unknown>;
-    try {
-      parsedPayload = JSON.parse(payload);
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
-    }
-
     const integrations = await prisma.integration.findMany({
       where: {
         type: "vercel",
@@ -70,6 +62,14 @@ async function POST_HANDLER(request: NextRequest) {
     }
 
     const integration = matchedIntegration.integration;
+
+    // Parse the payload securely only after signature is verified
+    let parsedPayload: Record<string, unknown>;
+    try {
+      parsedPayload = JSON.parse(payload);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
 
     // Parse the webhook event
     const headers: Record<string, string> = {};
