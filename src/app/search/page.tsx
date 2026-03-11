@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { BookOpen, Bot, Plug, Search, SlidersHorizontal } from "lucide-react"
+import Link from "next/link"
 import { useMemo, useState, type ElementType } from "react"
 
 import { EmptyState } from "@/components/empty-state"
@@ -69,6 +70,19 @@ const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   sessions: "session",
   workflows: "workflow",
   integrations: "integration",
+}
+
+function getResultUrl(type: SearchResult["type"], id: string): string {
+  switch (type) {
+    case "session":
+      return `/sessions/${id}`
+    case "workflow":
+      return `/workflows/${id}`
+    case "integration":
+      return `/integrations`
+    default:
+      return "#"
+  }
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -212,8 +226,9 @@ export default function SearchPage() {
           {results.map((result) => {
             const Icon = TYPE_ICONS[result.type]
             return (
-              <Card key={result.id} className="transition-all hover:border-primary/40">
-                <CardContent className="p-3 md:p-5">
+              <Link key={result.id} href={getResultUrl(result.type, result.id)} className="block">
+                <Card className="h-full transition-all hover:border-primary/40">
+                  <CardContent className="p-3 md:p-5">
                   <div className="flex items-start gap-3 md:gap-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                       <Icon className="h-5 w-5 text-primary" />
@@ -240,8 +255,9 @@ export default function SearchPage() {
                       )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </Link>
             )
           })}
         </div>

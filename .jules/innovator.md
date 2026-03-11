@@ -54,3 +54,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one c
 Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
 Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
 Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.
+
+2026-03-11 — Clickable Search Results
+Opportunity: The `/search` page returned search results in styled `<Card>` elements, but they weren't clickable. Users could find items but had no way to navigate to them, fundamentally breaking the value of the search page.
+Learning: Wrapping results in a Next.js `Link` and dynamically generating paths based on entity type (`/sessions/[id]`, `/workflows/[id]`, `/integrations`) resolves the issue with minimal code overhead.
+Prevention: Always ensure visual elements representing discrete resources (like search results or list items) include proper navigation links rather than just hover states.
