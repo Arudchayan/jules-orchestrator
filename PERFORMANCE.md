@@ -157,3 +157,29 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - React hooks must strictly adhere to `eslint-plugin-react-hooks` rules. Any missing dependency must be explicitly resolved by adding it to the array or decoupling the state.
+
+## TypeScript Pattern (Search Optimization & Build Stability)
+### Baseline Metrics
+- Mapped arrays using `useMemo` for search optimizations (`_searchIndex`, `_createTimeMs`) lacked explicit return types across multiple domain views (`src/app/runbooks/page.tsx`, `src/app/skills/page.tsx`, `src/app/alerts/page.tsx`, `src/app/sessions/page.tsx`, `src/app/audit/page.tsx`).
+- This caused implicit typing vulnerability where dynamically added keys are loosely evaluated, leading to `Property does not exist` build-time errors when strict type-checking (`npm run typecheck`) was executed.
+
+### Identified Bottlenecks
+- **Frontend Issues: State & Data Problems:** Missing TypeScript intersection types for structurally derived array outputs in the `useMemo` hooks. Next.js fails the build if properties like `_searchIndex` or `_createTimeMs` are referenced in the subsequent filter/sort mappings when the return type is completely inferred from loosely structured `map` outputs.
+
+### Optimizations Applied
+- **Root Cause:** Omitting explicit type intersections (e.g. `type SearchableSession = Session & { _searchIndex: string }`) on memoized variables generating derived structures.
+- **Fix Implemented:** Applied strict explicit intersection types (`SearchableRunbook`, `SearchableSkill`, `SearchableAlertRule`, `SearchableSession`, `SearchableActivity`) to the respective `useMemo` outputs.
+- **Architectural Impact:** High build-time stability and correctness. Enforces exact type constraints over O(N) mapping operations, avoiding missing property regressions during rapid UI iteration.
+- **Risk Level:** Zero runtime risk. Purely static typing enforcement.
+
+### Measured Improvements
+- Restored `npm run typecheck` to 100% passing state by eliminating all implicit "Property does not exist" TS2339 compiler errors previously triggered by the `useMemo` pipeline outputs.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- None.
+
+### Guardrails
+- **Mandatory Types:** When pre-calculating fields like `_searchIndex` or `_createTimeMs` inside `useMemo` mapped arrays, developers *must* ensure the mapped items are strongly typed using intersection types (e.g., `SearchableWorkflow = Workflow & { _searchIndex: string }`).

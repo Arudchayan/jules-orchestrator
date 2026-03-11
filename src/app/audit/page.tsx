@@ -154,7 +154,8 @@ export default function AuditLogPage() {
   }, [activitiesWithOriginator, originatorFilters])
 
   // Optimization: Pre-calculate search index to avoid expensive operations during filtering
-  const searchableActivities = useMemo(() => {
+  type SearchableActivity = AuditLogItem & { searchIndex: string }
+  const searchableActivities: SearchableActivity[] = useMemo(() => {
     return filteredByOriginator.map(activity => {
       const metadataText = JSON.stringify(activity.parsedMetadata ?? {})
       const userText = activity.user
