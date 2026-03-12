@@ -8,8 +8,10 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Download,
+  Upload,
 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useRef } from "react"
 
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
@@ -27,6 +29,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "sonner"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { exportIncident, importIncident } from "@/lib/data-management"
 
 interface Incident {
   id: string
@@ -149,6 +159,7 @@ export default function IncidentsPage() {
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [incidentForm, setIncidentForm] = useState({
     title: "",
@@ -285,6 +296,82 @@ export default function IncidentsPage() {
     },
   })
 
+  const importIncidentMutation = useMutation({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mutationFn: async (parsedData: any) => {
+      const response = await fetch("/api/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: parsedData.title,
+          description: parsedData.description,
+          status: parsedData.status,
+          severity: parsedData.severity,
+          startedAt: parsedData.startedAt,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to create incident from import");
+      const { incident } = await response.json();
+
+      // If we have events in the import, try to create them sequentially
+      if (parsedData.timelineEvents && Array.isArray(parsedData.timelineEvents)) {
+          for (const ev of parsedData.timelineEvents) {
+              if (ev.type === "created") continue; // Skip default creation event
+
+              await fetch(`/api/incidents/${incident.id}/events`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                      type: ev.type,
+                      summary: ev.summary,
+                      details: ev.details,
+                      occurredAt: ev.occurredAt,
+                  }),
+              }).catch(err => console.error("Failed to import event:", err));
+          }
+      }
+
+      return incident;
+    },
+    onSuccess: (incident) => {
+      queryClient.invalidateQueries({ queryKey: ["incidents"] });
+      setSelectedIncidentId(incident.id);
+      toast.success("Incident imported successfully");
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Failed to import incident");
+    }
+  });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      try {
+        const content = event.target?.result as string
+        const result = importIncident(content)
+        if (result.success && result.incidentData) {
+            // Append (Imported) to title
+            const importedData = {
+                ...result.incidentData,
+                title: `${result.incidentData.title} (Imported)`
+            };
+            importIncidentMutation.mutate(importedData)
+        } else {
+            toast.error(result.message)
+        }
+      } catch (error) {
+        toast.error("Failed to parse file")
+      }
+    }
+    reader.readAsText(file)
+    // Reset input
+    e.target.value = ""
+  }
+
   const timelineEvents = eventsData?.events ?? []
 
   return (
@@ -293,14 +380,54 @@ export default function IncidentsPage() {
         title="Incident Timeline"
         description="Capture key milestones as incidents unfold, then build postmortems from the timeline."
       >
-        <Button variant="outline" size="sm" onClick={() => refetch()}>
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Refresh
-        </Button>
-        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Incident
-        </Button>
+        <div className="flex gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  Manage
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => refetch()}>
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Refresh
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import Incident
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (selectedIncident) {
+                      const exportData = {
+                        ...selectedIncident,
+                        timelineEvents
+                      };
+                      exportIncident(exportData)
+                    } else {
+                      toast.error("Select an incident to export")
+                    }
+                  }}
+                  disabled={!selectedIncident || eventsLoading}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Export Selected
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button size="sm" onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              New Incident
+            </Button>
+        </div>
+        <input
+          type="file"
+          accept=".json"
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+        />
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr]">

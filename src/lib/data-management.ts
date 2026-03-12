@@ -42,6 +42,15 @@ interface AlertRuleExportData {
     data: AlertRule;
 }
 
+interface IncidentExportData {
+    version: number;
+    type: "incident";
+    timestamp: string;
+    // We export the incident with its events and without count fields since those are computed
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data: any;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -108,6 +117,19 @@ export function exportAlertRule(rule: AlertRule): void {
     };
 
     const filename = `alertrule-${rule.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function exportIncident(incident: any): void {
+    const exportData: IncidentExportData = {
+        version: BACKUP_VERSION,
+        type: "incident",
+        timestamp: new Date().toISOString(),
+        data: incident,
+    };
+
+    const filename = `incident-${incident.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -208,6 +230,22 @@ function validateAlertRuleImport(json: unknown): json is AlertRuleExportData {
         typeof data.data.name === "string" &&
         Array.isArray(data.data.conditions) &&
         Array.isArray(data.data.escalations)
+    );
+}
+
+export function validateIncidentImport(json: unknown): json is IncidentExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "incident" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.title === "string" &&
+        typeof data.data.status === "string" &&
+        typeof data.data.severity === "string"
     );
 }
 
@@ -473,5 +511,22 @@ export function importAlertRule(jsonData: string): { success: boolean; message: 
     } catch (e) {
         console.error("Alert rule import failed:", e);
         return { success: false, message: "Failed to parse alert rule file." };
+    }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function importIncident(jsonData: string): { success: boolean; message: string; incidentData?: any } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateIncidentImport(parsed)) {
+            return { success: false, message: "Invalid incident file format." };
+        }
+
+        const incident = parsed.data;
+        return { success: true, message: "Incident parsed successfully.", incidentData: incident };
+    } catch (e) {
+        console.error("Incident import failed:", e);
+        return { success: false, message: "Failed to parse incident file." };
     }
 }

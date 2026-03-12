@@ -54,3 +54,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one c
 Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
 Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
 Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.
+
+2026-03-11 — Incidents Export/Import Functionality
+Opportunity: Added Data Export/Import for Incidents, enabling users to backup incidents with their timeline events and import them later or share them between systems.
+Learning: Unlike Zustand-managed entities, Incidents are database-persisted. The import process required sequentially issuing POST requests (creating the incident first, then its events) directly from the client side rather than simply pushing to a Zustand store.
+Prevention: When building Export/Import capabilities, distinguish between client-only states (which can be imported instantly) and database-persisted states (which require orchestrated API calls during import).
