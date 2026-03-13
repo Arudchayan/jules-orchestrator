@@ -54,3 +54,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one c
 Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
 Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
 Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.
+
+2026-03-10 — Client-Side Rate Limiting Synchronization
+Opportunity: API endpoints enforce rate limits and return 429 HTTP errors, but the TanStack Query configuration on the frontend was not globally catching them. This resulted in unhandled or confusing error messages shown to the user when rate limits were reached.
+Learning: Configuring `QueryCache` and `MutationCache` on the global `QueryClient` allows intercepting specific error patterns across all app fetch requests without modifying individual components, vastly improving user experience and application resilience to rate limits.
+Prevention: Ensure global error handling patterns (like network or rate limiting errors) are configured centrally on the fetch/query client instead of relying on component-level fallbacks.
