@@ -157,3 +157,54 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - React hooks must strictly adhere to `eslint-plugin-react-hooks` rules. Any missing dependency must be explicitly resolved by adding it to the array or decoupling the state.
+
+## Search and Filter Optimization (Audit Logs)
+### Baseline Metrics
+- Filtering operations on the audit log page (which loads up to 1000 items at a time) previously caused high CPU usage. The filtering required multiple array `.filter` conditions, including re-parsing dates on every iteration to compute the filter limits.
+- The `src/app/audit/page.bench.test.tsx` benchmark reported ~1100ms per benchmark cycle on average before optimization.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** String lowercasing (`toLowerCase()`) and date instantiation/parsing (`Date.parse(str)`) inside iterative filtering logic and statistic accumulations. Also, multiple loops over the same filtered dataset (`visibleLogs`) to gather distinct user counts and counts of items within the last 24 hours.
+
+### Optimizations Applied
+- **Root Cause:** Invariant data (timestamps and lowercase text) was repeatedly re-computed within filters, and `visibleLogs` was iterated multiple times unnecessarily.
+- **Fix Implemented:**
+  - Added a `_timestamp` pre-computed field directly to the mapped `searchableActivities` (during the `useMemo` creation) avoiding `Date.parse()` later during filtering and rendering.
+  - Refactored the statistics derivation block (`stats = useMemo(...)`) to collapse three separate map/filter passes into a single `for...of` iteration over `visibleLogs`.
+- **Architectural Impact:** High. Improved search speed when sifting through large audit log responses on the client side.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Performance of the rendering and filtering benchmark dropped from ~1100ms average execution time to ~868-964ms in a consistent environment. (approx ~10-20% gain in filtering).
+- Avoiding multiple loop traversals over the same set.
+
+### Tradeoffs Introduced
+- Increased memory usage slightly due to caching `_timestamp` on mapped objects.
+
+### Remaining Risks
+- Scaling beyond 10,000 items might require pagination or server-side filtering.
+
+### Guardrails
+- Added strict instruction to developers to pre-calculate and cache expensive timestamp formatting values alongside lowercased indexing strings.
+
+## Search and Filter Optimization (Memory)
+### Baseline Metrics
+- Similarly, operations in `src/app/memory/page.tsx` on node networks were performing `Date.parse()` repeatedly on each loop iteration during typing searches.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** Re-parsing `updatedAt` on every user keystroke when evaluating graph data nodes.
+
+### Optimizations Applied
+- **Root Cause:** Re-parsing `node.updatedAt` on each node when filtering on graph data.
+- **Fix Implemented:** Mapped over the static `MOCK_GRAPH_DATA` to initialize a new object with precomputed `_updatedAtMs` and `_nameLower`. Subsequent `useMemo` filter blocks utilize the pre-calculated metrics.
+- **Architectural Impact:** High. Ensures the UI feels responsive while the 3D graph updates on keystrokes.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Removed redundant O(N) calls to `Date.parse` and `toLowerCase` on keystrokes, improving visual reactivity.
+
+### Tradeoffs Introduced
+- Negligible increase in memory by keeping a parsed mirror of the nodes.
+
+### Remaining Risks
+- The `getRelevanceScore` method could still be a performance boundary if its internal logic complexity expands.

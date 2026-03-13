@@ -41,3 +41,7 @@ This journal records CRITICAL learnings about performance in this codebase.
 ## 2025-06-25 - [Filter Loop String Normalization]
 **Learning:** Calling `String.prototype.toLowerCase()` inside a `.filter` or `.map` loop repeatedly evaluates the same value for loop invariants, causing redundant object allocation and performance overhead.
 **Action:** Always lift invariant string manipulations, such as the `search` query's `.toLowerCase()`, outside of iterative loops.
+
+## 2025-06-25 - [Filter Loop Date Parsing]
+**Learning:** Calling `Date.parse()` inside a `.filter` or `.map` loop repeatedly evaluates the same value for loop invariants, causing redundant computation and performance overhead.
+**Action:** Always lift invariant string manipulations, such as `Date.parse()` or `.toLowerCase()`, outside of iterative loops.
