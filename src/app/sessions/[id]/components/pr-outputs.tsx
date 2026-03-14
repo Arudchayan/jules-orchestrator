@@ -28,9 +28,9 @@ const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
 
 function formatDate(value?: string) {
   if (!value) return "Unknown";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return dateTimeFormatter.format(parsed);
+  const parsedTime = Date.parse(value);
+  if (Number.isNaN(parsedTime)) return value;
+  return dateTimeFormatter.format(parsedTime);
 }
 
 function formatStatus(status?: string) {
