@@ -2,12 +2,14 @@
 
 import { Copy, CopyPlus, Download, Layers, Plus, Search, Trash2, Upload } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Template } from "@/lib/store"
+import { exportTemplate, importTemplate } from "@/lib/data-management"
 
 export default function TemplatesPage() {
   const { templates, addTemplate, removeTemplate, setTemplates } = useAppStore()
@@ -95,35 +97,49 @@ export default function TemplatesPage() {
     URL.revokeObjectURL(url)
   }
 
-  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const text = reader.result
-      if (typeof text !== "string") return
-      try {
-        const parsed = JSON.parse(text) as Template[]
-        const normalized = Array.isArray(parsed)
-          ? parsed
-              .filter((template) => template && template.name && template.prompt)
-              .map((template) => ({
-                id: template.id ?? crypto.randomUUID(),
-                name: template.name,
-                prompt: template.prompt,
-                category: template.category ?? "Uncategorized",
-                sourceId: template.sourceId,
-                branch: template.branch,
-              }))
-          : []
-        setTemplates(normalized)
-      } catch (error) {
-        console.error("Failed to import templates", error)
-        alert("Import failed. Please upload a valid templates JSON file.")
+
+    try {
+      const text = await file.text()
+
+      // Try single template import first
+      const result = importTemplate(text)
+      if (result.success) {
+        toast.success(result.message)
+        if (event.target) event.target.value = ""
+        return
       }
+
+      // Fallback to old array import if not a single template
+      const parsed = JSON.parse(text) as Template[]
+      if (Array.isArray(parsed)) {
+        const normalized = parsed
+            .filter((template) => template && template.name && template.prompt)
+            .map((template) => ({
+              id: template.id ?? crypto.randomUUID(),
+              name: template.name,
+              prompt: template.prompt,
+              category: template.category ?? "Uncategorized",
+              sourceId: template.sourceId,
+              branch: template.branch,
+            }))
+        setTemplates(normalized)
+        toast.success("Templates array imported successfully.")
+      } else {
+        toast.error("Import failed. Please upload a valid templates JSON file.")
+      }
+    } catch (error) {
+      console.error("Failed to import templates", error)
+      toast.error("Import failed. Please upload a valid templates JSON file.")
+    } finally {
+      if (event.target) event.target.value = ""
     }
-    reader.readAsText(file)
-    event.target.value = ""
+  }
+
+  const handleExportSingle = (template: Template) => {
+    exportTemplate(template)
   }
 
   return (
@@ -288,6 +304,14 @@ export default function TemplatesPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
+                                  aria-label={`Export template: ${template.name}`}
+                                  onClick={() => handleExportSingle(template)}
+                                >
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   aria-label={`Duplicate template: ${template.name}`}
                                   onClick={() => handleDuplicate(template)}
                                 >
@@ -342,6 +366,14 @@ export default function TemplatesPage() {
                         </div>
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Export template: ${template.name}`}
+                          onClick={() => handleExportSingle(template)}
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"

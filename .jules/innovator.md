@@ -59,3 +59,8 @@ Prevention: When building new collection views, ensure search/filtering is inclu
 Opportunity: API endpoints enforce rate limits and return 429 HTTP errors, but the TanStack Query configuration on the frontend was not globally catching them. This resulted in unhandled or confusing error messages shown to the user when rate limits were reached.
 Learning: Configuring `QueryCache` and `MutationCache` on the global `QueryClient` allows intercepting specific error patterns across all app fetch requests without modifying individual components, vastly improving user experience and application resilience to rate limits.
 Prevention: Ensure global error handling patterns (like network or rate limiting errors) are configured centrally on the fetch/query client instead of relying on component-level fallbacks.
+
+2026-03-11 — Single Template Export/Import
+Opportunity: Templates supported an aggregate export/import (all templates as a single JSON array) but lacked the ability to export and import single templates individually. This broke consistency with other collection entities (Workflows, Runbooks, Skills, Alert Rules) which all allowed targeted single-entity sharing and backups via a Download icon on individual cards.
+Learning: Single-entity export/import is vital for users to share specific logic or prompts without exposing their entire collection. Standardizing the `importData` schema to handle both single items and legacy arrays preserves backward compatibility while significantly improving utility.
+Prevention: When building collection views that users might want to share, ensure single-item export and import are built into the initial release rather than just relying on bulk/collection-wide actions.
