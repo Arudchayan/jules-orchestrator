@@ -158,6 +158,32 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 ### Guardrails
 - React hooks must strictly adhere to `eslint-plugin-react-hooks` rules. Any missing dependency must be explicitly resolved by adding it to the array or decoupling the state.
 
+## TypeScript Pattern (Search Optimization & Build Stability)
+### Baseline Metrics
+- Mapped arrays using `useMemo` for search optimizations (`_searchIndex`, `_createTimeMs`, `_timestamp`) lacked explicit return types across multiple domain views (`src/app/runbooks/page.tsx`, `src/app/skills/page.tsx`, `src/app/alerts/page.tsx`, `src/app/sessions/page.tsx`, `src/app/audit/page.tsx`).
+- This caused implicit typing vulnerability where dynamically added keys are loosely evaluated, leading to `Property does not exist` build-time errors when strict type-checking (`npm run typecheck`) was executed.
+
+### Identified Bottlenecks
+- **Frontend Issues: State & Data Problems:** Missing TypeScript intersection types for structurally derived array outputs in the `useMemo` hooks. Next.js fails the build if properties like `_searchIndex`, `_createTimeMs`, or `_timestamp` are referenced in the subsequent filter/sort mappings when the return type is completely inferred from loosely structured `map` outputs.
+
+### Optimizations Applied
+- **Root Cause:** Omitting explicit type intersections (e.g. `type SearchableSession = Session & { _searchIndex: string }`) on memoized variables generating derived structures.
+- **Fix Implemented:** Applied strict explicit intersection types (`SearchableRunbook`, `SearchableSkill`, `SearchableAlertRule`, `SearchableSession`, `SearchableActivity`) to the respective `useMemo` outputs.
+- **Architectural Impact:** High build-time stability and correctness. Enforces exact type constraints over O(N) mapping operations, avoiding missing property regressions during rapid UI iteration.
+- **Risk Level:** Zero runtime risk. Purely static typing enforcement.
+
+### Measured Improvements
+- Restored `npm run typecheck` to a passing state by eliminating implicit TS2339-style compiler errors previously triggered by the `useMemo` pipeline outputs.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- None identified from the typing change itself.
+
+### Guardrails
+- **Mandatory Types:** When pre-calculating fields like `_searchIndex`, `_createTimeMs`, or `_timestamp` inside `useMemo` mapped arrays, developers *must* ensure the mapped items are strongly typed using intersection types (e.g., `SearchableWorkflow = Workflow & { _searchIndex: string }`).
+
 ## Search and Filter Optimization (Audit Logs)
 ### Baseline Metrics
 - Filtering operations on the audit log page (which loads up to 1000 items at a time) previously caused high CPU usage. The filtering required multiple array `.filter` conditions, including re-parsing dates on every iteration to compute the filter limits.
@@ -208,3 +234,4 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Remaining Risks
 - The `getRelevanceScore` method could still be a performance boundary if its internal logic complexity expands.
+

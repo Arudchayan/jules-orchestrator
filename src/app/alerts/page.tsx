@@ -16,6 +16,8 @@ import {
   type AlertRule,
   useAppStore,
 } from "@/lib/store"
+
+type SearchableAlertRule = AlertRule & { _searchIndex: string }
 import { duplicateAlertRule, exportAlertRule, importAlertRule } from "@/lib/data-management"
 
 // Optimization: Shared formatters to prevent parsing locale on render
@@ -106,10 +108,10 @@ export default function AlertsPage() {
     }
   }
 
-  const searchableAlertRules = useMemo(() => {
+  const searchableAlertRules: SearchableAlertRule[] = useMemo(() => {
     return alertRules.map((rule) => ({
       ...rule,
-      _searchIndex: (rule.name + " " + (rule.message || "")).toLowerCase()
+      _searchIndex: (rule.name + " " + (rule.message || "")).toLowerCase(),
     }))
   }, [alertRules])
 
