@@ -64,3 +64,8 @@ Prevention: Ensure global error handling patterns (like network or rate limiting
 Opportunity: Templates supported an aggregate export/import (all templates as a single JSON array) but lacked the ability to export and import single templates individually. This broke consistency with other collection entities (Workflows, Runbooks, Skills, Alert Rules) which all allowed targeted single-entity sharing and backups via a Download icon on individual cards.
 Learning: Single-entity export/import is vital for users to share specific logic or prompts without exposing their entire collection. Standardizing the `importData` schema to handle both single items and legacy arrays preserves backward compatibility while significantly improving utility.
 Prevention: When building collection views that users might want to share, ensure single-item export and import are built into the initial release rather than just relying on bulk/collection-wide actions.
+
+2026-03-11 — Incidents Export/Import Functionality
+Opportunity: Added Data Export/Import for Incidents, enabling users to backup incidents with their timeline events and import them later or share them between systems.
+Learning: Unlike Zustand-managed entities, Incidents are database-persisted. The import process required sequentially issuing POST requests (creating the incident first, then its events) directly from the client side rather than simply pushing to a Zustand store.
+Prevention: When building Export/Import capabilities, distinguish between client-only states (which can be imported instantly) and database-persisted states (which require orchestrated API calls during import).
