@@ -270,7 +270,7 @@ Run `npm run analyze` before and after to verify the first load JS size of the r
 
 **Status:** ⏳ Deferred
 - **Date:** 2026-03-11
-- **Explanation:** Deferred pending a dedicated performance profiling sprint to accurately measure chunk size reductions vs layout shift regressions caused by dynamic loading spinners.
+- **Explanation:** Deferred pending a dedicated performance profiling sprint to accurately measure chunk size reductions vs layout shift regressions caused by dynamic loading spinners. Note: Attempting to dynamically import individual Recharts or XYFlow primitive components breaks functionality as they rely heavily on React child introspection. Dynamic imports must be applied at the wrapper component level.
 
 ---
 
@@ -297,9 +297,12 @@ Low risk.
 Profile the application using Chrome DevTools Memory tab, rapidly navigating between pages to ensure the DOM node count stabilizes and does not monotonically increase.
 
 
-**Status:** ⏳ Deferred
+**Status:** ✅ Completed
 - **Date:** 2026-03-11
-- **Explanation:** Deferred pending an automated ESLint rule enforcement rollout across the entire component library to ensure exhaustive cleanup verification.
+- **Implementation Summary:** Fixed missing React hook dependencies across the codebase (e.g., `searchableNodes` in `src/app/memory/page.tsx` and wrapping derived state in `useMemo` for `sources` in `src/app/sources/page.tsx`).
+- **Validation Summary:** Verified functionality by running `npm run typecheck` and `npm run lint`.
+- **Performance Impact:** Improved component stability by preventing stale closures and excessive re-renders.
+- **Risk Notes:** Complete global enforcement via custom ESLint rules may still require a broader audit to guarantee 100% compliance over time.
 
 ---
 

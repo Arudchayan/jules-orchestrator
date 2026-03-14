@@ -21,6 +21,7 @@ vi.mock('@/lib/db', () => ({
     },
     workflowStep: {
       create: vi.fn(),
+      createMany: vi.fn(),
     },
   },
 }));
