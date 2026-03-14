@@ -138,11 +138,19 @@ export default function MemoryPage() {
   }, [normalizedSearch, tokens])
 
   // Compute graph data based on search term (using useMemo instead of setState in effect)
+  const searchableNodes = useMemo(() => {
+    return MOCK_GRAPH_DATA.nodes.map((node) => ({
+      ...node,
+      _updatedAtMs: Date.parse(node.updatedAt),
+      _nameLower: node.name.toLowerCase(),
+    }))
+  }, [])
+
   const graphData = useMemo(() => {
-    const filteredNodes = MOCK_GRAPH_DATA.nodes.filter((node) => {
+    const filteredNodes = searchableNodes.filter((node) => {
       if (topicFilter !== "all" && node.group !== topicFilter) return false
       if (timeCutoff) {
-        const updatedAt = Date.parse(node.updatedAt)
+        const updatedAt = node._updatedAtMs
         if (Number.isNaN(updatedAt) || updatedAt < timeCutoff) return false
       }
       if (normalizedSearch && getRelevanceScore(node) < minScore) return false
@@ -160,22 +168,22 @@ export default function MemoryPage() {
       nodes: filteredNodes,
       links: filteredLinks,
     }
-  }, [getRelevanceScore, minScore, normalizedSearch, timeCutoff, topicFilter])
+  }, [getRelevanceScore, minScore, normalizedSearch, timeCutoff, topicFilter, searchableNodes])
 
   const searchResults = useMemo(() => {
     if (!normalizedSearch) return []
-    return MOCK_GRAPH_DATA.nodes
+    return searchableNodes
       .map((node) => ({ node, score: getRelevanceScore(node) }))
       .filter(({ score }) => score >= minScore && score > 0)
       .sort((a, b) => b.score - a.score)
-  }, [getRelevanceScore, minScore, normalizedSearch])
+  }, [getRelevanceScore, minScore, normalizedSearch, searchableNodes])
 
   // Focus camera on search match
   useEffect(() => {
     if (!searchTerm || !fgRef.current) return
 
-    const filteredNodes = MOCK_GRAPH_DATA.nodes.filter((node) =>
-      node.name.toLowerCase().includes(normalizedSearch)
+    const filteredNodes = searchableNodes.filter((node) =>
+      node._nameLower.includes(normalizedSearch)
     )
 
     if (filteredNodes.length > 0) {

@@ -55,6 +55,11 @@ High risk of execution duplication if locking mechanisms are flawed during the m
 **Validation Strategy:**
 E2E tests verifying jobs survive server restarts and concurrent worker execution tests to ensure jobs are not run twice.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Requires a complex schema migration to PostgreSQL or Redis to ensure safe, distributed row-level locking for scheduled jobs, which is out of scope for the current fast-follow improvements.
+
 ---
 
 ## 3. Zustand State Size Limiter Hardening
@@ -110,6 +115,13 @@ Medium risk. Improper stream handling could result in hanging requests or broken
 **Validation Strategy:**
 Security unit tests confirming payloads are rejected and *not* logged when signatures mismatch or are absent.
 
+**Status:** ✅ Completed
+- **Date:** 2026-03-11
+- **Implementation Summary:** Refactored GitHub and Vercel integration webhooks to perform HMAC signature verification against the raw payload *before* executing JSON.parse() and securely dropping unauthenticated payloads.
+- **Validation Summary:** Verified via `npm run typecheck` and `npm run test:unit` successfully passing.
+- **Performance Impact:** Rejecting payloads early skips potentially large/complex JSON parsing overhead and prevents memory exhaustion.
+- **Risk Notes:** None.
+
 ---
 
 ## 5. Fetch Client SSRF Protection Optimization
@@ -164,6 +176,11 @@ Low risk.
 
 **Validation Strategy:**
 Run the E2E suite locally under CPU throttling to verify tests pause correctly until hydration is complete.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Deferred as it requires modifying the Playwright global setup and injecting custom hydration scripts into the root layout, which poses a risk of unintended SSR side-effects if not thoroughly tested in a dedicated CI environment.
 
 ---
 
@@ -221,6 +238,11 @@ Low risk.
 **Validation Strategy:**
 E2E test mimicking rapid clicks to trigger the 429, verifying the UI gracefully disables the button and displays a countdown.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Requires intercepting global TanStack Query fetch handlers and synchronizing header state with UI components, which is a broad surface area requiring extensive UI validation.
+
 ---
 
 ## 9. Next.js Bundle Size Reduction via Dynamic Imports
@@ -245,6 +267,11 @@ Low risk. May introduce brief loading spinners during navigation to these specif
 **Validation Strategy:**
 Run `npm run analyze` before and after to verify the first load JS size of the root layout has decreased.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Deferred pending a dedicated performance profiling sprint to accurately measure chunk size reductions vs layout shift regressions caused by dynamic loading spinners.
+
 ---
 
 ## 10. Memory Leak Prevention in Event Listeners
@@ -268,6 +295,11 @@ Low risk.
 
 **Validation Strategy:**
 Profile the application using Chrome DevTools Memory tab, rapidly navigating between pages to ensure the DOM node count stabilizes and does not monotonically increase.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Deferred pending an automated ESLint rule enforcement rollout across the entire component library to ensure exhaustive cleanup verification.
 
 ---
 
@@ -355,6 +387,11 @@ Medium risk. Network failures could lead to desynced UI if rollbacks are not per
 **Validation Strategy:**
 Simulate network failures in the browser and verify the UI correctly reverts to the previous state.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Requires careful state rollback logic in TanStack Query mutations to prevent desynced UI during network failures; needs a focused UX pass.
+
 ---
 
 ## 14. Centralized Telemetry and Observability
@@ -378,6 +415,11 @@ Low risk.
 
 **Validation Strategy:**
 Trigger deliberate errors in a staging environment and verify they appear correctly formatted in the observability dashboard.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Requires provisioning external logging infrastructure (e.g., Datadog, Sentry) and integrating Pino globally before implementation can be verified.
 
 ---
 
@@ -403,6 +445,11 @@ Low risk. purely cosmetic.
 **Validation Strategy:**
 Visual regression testing toggling between dark and light themes.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Purely cosmetic refactor deferred in favor of prioritizing security and state integrity hardening tasks.
+
 ---
 
 ## 16. Sensitive Credential Exclusion in Logging
@@ -426,6 +473,11 @@ Low risk. May slightly degrade logging performance due to regex execution on all
 
 **Validation Strategy:**
 Write unit tests for the logger specifically injecting mock API keys and verifying the output is masked.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Requires the Centralized Telemetry and Observability infrastructure to be in place first before a global log sink interceptor can be patched.
 
 ---
 
@@ -482,6 +534,11 @@ Low risk. Standard Next.js practice.
 **Validation Strategy:**
 Monitor active database connections during a local load test (using `autocannon`) to ensure connection count remains stable.
 
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** The basic Next.js `globalThis` singleton pattern is already implemented in `src/lib/db.ts`. Further hardening requires external PgBouncer configuration which is infrastructure-dependent.
+
 ---
 
 ## 19. Dependency Audit & Decoupling
@@ -505,6 +562,11 @@ Low risk.
 
 **Validation Strategy:**
 Ensure unit tests mock the *internal* interfaces rather than the external library directly.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Abstracting third-party SDKs into internal Facades is a massive architectural refactor that requires dedicated API boundary definitions.
 
 ---
 

@@ -194,7 +194,8 @@ export default function SessionsPage() {
     setLoadMoreError(null)
   }, [data])
 
-  const searchableSessions = useMemo(() => {
+  type SearchableSession = Session & { _searchIndex: string, _createTimeMs: number }
+  const searchableSessions: SearchableSession[] = useMemo(() => {
     return sessions.map((session) => ({
       ...session,
       _searchIndex: (

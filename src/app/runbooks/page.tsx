@@ -65,6 +65,8 @@ const createEmptyStep = (): RunbookStep => ({
   detail: "",
 })
 
+type SearchableRunbook = Runbook & { _searchIndex: string }
+
 export default function RunbooksPage() {
   const { runbooks, addRunbook, removeRunbook, scheduledJobs, workflows } = useAppStore()
   const [isCreating, setIsCreating] = useState(false)
@@ -76,10 +78,10 @@ export default function RunbooksPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const searchableRunbooks = useMemo(() => {
+  const searchableRunbooks: SearchableRunbook[] = useMemo(() => {
     return runbooks.map((runbook) => ({
       ...runbook,
-      _searchIndex: (runbook.name + " " + (runbook.description || "")).toLowerCase()
+      _searchIndex: (runbook.name + " " + (runbook.description || "")).toLowerCase(),
     }))
   }, [runbooks])
 
