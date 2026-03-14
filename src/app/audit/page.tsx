@@ -154,7 +154,7 @@ export default function AuditLogPage() {
   }, [activitiesWithOriginator, originatorFilters])
 
   // Optimization: Pre-calculate search index to avoid expensive operations during filtering
-  type SearchableActivity = AuditLogItem & { searchIndex: string }
+  type SearchableActivity = AuditLogItem & { searchIndex: string; _timestamp: number }
   const searchableActivities: SearchableActivity[] = useMemo(() => {
     return filteredByOriginator.map(activity => {
       const metadataText = JSON.stringify(activity.parsedMetadata ?? {})
@@ -172,7 +172,8 @@ export default function AuditLogPage() {
         .join(" ")
         .toLowerCase()
 
-      return { ...activity, searchIndex }
+      const _timestamp = activity.timestamp ?? Date.parse(activity.createdAt);
+      return { ...activity, searchIndex, _timestamp }
     })
   }, [filteredByOriginator])
 
@@ -184,7 +185,7 @@ export default function AuditLogPage() {
       if (typeFilter !== "all" && activity.type !== typeFilter) return false
       if (actionFilter !== "all" && activity.action !== actionFilter) return false
       if (entityFilter !== "all" && activity.entityType !== entityFilter) return false
-      if (minTimestamp && (activity.timestamp ?? 0) < minTimestamp) return false
+      if (minTimestamp && activity._timestamp < minTimestamp) return false
 
       if (!searchValue) return true
 
@@ -202,17 +203,20 @@ export default function AuditLogPage() {
 
   const stats = useMemo(() => {
     const users = new Set<string>()
+    let last24HoursCount = 0
+    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000
     for (const activity of visibleLogs) {
       if (activity.user?.email) {
         users.add(activity.user.email)
+      }
+      if (activity._timestamp > twentyFourHoursAgo) {
+        last24HoursCount++
       }
     }
     return {
       total: visibleLogs.length,
       uniqueActors: users.size,
-      last24Hours: visibleLogs.filter(
-        (activity) => (activity.timestamp ?? 0) > now - 24 * 60 * 60 * 1000
-      ).length,
+      last24Hours: last24HoursCount,
     }
   }, [now, visibleLogs])
 
@@ -382,7 +386,7 @@ export default function AuditLogPage() {
                   </Badge>
                   <Badge variant={originatorVariant}>{originatorLabel}</Badge>
                   <span className="text-xs text-muted-foreground">
-                    {formatAuditTimestamp(activity.timestamp ?? Date.parse(activity.createdAt))}
+                    {formatAuditTimestamp(activity._timestamp)}
                   </span>
                 </div>
 

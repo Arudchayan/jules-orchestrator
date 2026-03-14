@@ -1,12 +1,13 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
 import { useEffect, useState, useRef } from "react";
 import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 import { CommandMenu } from "@/components/command-menu";
+import { toast } from "sonner";
 
 function ThemeController() {
     const theme = useAppStore((state) => state.theme);
@@ -92,15 +93,31 @@ function SchedulerController() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(
-        () =>
-            new QueryClient({
+        () => {
+            const handleGlobalError = (error: unknown) => {
+                if (error instanceof Error && error.message.toLowerCase().includes("too many requests")) {
+                    toast.error("Rate limit exceeded. Please wait a moment before trying again.", {
+                        id: "global-rate-limit-toast",
+                        duration: 5000,
+                    });
+                }
+            };
+
+            return new QueryClient({
+                queryCache: new QueryCache({
+                    onError: handleGlobalError,
+                }),
+                mutationCache: new MutationCache({
+                    onError: handleGlobalError,
+                }),
                 defaultOptions: {
                     queries: {
                         staleTime: 30 * 1000, // 30 seconds
                         refetchInterval: 30 * 1000, // Poll every 30 seconds
                     },
                 },
-            })
+            });
+        }
     );
 
     return (

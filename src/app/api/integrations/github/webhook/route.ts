@@ -20,14 +20,6 @@ async function POST_HANDLER(request: NextRequest) {
     const eventType = request.headers.get("x-github-event") || "";
     const deliveryId = request.headers.get("x-github-delivery") || "";
 
-    // Parse the payload
-    let parsedPayload: Record<string, unknown>;
-    try {
-      parsedPayload = JSON.parse(payload);
-    } catch {
-      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
-    }
-
     const integrations = await prisma.integration.findMany({
       where: {
         type: "github_actions",
@@ -72,6 +64,14 @@ async function POST_HANDLER(request: NextRequest) {
     }
 
     const integration = matchedIntegration.integration;
+
+    // Parse the payload securely only after signature is verified
+    let parsedPayload: Record<string, unknown>;
+    try {
+      parsedPayload = JSON.parse(payload);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
 
     // Parse the webhook event
     const headers: Record<string, string> = {

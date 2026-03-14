@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { useAppStore } from "@/lib/store"
+import { type CustomSkill, useAppStore } from "@/lib/store"
 import { exportSkill, importSkill } from "@/lib/data-management"
 
 // Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
@@ -41,6 +41,8 @@ export async function execute(args: any) {
   return { success: true, message: "Executed successfully" };
 }
 `
+
+type SearchableSkill = CustomSkill & { _searchIndex: string }
 
 export default function SkillsPage() {
   const { skills, addSkill, updateSkill, removeSkill } = useAppStore()
@@ -167,10 +169,10 @@ export default function SkillsPage() {
     }
   }
 
-  const searchableSkills = useMemo(() => {
+  const searchableSkills: SearchableSkill[] = useMemo(() => {
     return skills.map((skill) => ({
       ...skill,
-      _searchIndex: (skill.name + " " + skill.description).toLowerCase()
+      _searchIndex: (skill.name + " " + skill.description).toLowerCase(),
     }))
   }, [skills])
 
