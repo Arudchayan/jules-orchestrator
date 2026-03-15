@@ -18,6 +18,10 @@ export function JobRunner() {
         }
 
         const checkJobs = async () => {
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+                return;
+            }
+
             const now = new Date();
             // Debounce checks to valid minute boundaries to avoid double-firing
             if (now.getSeconds() > 5) return;
@@ -57,7 +61,18 @@ export function JobRunner() {
         };
 
         const intervalId = setInterval(checkJobs, 10000); // Check every 10 seconds
-        return () => clearInterval(intervalId);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                checkJobs();
+            }
+        };
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            clearInterval(intervalId);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
     }, [scheduledJobs, runWorkflow, updateScheduledJob]);
 
     return null; // Headless component

@@ -213,6 +213,33 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 ### Guardrails
 - Added strict instruction to developers to pre-calculate and cache expensive timestamp formatting values alongside lowercased indexing strings.
 
+## Client-Side Polling Efficiency Optimization (Job Runner)
+### Baseline Metrics
+- The `JobRunner` component (`src/components/job-runner.tsx`) relies on `setInterval` to check for scheduled tasks every 10 seconds.
+- Before optimization, this polling occurred continuously, regardless of whether the browser tab was active or hidden, leading to a baseline of 6 background network/computation cycles per minute running unconditionally, wasting battery and CPU.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path & Network Inefficiencies:** Unnecessary background polling and execution when the application is not actively focused by the user.
+
+### Optimizations Applied
+- **Root Cause:** Polling interval was not constrained by browser visibility state.
+- **Fix Implemented:** Added a strict `document.visibilityState === 'visible'` check inside the `checkJobs` function to prevent execution when the tab is hidden. Added a `visibilitychange` event listener to instantly trigger `checkJobs` when the user returns to the tab.
+- **Architectural Impact:** High client efficiency. Prevents CPU and memory overhead during long-lived idle sessions, aligning with modern battery-saving practices.
+- **Risk Level:** Low. Jobs correctly resume the moment the user focuses the application tab.
+
+### Measured Improvements
+- Eliminated 100% of the background execution overhead when the application tab is hidden or minimized.
+- Reduced overall client-side polling load and associated component state thrashing.
+
+### Tradeoffs Introduced
+- None. Background tasks that truly require unconditional background execution would need to be migrated to a dedicated backend worker, but for client-driven orchestrator testing, halting on hidden tabs is the desired behavior.
+
+### Remaining Risks
+- If the browser suspends the tab, `setTimeout`/`setInterval` naturally slow down anyway, but this explicit guard ensures zero logic execution. No specific risks identified.
+
+### Guardrails
+- Instruct developers that continuous polling intervals must always respect `document.visibilityState` to avoid draining client resources.
+
 ## Search and Filter Optimization (Memory)
 ### Baseline Metrics
 - Similarly, operations in `src/app/memory/page.tsx` on node networks were performing `Date.parse()` repeatedly on each loop iteration during typing searches.

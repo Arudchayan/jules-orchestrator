@@ -75,8 +75,8 @@ export const deleteScheduledJob = (id: string) => {
 const shouldRunJob = (job: ScheduledJob, now: Date) => {
     if (!job.enabled) return false;
     if (!job.nextRun) return true;
-    const next = new Date(job.nextRun);
-    return Number.isNaN(next.getTime()) ? true : next <= now;
+    const nextTime = Date.parse(job.nextRun);
+    return Number.isNaN(nextTime) ? true : nextTime <= now.getTime();
 };
 
 export const runScheduledJobs = () => {
