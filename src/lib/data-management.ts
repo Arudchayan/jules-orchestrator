@@ -58,6 +58,13 @@ interface TemplateExportData {
     data: Template;
 }
 
+interface AIModelExportData {
+    version: number;
+    type: "model";
+    timestamp: string;
+    data: AIModel;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -149,6 +156,18 @@ export function exportTemplate(template: Template): void {
     };
 
     const filename = `template-${template.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportModel(model: AIModel): void {
+    const exportData: AIModelExportData = {
+        version: BACKUP_VERSION,
+        type: "model",
+        timestamp: new Date().toISOString(),
+        data: model,
+    };
+
+    const filename = `model-${model.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -280,6 +299,23 @@ function validateTemplateImport(json: unknown): json is TemplateExportData {
         typeof data.data.id === "string" &&
         typeof data.data.name === "string" &&
         typeof data.data.prompt === "string"
+    );
+}
+
+function validateModelImport(json: unknown): json is AIModelExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "model" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        typeof data.data.provider === "string" &&
+        typeof data.data.description === "string" &&
+        typeof data.data.contextWindow === "string"
     );
 }
 
@@ -589,5 +625,52 @@ export function importTemplate(jsonData: string): { success: boolean; message: s
     } catch (e) {
         console.error("Template import failed:", e);
         return { success: false, message: "Failed to parse template file." };
+    }
+}
+
+export function importModel(jsonData: string): { success: boolean; message: string; modelId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateModelImport(parsed)) {
+            return { success: false, message: "Invalid model file format." };
+        }
+
+        const model = parsed.data;
+        const store = useAppStore.getState();
+
+        const newModel: AIModel = {
+            ...model,
+            id: crypto.randomUUID(),
+            name: `${model.name} (Imported)`,
+            isDefault: false, // Don't import as default automatically
+        };
+
+        store.addModel(newModel);
+
+        return { success: true, message: "Model imported successfully.", modelId: newModel.id };
+    } catch (e) {
+        console.error("Model import failed:", e);
+        return { success: false, message: "Failed to parse model file." };
+    }
+}
+
+export function duplicateModel(model: AIModel): { success: boolean; message: string; modelId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newModel: AIModel = {
+            ...model,
+            id: crypto.randomUUID(),
+            name: `${model.name} (Copy)`,
+            isDefault: false, // Clones shouldn't be default
+        };
+
+        store.addModel(newModel);
+
+        return { success: true, message: "Model duplicated successfully.", modelId: newModel.id };
+    } catch (e) {
+        console.error("Model duplication failed:", e);
+        return { success: false, message: "Failed to duplicate model." };
     }
 }
