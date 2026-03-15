@@ -118,20 +118,27 @@ async function POST_HANDLER(request: NextRequest) {
         },
       });
 
-      // Create steps
-      for (let i = 0; i < result.workflow.steps.length; i++) {
-        const step = result.workflow.steps[i];
-        await prisma.workflowStep.create({
-          data: {
-            workflowId: savedWorkflow.id,
-            type: step.type,
-            name: step.name,
-            config: JSON.stringify(step.config),
-            order: i,
-            nextStepId: step.nextStepId,
-            conditionTrueStepId: step.conditionTrueStepId,
-            conditionFalseStepId: step.conditionFalseStepId,
-          },
+      // Remap temporary step IDs to actual UUIDs for proper referential integrity
+      const stepIdMapping: Record<string, string> = {};
+      for (const step of result.workflow.steps) {
+        stepIdMapping[step.id] = crypto.randomUUID();
+      }
+
+      const stepsToCreate = result.workflow.steps.map((step, i) => ({
+        id: stepIdMapping[step.id] as string,
+        workflowId: savedWorkflow.id,
+        type: step.type,
+        name: step.name,
+        config: JSON.stringify(step.config),
+        order: i,
+        nextStepId: step.nextStepId ? stepIdMapping[step.nextStepId] : undefined,
+        conditionTrueStepId: step.conditionTrueStepId ? stepIdMapping[step.conditionTrueStepId] : undefined,
+        conditionFalseStepId: step.conditionFalseStepId ? stepIdMapping[step.conditionFalseStepId] : undefined,
+      }));
+
+      if (stepsToCreate.length > 0) {
+        await prisma.workflowStep.createMany({
+          data: stepsToCreate,
         });
       }
 

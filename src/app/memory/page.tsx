@@ -196,7 +196,7 @@ export default function MemoryPage() {
         )
       }
     }
-  }, [searchTerm, normalizedSearch])
+  }, [searchTerm, normalizedSearch, searchableNodes])
 
   return (
     <div className="flex h-[calc(100vh-6rem)] flex-col gap-4 animate-in fade-in zoom-in-95 duration-500">

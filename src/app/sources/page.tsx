@@ -22,7 +22,7 @@ export default function SourcesPage() {
     enabled: !!client,
   })
 
-  const sources = data?.sources || []
+  const sources = useMemo(() => data?.sources || [], [data?.sources])
 
   type SearchableSource = Source & { _searchIndex: string }
   const searchableSources: SearchableSource[] = useMemo(() => {
