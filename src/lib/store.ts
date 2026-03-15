@@ -192,7 +192,9 @@ interface AppState {
     // AI Models
     models: AIModel[];
     setModels: (models: AIModel[]) => void;
+    addModel: (model: AIModel) => void;
     updateModel: (id: string, model: Partial<AIModel>) => void;
+    removeModel: (id: string) => void;
     setDefaultModel: (id: string) => void;
 
     // Scheduled Jobs
@@ -545,11 +547,17 @@ export const useAppStore = create<AppState>()(
                 }
             ],
             setModels: (models) => set({ models }),
+            addModel: (model) =>
+                set((state) => ({ models: [...state.models, model] })),
             updateModel: (id, updates) =>
                 set((state) => ({
                     models: state.models.map((m) =>
                         m.id === id ? { ...m, ...updates } : m
                     ),
+                })),
+            removeModel: (id) =>
+                set((state) => ({
+                    models: state.models.filter((m) => m.id !== id),
                 })),
             setDefaultModel: (id) =>
                 set((state) => ({

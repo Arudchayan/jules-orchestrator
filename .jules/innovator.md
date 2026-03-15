@@ -69,3 +69,8 @@ Prevention: When building collection views that users might want to share, ensur
 Opportunity: Added Data Export/Import for Incidents, enabling users to backup incidents with their timeline events and import them later or share them between systems.
 Learning: Unlike Zustand-managed entities, Incidents are database-persisted. The import process required sequentially issuing POST requests (creating the incident first, then its events) directly from the client side rather than simply pushing to a Zustand store.
 Prevention: When building Export/Import capabilities, distinguish between client-only states (which can be imported instantly) and database-persisted states (which require orchestrated API calls during import).
+
+2026-03-11 — AI Models Search, Export, Import & Duplication
+Opportunity: Discovered that the AI Models collection page lacked Search, Export/Import, and Duplication features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules).
+Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Cloned models correctly omit `isDefault: true` to prevent state conflicts.
+Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
