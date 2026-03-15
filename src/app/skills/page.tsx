@@ -172,7 +172,7 @@ export default function SkillsPage() {
   const searchableSkills: SearchableSkill[] = useMemo(() => {
     return skills.map((skill) => ({
       ...skill,
-      _searchIndex: (skill.name + " " + skill.description).toLowerCase(),
+      _searchIndex: (skill.name + " " + (skill.description || "")).toLowerCase(),
     }))
   }, [skills])
 

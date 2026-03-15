@@ -41,7 +41,7 @@ export default function TemplatesPage() {
   const searchableTemplates: SearchableTemplate[] = useMemo(() => {
     return normalizedTemplates.map((template) => ({
       ...template,
-      _searchIndex: (template.name + " " + template.prompt).toLowerCase()
+      _searchIndex: (template.name + " " + (template.prompt || "")).toLowerCase()
     }))
   }, [normalizedTemplates])
 
