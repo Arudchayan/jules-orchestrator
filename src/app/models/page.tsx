@@ -110,13 +110,18 @@ export default function ModelsPage() {
     }
   }
 
+  type SearchableModel = typeof models[0] & { _searchIndex: string }
+  const searchableModels: SearchableModel[] = useMemo(() => {
+    return models.map((model) => ({
+      ...model,
+      _searchIndex: (model.name + " " + (model.description || "") + " " + (model.provider || "")).toLowerCase()
+    }))
+  }, [models])
+
   const filteredModels = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return models.filter((model) => {
-      const searchIndex = (model.name + " " + model.description + " " + model.provider).toLowerCase()
-      return searchIndex.includes(query)
-    })
-  }, [models, searchQuery])
+    return searchableModels.filter((model) => model._searchIndex.includes(query))
+  }, [searchableModels, searchQuery])
 
   return (
     <div className="flex flex-col gap-6 p-0">
