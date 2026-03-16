@@ -363,7 +363,7 @@ export default function IncidentsPage() {
         } else {
             toast.error(result.message)
         }
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to parse file")
       }
     }

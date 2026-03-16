@@ -40,7 +40,7 @@ const DEFAULT_THRESHOLDS: CoverageThreshold = {
 };
 
 // Check if coverage meets thresholds
-function checkCoverageThresholds(
+function _checkCoverageThresholds(
   report: CoverageReport,
   thresholds: CoverageThreshold = DEFAULT_THRESHOLDS
 ): {
@@ -146,7 +146,7 @@ function _compareCoverage(
 // Create auto-fix request for coverage improvement
 function _createCoverageFixRequest(
   report: CoverageReport,
-  thresholdResult: ReturnType<typeof checkCoverageThresholds>,
+  thresholdResult: ReturnType<typeof _checkCoverageThresholds>,
   sourceId: string
 ): AutoFixRequest {
   const lowestFiles = findLowestCoverageFiles(report, 5);

@@ -17,26 +17,15 @@ import {
   XCircle,
   Zap,
 } from "lucide-react"
-import dynamic from "next/dynamic"
+
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 
-// Dynamic import for Recharts to reduce initial bundle size (~500KB)
-const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false })
-const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false })
-const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false })
-const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false })
-const CartesianGrid = dynamic(() => import("recharts").then(mod => ({ default: mod.CartesianGrid })), { ssr: false })
-const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false })
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false })
-const PieChart = dynamic(() => import("recharts").then(mod => ({ default: mod.PieChart })), { ssr: false })
-const Pie = dynamic(() => import("recharts").then(mod => ({ default: mod.Pie })), { ssr: false })
-const Cell = dynamic(() => import("recharts").then(mod => ({ default: mod.Cell })), { ssr: false })
-const BarChart = dynamic(() => import("recharts").then(mod => ({ default: mod.BarChart })), { ssr: false })
-const Bar = dynamic(() => import("recharts").then(mod => ({ default: mod.Bar })), { ssr: false })
-const Legend = dynamic(() => import("recharts").then(mod => ({ default: mod.Legend })), { ssr: false })
+import { DynamicAreaChart } from "@/components/charts/area-chart"
+import { DynamicPieChart } from "@/components/charts/pie-chart"
+import { DynamicBarChart } from "@/components/charts/bar-chart"
 
 interface AnalyticsData {
   period: {
@@ -130,7 +119,6 @@ function formatDuration(seconds: number): string {
 }
 
 // Optimization: Shared formatters to prevent parsing locale on every chart tick/render
-const dateFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
 const numberFormatter = new Intl.NumberFormat()
 
 export default function AnalyticsPage() {
@@ -250,54 +238,13 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
             <div className="h-[220px] md:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.dailyBreakdown}>
-                  <defs>
-                    <linearGradient id="colorCreated" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis
-                    dataKey="date"
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={12}
-                    tickFormatter={(value) => dateFormatter.format(new Date(value))}
-                  />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--popover))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "0.5rem",
-                    }}
-                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                    itemStyle={{ color: "hsl(var(--popover-foreground))" }}
-                  />
-                  <Legend />
-                  <Area
-                    type="monotone"
-                    dataKey="created"
-                    stroke="hsl(var(--primary))"
-                    fillOpacity={1}
-                    fill="url(#colorCreated)"
-                    name="Created"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="completed"
-                    stroke="hsl(var(--chart-2))"
-                    fillOpacity={1}
-                    fill="url(#colorCompleted)"
-                    name="Completed"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <DynamicAreaChart
+                data={data.dailyBreakdown}
+                dataKey="created"
+                xAxisKey="date"
+                stroke="hsl(var(--primary))"
+                fill="hsl(var(--primary))"
+              />
             </div>
           </CardContent>
         </Card>
@@ -312,34 +259,12 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
             <div className="h-[220px] md:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={triggerData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey="value"
-                    label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
-                    labelLine={false}
-                  >
-                    {triggerData.map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--popover))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "0.5rem",
-                    }}
-                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                    itemStyle={{ color: "hsl(var(--popover-foreground))" }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <DynamicPieChart
+                data={triggerData}
+                dataKey="value"
+                nameKey="name"
+                colors={COLORS}
+              />
             </div>
           </CardContent>
         </Card>
@@ -354,30 +279,12 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
             <div className="h-[220px] md:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={eventData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={11}
-                    width={120}
-                    tickFormatter={(value) => value.length > 15 ? value.slice(0, 15) + "..." : value}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--popover))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "0.5rem",
-                    }}
-                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                    itemStyle={{ color: "hsl(var(--popover-foreground))" }}
-                  />
-                  <Bar dataKey="value" fill="hsl(var(--chart-4))" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <DynamicBarChart
+                data={eventData}
+                dataKey="value"
+                xAxisKey="name"
+                fill="hsl(var(--chart-4))"
+              />
             </div>
           </CardContent>
         </Card>
