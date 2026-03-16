@@ -17,11 +17,10 @@ const sessions: Session[] = Array.from({ length: sessionsCount }).map((_, i) => 
     };
 });
 
+import { bench } from 'vitest';
+
 describe('buildSessionChartData Benchmark', () => {
-    it('performance', () => {
-        const start = performance.now();
+    bench('performance', () => {
         buildSessionChartData(sessions, now);
-        const end = performance.now();
-        console.log(`buildSessionChartData (${sessionsCount} items): ${(end - start).toFixed(4)}ms`);
     });
 });
