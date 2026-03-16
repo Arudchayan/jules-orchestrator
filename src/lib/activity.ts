@@ -1,6 +1,6 @@
-const ACTIVITY_ORIGINATORS = ["user", "system", "bot", "unknown"] as const;
+const _ACTIVITY_ORIGINATORS = ["user", "system", "bot", "unknown"] as const;
 
-export type ActivityOriginator = (typeof ACTIVITY_ORIGINATORS)[number];
+export type ActivityOriginator = (typeof _ACTIVITY_ORIGINATORS)[number];
 interface ActivityEnrichment {
   originator: ActivityOriginator;
   parsedMetadata: Record<string, unknown>;

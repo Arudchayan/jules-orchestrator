@@ -12,7 +12,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react"
-import dynamic from "next/dynamic"
+
 import { useSearchParams, useRouter } from "next/navigation"
 import { Suspense, useState } from "react"
 
@@ -38,17 +38,9 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 
-// Dynamic import for Recharts
-const AreaChart = dynamic(() => import("recharts").then(mod => ({ default: mod.AreaChart })), { ssr: false })
-const Area = dynamic(() => import("recharts").then(mod => ({ default: mod.Area })), { ssr: false })
-const XAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.XAxis })), { ssr: false })
-const YAxis = dynamic(() => import("recharts").then(mod => ({ default: mod.YAxis })), { ssr: false })
-const CartesianGrid = dynamic(() => import("recharts").then(mod => ({ default: mod.CartesianGrid })), { ssr: false })
-const Tooltip = dynamic(() => import("recharts").then(mod => ({ default: mod.Tooltip })), { ssr: false })
-const ResponsiveContainer = dynamic(() => import("recharts").then(mod => ({ default: mod.ResponsiveContainer })), { ssr: false })
+import { DynamicAreaChart } from "@/components/charts/area-chart"
 
 // Optimization: Shared formatters to prevent parsing locale on every chart tick/render
-const dateFormatterShort = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
 const dateFormatter = new Intl.DateTimeFormat()
 
 interface RepoSummary {
@@ -202,40 +194,13 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
                 <CardDescription>Score over the last 30 days</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.history}>
-                  <defs>
-                    <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis
-                    dataKey="date"
-                    stroke="hsl(var(--muted-foreground))"
-                    fontSize={12}
-                    tickFormatter={(value) => dateFormatterShort.format(new Date(value))}
-                  />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--popover))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "0.5rem",
-                    }}
-                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                    itemStyle={{ color: "hsl(var(--popover-foreground))" }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="score"
-                    stroke="hsl(var(--primary))"
-                    fillOpacity={1}
-                    fill="url(#colorScore)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <DynamicAreaChart
+                data={data.history}
+                dataKey="score"
+                xAxisKey="date"
+                stroke="hsl(var(--primary))"
+                fill="hsl(var(--primary))"
+              />
             </CardContent>
         </Card>
 

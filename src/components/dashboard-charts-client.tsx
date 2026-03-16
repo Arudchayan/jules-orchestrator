@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DynamicAreaChart } from "@/components/charts/area-chart";
+import { DynamicPieChart } from "@/components/charts/pie-chart";
 
 export interface SessionsOverTimePoint {
     date: string;
@@ -17,7 +18,7 @@ interface SessionsOverTimeChartProps {
 }
 
 // Optimization: Extract static gradient definitions to avoid re-creation on every render
-const ChartGradients = React.memo(function ChartGradients() {
+const _ChartGradients = React.memo(function ChartGradients() {
     return (
         <defs>
             <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
@@ -53,49 +54,13 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
             </CardHeader>
             <CardContent>
                 <div className="h-[200px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data}>
-                            <ChartGradients />
-                            <XAxis
-                                dataKey="date"
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                            />
-                            <YAxis
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                                allowDecimals={false}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: "hsl(var(--popover))",
-                                    border: "1px solid hsl(var(--border))",
-                                    borderRadius: "8px",
-                                    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                                }}
-                                labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                                itemStyle={{ color: "hsl(var(--popover-foreground))" }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="sessions"
-                                stroke="hsl(var(--primary))"
-                                strokeWidth={2}
-                                fill="url(#colorSessions)"
-                                name="Total"
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="completed"
-                                stroke="hsl(var(--chart-2))"
-                                strokeWidth={2}
-                                fill="url(#colorCompleted)"
-                                name="Completed"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                    <DynamicAreaChart
+                        data={data}
+                        dataKey="sessions"
+                        xAxisKey="date"
+                        stroke="hsl(var(--primary))"
+                        fill="hsl(var(--primary))"
+                    />
                 </div>
             </CardContent>
         </Card>
@@ -133,31 +98,12 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({ data 
             <CardContent>
                 <div className="h-[200px] flex items-center">
                     <div className="w-1/2 h-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={data}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={40}
-                                    outerRadius={70}
-                                    paddingAngle={2}
-                                    dataKey="value"
-                                >
-                                    {data.map((entry) => (
-                                        <Cell key={entry.status} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "hsl(var(--popover))",
-                                        border: "1px solid hsl(var(--border))",
-                                        borderRadius: "8px",
-                                    }}
-                                    labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        <DynamicPieChart
+                            data={data}
+                            dataKey="value"
+                            nameKey="status"
+                            colors={data.map(d => d.color)}
+                        />
                     </div>
                     <div className="w-1/2 space-y-2">
                         {data.slice(0, 5).map((item) => (
