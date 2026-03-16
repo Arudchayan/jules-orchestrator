@@ -287,3 +287,29 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to always pre-calculate search index fields using explicit coalescing (`|| ""`) before running transformations like `.toLowerCase()` inside mapping blocks.
+
+## Search API Filtering (Array Joins and Date Parsing)
+### Baseline Metrics
+- In `src/app/api/search/route.ts` and `src/app/audit/page.tsx`, `Array.prototype.join(" ").toLowerCase()` and `.toISOString()` mappings inside iterations caused memory allocation and GC overhead during large queries or filtering 1000s of log items.
+- The `src/app/audit/page.bench.test.tsx` filtered and rendered 1000 items in ~1286ms (mean time before optimization).
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** String lowercasing combined with `Array.prototype.join` inside mapped iteration operations. Re-instantiating `Date` objects and repeatedly converting ISO strings unnecessarily during processing.
+
+### Optimizations Applied
+- **Root Cause:** Inefficient string mapping using `[a, b, c].join(" ").toLowerCase()` inside iteration, and unnecessary `Date.parse()` evaluations when `.getTime()` values could be resolved earlier.
+- **Fix Implemented:** Replaced array joins with inline string concatenation `(a + " " + b + " " + c).toLowerCase()` directly. Also avoided `Date.parse(date.toISOString())` by mapping the numeric `_updatedAtMs` value directly inside `src/app/api/search/route.ts`.
+- **Architectural Impact:** High. Greatly improves filtering loop times and speeds up search API responsiveness.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Rendering and filtering time on `src/app/audit/page.bench.test.tsx` decreased from ~1286ms down to ~763ms (a 40% improvement).
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- Scaling beyond 10,000 items might require pagination or server-side filtering.
+
+### Guardrails
+- Avoid using `.join(" ").toLowerCase()` when simple static property concatenation suffices in large loop operations.

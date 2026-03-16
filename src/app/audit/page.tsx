@@ -161,16 +161,14 @@ export default function AuditLogPage() {
       const userText = activity.user
         ? `${activity.user.name ?? ""} ${activity.user.email}`
         : ""
-      const searchIndex = [
-        activity.type,
-        activity.action,
-        activity.entityType,
-        activity.entityId,
-        metadataText,
-        userText,
-      ]
-        .join(" ")
-        .toLowerCase()
+      const searchIndex = (
+        activity.type + " " +
+        activity.action + " " +
+        activity.entityType + " " +
+        activity.entityId + " " +
+        metadataText + " " +
+        userText
+      ).toLowerCase()
 
       const _timestamp = activity.timestamp ?? Date.parse(activity.createdAt);
       return { ...activity, searchIndex, _timestamp }

@@ -118,7 +118,7 @@ async function GET_HANDLER(request: NextRequest) {
       })
     : []
 
-  const results: SearchResult[] = [
+  const results: (SearchResult & { _updatedAtMs: number; _searchIndex: string })[] = [
     ...sessionResults.map((item) => ({
       id: item.id,
       type: "session" as const,
@@ -128,6 +128,10 @@ async function GET_HANDLER(request: NextRequest) {
       updatedAt: item.updatedAt.toISOString(),
       owner: user.name || user.email,
       tags: [item.triggeredBy || "manual"],
+      _updatedAtMs: item.updatedAt.getTime(),
+      _searchIndex: (
+        (item.title || item.julesSessionId) + " " + item.prompt.slice(0, 180) + " " + (user.name || user.email || "") + " " + (item.triggeredBy || "manual")
+      ).toLowerCase()
     })),
     ...workflowResults.map((item) => ({
       id: item.id,
@@ -138,6 +142,10 @@ async function GET_HANDLER(request: NextRequest) {
       updatedAt: item.updatedAt.toISOString(),
       owner: user.name || user.email,
       tags: ["workflow"],
+      _updatedAtMs: item.updatedAt.getTime(),
+      _searchIndex: (
+        item.name + " " + (item.description || "No description provided") + " " + (user.name || user.email || "") + " workflow"
+      ).toLowerCase()
     })),
     ...integrationResults.map((item) => ({
       id: item.id,
@@ -148,16 +156,14 @@ async function GET_HANDLER(request: NextRequest) {
       updatedAt: item.updatedAt.toISOString(),
       owner: user.name || user.email,
       tags: [item.type],
+      _updatedAtMs: item.updatedAt.getTime(),
+      _searchIndex: (
+        item.name + " " + `${item.type} integration` + " " + (user.name || user.email || "") + " " + item.type
+      ).toLowerCase()
     })),
   ]
 
-  const mappedResults = results.map((result) => ({
-    ...result,
-    _searchIndex: (
-      result.title + " " + result.summary + " " + (result.owner || "") + " " + (result.tags || []).join(" ")
-    ).toLowerCase(),
-    _updatedAtMs: Date.parse(result.updatedAt)
-  }))
+  const mappedResults = results;
 
   const filteredResults = query
     ? mappedResults.filter((result) => result._searchIndex.includes(query))
