@@ -65,6 +65,13 @@ interface AIModelExportData {
     data: AIModel;
 }
 
+interface ScheduledJobExportData {
+    version: number;
+    type: "scheduledJob";
+    timestamp: string;
+    data: ScheduledJob;
+}
+
 const BACKUP_VERSION = 1;
 
 export function exportData(): void {
@@ -168,6 +175,18 @@ export function exportModel(model: AIModel): void {
     };
 
     const filename = `model-${model.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportScheduledJob(job: ScheduledJob): void {
+    const exportData: ScheduledJobExportData = {
+        version: BACKUP_VERSION,
+        type: "scheduledJob",
+        timestamp: new Date().toISOString(),
+        data: job,
+    };
+
+    const filename = `scheduledjob-${job.id}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -316,6 +335,22 @@ function validateModelImport(json: unknown): json is AIModelExportData {
         typeof data.data.provider === "string" &&
         typeof data.data.description === "string" &&
         typeof data.data.contextWindow === "string"
+    );
+}
+
+function validateScheduledJobImport(json: unknown): json is ScheduledJobExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "scheduledJob" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.workflowId === "string" &&
+        typeof data.data.cron === "string" &&
+        typeof data.data.enabled === "boolean"
     );
 }
 
@@ -672,5 +707,36 @@ export function duplicateModel(model: AIModel): { success: boolean; message: str
     } catch (e) {
         console.error("Model duplication failed:", e);
         return { success: false, message: "Failed to duplicate model." };
+    }
+}
+
+export function importScheduledJob(jsonData: string): { success: boolean; message: string; jobId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateScheduledJobImport(parsed)) {
+            return { success: false, message: "Invalid scheduled job file format." };
+        }
+
+        const job = parsed.data;
+        const store = useAppStore.getState();
+
+        const newJob: ScheduledJob = {
+            ...job,
+            id: crypto.randomUUID(),
+            enabled: false, // Default to disabled for safety
+            lastRun: undefined,
+            nextRun: undefined,
+            lastRunStatus: undefined,
+            lastRunResult: undefined,
+            runHistory: [],
+        };
+
+        store.addScheduledJob(newJob);
+
+        return { success: true, message: "Scheduled job imported successfully.", jobId: newJob.id };
+    } catch (e) {
+        console.error("Scheduled job import failed:", e);
+        return { success: false, message: "Failed to parse scheduled job file." };
     }
 }
