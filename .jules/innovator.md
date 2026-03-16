@@ -74,3 +74,8 @@ Prevention: When building Export/Import capabilities, distinguish between client
 Opportunity: Discovered that the AI Models collection page lacked Search, Export/Import, and Duplication features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules).
 Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Cloned models correctly omit `isDefault: true` to prevent state conflicts.
 Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
+
+2026-03-12 — Scheduled Jobs Search, Export, & Import
+Opportunity: Discovered that the Scheduled Jobs collection page lacked Search and Export/Import features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules, AI Models).
+Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Imported scheduled jobs default to `enabled: false` to prevent accidental executions and ensure safety.
+Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.

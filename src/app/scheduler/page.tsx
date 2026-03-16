@@ -1,7 +1,7 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play, Copy, History } from "@/components/icons"
-import { useState, useMemo } from "react"
+import { AlertCircle, CheckCircle2, Clock, Plus, Save, Trash2, Edit, Play, Copy, History, Download, Upload, Search } from "@/components/icons"
+import { useState, useMemo, useRef } from "react"
 import { toast } from "sonner"
 import { v4 as uuidv4 } from "uuid"
 
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select"
 import { ScheduledJob, useAppStore } from "@/lib/store"
 import { Spinner } from "@/components/ui/spinner"
+import { exportScheduledJob, importScheduledJob } from "@/lib/data-management"
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
   dateStyle: "short",
@@ -65,6 +66,8 @@ export default function SchedulerPage() {
   const [enabled, setEnabled] = useState(true)
   const [runningJobId, setRunningJobId] = useState<string | null>(null)
   const [historyJobId, setHistoryJobId] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const selectedJobHistory = useMemo(() => {
     if (!historyJobId) return []
@@ -203,9 +206,52 @@ export default function SchedulerPage() {
     }
   }
 
-  const getWorkflowName = (id: string) => {
-    return workflows.find((w) => w.id === id)?.name || "Unknown Workflow"
+  const handleExport = (job: ScheduledJob, e: React.MouseEvent) => {
+    e.stopPropagation()
+    exportScheduledJob(job)
   }
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      const text = await file.text()
+      const result = importScheduledJob(text)
+
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
+      }
+    } catch (error) {
+      console.error(error)
+      toast.error("Failed to read scheduled job file")
+    } finally {
+      if (e.target) e.target.value = ""
+    }
+  }
+
+  const getWorkflowName = useMemo(() => {
+    return (id: string) => workflows.find((w) => w.id === id)?.name || "Unknown Workflow"
+  }, [workflows])
+
+  type SearchableJob = typeof scheduledJobs[0] & { _searchIndex: string }
+  const searchableJobs: SearchableJob[] = useMemo(() => {
+    return scheduledJobs.map((job) => ({
+      ...job,
+      _searchIndex: (getWorkflowName(job.workflowId) + " " + job.cron).toLowerCase()
+    }))
+  }, [scheduledJobs, getWorkflowName])
+
+  const filteredJobs = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return searchableJobs.filter((job) => job._searchIndex.includes(query))
+  }, [searchableJobs, searchQuery])
 
   return (
     <div className="flex flex-col gap-6 p-0">
@@ -213,22 +259,47 @@ export default function SchedulerPage() {
         title="Autonomous Scheduler"
         description='Configure "Nightly" agents to run checks while you sleep.'
       >
-        <Button onClick={() => {
-            if (isCreating) {
-                setIsCreating(false)
-                resetForm()
-            } else {
-                setIsCreating(true)
-            }
-        }} variant={isCreating ? "outline" : "default"}>
-          {isCreating ? "Cancel" : (
-             <>
-               <Plus className="mr-2 h-4 w-4" />
-               New Job
-             </>
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+            <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                accept=".json"
+                onChange={handleFileChange}
+            />
+            <Button variant="outline" onClick={handleImportClick}>
+                <Upload className="mr-2 h-4 w-4" />
+                Import
+            </Button>
+            <Button onClick={() => {
+                if (isCreating) {
+                    setIsCreating(false)
+                    resetForm()
+                } else {
+                    setIsCreating(true)
+                }
+            }} variant={isCreating ? "outline" : "default"}>
+              {isCreating ? "Cancel" : (
+                 <>
+                   <Plus className="mr-2 h-4 w-4" />
+                   New Job
+                 </>
+              )}
+            </Button>
+        </div>
       </PageHeader>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search scheduled jobs..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 w-full md:w-[300px]"
+          />
+        </div>
+      </div>
 
       {isCreating && (
         <div className="p-6 rounded-xl border bg-card text-card-foreground shadow-sm space-y-4 animate-in fade-in slide-in-from-top-4">
@@ -336,16 +407,23 @@ export default function SchedulerPage() {
       )}
 
       <div className="space-y-3">
-        {scheduledJobs.length === 0 && !isCreating && (
-          <EmptyState
-            icon={Clock}
-            title="No scheduled jobs"
-            description="Add a job to run a workflow automatically on a schedule."
-            className="border-dashed"
-          />
-        )}
-
-        {scheduledJobs.map((job) => (
+        {filteredJobs.length === 0 && !isCreating ? (
+          searchQuery ? (
+             <div className="flex flex-col items-center justify-center p-8 text-center border rounded-xl border-dashed">
+                <Search className="h-8 w-8 text-muted-foreground mb-4 opacity-20" />
+                <p className="text-sm font-medium">No jobs found matching your search.</p>
+                <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2 text-muted-foreground">Clear search</Button>
+             </div>
+          ) : (
+             <EmptyState
+               icon={Clock}
+               title="No scheduled jobs"
+               description="Add a job to run a workflow automatically on a schedule."
+               className="border-dashed"
+             />
+          )
+        ) : (
+        filteredJobs.map((job) => (
           <div
             key={job.id}
             className="group flex flex-col gap-3 md:flex-row md:items-center md:justify-between p-3 md:p-4 rounded-xl border bg-card hover:bg-accent/50 transition-all"
@@ -386,6 +464,15 @@ export default function SchedulerPage() {
             </div>
 
             <div className="flex items-center gap-1 md:gap-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+              <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={(e) => handleExport(job, e)}
+                  className="text-muted-foreground hover:text-foreground"
+                  title="Export Job"
+              >
+                  <Download className="h-4 w-4" />
+              </Button>
               <Button
                   size="sm"
                   variant="ghost"
@@ -450,7 +537,7 @@ export default function SchedulerPage() {
               </Button>
             </div>
           </div>
-        ))}
+        )))}
       </div>
       <Dialog open={!!jobToDelete} onOpenChange={(open) => !open && setJobToDelete(null)}>
         <DialogContent>
