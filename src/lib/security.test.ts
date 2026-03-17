@@ -14,13 +14,21 @@ vi.mock("dns/promises", () => ({
 }));
 
 vi.mock("http", () => ({
-  default: { request: httpRequestMock },
+  default: {
+    request: httpRequestMock,
+    Agent: class Agent { constructor() {} }
+  },
   request: httpRequestMock,
+  Agent: class Agent { constructor() {} }
 }));
 
 vi.mock("https", () => ({
-  default: { request: httpsRequestMock },
+  default: {
+    request: httpsRequestMock,
+    Agent: class Agent { constructor() {} }
+  },
   request: httpsRequestMock,
+  Agent: class Agent { constructor() {} }
 }));
 
 async function getValidateUrlSafety() {

@@ -8,6 +8,18 @@ import { env } from "@/env";
 
 const ENCRYPTED_CONFIG_PREFIX = "enc:v1:";
 
+const httpAgent = new http.Agent({
+  keepAlive: true,
+  timeout: 10000,
+  scheduling: 'lifo'
+});
+
+const httpsAgent = new https.Agent({
+  keepAlive: true,
+  timeout: 10000,
+  scheduling: 'lifo'
+});
+
 function getConfigEncryptionKey(): Buffer {
   const secret = env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
 
@@ -239,11 +251,13 @@ export async function safeFetch(url: string, options: RequestInit = {}): Promise
   }
 
   const lib = parsedUrl.protocol === "https:" ? https : http;
+  const agent = parsedUrl.protocol === "https:" ? httpsAgent : httpAgent;
 
   return new Promise((resolve, reject) => {
     const req = lib.request(url, {
       method: options.method || "GET",
       headers: options.headers as http.OutgoingHttpHeaders,
+      agent,
       // Custom lookup to prevent DNS rebinding
       lookup: async (hostname, _options, callback) => {
         try {
@@ -283,6 +297,10 @@ export async function safeFetch(url: string, options: RequestInit = {}): Promise
     });
 
     req.on("error", reject);
+    req.setTimeout(10000, () => {
+      req.destroy();
+      reject(new Error("Request timed out"));
+    });
 
     if (options.signal) {
       options.signal.addEventListener("abort", () => {

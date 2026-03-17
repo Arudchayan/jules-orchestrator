@@ -160,15 +160,41 @@ export function AutopilotDashboard() {
   // The Heartbeat
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    if (isActive) {
-      // Run immediately
-      tick();
-      // Then every 10 seconds
-      interval = setInterval(() => {
+
+    const startPolling = () => {
+      if (!isActive) return;
+      if (document.visibilityState === 'visible') {
         tick();
+      }
+      interval = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          tick();
+        }
       }, 10000);
+    };
+
+    const stopPolling = () => {
+      if (interval) clearInterval(interval);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        if (isActive) {
+          tick(); // instant poll on return
+        }
+      }
+    };
+
+    if (isActive) {
+      startPolling();
     }
-    return () => clearInterval(interval);
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [isActive, tick]);
 
   const handleToggle = () => {

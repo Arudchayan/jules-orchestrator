@@ -665,7 +665,10 @@ export const useAppStore = create<AppState>()(
                     debugMode: state.debugMode,
                     workflows: state.workflows.slice(0, MAX_WORKFLOWS),
                     templates: state.templates.slice(0, MAX_TEMPLATES),
-                    scheduledJobs: state.scheduledJobs,
+                    scheduledJobs: state.scheduledJobs.map(job => ({
+                        ...job,
+                        runHistory: job.runHistory ? job.runHistory.slice(-20) : undefined
+                    })),
                     models: state.models,
                     skills: state.skills.slice(0, MAX_SKILLS),
                     runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
