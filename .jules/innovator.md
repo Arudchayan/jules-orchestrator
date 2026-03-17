@@ -79,3 +79,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one c
 Opportunity: Discovered that the Scheduled Jobs collection page lacked Search and Export/Import features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules, AI Models).
 Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Imported scheduled jobs default to `enabled: false` to prevent accidental executions and ensure safety.
 Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
+
+2026-03-13 — Activity Feed Search Functionality
+Opportunity: The Activity Feed page (`/activity`) had filters for type and originator, but lacked a free-text search input, unlike the Audit Log. As activity volume grows, users need to search by session title, specific entities, or metadata.
+Learning: Applying the established pattern (`Search` icon, `useMemo` for generating a `_searchIndex` combining multiple fields including stringified metadata) creates a performant search experience that seamlessly fits into the existing filter toolbars. Adding a tailored empty state for when a search returns zero results improves UX.
+Prevention: Treat all feed or list views uniformly. If the list is expected to grow infinitely or paginated, provide a free-text search capability from the start alongside categorical filters.

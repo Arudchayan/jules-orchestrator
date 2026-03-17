@@ -10,6 +10,7 @@ import {
   GitBranch,
   Play,
   RefreshCw,
+  Search,
   User,
   Webhook,
   XCircle,
@@ -21,6 +22,7 @@ import { ActivityOriginatorFilter } from "@/components/activity-originator-filte
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import {
   ActivityOriginator,
@@ -197,6 +199,7 @@ function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }
 
 export default function ActivityPage() {
   const [filter, setFilter] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
   const [originatorFilters, setOriginatorFilters] = useState<ActivityOriginator[]>([
     "user",
     "system",
@@ -251,9 +254,37 @@ export default function ActivityPage() {
     return enrichActivities(data?.activities, cache)
   }, [data?.activities, cache])
 
+  type SearchableActivity = typeof activitiesWithOriginator[0] & { _searchIndex: string }
+  const searchableActivities: SearchableActivity[] = useMemo(() => {
+    return activitiesWithOriginator.map((activity) => {
+      const metadataText = JSON.stringify(activity.parsedMetadata ?? {})
+      const userText = activity.user
+        ? `${activity.user.name ?? ""} ${activity.user.email}`
+        : ""
+      const sessionText = activity.session?.title ?? ""
+      const _searchIndex = (
+        activity.type + " " +
+        activity.action + " " +
+        activity.entityType + " " +
+        activity.entityId + " " +
+        metadataText + " " +
+        userText + " " +
+        sessionText
+      ).toLowerCase()
+
+      return { ...activity, _searchIndex }
+    })
+  }, [activitiesWithOriginator])
+
   const visibleActivities = useMemo(() => {
-    return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters)
-  }, [activitiesWithOriginator, originatorFilters])
+    const query = searchQuery.trim().toLowerCase()
+
+    const searchFiltered = query
+      ? searchableActivities.filter((activity) => activity._searchIndex.includes(query))
+      : searchableActivities
+
+    return filterActivitiesByOriginators(searchFiltered, originatorFilters)
+  }, [searchableActivities, originatorFilters, searchQuery])
 
   const stats = useMemo(() => {
     let completed = 0
@@ -289,26 +320,37 @@ export default function ActivityPage() {
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Activity Feed</h1>
           <p className="text-sm md:text-base text-muted-foreground mt-1">Real-time activity across all sessions and workflows</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-          <select
-            value={filter || ""}
-            onChange={(e) => setFilter(e.target.value || null)}
-            className="h-10 rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            {filterOptions.map((option) => (
-              <option key={option.value || "all"} value={option.value || ""}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ActivityOriginatorFilter
-            selectedOriginators={originatorFilters}
-            onChange={setOriginatorFilters}
-          />
-          <Button variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="relative w-full md:w-64">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search activity..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 w-full"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            <select
+              value={filter || ""}
+              onChange={(e) => setFilter(e.target.value || null)}
+              className="h-10 rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              {filterOptions.map((option) => (
+                <option key={option.value || "all"} value={option.value || ""}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ActivityOriginatorFilter
+              selectedOriginators={originatorFilters}
+              onChange={setOriginatorFilters}
+            />
+            <Button variant="outline" onClick={() => refetch()}>
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -377,10 +419,21 @@ export default function ActivityPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <ActivityIcon className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
-            <p className="text-muted-foreground">No activity yet</p>
-            <p className="text-sm text-muted-foreground/80 mt-2">
-              Activity will appear here as sessions run and workflows execute.
-            </p>
+            {searchQuery ? (
+              <>
+                <p className="text-muted-foreground">No activity found matching &quot;{searchQuery}&quot;</p>
+                <Button variant="link" onClick={() => setSearchQuery("")} className="mt-2 text-muted-foreground">
+                  Clear search
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">No activity yet</p>
+                <p className="text-sm text-muted-foreground/80 mt-2">
+                  Activity will appear here as sessions run and workflows execute.
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       ) : (
