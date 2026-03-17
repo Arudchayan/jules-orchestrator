@@ -190,19 +190,21 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 - The `src/app/audit/page.bench.test.tsx` benchmark reported ~1100ms per benchmark cycle on average before optimization.
 
 ### Identified Bottlenecks
-- **Frontend Issues: Expensive computations in render path:** String lowercasing (`toLowerCase()`) and date instantiation/parsing (`Date.parse(str)`) inside iterative filtering logic and statistic accumulations. Also, multiple loops over the same filtered dataset (`visibleLogs`) to gather distinct user counts and counts of items within the last 24 hours.
+- **Frontend Issues: Expensive computations in render path:** String lowercasing (`toLowerCase()`), `JSON.stringify` serialization, and date instantiation/parsing (`Date.parse(str)`) inside iterative filtering logic and statistic accumulations. Also, multiple loops over the same filtered dataset (`visibleLogs`) to gather distinct user counts and counts of items within the last 24 hours.
 
 ### Optimizations Applied
-- **Root Cause:** Invariant data (timestamps and lowercase text) was repeatedly re-computed within filters, and `visibleLogs` was iterated multiple times unnecessarily.
+- **Root Cause:** Invariant data (timestamps and lowercase text) was repeatedly re-computed within filters, `visibleLogs` was iterated multiple times unnecessarily, and objects were stringified on each render map loop.
 - **Fix Implemented:**
   - Added a `_timestamp` pre-computed field directly to the mapped `searchableActivities` (during the `useMemo` creation) avoiding `Date.parse()` later during filtering and rendering.
   - Refactored the statistics derivation block (`stats = useMemo(...)`) to collapse three separate map/filter passes into a single `for...of` iteration over `visibleLogs`.
+  - Replaced `JSON.stringify(activity.parsedMetadata ?? {})` with `activity.metadata ?? ""` to completely avoid O(N) object serialization overhead during map initialization.
 - **Architectural Impact:** High. Improved search speed when sifting through large audit log responses on the client side.
 - **Risk Level:** Low.
 
 ### Measured Improvements
 - Performance of the rendering and filtering benchmark dropped from ~1100ms average execution time to ~868-964ms in a consistent environment. (approx ~10-20% gain in filtering).
 - Avoiding multiple loop traversals over the same set.
+- Further optimization avoided expensive `JSON.stringify(activity.parsedMetadata ?? {})` allocations during map initialization, replacing it with the direct string `activity.metadata ?? ""`. This avoids costly O(N) object stringification in the render pipeline.
 
 ### Tradeoffs Introduced
 - Increased memory usage slightly due to caching `_timestamp` on mapped objects.

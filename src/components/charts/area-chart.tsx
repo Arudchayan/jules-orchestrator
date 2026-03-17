@@ -8,7 +8,7 @@ const DynamicAreaChartComponent = dynamic(
   () => import("recharts").then((mod) => {
     const { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = mod;
 
-    return function ChartWrapper({ data, dataKey, xAxisKey, stroke, fill }: { data: { [key: string]: any }[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
+    return function ChartWrapper({ data, dataKey, xAxisKey, stroke, fill }: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
       return (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>
@@ -28,6 +28,6 @@ const DynamicAreaChartComponent = dynamic(
   }
 );
 
-export function DynamicAreaChart(props: { data: { [key: string]: any }[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
+export function DynamicAreaChart(props: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
   return <DynamicAreaChartComponent {...props} />;
 }
