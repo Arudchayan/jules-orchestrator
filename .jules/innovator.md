@@ -45,47 +45,7 @@ Opportunity: Custom Skills are significant pieces of logic (code) that users may
 Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
 Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.
 
-2026-03-06 — Alert Rules Export/Import, Duplication & Search
-Opportunity: Alert Rules configure critical routing and escalations. They were missing the Export/Import, Duplication, and Search functionalities that exist for other complex entity collections like Workflows, Templates, Runbooks, and Skills. This broke the consistency and constrained users needing to backup rules or quickly create variants.
-Learning: Applying the established patterns (`useMemo` for search string concatenation, `crypto.randomUUID()` for regenerating nested step IDs during import/duplication) ensures a consistent, functional UX across all collection management pages. Alert Rule duplication requires generating new IDs not only for the rule itself but also its nested `conditions` and `escalations`.
-Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
-
-2026-03-10 — Incidents Search Functionality
-Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
-Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
-Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.
-
-2026-03-10 — Client-Side Rate Limiting Synchronization
-Opportunity: API endpoints enforce rate limits and return 429 HTTP errors, but the TanStack Query configuration on the frontend was not globally catching them. This resulted in unhandled or confusing error messages shown to the user when rate limits were reached.
-Learning: Configuring `QueryCache` and `MutationCache` on the global `QueryClient` allows intercepting specific error patterns across all app fetch requests without modifying individual components, vastly improving user experience and application resilience to rate limits.
-Prevention: Ensure global error handling patterns (like network or rate limiting errors) are configured centrally on the fetch/query client instead of relying on component-level fallbacks.
-
-2026-03-11 — Single Template Export/Import
-Opportunity: Templates supported an aggregate export/import (all templates as a single JSON array) but lacked the ability to export and import single templates individually. This broke consistency with other collection entities (Workflows, Runbooks, Skills, Alert Rules) which all allowed targeted single-entity sharing and backups via a Download icon on individual cards.
-Learning: Single-entity export/import is vital for users to share specific logic or prompts without exposing their entire collection. Standardizing the `importData` schema to handle both single items and legacy arrays preserves backward compatibility while significantly improving utility.
-Prevention: When building collection views that users might want to share, ensure single-item export and import are built into the initial release rather than just relying on bulk/collection-wide actions.
-
-2026-03-11 — Incidents Export/Import Functionality
-Opportunity: Added Data Export/Import for Incidents, enabling users to backup incidents with their timeline events and import them later or share them between systems.
-Learning: Unlike Zustand-managed entities, Incidents are database-persisted. The import process required sequentially issuing POST requests (creating the incident first, then its events) directly from the client side rather than simply pushing to a Zustand store.
-Prevention: When building Export/Import capabilities, distinguish between client-only states (which can be imported instantly) and database-persisted states (which require orchestrated API calls during import).
-
-2026-03-11 — AI Models Search, Export, Import & Duplication
-Opportunity: Discovered that the AI Models collection page lacked Search, Export/Import, and Duplication features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules).
-Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Cloned models correctly omit `isDefault: true` to prevent state conflicts.
-Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
-
-2026-03-12 — Scheduled Jobs Search, Export, & Import
-Opportunity: Discovered that the Scheduled Jobs collection page lacked Search and Export/Import features that are standard across other collection views (Workflows, Templates, Skills, Alert Rules, AI Models).
-Learning: Re-using the established `exportData` and `importData` patterns and applying the search bar UX directly from other collection views guarantees consistency across the application. Imported scheduled jobs default to `enabled: false` to prevent accidental executions and ensure safety.
-Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
-
-2026-03-13 — Activity Feed Search Functionality
-Opportunity: The Activity Feed page (`/activity`) had filters for type and originator, but lacked a free-text search input, unlike the Audit Log. As activity volume grows, users need to search by session title, specific entities, or metadata.
-Learning: Applying the established pattern (`Search` icon, `useMemo` for generating a `_searchIndex` combining multiple fields including stringified metadata) creates a performant search experience that seamlessly fits into the existing filter toolbars. Adding a tailored empty state for when a search returns zero results improves UX.
-Prevention: Treat all feed or list views uniformly. If the list is expected to grow infinitely or paginated, provide a free-text search capability from the start alongside categorical filters.
-
-2026-03-14 — Codebase Health Search Functionality
-Opportunity: The Codebase Health page (`/health`) lacked search functionality for the list of repositories. As the number of tracked repositories grows, users need a quick way to find specific repos without manual scrolling.
-Learning: Applying the established pattern (`Search` icon, `useMemo` for generating a `_searchIndex` combining `repo.owner` and `repo.name`) creates a consistent and performant search experience that aligns with the rest of the application's collection views.
-Prevention: When building new collection or list views, even simple ones like an overview table, ensure search/filtering is included from the start to maintain feature parity and usability as the data scales.
+2026-03-07 — Alert Rules Export/Import/Duplicate & Search Parity
+Opportunity: The Alert Rules page lacked the standard collection-view features present on other pages like Workflows, Runbooks, and Templates. Adding Export, Import, Duplicate, and Search brings the UX to parity.
+Learning: When adding search capabilities via `useMemo` indexing (`_searchIndex`), any optional text fields on the entity (like `rule.message`) must be safely coalesced to a string (e.g. `(rule.message || "")`) before concatenation and lowercasing to avoid TypeScript build errors and runtime null reference exceptions. Also, ensure throwaway scripting files (like `patch.js`) are safely removed to prevent repository pollution.
+Prevention: Validate entity properties when creating search indices to ensure null safety, and strictly clean up any generation scripts from the file system.
