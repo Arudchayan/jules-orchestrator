@@ -256,7 +256,7 @@ export async function getHealthHistory(
   })) as CodebaseHealthRecord[];
 
   return measurements.map((m) => ({
-    date: m.measuredAt.toISOString().split("T")[0],
+    date: m.measuredAt.toISOString().substring(0, 10),
     score: m.healthScore || 0,
     breakdown: {
       codeQuality: 100 - (m.techDebtScore || 0),
