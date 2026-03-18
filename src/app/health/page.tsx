@@ -8,13 +8,14 @@ import {
   CheckCircle2,
   FileText,
   GitBranch,
+  Search,
   ShieldAlert,
   TrendingDown,
   TrendingUp,
 } from "lucide-react"
 
 import { useSearchParams, useRouter } from "next/navigation"
-import { Suspense, useState } from "react"
+import { Suspense, useState, useMemo } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -256,6 +257,7 @@ function CodebaseHealthContent() {
   const [metricAggregation, setMetricAggregation] = useState("latest")
   const [metricDescription, setMetricDescription] = useState("")
   const [keyTouched, setKeyTouched] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const owner = searchParams.get("owner")
   const repo = searchParams.get("repo")
@@ -269,6 +271,22 @@ function CodebaseHealthContent() {
     },
     enabled: !owner || !repo
   })
+
+  type SearchableRepo = RepoSummary & { _searchIndex: string }
+
+  const searchableRepos: SearchableRepo[] = useMemo(() => {
+    return (overview?.repos || []).map((repo) => ({
+      ...repo,
+      _searchIndex: (repo.owner + " " + repo.name + " " + repo.owner + "/" + repo.name).toLowerCase(),
+    }))
+  }, [overview?.repos])
+
+  const filteredRepos = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return searchableRepos.filter((repo) => {
+      return repo._searchIndex.includes(query)
+    })
+  }, [searchableRepos, searchQuery])
 
   const toMetricKey = (value: string) =>
     value
@@ -495,46 +513,67 @@ function CodebaseHealthContent() {
             </CardContent>
          </Card>
       ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Repository</TableHead>
-                <TableHead>Health Score</TableHead>
-                <TableHead>Last Measured</TableHead>
-                <TableHead className="w-[100px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {overview.repos.map((r) => (
-                <TableRow key={`${r.owner}/${r.name}`} className="cursor-pointer" onClick={() => router.push(`/health?owner=${r.owner}&repo=${r.name}`)}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                        <GitBranch className="h-4 w-4 text-muted-foreground" />
-                        {r.owner}/{r.name}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {r.latestScore !== null ? (
-                        <span className={`font-bold ${
-                            r.latestScore >= 80 ? "text-emerald-500" :
-                            r.latestScore >= 60 ? "text-amber-500" : "text-destructive"
-                        }`}>
-                            {r.latestScore}
-                        </span>
-                    ) : "-"}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {dateFormatter.format(new Date(r.lastMeasured))}
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm">View</Button>
-                  </TableCell>
+        <div className="space-y-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search repositories..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 w-full md:w-[300px]"
+              />
+            </div>
+          </div>
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Repository</TableHead>
+                  <TableHead>Health Score</TableHead>
+                  <TableHead>Last Measured</TableHead>
+                  <TableHead className="w-[100px]"></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+              </TableHeader>
+              <TableBody>
+                {filteredRepos.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="h-24 text-center">
+                      No repositories found matching &quot;{searchQuery}&quot;
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredRepos.map((r) => (
+                    <TableRow key={`${r.owner}/${r.name}`} className="cursor-pointer" onClick={() => router.push(`/health?owner=${r.owner}&repo=${r.name}`)}>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                            <GitBranch className="h-4 w-4 text-muted-foreground" />
+                            {r.owner}/{r.name}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {r.latestScore !== null ? (
+                            <span className={`font-bold ${
+                                r.latestScore >= 80 ? "text-emerald-500" :
+                                r.latestScore >= 60 ? "text-amber-500" : "text-destructive"
+                            }`}>
+                                {r.latestScore}
+                            </span>
+                        ) : "-"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {dateFormatter.format(new Date(r.lastMeasured))}
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm">View</Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
       )}
     </div>
   )
