@@ -9,10 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Template } from "@/lib/store"
+import { toast } from "sonner"
 import { exportTemplate, importTemplate } from "@/lib/data-management"
 
 export default function TemplatesPage() {
-  const { templates, addTemplate, removeTemplate, setTemplates } = useAppStore()
+  const { templates, addTemplate, removeTemplate } = useAppStore()
   const [isCreating, setIsCreating] = useState(false)
   const [name, setName] = useState("")
   const [prompt, setPrompt] = useState("")
@@ -82,64 +83,33 @@ export default function TemplatesPage() {
     addTemplate(newTemplate)
   }
 
-  const handleExport = () => {
-    if (!templates.length) return
-    const blob = new Blob([JSON.stringify(templates, null, 2)], {
-      type: "application/json",
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "templates.json"
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+  const handleExportItem = (template: Template) => {
+    exportTemplate(template)
   }
 
-  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
+  const handleImportClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
     if (!file) return
 
     try {
       const text = await file.text()
-
-      // Try single template import first
       const result = importTemplate(text)
+
       if (result.success) {
         toast.success(result.message)
-        if (event.target) event.target.value = ""
-        return
-      }
-
-      // Fallback to old array import if not a single template
-      const parsed = JSON.parse(text) as Template[]
-      if (Array.isArray(parsed)) {
-        const normalized = parsed
-            .filter((template) => template && template.name && template.prompt)
-            .map((template) => ({
-              id: template.id ?? crypto.randomUUID(),
-              name: template.name,
-              prompt: template.prompt,
-              category: template.category ?? "Uncategorized",
-              sourceId: template.sourceId,
-              branch: template.branch,
-            }))
-        setTemplates(normalized)
-        toast.success("Templates array imported successfully.")
       } else {
-        toast.error("Import failed. Please upload a valid templates JSON file.")
+        toast.error(result.message)
       }
     } catch (error) {
-      console.error("Failed to import templates", error)
-      toast.error("Import failed. Please upload a valid templates JSON file.")
+      console.error(error)
+      toast.error("Failed to read template file")
     } finally {
-      if (event.target) event.target.value = ""
+      if (e.target) e.target.value = ""
     }
-  }
-
-  const handleExportSingle = (template: Template) => {
-    exportTemplate(template)
   }
 
   return (
@@ -154,24 +124,16 @@ export default function TemplatesPage() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="application/json"
+            accept=".json"
             className="hidden"
-            onChange={handleImport}
+            onChange={handleFileChange}
           />
           <Button
             variant="outline"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={handleImportClick}
           >
             <Upload className="mr-2 h-4 w-4" />
             Import
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleExport}
-            disabled={!templates.length}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Export
           </Button>
           <Button onClick={() => setIsCreating(true)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -305,7 +267,7 @@ export default function TemplatesPage() {
                                   variant="ghost"
                                   size="icon"
                                   aria-label={`Export template: ${template.name}`}
-                                  onClick={() => handleExportSingle(template)}
+                                  onClick={() => handleExportItem(template)}
                                 >
                                   <Download className="h-4 w-4" />
                                 </Button>
@@ -370,7 +332,7 @@ export default function TemplatesPage() {
                           variant="ghost"
                           size="icon"
                           aria-label={`Export template: ${template.name}`}
-                          onClick={() => handleExportSingle(template)}
+                          onClick={() => handleExportItem(template)}
                         >
                           <Download className="h-4 w-4" />
                         </Button>

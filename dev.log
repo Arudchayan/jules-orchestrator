@@ -10,20 +10,40 @@
 
  ✓ Starting...
  ○ Compiling middleware ...
- ✓ Compiled middleware in 1573ms
- ✓ Ready in 3.2s
- ○ Compiling /api/ping ...
- ✓ Compiled /api/ping in 2.8s
- GET /api/ping 200 in 3383ms
+ ✓ Compiled middleware in 984ms
+ ✓ Ready in 2.5s
 WARN: DATABASE_URL is not defined. Database connections will fail.
- ○ Compiling /scheduler ...
- ✓ Compiled /scheduler in 7.2s
- GET /scheduler 200 in 8895ms
+ ○ Compiling /templates ...
+ ✓ Compiled /templates in 10.5s
+ GET /templates 200 in 12586ms
  ○ Compiling /api/auth/[...nextauth] ...
- GET /scheduler 200 in 637ms
- ✓ Compiled /api/auth/[...nextauth] in 1959ms
+ ✓ Compiled /api/auth/[...nextauth] in 1507ms
 WARN: DATABASE_URL is not defined. Database connections will fail.
 WARN: DATABASE_URL is not defined. Database connections will fail.
- GET /api/auth/session 200 in 1498ms
- GET /api/auth/session 200 in 340ms
+ GET /api/auth/session 200 in 3411ms
+ GET /api/auth/session 200 in 327ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 511ms
+ GET /api/auth/session 200 in 368ms
+ GET /api/auth/session 200 in 382ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 928ms
+ GET /api/auth/session 200 in 330ms
+ GET /api/auth/session 200 in 370ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 474ms
+ GET /api/auth/session 200 in 345ms
+ GET /api/auth/session 200 in 302ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 382ms
+ GET /api/auth/session 200 in 355ms
+ GET /api/auth/session 200 in 281ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 796ms
+ GET /api/auth/session 200 in 454ms
+ GET /api/auth/session 200 in 394ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /templates 200 in 366ms
+ GET /api/auth/session 200 in 319ms
+ GET /api/auth/session 200 in 286ms
 WARN: DATABASE_URL is not defined. Database connections will fail.
