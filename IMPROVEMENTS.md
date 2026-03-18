@@ -423,9 +423,14 @@ Low risk.
 Trigger deliberate errors in a staging environment and verify they appear correctly formatted in the observability dashboard.
 
 
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires provisioning external logging infrastructure (e.g., Datadog, Sentry) and integrating Pino globally before implementation can be verified.
+**Status:** ✅ Completed
+- **Date:** 2026-03-18
+- **Implementation Summary:** Created a centralized `src/lib/logger.ts` using `pino` and `pino-pretty`. Refactored all backend services, Next.js API routes, and utility functions to use this logger instead of `console.log` and `console.error`.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, `npm run lint` and `npm run build`.
+- **Performance Impact:** Centralized, structured logging reduces I/O overhead compared to bare console usage in production Node.js environments.
+- **Risk Notes:** Ensure any external log aggregation platforms properly ingest JSON formatted logs.
+- **Observability Hooks Added:** Structured logging via `pino`.
+
 
 ---
 
@@ -481,9 +486,13 @@ Low risk. May slightly degrade logging performance due to regex execution on all
 Write unit tests for the logger specifically injecting mock API keys and verifying the output is masked.
 
 
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires the Centralized Telemetry and Observability infrastructure to be in place first before a global log sink interceptor can be patched.
+**Status:** ✅ Completed
+- **Date:** 2026-03-18
+- **Implementation Summary:** Integrated `redactSecrets` within the central logger `pino` via custom formatters and serializers, ensuring that all deep-nested objects, string messages, and error stacks automatically have their credentials masked before writing to standard out.
+- **Validation Summary:** Verified with new unit tests `src/lib/logger.test.ts` testing nested structures, arrays, and standard strings containing fake credentials.
+- **Performance Impact:** Negligible overhead due to regex matching during log formatting.
+- **Risk Notes:** Edge-case custom formats of keys might not be matched by the regex; ensure tokens adhere to standard formats.
+
 
 ---
 

@@ -6,6 +6,7 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 const MAX_DESCRIPTION_LENGTH = 1000;
@@ -156,7 +157,7 @@ async function POST_HANDLER(request: NextRequest) {
       trigger: result.trigger,
     }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
-    console.error("NLP workflow error:", error);
+    logger.error({ err: error }, "NLP workflow error:");
     return NextResponse.json(
       { error: "Failed to create workflow" },
       { status: 500, headers: rateLimitHeaders(activeRateLimit) }

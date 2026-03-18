@@ -5,6 +5,7 @@ import prisma from "@/lib/db";
 import { calculateSessionMetrics, SessionSummary } from "@/lib/analytics";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 
 
 // GET /api/analytics - Get analytics overview
@@ -98,7 +99,7 @@ async function GET_HANDLER(request: NextRequest) {
       workflows: workflowMetrics,
     });
   } catch (error) {
-    console.error("Failed to fetch analytics:", error);
+    logger.error({ err: error }, "Failed to fetch analytics:");
     return NextResponse.json(
       { error: "Failed to fetch analytics" },
       { status: 500 }

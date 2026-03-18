@@ -5,6 +5,7 @@ import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import { decryptConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 // POST /api/integrations/vercel/webhook
@@ -26,7 +27,7 @@ async function POST_HANDLER(request: NextRequest) {
     });
 
     if (integrations.length === 0) {
-      console.warn("Received Vercel webhook but no active integration found");
+      logger.warn("Received Vercel webhook but no active integration found");
       return NextResponse.json({ error: "No active Vercel integration" }, { status: 404 });
     }
 
@@ -173,7 +174,7 @@ async function POST_HANDLER(request: NextRequest) {
 
     return NextResponse.json({ success: true, eventId: integrationEvent.id });
   } catch (error) {
-    console.error("Vercel webhook error:", error);
+    logger.error({ err: error }, "Vercel webhook error:");
     return NextResponse.json(
       { error: "Failed to process webhook" },
       { status: 500 }

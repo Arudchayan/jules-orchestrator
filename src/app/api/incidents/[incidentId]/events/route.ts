@@ -7,6 +7,7 @@ import {
   createIncidentTimelineEventSchema,
   validateBody,
 } from "@/lib/validations";
+import { logger } from "@/lib/logger";
 import {
   checkRateLimit,
   getClientIp,
@@ -53,7 +54,7 @@ async function GET_HANDLER(request: NextRequest, { params }: RouteParams) {
       { headers: rateLimitHeaders(rateLimit) }
     );
   } catch (error) {
-    console.error("Failed to fetch incident events:", error);
+    logger.error({ err: error }, "Failed to fetch incident events:");
     return NextResponse.json(
       { error: "Failed to fetch incident events" },
       { status: 500 }
@@ -122,7 +123,7 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       { headers: rateLimitHeaders(rateLimit) }
     );
   } catch (error) {
-    console.error("Failed to create incident event:", error);
+    logger.error({ err: error }, "Failed to create incident event:");
     return NextResponse.json(
       { error: "Failed to create incident event" },
       { status: 500 }

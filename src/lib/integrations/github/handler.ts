@@ -6,6 +6,7 @@ import type {
 } from "../types";
 import { verifyHmacSignature, buildAutoFixPrompt, parseErrorLogs } from "../utils";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 
 interface GitHubWorkflowRunPayload {
   action: "completed" | "requested" | "in_progress";
@@ -244,7 +245,7 @@ class GitHubActionsHandler implements IntegrationHandler {
         run.id.toString()
       );
     } catch (e) {
-      console.error("Failed to fetch GitHub Actions logs:", e);
+      logger.error({ err: e }, "Failed to fetch GitHub Actions logs:");
     }
 
     const parsedError = parseErrorLogs(errorLogs);

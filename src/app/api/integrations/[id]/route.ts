@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { updateIntegrationSchema, validateBody } from "@/lib/validations";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 interface RouteParams {
@@ -88,7 +89,7 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
       },
     });
   } catch (error) {
-    console.error("Failed to fetch integration:", error);
+    logger.error({ err: error }, "Failed to fetch integration:");
     return errorResponse("Failed to fetch integration", 500);
   }
 }
@@ -193,7 +194,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to update integration:", error);
+    logger.error({ err: error }, "Failed to update integration:");
     return errorResponse("Failed to update integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
@@ -266,7 +267,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ success: true }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
-    console.error("Failed to delete integration:", error);
+    logger.error({ err: error }, "Failed to delete integration:");
     return errorResponse("Failed to delete integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }

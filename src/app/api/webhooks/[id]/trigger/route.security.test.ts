@@ -31,9 +31,13 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 // Mock Utils
-vi.mock("@/lib/integrations/utils", () => ({
+vi.mock("@/lib/integrations/utils", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...(actual as Record<string, unknown>),
   verifyHmacSignature: vi.fn(),
-}));
+  };
+});
 
 describe("Webhook Trigger Security", () => {
   beforeEach(() => {

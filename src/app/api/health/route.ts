@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { codebaseHealthService, type HealthMetrics } from "@/lib/codebase-health";
 import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 // GET /api/health - Get health overview for all repos
@@ -88,7 +89,7 @@ async function GET_HANDLER(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("Failed to fetch health data:", error);
+    logger.error({ err: error }, "Failed to fetch health data:");
     return NextResponse.json(
       { error: "Failed to fetch health data" },
       { status: 500 }
@@ -131,7 +132,7 @@ async function POST_HANDLER(request: NextRequest) {
       score,
     });
   } catch (error) {
-    console.error("Failed to record health measurement:", error);
+    logger.error({ err: error }, "Failed to record health measurement:");
     return NextResponse.json(
       { error: "Failed to record health measurement" },
       { status: 500 }

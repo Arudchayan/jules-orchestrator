@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 interface EmailTemplate {
   subject: string;
   html: string;
@@ -11,11 +12,11 @@ export async function sendEmail(
 ): Promise<boolean> {
   // In production, this would use nodemailer, SendGrid, Resend, etc.
   // For now, just log
-  console.log("Would send email:", {
+  logger.info({
     to,
     subject: template.subject,
-    preview: template.text.slice(0, 100),
-  });
+    preview: template.text.slice(0, 100)
+  }, "Would send email:");
 
   return true;
 }

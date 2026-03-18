@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
+import { logger } from "@/lib/logger";
 
 export interface ApiErrorResponse {
   error: {
@@ -19,7 +20,7 @@ export function withErrorHandler(
     try {
       return await handler(...args);
     } catch (error) {
-      console.error("API Error caught by wrapper:", error);
+      logger.error({ err: error }, "API Error caught by wrapper:");
 
       if (error instanceof ZodError) {
         return NextResponse.json(

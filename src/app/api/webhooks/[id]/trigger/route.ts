@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { verifyHmacSignature } from "@/lib/integrations/utils";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 interface RouteParams {
@@ -115,7 +116,7 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       processingTime: Date.now() - startTime,
     });
   } catch (error) {
-    console.error("Webhook trigger error:", error);
+    logger.error({ err: error }, "Webhook trigger error:");
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
     if (webhookId!) {
@@ -227,7 +228,7 @@ async function logInvocation(
       },
     });
   } catch (error) {
-    console.error("Failed to log webhook invocation:", error);
+    logger.error({ err: error }, "Failed to log webhook invocation:");
   }
 }
 

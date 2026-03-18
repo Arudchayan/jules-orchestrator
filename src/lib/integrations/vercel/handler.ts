@@ -7,6 +7,7 @@ import type {
 } from "../types";
 import { verifyHmacSignature, buildAutoFixPrompt, parseErrorLogs } from "../utils";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 
 interface VercelDeploymentPayload {
   id: string;
@@ -124,7 +125,7 @@ class VercelHandler implements IntegrationHandler {
     try {
       buildLogs = await this.fetchBuildLogs(deployment.id);
     } catch (e) {
-      console.error("Failed to fetch Vercel build logs:", e);
+      logger.error({ err: e }, "Failed to fetch Vercel build logs:");
     }
 
     const parsedError = parseErrorLogs(buildLogs || error.message);

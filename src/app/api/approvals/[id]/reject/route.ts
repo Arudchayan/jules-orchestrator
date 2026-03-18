@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 interface RouteParams {
@@ -56,7 +57,7 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       const isTeamMember = workflow.teamId && user.teamMemberships.some(m => m.teamId === workflow.teamId);
 
       if (!isOwner && !isTeamMember) {
-        console.warn(`Unauthorized rejection attempt by user ${user.id} for workflow ${workflow.id}`);
+        logger.warn(`Unauthorized rejection attempt by user ${user.id} for workflow ${workflow.id}`);
         return NextResponse.json(
           { error: "Forbidden" },
           { status: 403 }
@@ -120,7 +121,7 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       approval: updatedApproval,
     });
   } catch (error) {
-    console.error("Failed to reject request:", error);
+    logger.error({ err: error }, "Failed to reject request:");
     return NextResponse.json(
       { error: "Failed to reject request" },
       { status: 500 }
