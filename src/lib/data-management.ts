@@ -91,7 +91,7 @@ export function exportData(): void {
         },
     };
 
-    downloadJson(backup, `jules-backup-${new Date().toISOString().split("T")[0]}.json`);
+    downloadJson(backup, `jules-backup-${new Date().toISOString().substring(0, 10)}.json`);
 }
 
 export function exportWorkflow(workflow: Workflow): void {
