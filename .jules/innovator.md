@@ -45,7 +45,32 @@ Opportunity: Custom Skills are significant pieces of logic (code) that users may
 Learning: Maintaining feature parity across all collection-based UI views (duplication, export, import, search) ensures a predictable and robust user experience.
 Prevention: Treat all custom user-defined entity collections uniformly. If one supports export/import, they all should.
 
-2026-03-07 — Alert Rules Export/Import/Duplicate & Search Parity
-Opportunity: The Alert Rules page lacked the standard collection-view features present on other pages like Workflows, Runbooks, and Templates. Adding Export, Import, Duplicate, and Search brings the UX to parity.
-Learning: When adding search capabilities via `useMemo` indexing (`_searchIndex`), any optional text fields on the entity (like `rule.message`) must be safely coalesced to a string (e.g. `(rule.message || "")`) before concatenation and lowercasing to avoid TypeScript build errors and runtime null reference exceptions. Also, ensure throwaway scripting files (like `patch.js`) are safely removed to prevent repository pollution.
-Prevention: Validate entity properties when creating search indices to ensure null safety, and strictly clean up any generation scripts from the file system.
+2026-03-06 — Alert Rules Export/Import, Duplication & Search
+Opportunity: Alert Rules configure critical routing and escalations. They were missing the Export/Import, Duplication, and Search functionalities that exist for other complex entity collections like Workflows, Templates, Runbooks, and Skills. This broke the consistency and constrained users needing to backup rules or quickly create variants.
+Learning: Applying the established patterns (`useMemo` for search string concatenation, `crypto.randomUUID()` for regenerating nested step IDs during import/duplication) ensures a consistent, functional UX across all collection management pages. Alert Rule duplication requires generating new IDs not only for the rule itself but also its nested `conditions` and `escalations`.
+Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity.
+
+2026-03-10 — Incidents Search Functionality
+Opportunity: The Incidents page lacked search functionality, a pattern established across other collection-based views (Workflows, Templates, Runbooks, Skills, Alert Rules). Users need to search incidents by name or description as the list grows over time.
+Learning: Applying the established pattern (`Search` icon, `useMemo` for filtering on multiple fields with `toLowerCase`) creates consistent, performant search behavior across all collection views.
+Prevention: When building new collection views, ensure search/filtering is included from the start to maintain feature parity and usability.
+
+2026-03-10 — Client-Side Rate Limiting Synchronization
+Opportunity: API endpoints enforce rate limits and return 429 HTTP errors, but the TanStack Query configuration on the frontend was not globally catching them. This resulted in unhandled or confusing error messages shown to the user when rate limits were reached.
+Learning: Configuring `QueryCache` and `MutationCache` on the global `QueryClient` allows intercepting specific error patterns across all app fetch requests without modifying individual components, vastly improving user experience and application resilience to rate limits.
+Prevention: Ensure global error handling patterns (like network or rate limiting errors) are configured centrally on the fetch/query client instead of relying on component-level fallbacks.
+
+2026-03-11 — Single Template Export/Import
+Opportunity: Templates supported an aggregate export/import (all templates as a single JSON array) but lacked the ability to export and import single templates individually. This broke consistency with other collection entities (Workflows, Runbooks, Skills, Alert Rules) which all allowed targeted single-entity sharing and backups via a Download icon on individual cards.
+Learning: Single-entity export/import is vital for users to share specific logic or prompts without exposing their entire collection. Standardizing the `importData` schema to handle both single items and legacy arrays preserves backward compatibility while significantly improving utility.
+Prevention: When building collection views that users might want to share, ensure single-item export and import are built into the initial release rather than just relying on bulk/collection-wide actions.
+
+2026-03-11 — Incidents Export/Import Functionality
+Opportunity: Added Data Export/Import for Incidents, enabling users to backup incidents with their timeline events and import them later or share them between systems.
+Learning: Unlike Zustand-managed entities, Incidents are database-persisted. The import process required sequentially issuing POST requests (creating the incident first, then its events) directly from the client side rather than simply pushing to a Zustand store.
+Prevention: When building Export/Import capabilities, distinguish between client-only states (which can be imported instantly) and database-persisted states (which require orchestrated API calls during import).
+
+2026-03-11 — Clickable Search Results
+Opportunity: The `/search` page returned search results in styled `<Card>` elements, but they weren't clickable. Users could find items but had no way to navigate to them, fundamentally breaking the value of the search page.
+Learning: Wrapping results in a Next.js `Link` and dynamically generating paths based on entity type (`/sessions/[id]`, `/workflows/[id]`, `/integrations`) resolves the issue with minimal code overhead.
+Prevention: Always ensure visual elements representing discrete resources (like search results or list items) include proper navigation links rather than just hover states.
