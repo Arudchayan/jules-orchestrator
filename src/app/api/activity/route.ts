@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { createActivitySchema, paginationSchema, validateBody, validateQuery } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 // GET /api/activity - Get activity feed
@@ -93,7 +94,7 @@ async function GET_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(rateLimit) }
     );
   } catch (error) {
-    console.error("Failed to fetch activity:", error);
+    logger.error({ err: error }, "Failed to fetch activity:");
     return NextResponse.json(
       { error: "Failed to fetch activity" },
       { status: 500 }
@@ -169,7 +170,7 @@ async function POST_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to log activity:", error);
+    logger.error({ err: error }, "Failed to log activity:");
     return NextResponse.json(
       { error: "Failed to log activity" },
       { status: 500 }

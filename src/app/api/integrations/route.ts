@@ -6,6 +6,7 @@ import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
@@ -102,7 +103,7 @@ async function GET_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to fetch integrations:", error);
+    logger.error({ err: error }, "Failed to fetch integrations:");
     return errorResponse("Failed to fetch integrations", 500, rateLimitHeaders(activeRateLimit));
   }
 }
@@ -175,7 +176,7 @@ async function POST_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to create integration:", error);
+    logger.error({ err: error }, "Failed to create integration:");
     return errorResponse("Failed to create integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }

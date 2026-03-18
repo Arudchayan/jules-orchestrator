@@ -7,6 +7,7 @@ import { createWebhookSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 
 
 type WebhookSummary = Awaited<ReturnType<typeof prisma.webhook.findMany>>[number];
@@ -89,7 +90,7 @@ async function GET_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to fetch webhooks:", error);
+    logger.error({ err: error }, "Failed to fetch webhooks:");
     return NextResponse.json(
       { error: "Failed to fetch webhooks" },
       { status: 500 }
@@ -181,7 +182,7 @@ async function POST_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to create webhook:", error);
+    logger.error({ err: error }, "Failed to create webhook:");
     return NextResponse.json(
       { error: "Failed to create webhook" },
       { status: 500 }

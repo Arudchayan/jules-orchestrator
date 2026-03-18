@@ -1,4 +1,5 @@
 import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill, type Runbook, type AlertRule } from "./store";
+import { logger } from "@/lib/logger";
 
 interface BackupData {
     version: number;
@@ -377,7 +378,7 @@ export function importData(jsonData: string): { success: boolean; message: strin
 
         return { success: true, message: "Data restored successfully." };
     } catch (e) {
-        console.error("Import failed:", e);
+        logger.error({ err: e }, "Import failed:");
         return { success: false, message: "Failed to parse backup file." };
     }
 }
@@ -435,7 +436,7 @@ export function importWorkflow(jsonData: string): { success: boolean; message: s
 
         return { success: true, message: "Workflow imported successfully.", workflowId: newWorkflow.id };
     } catch (e) {
-        console.error("Workflow import failed:", e);
+        logger.error({ err: e }, "Workflow import failed:");
         return { success: false, message: "Failed to parse workflow file." };
     }
 }
@@ -448,7 +449,7 @@ export function duplicateWorkflow(workflow: Workflow): { success: boolean; messa
 
         return { success: true, message: "Workflow duplicated successfully.", workflowId: newWorkflow.id };
     } catch (e) {
-        console.error("Workflow duplication failed:", e);
+        logger.error({ err: e }, "Workflow duplication failed:");
         return { success: false, message: "Failed to duplicate workflow." };
     }
 }
@@ -478,7 +479,7 @@ export function duplicateRunbook(runbook: Runbook): { success: boolean; message:
 
         return { success: true, message: "Runbook duplicated successfully.", runbookId: newRunbook.id };
     } catch (e) {
-        console.error("Runbook duplication failed:", e);
+        logger.error({ err: e }, "Runbook duplication failed:");
         return { success: false, message: "Failed to duplicate runbook." };
     }
 }
@@ -513,7 +514,7 @@ export function importRunbook(jsonData: string): { success: boolean; message: st
 
         return { success: true, message: "Runbook imported successfully.", runbookId: newRunbook.id };
     } catch (e) {
-        console.error("Runbook import failed:", e);
+        logger.error({ err: e }, "Runbook import failed:");
         return { success: false, message: "Failed to parse runbook file." };
     }
 }
@@ -541,7 +542,7 @@ export function importSkill(jsonData: string): { success: boolean; message: stri
 
         return { success: true, message: "Skill imported successfully.", skillId: newSkill.id };
     } catch (e) {
-        console.error("Skill import failed:", e);
+        logger.error({ err: e }, "Skill import failed:");
         return { success: false, message: "Failed to parse skill file." };
     }
 }
@@ -574,7 +575,7 @@ export function duplicateAlertRule(rule: AlertRule): { success: boolean; message
 
         return { success: true, message: "Alert rule duplicated successfully.", alertRuleId: newRule.id };
     } catch (e) {
-        console.error("Alert rule duplication failed:", e);
+        logger.error({ err: e }, "Alert rule duplication failed:");
         return { success: false, message: "Failed to duplicate alert rule." };
     }
 }
@@ -614,7 +615,7 @@ export function importAlertRule(jsonData: string): { success: boolean; message: 
 
         return { success: true, message: "Alert rule imported successfully.", alertRuleId: newRule.id };
     } catch (e) {
-        console.error("Alert rule import failed:", e);
+        logger.error({ err: e }, "Alert rule import failed:");
         return { success: false, message: "Failed to parse alert rule file." };
     }
 }
@@ -631,7 +632,7 @@ export function importIncident(jsonData: string): { success: boolean; message: s
         const incident = parsed.data;
         return { success: true, message: "Incident parsed successfully.", incidentData: incident };
     } catch (e) {
-        console.error("Incident import failed:", e);
+        logger.error({ err: e }, "Incident import failed:");
         return { success: false, message: "Failed to parse incident file." };
     }
 }
@@ -658,7 +659,7 @@ export function importTemplate(jsonData: string): { success: boolean; message: s
 
         return { success: true, message: "Template imported successfully.", templateId: newTemplate.id };
     } catch (e) {
-        console.error("Template import failed:", e);
+        logger.error({ err: e }, "Template import failed:");
         return { success: false, message: "Failed to parse template file." };
     }
 }
@@ -685,7 +686,7 @@ export function importModel(jsonData: string): { success: boolean; message: stri
 
         return { success: true, message: "Model imported successfully.", modelId: newModel.id };
     } catch (e) {
-        console.error("Model import failed:", e);
+        logger.error({ err: e }, "Model import failed:");
         return { success: false, message: "Failed to parse model file." };
     }
 }
@@ -705,7 +706,7 @@ export function duplicateModel(model: AIModel): { success: boolean; message: str
 
         return { success: true, message: "Model duplicated successfully.", modelId: newModel.id };
     } catch (e) {
-        console.error("Model duplication failed:", e);
+        logger.error({ err: e }, "Model duplication failed:");
         return { success: false, message: "Failed to duplicate model." };
     }
 }
@@ -736,7 +737,7 @@ export function importScheduledJob(jsonData: string): { success: boolean; messag
 
         return { success: true, message: "Scheduled job imported successfully.", jobId: newJob.id };
     } catch (e) {
-        console.error("Scheduled job import failed:", e);
+        logger.error({ err: e }, "Scheduled job import failed:");
         return { success: false, message: "Failed to parse scheduled job file." };
     }
 }

@@ -9,6 +9,7 @@ import {
   validateBody,
   validateQuery,
 } from "@/lib/validations";
+import { logger } from "@/lib/logger";
 import {
   checkRateLimit,
   getClientIp,
@@ -78,7 +79,7 @@ async function GET_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(rateLimit) }
     );
   } catch (error) {
-    console.error("Failed to fetch incidents:", error);
+    logger.error({ err: error }, "Failed to fetch incidents:");
     return NextResponse.json(
       { error: "Failed to fetch incidents" },
       { status: 500 }
@@ -154,7 +155,7 @@ async function POST_HANDLER(request: NextRequest) {
       { headers: rateLimitHeaders(activeRateLimit) }
     );
   } catch (error) {
-    console.error("Failed to create incident:", error);
+    logger.error({ err: error }, "Failed to create incident:");
     return NextResponse.json(
       { error: "Failed to create incident" },
       { status: 500 }

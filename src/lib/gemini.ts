@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -101,7 +102,7 @@ export class GeminiClient {
 
       return validated.tasks;
     } catch (error) {
-      console.error("Failed to generate tasks:", error);
+      logger.error({ err: error }, "Failed to generate tasks:");
       throw error;
     }
   }
@@ -119,7 +120,7 @@ export class GeminiClient {
       if (!response.ok) {
         // If key is invalid or empty, we might get an error.
         // We should just return empty list to avoid breaking UI.
-        console.warn(`Gemini API Error when listing models: ${response.status}`);
+        logger.warn(`Gemini API Error when listing models: ${response.status}`);
         return [];
       }
 
@@ -141,7 +142,7 @@ export class GeminiClient {
           displayName: m.displayName,
         }));
     } catch (error) {
-      console.error("Failed to list models:", error);
+      logger.error({ err: error }, "Failed to list models:");
       return [];
     }
   }

@@ -4,6 +4,7 @@ import type { NotificationPayload } from "./types";
 import { createSlackClient } from "./slack/handler";
 import { createDiscordClient } from "./discord/handler";
 import { safeFetch } from "@/lib/security";
+import { logger } from "@/lib/logger";
 
 interface NotificationChannel {
   id: string;
@@ -74,7 +75,7 @@ class NotificationService {
 
       this.initialized = true;
     } catch (error) {
-      console.error("Failed to initialize notification service:", error);
+      logger.error({ err: error }, "Failed to initialize notification service:");
     }
   }
 
@@ -146,7 +147,7 @@ class NotificationService {
         },
       });
     } catch (error) {
-      console.error("Failed to log notification:", error);
+      logger.error({ err: error }, "Failed to log notification:");
     }
 
     return results;
@@ -177,12 +178,12 @@ class NotificationService {
     };
 
     // For now, just log - would implement with nodemailer or similar
-    console.log("Would send email:", {
+    logger.info({
       from: fromEmail,
       to: toEmails,
       subject: notification.title,
       body: notification.message,
-    });
+    }, "Would send email:");
   }
 
   private async sendTeams(channel: NotificationChannel, notification: NotificationPayload) {

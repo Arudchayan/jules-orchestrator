@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { generateWebhookSecret } from "@/lib/integrations/utils";
 import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { logger } from "@/lib/logger";
 
 
 interface RouteParams {
@@ -69,7 +70,7 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
       },
     });
   } catch (error) {
-    console.error("Failed to fetch webhook:", error);
+    logger.error({ err: error }, "Failed to fetch webhook:");
     return NextResponse.json(
       { error: "Failed to fetch webhook" },
       { status: 500 }
@@ -131,7 +132,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
       },
     });
   } catch (error) {
-    console.error("Failed to update webhook:", error);
+    logger.error({ err: error }, "Failed to update webhook:");
     return NextResponse.json(
       { error: "Failed to update webhook" },
       { status: 500 }
@@ -168,7 +169,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Failed to delete webhook:", error);
+    logger.error({ err: error }, "Failed to delete webhook:");
     return NextResponse.json(
       { error: "Failed to delete webhook" },
       { status: 500 }
