@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { createServerClient } from "@supabase/ssr"
 import { createClient } from "@supabase/supabase-js"
 import { cookies } from "next/headers"

@@ -1,3 +1,4 @@
+import { env } from "@/env";
 // Secret Scanning & Rotation
 // Detects accidentally committed secrets and helps rotate them
 

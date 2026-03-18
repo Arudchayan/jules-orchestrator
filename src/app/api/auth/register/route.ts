@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { env } from "@/env";
 import { NextRequest, NextResponse } from "next/server"
 
 import { createSupabaseAuthClient } from "@/lib/supabase/server"
