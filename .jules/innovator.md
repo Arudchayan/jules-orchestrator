@@ -84,3 +84,8 @@ Prevention: Treat all custom user-defined entity collections uniformly. If one c
 Opportunity: The Activity Feed page (`/activity`) had filters for type and originator, but lacked a free-text search input, unlike the Audit Log. As activity volume grows, users need to search by session title, specific entities, or metadata.
 Learning: Applying the established pattern (`Search` icon, `useMemo` for generating a `_searchIndex` combining multiple fields including stringified metadata) creates a performant search experience that seamlessly fits into the existing filter toolbars. Adding a tailored empty state for when a search returns zero results improves UX.
 Prevention: Treat all feed or list views uniformly. If the list is expected to grow infinitely or paginated, provide a free-text search capability from the start alongside categorical filters.
+
+2026-03-14 — Codebase Health Search Functionality
+Opportunity: The Codebase Health page (`/health`) lacked search functionality for the list of repositories. As the number of tracked repositories grows, users need a quick way to find specific repos without manual scrolling.
+Learning: Applying the established pattern (`Search` icon, `useMemo` for generating a `_searchIndex` combining `repo.owner` and `repo.name`) creates a consistent and performant search experience that aligns with the rest of the application's collection views.
+Prevention: When building new collection or list views, even simple ones like an overview table, ensure search/filtering is included from the start to maintain feature parity and usability as the data scales.
