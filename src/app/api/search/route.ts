@@ -7,7 +7,7 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob"
   title: string
   summary: string
   status: string
@@ -23,6 +23,22 @@ const TYPE_MAP: Record<string, SearchResult["type"]> = {
   workflow: "workflow",
   integrations: "integration",
   integration: "integration",
+  templates: "template",
+  template: "template",
+  runbooks: "runbook",
+  runbook: "runbook",
+  skills: "skill",
+  skill: "skill",
+  models: "model",
+  model: "model",
+  alertrules: "alertRule",
+  alertrule: "alertRule",
+  alerts: "alertRule",
+  alert: "alertRule",
+  scheduledjobs: "scheduledJob",
+  scheduledjob: "scheduledJob",
+  jobs: "scheduledJob",
+  job: "scheduledJob",
 }
 
 const MAX_RESULTS_PER_TYPE = 20
