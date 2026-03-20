@@ -4,6 +4,7 @@ import { createScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
 import type { ScheduledJob } from "@/lib/store";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { createScheduledJobSchema } from "@/lib/validations";
 
 
 async function GET_HANDLER() {
@@ -42,11 +43,16 @@ async function POST_HANDLER(request: Request) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = (await request.json()) as Partial<ScheduledJob>;
+    const rawBody = await request.json();
+    const result = createScheduledJobSchema.safeParse(rawBody);
 
-    if (!body.workflowId || !body.cron) {
-        return NextResponse.json({ error: "workflowId and cron are required." }, { status: 400 });
+    if (!result.success) {
+        return NextResponse.json(
+            { error: "Invalid input", details: result.error.format() },
+            { status: 400 }
+        );
     }
+    const body = result.data;
 
     const user = await prisma.user.findUnique({
         where: { email: session.user.email },
