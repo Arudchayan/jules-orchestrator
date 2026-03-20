@@ -257,7 +257,7 @@ export default function ActivityPage() {
   type SearchableActivity = typeof activitiesWithOriginator[0] & { _searchIndex: string }
   const searchableActivities: SearchableActivity[] = useMemo(() => {
     return activitiesWithOriginator.map((activity) => {
-      const metadataText = JSON.stringify(activity.parsedMetadata ?? {})
+      const metadataText = activity.metadata || ""
       const userText = activity.user
         ? `${activity.user.name ?? ""} ${activity.user.email}`
         : ""
