@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { deleteScheduledJob, updateScheduledJob, listScheduledJobs } from "@/lib/scheduled-jobs";
-import type { ScheduledJob } from "@/lib/store";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import { updateScheduledJobSchema } from "@/lib/validations";
 
 
 interface RouteParams {
@@ -48,7 +48,16 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
         return NextResponse.json({ error: "Forbidden: You do not own this scheduled job" }, { status: 403 });
     }
 
-    const body = (await request.json()) as Partial<ScheduledJob>;
+    const rawBody = await request.json();
+    const result = updateScheduledJobSchema.safeParse(rawBody);
+
+    if (!result.success) {
+        return NextResponse.json(
+            { error: "Invalid input", details: result.error.format() },
+            { status: 400 }
+        );
+    }
+    const body = result.data;
 
     // If workflowId is being updated, verify ownership of the new workflow
     if (body.workflowId && body.workflowId !== existingJob.workflowId) {
