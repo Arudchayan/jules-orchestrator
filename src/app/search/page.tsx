@@ -165,6 +165,7 @@ export default function SearchPage() {
   const [nowMs] = useState(() => Date.now());
   const localResults = useMemo(() => {
     const results: (SearchResult & { _searchIndex: string, _updatedAtMs: number })[] = [];
+    const nowIso = new Date(nowMs).toISOString();
 
     // Map Templates
     templates.forEach((template) => {
@@ -175,7 +176,7 @@ export default function SearchPage() {
         title: template.name,
         summary: summary,
         status: "Available",
-        updatedAt: new Date(nowMs).toISOString(), // Templates don't have updatedAt
+        updatedAt: nowIso, // Templates don't have updatedAt
         tags: [template.category || "Uncategorized"],
         _updatedAtMs: nowMs,
         _searchIndex: (template.name + " " + summary).toLowerCase(),
@@ -223,7 +224,7 @@ export default function SearchPage() {
         title: model.name,
         summary: summary,
         status: model.isEnabled ? "Enabled" : "Disabled",
-        updatedAt: new Date(nowMs).toISOString(), // Models don't have updatedAt
+        updatedAt: nowIso, // Models don't have updatedAt
         tags: [model.provider],
         _updatedAtMs: nowMs,
         _searchIndex: (model.name + " " + summary + " " + model.provider).toLowerCase(),
@@ -255,7 +256,7 @@ export default function SearchPage() {
         title: workflowName,
         summary: `Cron: ${job.cron}`,
         status: job.enabled ? "Enabled" : "Disabled",
-        updatedAt: job.lastRun || new Date(nowMs).toISOString(), // Use lastRun or current if undefined
+        updatedAt: job.lastRun || nowIso, // Use lastRun or current if undefined
         tags: ["scheduled"],
         _updatedAtMs: job.lastRun ? Date.parse(job.lastRun) : nowMs,
         _searchIndex: (workflowName + " " + job.cron).toLowerCase(),

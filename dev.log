@@ -10,20 +10,51 @@
 
  ✓ Starting...
  ○ Compiling middleware ...
- ✓ Compiled middleware in 1573ms
- ✓ Ready in 3.2s
- ○ Compiling /api/ping ...
- ✓ Compiled /api/ping in 2.8s
- GET /api/ping 200 in 3383ms
+ ✓ Compiled middleware in 1870ms
+ ✓ Ready in 3.8s
 WARN: DATABASE_URL is not defined. Database connections will fail.
- ○ Compiling /scheduler ...
- ✓ Compiled /scheduler in 7.2s
- GET /scheduler 200 in 8895ms
+ ○ Compiling /search ...
+ ✓ Compiled /search in 10s
+[Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException: [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException:  [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+[Error: the worker thread exited]
+ ⨯ uncaughtException: [Error: the worker thread exited]
+ ⨯ uncaughtException:  [Error: the worker thread exited]
+ GET /search 200 in 13325ms
  ○ Compiling /api/auth/[...nextauth] ...
- GET /scheduler 200 in 637ms
- ✓ Compiled /api/auth/[...nextauth] in 1959ms
+ ✓ Compiled /api/auth/[...nextauth] in 4.8s
 WARN: DATABASE_URL is not defined. Database connections will fail.
+[Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException: [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException:  [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+[Error: the worker thread exited]
+ ⨯ uncaughtException: [Error: the worker thread exited]
+ ⨯ uncaughtException:  [Error: the worker thread exited]
 WARN: DATABASE_URL is not defined. Database connections will fail.
- GET /api/auth/session 200 in 1498ms
- GET /api/auth/session 200 in 340ms
+ GET /search 200 in 470ms
+ GET /api/auth/session 200 in 458ms
+ GET /api/search 401 in 444ms
+ GET /api/search?q=test 401 in 462ms
+ GET /api/auth/session 200 in 377ms
+ ✓ Compiled /api/ping in 374ms
+ GET /api/ping 200 in 736ms
 WARN: DATABASE_URL is not defined. Database connections will fail.
