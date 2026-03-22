@@ -291,6 +291,7 @@ export default function SessionDetailPage() {
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
             <DialogHeader>
                 <DialogTitle>Activity Analysis</DialogTitle>
+                <DialogDescription className="sr-only">Activity Analysis Details</DialogDescription>
             </DialogHeader>
             <div className="flex-1 overflow-auto">
                 {activityLoading ? (
