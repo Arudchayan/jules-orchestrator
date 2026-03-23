@@ -314,22 +314,26 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error("Failed to create incident from import");
       const { incident } = await response.json();
 
-      // If we have events in the import, try to create them sequentially
+      // If we have events in the import, try to create them concurrently
       if (parsedData.timelineEvents && Array.isArray(parsedData.timelineEvents)) {
-          for (const ev of parsedData.timelineEvents) {
-              if (ev.type === "created") continue; // Skip default creation event
+          const eventPromises = parsedData.timelineEvents
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              .filter((ev: any) => ev.type !== "created")
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              .map((ev: any) =>
+                  fetch(`/api/incidents/${incident.id}/events`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                          type: ev.type,
+                          summary: ev.summary,
+                          details: ev.details,
+                          occurredAt: ev.occurredAt,
+                      }),
+                  }).catch(err => console.error("Failed to import event:", err))
+              );
 
-              await fetch(`/api/incidents/${incident.id}/events`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                      type: ev.type,
-                      summary: ev.summary,
-                      details: ev.details,
-                      occurredAt: ev.occurredAt,
-                  }),
-              }).catch(err => console.error("Failed to import event:", err));
-          }
+          await Promise.all(eventPromises);
       }
 
       return incident;
