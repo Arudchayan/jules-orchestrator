@@ -118,4 +118,20 @@ describe("IntegrationsPage Accessibility", () => {
             expect(screen.getByText("Connect Vercel")).toBeInTheDocument();
         });
     });
+
+    it("shows alert and retry when integrations list request fails", async () => {
+        (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+            ok: false,
+            status: 500,
+            json: async () => ({ error: "Failed to fetch integrations" }),
+        });
+
+        renderWithClient(<IntegrationsPage />);
+
+        await waitFor(() => {
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+        });
+        expect(screen.getByText("Failed to load integrations")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    });
 });

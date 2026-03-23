@@ -5,11 +5,15 @@ import { NextRequest } from 'next/server';
 import prisma from '@/lib/db';
 import { auth } from '@/auth';
 
+const envMock = {
+  NODE_ENV: 'test' as const,
+  INTEGRATION_CONFIG_ENCRYPTION_KEY: 'test-key',
+  E2E_BYPASS_AUTH: undefined as string | undefined,
+};
 vi.mock('@/env', () => ({
-  env: {
-    NODE_ENV: 'test',
-    INTEGRATION_CONFIG_ENCRYPTION_KEY: 'test-key',
-  }
+  get env() {
+    return envMock;
+  },
 }));
 
 // Mock the auth module
@@ -26,6 +30,7 @@ vi.mock('@/lib/db', () => ({
     },
     user: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
   },
 }));
@@ -33,6 +38,7 @@ vi.mock('@/lib/db', () => ({
 describe('Integration API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    envMock.E2E_BYPASS_AUTH = undefined;
   });
 
   describe('GET /api/integrations', () => {
@@ -58,6 +64,23 @@ describe('Integration API', () => {
 
       const response = await GET(req);
       expect(response.status).toBe(401);
+    });
+
+    it('should return empty list when E2E bypass and no session (no DB user impersonation)', async () => {
+      envMock.E2E_BYPASS_AUTH = 'true';
+      vi.mocked(auth).mockResolvedValue(null);
+
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.integrations).toEqual([]);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(prisma.user.findFirst).not.toHaveBeenCalled();
+      expect(prisma.integration.findMany).not.toHaveBeenCalled();
     });
 
     it('should filter integrations by user ownership', async () => {

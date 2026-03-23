@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
-import { PresenceAvatars } from "@/components/presence-avatars"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
 
 // Optimization: Shared formatters to prevent parsing locale on render
@@ -111,7 +110,6 @@ export const WorkflowCard = memo(function WorkflowCard({
                   ? ` · Last run ${timeFormatter.format(new Date(runState.lastRunAt))}`
                   : ""}
               </p>
-              <PresenceAvatars seed={workflow.id} max={3} className="mt-2" />
               {runState?.lastNotification && (
                 <p className="text-xs text-muted-foreground/80">
                   Notification: {runState.lastNotification}

@@ -24,7 +24,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useDebounce } from "@/hooks/use-debounce";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowStepEditor } from "@/components/workflow-step-editor";
-import { PresenceAvatars } from "@/components/presence-avatars";
 import { useFlowHistory } from "@/hooks/use-flow-history";
 import { useMemo } from "react";
 
@@ -481,12 +480,6 @@ export default function WorkflowEditorPage() {
                             <TooltipContent>Redo (Ctrl+Y)</TooltipContent>
                         </Tooltip>
                     </TooltipProvider>
-
-                    <div className="hidden sm:block h-6 w-px bg-white/10 mx-2" />
-
-                    <div className="hidden sm:flex items-center">
-                        <PresenceAvatars seed={workflow.id} max={4} size="md" />
-                    </div>
 
                     <div className="hidden sm:block h-6 w-px bg-white/10 mx-2" />
 

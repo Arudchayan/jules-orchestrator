@@ -63,7 +63,7 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
     else if (integration.teamId && user.teamMemberships.some((m) => m.teamId === integration.teamId)) {
       isAuthorized = true;
     }
-    // 3. Truly Public (No user, no team)
+    // 3. Global row (userId and teamId null): readable by any authenticated user; avoid unless intentional.
     else if (!integration.userId && !integration.teamId) {
       isAuthorized = true;
     }

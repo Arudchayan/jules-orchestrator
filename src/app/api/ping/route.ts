@@ -1,13 +1,25 @@
 import { NextResponse } from "next/server";
 import { withErrorHandler } from "@/lib/api-error-handler";
-
+import { env } from "@/env";
+import prisma from "@/lib/db";
 
 export const runtime = "nodejs";
 
 // Lightweight unauthenticated endpoint for health/perf checks.
 async function GET_HANDLER() {
+  let db: "ok" | "unconfigured" | "error" = "unconfigured";
+  if (env.DATABASE_URL) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      db = "ok";
+    } catch {
+      db = "error";
+    }
+  }
+
   return NextResponse.json({
     ok: true,
+    db,
     timestamp: Date.now(),
   });
 }

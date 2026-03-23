@@ -11,17 +11,26 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useSidebar } from "@/components/ui/sidebar"
+import {
+  type FeatureKey,
+  getDisabledFeatures,
+  isFeatureEnabled,
+} from "@/lib/feature-flags"
 
-const navItems = [
+const navItems: { href: string; label: string; icon: typeof LayoutDashboard; feature?: FeatureKey }[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/sessions", label: "Sessions", icon: Bot },
-  { href: "/workflows", label: "Workflows", icon: GitBranch },
-  { href: "/integrations", label: "Integrations", icon: Plug },
+  { href: "/sessions", label: "Sessions", icon: Bot, feature: "sessions" },
+  { href: "/workflows", label: "Workflows", icon: GitBranch, feature: "workflows" },
+  { href: "/integrations", label: "Integrations", icon: Plug, feature: "integrations" },
 ]
 
 export function MobileNav() {
   const pathname = usePathname()
   const { toggleSidebar, openMobile } = useSidebar()
+  const disabled = getDisabledFeatures()
+  const visibleNav = navItems.filter(
+    (item) => !item.feature || isFeatureEnabled(item.feature, disabled),
+  )
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/"
@@ -31,7 +40,7 @@ export function MobileNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-around h-16">
-        {navItems.map((item) => {
+        {visibleNav.map((item) => {
           const active = isActive(item.href)
           return (
             <Link

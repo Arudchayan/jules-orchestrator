@@ -12,7 +12,10 @@ export const env = createEnv({
     AUTH_TRUST_HOST: z.string().optional(),
     INTEGRATION_CONFIG_ENCRYPTION_KEY: z.string().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
-    DATABASE_URL: z.string().url().optional(),
+    DATABASE_URL:
+      process.env.NODE_ENV === "production"
+        ? z.string().url()
+        : z.string().url().optional(),
     DIRECT_URL: z.string().url().optional(),
     VERCEL_TOKEN: z.string().optional(),
     VERCEL_WEBHOOK_SECRET: z.string().optional(),
@@ -46,6 +49,10 @@ export const env = createEnv({
     NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+    /** Comma-separated feature keys to hide UI and block routes (see `src/lib/feature-flags.ts`). */
+    NEXT_PUBLIC_FEATURES_DISABLED: z.string().optional(),
+    /** Comma-separated keys to opt in (removes from built-in + env disabled set). */
+    NEXT_PUBLIC_FEATURES_ENABLED: z.string().optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -61,6 +68,8 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     DIRECT_URL: process.env.DIRECT_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_FEATURES_DISABLED: process.env.NEXT_PUBLIC_FEATURES_DISABLED,
+    NEXT_PUBLIC_FEATURES_ENABLED: process.env.NEXT_PUBLIC_FEATURES_ENABLED,
     VERCEL_TOKEN: process.env.VERCEL_TOKEN,
     VERCEL_WEBHOOK_SECRET: process.env.VERCEL_WEBHOOK_SECRET,
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,

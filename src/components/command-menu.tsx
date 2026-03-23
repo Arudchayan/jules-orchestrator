@@ -31,11 +31,21 @@ import {
 } from "@/components/ui/command"
 import { useAppStore } from "@/lib/store"
 import { getJulesClient, getSessionId } from "@/lib/jules-api"
+import {
+  type FeatureKey,
+  getDisabledFeatures,
+  isFeatureEnabled,
+} from "@/lib/feature-flags"
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
   const router = useRouter()
-  const { setTheme, workflows, runbooks } = useAppStore()
+  const { setTheme, workflows = [], runbooks = [] } = useAppStore()
+  const disabled = React.useMemo(() => getDisabledFeatures(), [])
+  const on = React.useCallback(
+    (key: FeatureKey) => isFeatureEnabled(key, disabled),
+    [disabled],
+  )
 
   // Fetch recent sessions when menu is open
   const { data: sessionsData } = useQuery({
@@ -77,24 +87,32 @@ export function CommandMenu() {
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
 
-        <CommandGroup heading="Actions">
-          <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            <span>Create New Session</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            <span>Create New Workflow</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            <span>Create New Runbook</span>
-          </CommandItem>
-        </CommandGroup>
+        {(on("sessions") || on("workflows") || on("runbooks")) && (
+          <CommandGroup heading="Actions">
+            {on("sessions") && (
+              <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                <span>Create New Session</span>
+              </CommandItem>
+            )}
+            {on("workflows") && (
+              <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                <span>Create New Workflow</span>
+              </CommandItem>
+            )}
+            {on("runbooks") && (
+              <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                <span>Create New Runbook</span>
+              </CommandItem>
+            )}
+          </CommandGroup>
+        )}
 
-        <CommandSeparator />
+        {(on("sessions") || on("workflows") || on("runbooks")) && <CommandSeparator />}
 
-        {sessions.length > 0 && (
+        {on("sessions") && sessions.length > 0 && (
           <>
             <CommandGroup heading="Recent Sessions">
               {sessions.map((session) => (
@@ -115,7 +133,7 @@ export function CommandMenu() {
           </>
         )}
 
-        {workflows.length > 0 && (
+        {on("workflows") && workflows.length > 0 && (
           <>
             <CommandGroup heading="Workflows">
               {workflows.map((workflow) => (
@@ -133,7 +151,7 @@ export function CommandMenu() {
           </>
         )}
 
-        {runbooks.length > 0 && (
+        {on("runbooks") && runbooks.length > 0 && (
           <>
             <CommandGroup heading="Runbooks">
               {runbooks.map((runbook) => (
@@ -156,43 +174,59 @@ export function CommandMenu() {
             <LayoutDashboard className="mr-2 h-4 w-4" />
             <span>Dashboard</span>
           </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/incidents"))}>
-            <AlertTriangle className="mr-2 h-4 w-4" />
-            <span>Incidents</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/sessions"))}>
-            <Bot className="mr-2 h-4 w-4" />
-            <span>All Sessions</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
-            <Workflow className="mr-2 h-4 w-4" />
-            <span>All Workflows</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
-            <ClipboardList className="mr-2 h-4 w-4" />
-            <span>Runbooks</span>
-          </CommandItem>
+          {on("incidents") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/incidents"))}>
+              <AlertTriangle className="mr-2 h-4 w-4" />
+              <span>Incidents</span>
+            </CommandItem>
+          )}
+          {on("sessions") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/sessions"))}>
+              <Bot className="mr-2 h-4 w-4" />
+              <span>All Sessions</span>
+            </CommandItem>
+          )}
+          {on("workflows") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
+              <Workflow className="mr-2 h-4 w-4" />
+              <span>All Workflows</span>
+            </CommandItem>
+          )}
+          {on("runbooks") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
+              <ClipboardList className="mr-2 h-4 w-4" />
+              <span>Runbooks</span>
+            </CommandItem>
+          )}
         </CommandGroup>
 
         <CommandSeparator />
 
         <CommandGroup heading="Tools">
-          <CommandItem onSelect={() => runCommand(() => router.push("/scheduler"))}>
-            <Calendar className="mr-2 h-4 w-4" />
-            <span>Scheduler</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
-            <Zap className="mr-2 h-4 w-4" />
-            <span>Integrations</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/health"))}>
-            <Activity className="mr-2 h-4 w-4" />
-            <span>Codebase Health</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/audit"))}>
-            <Activity className="mr-2 h-4 w-4" />
-            <span>Audit Log</span>
-          </CommandItem>
+          {on("scheduler") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/scheduler"))}>
+              <Calendar className="mr-2 h-4 w-4" />
+              <span>Scheduler</span>
+            </CommandItem>
+          )}
+          {on("integrations") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
+              <Zap className="mr-2 h-4 w-4" />
+              <span>Integrations</span>
+            </CommandItem>
+          )}
+          {on("health") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/health"))}>
+              <Activity className="mr-2 h-4 w-4" />
+              <span>Codebase Health</span>
+            </CommandItem>
+          )}
+          {on("audit") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/audit"))}>
+              <Activity className="mr-2 h-4 w-4" />
+              <span>Audit Log</span>
+            </CommandItem>
+          )}
         </CommandGroup>
 
         <CommandSeparator />

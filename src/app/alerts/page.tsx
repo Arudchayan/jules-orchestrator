@@ -259,7 +259,7 @@ export default function AlertsPage() {
         <div className="space-y-6">
           {filteredAlertRules.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              No alert rules found matching "{searchQuery}"
+              No alert rules found matching &quot;{searchQuery}&quot;
             </div>
           ) : (
           filteredAlertRules.map((rule) => (

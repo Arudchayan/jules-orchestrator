@@ -67,7 +67,7 @@ const pinoOptions: pino.LoggerOptions = {
 };
 
 // Use pino-pretty for development environments
-if (process.env.NODE_ENV !== "production") { // eslint-disable-line no-restricted-properties
+if (process.env.NODE_ENV !== "production") {
   pinoOptions.transport = {
     target: "pino-pretty",
     options: {
