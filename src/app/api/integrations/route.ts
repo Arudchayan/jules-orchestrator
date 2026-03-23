@@ -7,6 +7,7 @@ import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRate
 import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
+import { env } from "@/env";
 
 
 type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
@@ -28,12 +29,35 @@ async function GET_HANDLER(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session || !session.user?.email) {
+    const e2eBypass = env.E2E_BYPASS_AUTH === "true";
+
+    // E2E bypass without a session: never impersonate a DB user (avoids leaking another user's integrations).
+    if (!session?.user?.email && e2eBypass) {
+      return NextResponse.json(
+        { integrations: [] },
+        { headers: rateLimitHeaders(activeRateLimit) },
+      );
+    }
+
+    const user = session?.user?.email
+      ? await prisma.user.findUnique({
+          where: { email: session.user.email },
+          include: {
+            teamMemberships: {
+              select: {
+                teamId: true,
+              },
+            },
+          },
+        })
+      : null;
+
+    if (!user) {
       return errorResponse("Unauthorized", 401);
     }
 
     // Rate limiting by user (prevent IP rotation bypass)
-    const userId = session.user.id || session.user.email;
+    const userId = user.id;
     if (userId) {
       const userRateLimit = checkRateLimit(`integrations:get:user:${userId}`, RATE_LIMITS.api);
       activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
@@ -43,29 +67,16 @@ async function GET_HANDLER(request: NextRequest) {
       }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      include: {
-        teamMemberships: {
-          select: {
-            teamId: true,
-          },
-        },
-      },
-    });
-
-    if (!user) {
-      return errorResponse("Unauthorized", 401);
-    }
-
     const teamIds = user.teamMemberships.map((m) => m.teamId);
 
+    // Rows with userId and teamId both null are treated as global catalog entries: visible to every
+    // authenticated user. Do not insert such rows unless that is intentional; there is no repo seed data.
     const integrations = (await prisma.integration.findMany({
       where: {
         OR: [
           { userId: user.id },
-          { AND: [{ userId: null }, { teamId: null }] }, // Support legacy/public integrations
-          { teamId: { in: teamIds } }, // Support team integrations
+          { AND: [{ userId: null }, { teamId: null }] },
+          { teamId: { in: teamIds } },
         ],
       },
       include: {

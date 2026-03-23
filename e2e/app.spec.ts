@@ -16,8 +16,8 @@ test.describe("Jules Orchestrator", () => {
         test("shows API key required state when no key configured", async ({ page }) => {
             await page.goto("/");
 
-            await expect(page.getByText("API Key Required")).toBeVisible();
-            await expect(page.getByText("Configure API Key")).toBeVisible();
+            await expect(page.getByText("Connect your Jules account")).toBeVisible();
+            await expect(page.getByRole("link", { name: "Configure API Key" })).toBeVisible();
         });
 
         test("navigates to settings when configure button clicked", async ({ page }) => {
@@ -42,16 +42,16 @@ test.describe("Jules Orchestrator", () => {
             await page.goto("/settings");
 
             await expect(page.getByText("Appearance")).toBeVisible();
-            await expect(page.getByText("Dark")).toBeVisible();
-            await expect(page.getByText("Light")).toBeVisible();
-            await expect(page.getByText("System")).toBeVisible();
+            await expect(page.getByRole("radio", { name: "Dark" })).toBeVisible();
+            await expect(page.getByRole("radio", { name: "Light" })).toBeVisible();
+            await expect(page.getByRole("radio", { name: "System" })).toBeVisible();
         });
 
         test("can change theme", async ({ page }) => {
             await page.goto("/settings");
 
             // Click on light theme
-            await page.getByText("Light").click();
+            await page.getByRole("radio", { name: "Light" }).click();
 
             // Verify the html element has the light class
             const html = page.locator("html");
@@ -72,95 +72,49 @@ test.describe("Jules Orchestrator", () => {
             await page.goto("/");
 
             await expect(page.locator('[data-sidebar="sidebar"]').first()).toBeVisible();
-            await expect(page.getByRole("button", { name: "Dashboard" })).toBeVisible();
+            await expect(
+                page.locator('[data-sidebar="sidebar"]').first().getByRole("link", { name: "Dashboard" }),
+            ).toBeVisible();
         });
 
         test("sidebar links work", async ({ page }) => {
             await page.setViewportSize({ width: 1280, height: 720 });
             await page.goto("/");
 
-            const sidebar = page.locator('[data-sidebar="sidebar"]').first();
+            const nav = page
+                .locator('[data-sidebar="sidebar"]')
+                .first()
+                .getByRole("navigation", { name: "Primary" });
 
-            // Sessions -> History
-            const sessionsButton = sidebar.getByRole("button", { name: "Sessions" });
-            await sessionsButton.click();
-            await expect(sessionsButton).toHaveAttribute("aria-expanded", "true");
-            const sessionsHistoryLink = sidebar.getByRole("link", { name: "History" });
-            await expect(sessionsHistoryLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/sessions"), sessionsHistoryLink.click()]);
+            await Promise.all([page.waitForURL("**/sessions"), nav.getByRole("link", { name: "Sessions" }).click()]);
 
-            // Configuration -> Sources
-            const configurationButton = sidebar.getByRole("button", { name: "Configuration" });
-            await configurationButton.click();
-            if ((await configurationButton.getAttribute("aria-expanded")) !== "true") {
-                await configurationButton.click();
-            }
-            await expect(configurationButton).toHaveAttribute("aria-expanded", "true");
-            const sourcesLink = sidebar.getByRole("link", { name: "Sources" });
-            await expect(sourcesLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/sources"), sourcesLink.click()]);
+            await Promise.all([page.waitForURL("**/sources"), nav.getByRole("link", { name: "Sources" }).click()]);
 
-            // Workflows -> Templates
-            const workflowsButton = sidebar.getByRole("button", { name: "Workflows" });
-            await workflowsButton.click();
-            if ((await workflowsButton.getAttribute("aria-expanded")) !== "true") {
-                await workflowsButton.click();
-            }
-            await expect(workflowsButton).toHaveAttribute("aria-expanded", "true");
-            const templatesLink = sidebar.getByRole("link", { name: "Templates" });
-            await expect(templatesLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/templates"), templatesLink.click()]);
+            await Promise.all([page.waitForURL("**/templates"), nav.getByRole("link", { name: "Templates" }).click()]);
 
-            // Workflows -> Scheduler
-            await workflowsButton.click();
-            if ((await workflowsButton.getAttribute("aria-expanded")) !== "true") {
-                await workflowsButton.click();
-            }
-            await expect(workflowsButton).toHaveAttribute("aria-expanded", "true");
-            const schedulerLink = sidebar.getByRole("link", { name: "Scheduler" });
-            await expect(schedulerLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/scheduler"), schedulerLink.click()]);
+            await Promise.all([page.waitForURL("**/scheduler"), nav.getByRole("link", { name: "Scheduler" }).click()]);
 
-            // Configuration -> Settings
-            await configurationButton.click();
-            if ((await configurationButton.getAttribute("aria-expanded")) !== "true") {
-                await configurationButton.click();
-            }
-            await expect(configurationButton).toHaveAttribute("aria-expanded", "true");
-            const settingsLink = sidebar.getByRole("link", { name: "Settings" });
-            await expect(settingsLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/settings"), settingsLink.click()]);
-
-            // Dashboard -> Overview
-            const dashboardButton = sidebar.getByRole("button", { name: "Dashboard" });
-            if ((await dashboardButton.getAttribute("aria-expanded")) !== "true") {
-                await dashboardButton.click();
-            }
-            const overviewLink = sidebar.getByRole("link", { name: "Overview" });
-            await expect(overviewLink).toBeVisible();
-            await Promise.all([page.waitForURL("**/"), overviewLink.click()]);
+            await Promise.all([page.waitForURL("**/"), nav.getByRole("link", { name: "Overview" }).click()]);
         });
 
-        test("mobile menu toggle works", async ({ page }) => {
+        test("mobile more menu opens sidebar", async ({ page }) => {
             await page.setViewportSize({ width: 375, height: 667 });
             await page.goto("/");
 
             const mobileSidebar = page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
-            await expect(mobileSidebar).toHaveCount(0);
+            await expect(mobileSidebar).not.toBeVisible();
 
-            await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
+            await page.getByRole("button", { name: "More navigation" }).click();
 
             await expect(mobileSidebar).toBeVisible();
         });
     });
 
     test.describe("Templates", () => {
-        test("shows seeded templates", async ({ page }) => {
+        test("shows empty state when no templates", async ({ page }) => {
             await page.goto("/templates");
 
-            await expect(page.getByText("Unit Test Generator")).toBeVisible();
-            await expect(page.getByText("Security Auditor")).toBeVisible();
-            await expect(page.getByRole("button", { name: "Export" })).toBeEnabled();
+            await expect(page.getByText("No templates yet")).toBeVisible();
         });
 
         test("can create a template", async ({ page }) => {

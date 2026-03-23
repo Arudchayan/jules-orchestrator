@@ -37,7 +37,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { PresenceAvatars } from "@/components/presence-avatars"
 import {
   Table,
   TableBody,
@@ -515,7 +514,6 @@ export default function SessionsPage() {
                   <TableHead className="w-[100px]">ID</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Presence</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -538,9 +536,6 @@ export default function SessionsPage() {
                     </TableCell>
                     <TableCell>
                       <SessionStatus state={session.state} />
-                    </TableCell>
-                    <TableCell>
-                      <PresenceAvatars seed={getSessionId(session)} max={3} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                        {dateFormatter.format(session._createTimeMs)}

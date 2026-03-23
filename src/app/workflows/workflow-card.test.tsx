@@ -10,11 +10,6 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-// Mock PresenceAvatars
-vi.mock("@/components/presence-avatars", () => ({
-  PresenceAvatars: () => <div data-testid="presence-avatars">Avatars</div>,
-}))
-
 describe("WorkflowCard", () => {
   const mockWorkflow: Workflow = {
     id: "wf-1",
@@ -46,7 +41,6 @@ describe("WorkflowCard", () => {
 
     expect(screen.getByText("Test Workflow")).toBeDefined()
     expect(screen.getByText(/2 steps/)).toBeDefined()
-    expect(screen.getByTestId("presence-avatars")).toBeDefined()
   })
 
   it("calls onRun when run button is clicked", () => {

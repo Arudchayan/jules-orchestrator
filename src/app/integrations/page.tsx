@@ -382,14 +382,14 @@ export default function IntegrationsPage() {
       {isLoading && (
         <Card>
           <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-            <Spinner className="h-4 w-4" />
-            Loading integrations...
+            <Spinner className="h-4 w-4" aria-hidden />
+            <span>Loading workspace integrations…</span>
           </CardContent>
         </Card>
       )}
 
       {isError && (
-        <Card className="border-destructive/50 bg-destructive/10">
+        <Card className="border-destructive/50 bg-destructive/10" role="alert" aria-live="polite">
           <CardContent className="space-y-3 p-4">
             <p className="text-sm font-medium text-destructive">Failed to load integrations</p>
             <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>

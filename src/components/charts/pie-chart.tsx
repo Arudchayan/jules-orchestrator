@@ -22,7 +22,7 @@ const DynamicPieChartComponent = dynamic(
               dataKey={dataKey}
               nameKey={nameKey}
             >
-              {data.map((entry: Record<string, any>, index: number) => (
+              {data.map((entry: Record<string, unknown>, index: number) => (
                 <Cell key={`cell-${index}`} fill={colors[index % colors.length]} stroke="hsl(var(--background))" strokeWidth={2} />
               ))}
             </Pie>

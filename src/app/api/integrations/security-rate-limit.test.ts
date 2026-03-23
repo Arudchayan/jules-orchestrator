@@ -3,12 +3,14 @@ import { GET } from "./route";
 import { NextRequest } from "next/server";
 import * as rateLimit from "@/lib/rate-limit";
 import * as auth from "@/auth";
+import prisma from "@/lib/db";
 
 // Mock dependencies
 vi.mock("@/lib/db", () => ({
   default: {
     user: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
     },
     integration: {
       findMany: vi.fn(),
@@ -32,12 +34,18 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 describe("Integrations API Security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.integration.findMany).mockResolvedValue([] as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-123",
+      email: "test@example.com",
+      teamMemberships: [],
+    } as never);
   });
 
   it("should verify user-based rate limiting is applied", async () => {
     // Mock authenticated session
     vi.mocked(auth.auth).mockResolvedValue({
-      user: { email: "test@example.com", id: "user-123" },
+      user: { email: "test@example.com", id: "session-subject" },
       expires: "2025-01-01",
     });
 
@@ -53,7 +61,7 @@ describe("Integrations API Security", () => {
       expect.any(Object)
     );
 
-    // We ALSO expect User-based check
+    // User-based check uses Prisma user id
     expect(rateLimit.checkRateLimit).toHaveBeenCalledWith(
       expect.stringContaining("integrations:get:user:user-123"),
       expect.any(Object)
@@ -61,9 +69,15 @@ describe("Integrations API Security", () => {
   });
 
   it("should block request if user-based rate limit is exceeded", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-spammer",
+      email: "spammer@example.com",
+      teamMemberships: [],
+    } as never);
+
     // Mock authenticated session
     vi.mocked(auth.auth).mockResolvedValue({
-      user: { email: "spammer@example.com", id: "user-spammer" },
+      user: { email: "spammer@example.com", id: "session-subject" },
       expires: "2025-01-01",
     });
 

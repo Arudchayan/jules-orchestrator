@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const e2ePort = process.env.PW_PORT || "3100";
+const e2eBaseUrl = process.env.PW_BASE_URL || `http://127.0.0.1:${e2ePort}`;
+
 export default defineConfig({
     testDir: "./e2e",
     fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
     workers: process.env.CI ? 1 : undefined,
     reporter: "html",
     use: {
-        baseURL: process.env.PW_BASE_URL || "http://127.0.0.1:3000",
+        baseURL: e2eBaseUrl,
         trace: "on-first-retry",
     },
     projects: [
@@ -34,10 +37,11 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: process.platform === "win32"
-            ? "set E2E_BYPASS_AUTH=true&& npm run dev"
-            : "E2E_BYPASS_AUTH=true npm run dev",
-        url: process.env.PW_BASE_URL || "http://127.0.0.1:3000",
+        command:
+            process.platform === "win32"
+                ? `set E2E_BYPASS_AUTH=true&& npx next dev --turbopack -p ${e2ePort}`
+                : `E2E_BYPASS_AUTH=true npx next dev --turbopack -p ${e2ePort}`,
+        url: e2eBaseUrl,
         reuseExistingServer: !process.env.CI,
         timeout: 120 * 1000,
     },

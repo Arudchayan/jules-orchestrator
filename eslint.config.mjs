@@ -23,7 +23,14 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/env.ts", "scripts/**", "next.config.ts", "playwright.config.ts"],
+    files: [
+      "src/env.ts",
+      "src/lib/feature-flags.ts",
+      "src/lib/logger.ts",
+      "scripts/**",
+      "next.config.ts",
+      "playwright.config.ts",
+    ],
     rules: {
       "n/no-process-env": "off",
     },
@@ -35,6 +42,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".tmp-nextjs-source/**",
   ]),
 ]);
 
