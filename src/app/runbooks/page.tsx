@@ -11,7 +11,8 @@ import {
   Download,
   Upload,
 } from "lucide-react"
-import { useMemo, useState, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
 
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -69,13 +70,16 @@ type SearchableRunbook = Runbook & { _searchIndex: string }
 
 export default function RunbooksPage() {
   const { runbooks, addRunbook, removeRunbook, scheduledJobs, workflows } = useAppStore()
+  const searchParams = useSearchParams()
+  const initialQuery = searchParams.get("q") ?? ""
+
   const [isCreating, setIsCreating] = useState(false)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [steps, setSteps] = useState<RunbookStep[]>([createEmptyStep()])
   const [alertIds, setAlertIds] = useState<string[]>([])
   const [scheduleIds, setScheduleIds] = useState<string[]>([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const searchableRunbooks: SearchableRunbook[] = useMemo(() => {
@@ -91,6 +95,11 @@ export default function RunbooksPage() {
       return runbook._searchIndex.includes(query)
     })
   }, [searchableRunbooks, searchQuery])
+
+  useEffect(() => {
+    const query = searchParams.get("q") ?? ""
+    setSearchQuery(query)
+  }, [searchParams])
 
   const scheduleOptions = useMemo(() => {
     return scheduledJobs.map((job) => {
@@ -387,7 +396,7 @@ export default function RunbooksPage() {
         </Card>
       )}
 
-      {runbooks.length > 0 && (
+      {runbooks.length > 0 && !isCreating && (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -415,7 +424,7 @@ export default function RunbooksPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {filteredRunbooks.length === 0 ? (
+          {filteredRunbooks.length === 0 && !isCreating ? (
             <div className="text-center py-12 text-muted-foreground">
               No runbooks found matching &quot;{searchQuery}&quot;
             </div>

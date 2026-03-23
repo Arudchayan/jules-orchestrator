@@ -35,7 +35,7 @@ import { getJulesClient, getSessionId } from "@/lib/jules-api"
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
   const router = useRouter()
-  const { setTheme, workflows } = useAppStore()
+  const { setTheme, workflows, runbooks } = useAppStore()
 
   // Fetch recent sessions when menu is open
   const { data: sessionsData } = useQuery({
@@ -86,6 +86,10 @@ export function CommandMenu() {
             <PlusCircle className="mr-2 h-4 w-4" />
             <span>Create New Workflow</span>
           </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/runbooks"))}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            <span>Create New Runbook</span>
+          </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />
@@ -122,6 +126,24 @@ export function CommandMenu() {
                 >
                   <Workflow className="mr-2 h-4 w-4 text-muted-foreground" />
                   <span>{workflow.name}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            <CommandSeparator />
+          </>
+        )}
+
+        {runbooks.length > 0 && (
+          <>
+            <CommandGroup heading="Runbooks">
+              {runbooks.map((runbook) => (
+                <CommandItem
+                  key={runbook.id}
+                  onSelect={() => runCommand(() => router.push(`/runbooks?q=${encodeURIComponent(runbook.name)}`))}
+                  value={`runbook ${runbook.name}`}
+                >
+                  <ClipboardList className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <span>{runbook.name}</span>
                 </CommandItem>
               ))}
             </CommandGroup>

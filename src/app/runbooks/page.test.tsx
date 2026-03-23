@@ -6,6 +6,12 @@ vi.mock("@/lib/store", () => ({
   useAppStore: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => ({
+    get: vi.fn().mockReturnValue(null),
+  }),
+}));
+
 import { useAppStore } from "@/lib/store";
 
 const mockedUseAppStore = vi.mocked(useAppStore);
