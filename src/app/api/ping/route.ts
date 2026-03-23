@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 async function GET_HANDLER() {
   return NextResponse.json({
     ok: true,
-    timestamp: new Date().toISOString(),
+    timestamp: Date.now(),
   });
 }
 
