@@ -448,3 +448,31 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to hoist deterministic date rendering/parsing out of `.map` and `.forEach` data-transformation scopes, using local variables for caching.
+
+## Concurrent Data Ingestion Optimization (Incidents)
+### Baseline Metrics
+- When importing an incident with multiple timeline events, the system executed HTTP POST requests sequentially in a `for` loop.
+- A simulation benchmark (`benchmark_incidents.js`) of 20 events with a 50ms latency each measured:
+  - Sequential execution: ~1007 ms
+  - Concurrent execution: ~51 ms
+
+### Identified Bottlenecks
+- **Network Inefficiencies:** Executing `await fetch(...)` sequentially inside a `for` loop blocks the iteration until the previous network request completes, causing the total time to scale linearly with the number of imported events.
+
+### Optimizations Applied
+- **Root Cause:** Sequential `await` in a `for` loop.
+- **Fix Implemented:** In `src/app/incidents/page.tsx`, the sequential loop was refactored. The event payload array is now mapped directly to an array of `fetch` Promises. These Promises are then awaited simultaneously using `Promise.all()`.
+- **Architectural Impact:** High improvement in data import speed, particularly for incidents with a long history of timeline events.
+- **Risk Level:** Low. The endpoint handles concurrent insertions.
+
+### Measured Improvements
+- Benchmark demonstrated a roughly **20x speedup** (proportional to the number of events), reducing execution time from ~1007ms to ~51ms for 20 events.
+
+### Tradeoffs Introduced
+- Increased concurrent network load. If importing an extremely large number of events (e.g., hundreds), it could potentially hit rate limits or cause temporary connection exhaustion. In this application's context (typically < 50 events per incident), this is well within acceptable limits.
+
+### Remaining Risks
+- The `fetch` calls currently swallow individual errors via `.catch(err => console.error(...))`. This behavior was preserved from the original code but means some events could silently fail to import while others succeed.
+
+### Guardrails
+- Instruct developers to avoid `await`ing network requests sequentially inside loops when the requests are independent. Use `Promise.all()` to parallelize these operations where feasible.
