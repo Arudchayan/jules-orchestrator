@@ -64,14 +64,17 @@ class NotificationService {
         where: { isActive: true },
       });
 
-      for (const channel of channels) {
-        this.channels.set(channel.id, {
-          id: channel.id,
-          type: channel.type as NotificationChannel["type"],
-          config: JSON.parse(channel.config),
-          isActive: channel.isActive,
-        });
-      }
+      this.channels = new Map(
+        channels.map((channel) => [
+          channel.id,
+          {
+            id: channel.id,
+            type: channel.type as NotificationChannel["type"],
+            config: JSON.parse(channel.config),
+            isActive: channel.isActive,
+          },
+        ])
+      );
 
       this.initialized = true;
     } catch (error) {
