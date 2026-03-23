@@ -92,16 +92,27 @@ function SchedulerController() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+    useEffect(() => {
+        document.body.setAttribute('data-hydrated', 'true');
+    }, []);
+
     const [queryClient] = useState(
         () => {
             const handleGlobalError = (error: unknown) => {
-                if (error instanceof Error && error.message.toLowerCase().includes("too many requests")) {
+                const message =
+                    error instanceof Error ? error.message : typeof error === "string" ? error : ""
+                const status = (error as { status?: number })?.status
+                const rateLimited =
+                    status === 429 ||
+                    message.includes("429") ||
+                    message.toLowerCase().includes("too many requests")
+                if (rateLimited) {
                     toast.error("Rate limit exceeded. Please wait a moment before trying again.", {
                         id: "global-rate-limit-toast",
                         duration: 5000,
-                    });
+                    })
                 }
-            };
+            }
 
             return new QueryClient({
                 queryCache: new QueryCache({
@@ -114,6 +125,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
                     queries: {
                         staleTime: 30 * 1000, // 30 seconds
                         refetchInterval: 30 * 1000, // Poll every 30 seconds
+                        retry: (failureCount, error: unknown) => {
+                            const err = error as { status?: number, message?: string };
+                            if (err?.status === 429 || err?.message?.includes("429")) return false;
+                            return failureCount < 3;
+                        }
                     },
                 },
             });

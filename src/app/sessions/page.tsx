@@ -521,7 +521,7 @@ export default function SessionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredSessions.map((session) => (
+                {filteredSessions.map((session: Session & { _searchIndex: string; _createTimeMs: number }) => (
                   <TableRow key={getSessionId(session)} className="hover:bg-muted/50 transition-colors">
                     <TableCell className="font-mono text-xs text-muted-foreground">
                        {getSessionId(session).substring(0, 8)}
