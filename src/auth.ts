@@ -1,4 +1,3 @@
-import { env } from "@/env"
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import Google from "next-auth/providers/google"

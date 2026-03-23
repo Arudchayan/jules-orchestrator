@@ -1,7 +1,18 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { BookOpen, Bot, Plug, Search, SlidersHorizontal } from "lucide-react"
+import {
+  BookOpen,
+  Bot,
+  Plug,
+  Search,
+  SlidersHorizontal,
+  Layers,
+  ClipboardList,
+  Code,
+  AlertCircle,
+  Clock,
+} from "lucide-react"
 import Link from "next/link"
 import { useMemo, useState, type ElementType } from "react"
 
@@ -12,6 +23,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { useAppStore } from "@/lib/store"
 
 const FILTERS = [
   {
@@ -29,13 +41,43 @@ const FILTERS = [
     label: "Integrations",
     description: "Connected tools and services",
   },
+  {
+    key: "templates",
+    label: "Templates",
+    description: "Reusable prompt templates",
+  },
+  {
+    key: "runbooks",
+    label: "Runbooks",
+    description: "Response plans and procedures",
+  },
+  {
+    key: "skills",
+    label: "Skills",
+    description: "Custom capabilities and functions",
+  },
+  {
+    key: "models",
+    label: "Models",
+    description: "AI model configurations",
+  },
+  {
+    key: "alerts",
+    label: "Alert Rules",
+    description: "Alert routing and escalations",
+  },
+  {
+    key: "jobs",
+    label: "Scheduled Jobs",
+    description: "Automated scheduled tasks",
+  },
 ] as const
 
 type FilterKey = (typeof FILTERS)[number]["key"]
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob"
   title: string
   summary: string
   status: string
@@ -58,18 +100,36 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
   session: "Session",
   workflow: "Workflow",
   integration: "Integration",
+  template: "Template",
+  runbook: "Runbook",
+  skill: "Skill",
+  model: "Model",
+  alertRule: "Alert Rule",
+  scheduledJob: "Scheduled Job",
 }
 
 const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   session: Bot,
   workflow: BookOpen,
   integration: Plug,
+  template: Layers,
+  runbook: ClipboardList,
+  skill: Code,
+  model: Bot,
+  alertRule: AlertCircle,
+  scheduledJob: Clock,
 }
 
 const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   sessions: "session",
   workflows: "workflow",
   integrations: "integration",
+  templates: "template",
+  runbooks: "runbook",
+  skills: "skill",
+  models: "model",
+  alerts: "alertRule",
+  jobs: "scheduledJob",
 }
 
 function getResultUrl(type: SearchResult["type"], id: string): string {
@@ -91,6 +151,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 export default function SearchPage() {
+  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows } = useAppStore()
+
   const [query, setQuery] = useState("")
   const [activeFilters, setActiveFilters] = useState<FilterKey[]>([...FILTERS.map((filter) => filter.key)])
 
@@ -124,8 +186,160 @@ export default function SearchPage() {
     },
   })
 
-  const results = data?.results ?? []
-  const counts = data?.meta.counts ?? {}
+  // Capture "now" outside useMemo to avoid impure Date.now() during render
+  const [nowMs] = useState(() => Date.now());
+  const localResults = useMemo(() => {
+    const results: (SearchResult & { _searchIndex: string, _updatedAtMs: number })[] = [];
+
+    // Map Templates
+    templates.forEach((template) => {
+      const summary = template.prompt.slice(0, 180);
+      results.push({
+        id: template.id,
+        type: "template",
+        title: template.name,
+        summary: summary,
+        status: "Available",
+        updatedAt: new Date(nowMs).toISOString(), // Templates don't have updatedAt
+        tags: [template.category || "Uncategorized"],
+        _updatedAtMs: nowMs,
+        _searchIndex: (template.name + " " + summary).toLowerCase(),
+      });
+    });
+
+    // Map Runbooks
+    runbooks.forEach((runbook) => {
+      const summary = runbook.description || "No description provided";
+      results.push({
+        id: runbook.id,
+        type: "runbook",
+        title: runbook.name,
+        summary: summary,
+        status: "Active",
+        updatedAt: runbook.updatedAt,
+        tags: ["runbook"],
+        _updatedAtMs: Date.parse(runbook.updatedAt),
+        _searchIndex: (runbook.name + " " + summary).toLowerCase(),
+      });
+    });
+
+    // Map Skills
+    skills.forEach((skill) => {
+      const summary = skill.description || "No description provided";
+      results.push({
+        id: skill.id,
+        type: "skill",
+        title: skill.name,
+        summary: summary,
+        status: skill.isEnabled ? "Enabled" : "Disabled",
+        updatedAt: skill.updatedAt,
+        tags: ["skill"],
+        _updatedAtMs: Date.parse(skill.updatedAt),
+        _searchIndex: (skill.name + " " + summary).toLowerCase(),
+      });
+    });
+
+    // Map Models
+    models.forEach((model) => {
+      const summary = model.description || "No description provided";
+      results.push({
+        id: model.id,
+        type: "model",
+        title: model.name,
+        summary: summary,
+        status: model.isEnabled ? "Enabled" : "Disabled",
+        updatedAt: new Date(nowMs).toISOString(), // Models don't have updatedAt
+        tags: [model.provider],
+        _updatedAtMs: nowMs,
+        _searchIndex: (model.name + " " + summary + " " + model.provider).toLowerCase(),
+      });
+    });
+
+    // Map Alert Rules
+    alertRules.forEach((rule) => {
+      const summary = rule.message || "No message provided";
+      results.push({
+        id: rule.id,
+        type: "alertRule",
+        title: rule.name,
+        summary: summary,
+        status: rule.enabled ? "Enabled" : "Disabled",
+        updatedAt: rule.updatedAt,
+        tags: rule.channels,
+        _updatedAtMs: Date.parse(rule.updatedAt),
+        _searchIndex: (rule.name + " " + summary).toLowerCase(),
+      });
+    });
+
+    // Map Scheduled Jobs
+    scheduledJobs.forEach((job) => {
+      const workflowName = workflows.find((w) => w.id === job.workflowId)?.name || "Unknown Workflow";
+      results.push({
+        id: job.id,
+        type: "scheduledJob",
+        title: workflowName,
+        summary: `Cron: ${job.cron}`,
+        status: job.enabled ? "Enabled" : "Disabled",
+        updatedAt: job.lastRun || new Date(nowMs).toISOString(), // Use lastRun or current if undefined
+        tags: ["scheduled"],
+        _updatedAtMs: job.lastRun ? Date.parse(job.lastRun) : nowMs,
+        _searchIndex: (workflowName + " " + job.cron).toLowerCase(),
+      });
+    });
+
+    return results;
+  }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, nowMs]);
+
+  const filteredLocalResults = useMemo(() => {
+    const queryLower = query.trim().toLowerCase();
+
+    // First apply text search filter
+    const textFiltered = queryLower
+      ? localResults.filter((result) => result._searchIndex.includes(queryLower))
+      : localResults;
+
+    // Then apply active types filter
+    const activeTypes = new Set(activeFilters.map(filterKey => TYPE_KEYS[filterKey]));
+
+    return textFiltered.filter(result => activeTypes.has(result.type));
+  }, [localResults, query, activeFilters]);
+
+  const results = useMemo(() => {
+    const apiResults = data?.results ?? [];
+    const combined = [...apiResults, ...filteredLocalResults];
+    // Sort by updatedAt descending
+    return combined.sort((a, b) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const aMs = '_updatedAtMs' in a ? (a as any)._updatedAtMs : new Date(a.updatedAt).getTime();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const bMs = '_updatedAtMs' in b ? (b as any)._updatedAtMs : new Date(b.updatedAt).getTime();
+      return bMs - aMs;
+    });
+  }, [data?.results, filteredLocalResults]);
+
+  const counts = useMemo(() => {
+    const apiCounts = data?.meta.counts ?? {};
+
+    // Calculate local counts BEFORE filtering by activeTypes, but AFTER text search
+    const queryLower = query.trim().toLowerCase();
+    const textFilteredLocal = queryLower
+      ? localResults.filter((result) => result._searchIndex.includes(queryLower))
+      : localResults;
+
+    const localCounts = textFilteredLocal.reduce<Record<string, number>>((acc, result) => {
+      acc[result.type] = (acc[result.type] || 0) + 1;
+      return acc;
+    }, {});
+
+    // Merge counts
+    const mergedCounts = { ...apiCounts };
+    for (const [type, count] of Object.entries(localCounts)) {
+      mergedCounts[type] = (mergedCounts[type] || 0) + count;
+    }
+
+    return mergedCounts;
+  }, [data?.meta.counts, localResults, query]);
+
 
   const toggleFilter = (filter: FilterKey) => {
     setActiveFilters((current) => {
@@ -143,7 +357,7 @@ export default function SearchPage() {
     <div className="flex flex-col gap-6 p-0">
       <PageHeader
         title="Search"
-        description="Find sessions, workflows, and integrations across your workspace."
+        description="Find sessions, workflows, integrations, templates, and more across your workspace."
       />
 
       <Card>

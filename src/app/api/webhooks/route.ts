@@ -1,4 +1,3 @@
-import { env } from "@/env";
 // Webhook management API
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";

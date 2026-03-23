@@ -333,8 +333,8 @@ Ensure `npm run typecheck` passes cleanly without relying on casts in the API di
 
 **Status:** ✅ Completed
 - **Date:** 2026-03-07
-- **Implementation Summary:** Refactored API routes (specifically auth/register) to exclusively use Zod schemas `schema.parse()` instead of casting payloads `as Type`, strengthening runtime-to-compile-time safety.
-- **Validation Summary:** Ensured `npm run typecheck` passes cleanly.
+- **Implementation Summary:** Refactored API routes (specifically auth/register and scheduled-jobs) to exclusively use Zod schemas (`schema.parse()` / `schema.safeParse()`) instead of casting payloads `as Type`, strengthening runtime-to-compile-time safety.
+- **Validation Summary:** Ensured `npm run typecheck` passes cleanly and unit tests confirm graceful payload rejection.
 - **Performance Impact:** None.
 - **Risk Notes:** None.
 

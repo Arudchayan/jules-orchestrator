@@ -1,4 +1,3 @@
-import { env } from "@/env";
 // Email Digest & Alerts Service
 import prisma from "@/lib/db";
 import { sendEmail, type EmailTemplate } from "./transport";

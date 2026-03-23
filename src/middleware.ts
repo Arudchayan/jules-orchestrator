@@ -1,4 +1,3 @@
-import { env } from "@/env"
 import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 import { env } from "@/env"

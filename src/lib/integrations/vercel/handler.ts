@@ -1,4 +1,3 @@
-import { env } from "@/env";
 // Vercel Integration Handler
 import type {
   IntegrationHandler,

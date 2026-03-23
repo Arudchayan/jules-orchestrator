@@ -1,4 +1,5 @@
 import { useAppStore, type Workflow, type Template, type ScheduledJob, type AIModel, type CustomSkill, type Runbook, type AlertRule } from "./store";
+import { logger } from "@/lib/logger";
 
 interface BackupData {
     version: number;
@@ -28,13 +29,6 @@ interface RunbookExportData {
     data: Runbook;
 }
 
-
-interface AlertRuleExportData {
-    version: number;
-    type: "alertRule";
-    timestamp: string;
-    data: AlertRule;
-}
 interface SkillExportData {
     version: number;
     type: "skill";
@@ -42,11 +36,41 @@ interface SkillExportData {
     data: CustomSkill;
 }
 
+interface AlertRuleExportData {
+    version: number;
+    type: "alertRule";
+    timestamp: string;
+    data: AlertRule;
+}
+
+interface IncidentExportData {
+    version: number;
+    type: "incident";
+    timestamp: string;
+    // We export the incident with its events and without count fields since those are computed
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    data: any;
+}
+
 interface TemplateExportData {
     version: number;
     type: "template";
     timestamp: string;
     data: Template;
+}
+
+interface AIModelExportData {
+    version: number;
+    type: "model";
+    timestamp: string;
+    data: AIModel;
+}
+
+interface ScheduledJobExportData {
+    version: number;
+    type: "scheduledJob";
+    timestamp: string;
+    data: ScheduledJob;
 }
 
 const BACKUP_VERSION = 1;
@@ -94,19 +118,6 @@ export function exportRunbook(runbook: Runbook): void {
     downloadJson(exportData, filename);
 }
 
-
-export function exportAlertRule(rule: AlertRule): void {
-    const exportData: AlertRuleExportData = {
-        version: BACKUP_VERSION,
-        type: "alertRule",
-        timestamp: new Date().toISOString(),
-        data: rule,
-    };
-
-    const filename = `alert-${rule.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
-    downloadJson(exportData, filename);
-}
-
 export function exportSkill(skill: CustomSkill): void {
     const exportData: SkillExportData = {
         version: BACKUP_VERSION,
@@ -119,6 +130,31 @@ export function exportSkill(skill: CustomSkill): void {
     downloadJson(exportData, filename);
 }
 
+export function exportAlertRule(rule: AlertRule): void {
+    const exportData: AlertRuleExportData = {
+        version: BACKUP_VERSION,
+        type: "alertRule",
+        timestamp: new Date().toISOString(),
+        data: rule,
+    };
+
+    const filename = `alertrule-${rule.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function exportIncident(incident: any): void {
+    const exportData: IncidentExportData = {
+        version: BACKUP_VERSION,
+        type: "incident",
+        timestamp: new Date().toISOString(),
+        data: incident,
+    };
+
+    const filename = `incident-${incident.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
 export function exportTemplate(template: Template): void {
     const exportData: TemplateExportData = {
         version: BACKUP_VERSION,
@@ -128,6 +164,30 @@ export function exportTemplate(template: Template): void {
     };
 
     const filename = `template-${template.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportModel(model: AIModel): void {
+    const exportData: AIModelExportData = {
+        version: BACKUP_VERSION,
+        type: "model",
+        timestamp: new Date().toISOString(),
+        data: model,
+    };
+
+    const filename = `model-${model.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportData, filename);
+}
+
+export function exportScheduledJob(job: ScheduledJob): void {
+    const exportData: ScheduledJobExportData = {
+        version: BACKUP_VERSION,
+        type: "scheduledJob",
+        timestamp: new Date().toISOString(),
+        data: job,
+    };
+
+    const filename = `scheduledjob-${job.id}.json`;
     downloadJson(exportData, filename);
 }
 
@@ -154,7 +214,7 @@ export function validateImportData(json: unknown): json is BackupData {
     if (!data.data || typeof data.data !== "object") return false;
 
     // Check if it's a full backup
-    if (data.type === "workflow" || data.type === "runbook" || data.type === "alertRule") return false;
+    if (data.type === "workflow" || data.type === "runbook") return false;
 
     const d = data.data;
     return (
@@ -200,6 +260,20 @@ function validateRunbookImport(json: unknown): json is RunbookExportData {
     );
 }
 
+function validateSkillImport(json: unknown): json is SkillExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "skill" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        typeof data.data.code === "string"
+    );
+}
 
 function validateAlertRuleImport(json: unknown): json is AlertRuleExportData {
     if (typeof json !== "object" || json === null) return false;
@@ -217,18 +291,19 @@ function validateAlertRuleImport(json: unknown): json is AlertRuleExportData {
     );
 }
 
-function validateSkillImport(json: unknown): json is SkillExportData {
+export function validateIncidentImport(json: unknown): json is IncidentExportData {
     if (typeof json !== "object" || json === null) return false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data = json as any;
 
     return (
         data.version === 1 &&
-        data.type === "skill" &&
+        data.type === "incident" &&
         typeof data.data === "object" &&
         typeof data.data.id === "string" &&
-        typeof data.data.name === "string" &&
-        typeof data.data.code === "string"
+        typeof data.data.title === "string" &&
+        typeof data.data.status === "string" &&
+        typeof data.data.severity === "string"
     );
 }
 
@@ -244,6 +319,39 @@ function validateTemplateImport(json: unknown): json is TemplateExportData {
         typeof data.data.id === "string" &&
         typeof data.data.name === "string" &&
         typeof data.data.prompt === "string"
+    );
+}
+
+function validateModelImport(json: unknown): json is AIModelExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "model" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.name === "string" &&
+        typeof data.data.provider === "string" &&
+        typeof data.data.description === "string" &&
+        typeof data.data.contextWindow === "string"
+    );
+}
+
+function validateScheduledJobImport(json: unknown): json is ScheduledJobExportData {
+    if (typeof json !== "object" || json === null) return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const data = json as any;
+
+    return (
+        data.version === 1 &&
+        data.type === "scheduledJob" &&
+        typeof data.data === "object" &&
+        typeof data.data.id === "string" &&
+        typeof data.data.workflowId === "string" &&
+        typeof data.data.cron === "string" &&
+        typeof data.data.enabled === "boolean"
     );
 }
 
@@ -439,6 +547,96 @@ export function importSkill(jsonData: string): { success: boolean; message: stri
     }
 }
 
+export function duplicateAlertRule(rule: AlertRule): { success: boolean; message: string; alertRuleId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newRuleId = crypto.randomUUID();
+        const newConditions = rule.conditions.map(condition => ({
+            ...condition,
+            id: crypto.randomUUID(),
+        }));
+        const newEscalations = rule.escalations.map(escalation => ({
+            ...escalation,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRule: AlertRule = {
+            ...rule,
+            id: newRuleId,
+            name: `${rule.name} (Copy)`,
+            conditions: newConditions,
+            escalations: newEscalations,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addAlertRule(newRule);
+
+        return { success: true, message: "Alert rule duplicated successfully.", alertRuleId: newRule.id };
+    } catch (e) {
+        logger.error({ err: e }, "Alert rule duplication failed:");
+        return { success: false, message: "Failed to duplicate alert rule." };
+    }
+}
+
+export function importAlertRule(jsonData: string): { success: boolean; message: string; alertRuleId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateAlertRuleImport(parsed)) {
+            return { success: false, message: "Invalid alert rule file format." };
+        }
+
+        const rule = parsed.data;
+        const store = useAppStore.getState();
+
+        const newRuleId = crypto.randomUUID();
+        const newConditions = rule.conditions.map(condition => ({
+            ...condition,
+            id: crypto.randomUUID(),
+        }));
+        const newEscalations = rule.escalations.map(escalation => ({
+            ...escalation,
+            id: crypto.randomUUID(),
+        }));
+
+        const newRule: AlertRule = {
+            ...rule,
+            id: newRuleId,
+            name: `${rule.name} (Imported)`,
+            conditions: newConditions,
+            escalations: newEscalations,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+        };
+
+        store.addAlertRule(newRule);
+
+        return { success: true, message: "Alert rule imported successfully.", alertRuleId: newRule.id };
+    } catch (e) {
+        logger.error({ err: e }, "Alert rule import failed:");
+        return { success: false, message: "Failed to parse alert rule file." };
+    }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function importIncident(jsonData: string): { success: boolean; message: string; incidentData?: any } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateIncidentImport(parsed)) {
+            return { success: false, message: "Invalid incident file format." };
+        }
+
+        const incident = parsed.data;
+        return { success: true, message: "Incident parsed successfully.", incidentData: incident };
+    } catch (e) {
+        logger.error({ err: e }, "Incident import failed:");
+        return { success: false, message: "Failed to parse incident file." };
+    }
+}
+
 export function importTemplate(jsonData: string): { success: boolean; message: string; templateId?: string } {
     try {
         const parsed = JSON.parse(jsonData);
@@ -456,11 +654,90 @@ export function importTemplate(jsonData: string): { success: boolean; message: s
             name: `${template.name} (Imported)`,
         };
 
+        // Note: Template interface in src/lib/store.ts does not include createdAt/updatedAt properties.
         store.addTemplate(newTemplate);
 
         return { success: true, message: "Template imported successfully.", templateId: newTemplate.id };
     } catch (e) {
-        console.error("Template import failed:", e);
+        logger.error({ err: e }, "Template import failed:");
         return { success: false, message: "Failed to parse template file." };
+    }
+}
+
+export function importModel(jsonData: string): { success: boolean; message: string; modelId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateModelImport(parsed)) {
+            return { success: false, message: "Invalid model file format." };
+        }
+
+        const model = parsed.data;
+        const store = useAppStore.getState();
+
+        const newModel: AIModel = {
+            ...model,
+            id: crypto.randomUUID(),
+            name: `${model.name} (Imported)`,
+            isDefault: false, // Don't import as default automatically
+        };
+
+        store.addModel(newModel);
+
+        return { success: true, message: "Model imported successfully.", modelId: newModel.id };
+    } catch (e) {
+        logger.error({ err: e }, "Model import failed:");
+        return { success: false, message: "Failed to parse model file." };
+    }
+}
+
+export function duplicateModel(model: AIModel): { success: boolean; message: string; modelId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newModel: AIModel = {
+            ...model,
+            id: crypto.randomUUID(),
+            name: `${model.name} (Copy)`,
+            isDefault: false, // Clones shouldn't be default
+        };
+
+        store.addModel(newModel);
+
+        return { success: true, message: "Model duplicated successfully.", modelId: newModel.id };
+    } catch (e) {
+        logger.error({ err: e }, "Model duplication failed:");
+        return { success: false, message: "Failed to duplicate model." };
+    }
+}
+
+export function importScheduledJob(jsonData: string): { success: boolean; message: string; jobId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateScheduledJobImport(parsed)) {
+            return { success: false, message: "Invalid scheduled job file format." };
+        }
+
+        const job = parsed.data;
+        const store = useAppStore.getState();
+
+        const newJob: ScheduledJob = {
+            ...job,
+            id: crypto.randomUUID(),
+            enabled: false, // Default to disabled for safety
+            lastRun: undefined,
+            nextRun: undefined,
+            lastRunStatus: undefined,
+            lastRunResult: undefined,
+            runHistory: [],
+        };
+
+        store.addScheduledJob(newJob);
+
+        return { success: true, message: "Scheduled job imported successfully.", jobId: newJob.id };
+    } catch (e) {
+        logger.error({ err: e }, "Scheduled job import failed:");
+        return { success: false, message: "Failed to parse scheduled job file." };
     }
 }

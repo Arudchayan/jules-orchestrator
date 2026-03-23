@@ -81,14 +81,15 @@ const workflowNlpSchema = z.object({
 });
 
 // Scheduled job schemas
-const createScheduledJobSchema = z.object({
+export const createScheduledJobSchema = z.object({
   workflowId: z.string().min(1, "Workflow ID is required"),
   cron: z.string().min(1, "Cron expression is required"),
   timezone: z.string().default("UTC"),
   enabled: z.boolean().default(true),
 });
 
-const updateScheduledJobSchema = z.object({
+export const updateScheduledJobSchema = z.object({
+  workflowId: z.string().min(1, "Workflow ID is required").optional(),
   cron: z.string().min(1).optional(),
   timezone: z.string().optional(),
   enabled: z.boolean().optional(),

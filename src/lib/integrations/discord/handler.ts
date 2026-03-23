@@ -1,4 +1,3 @@
-import { env } from "@/env";
 // Discord Integration Handler
 import { safeFetch } from "@/lib/security";
 import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";

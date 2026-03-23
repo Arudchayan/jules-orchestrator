@@ -1,4 +1,3 @@
-import { env } from "@/env";
 // Database client singleton for Prisma
 import { PrismaClient } from "@prisma/client";
 import { env } from "@/env";
