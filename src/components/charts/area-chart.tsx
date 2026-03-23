@@ -9,7 +9,7 @@ const DynamicAreaChartComponent = dynamic(
     const { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = mod;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return function ChartWrapper({ data, dataKey, xAxisKey, stroke, fill }: { data: { [key: string]: any }[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
+    return function ChartWrapper({ data, dataKey, xAxisKey, stroke, fill }: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
       return (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data}>
@@ -30,6 +30,6 @@ const DynamicAreaChartComponent = dynamic(
 );
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function DynamicAreaChart(props: { data: { [key: string]: any }[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
+export function DynamicAreaChart(props: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
   return <DynamicAreaChartComponent {...props} />;
 }

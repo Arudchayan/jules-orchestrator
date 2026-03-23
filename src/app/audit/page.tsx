@@ -157,7 +157,7 @@ export default function AuditLogPage() {
   type SearchableActivity = AuditLogItem & { searchIndex: string; _timestamp: number }
   const searchableActivities: SearchableActivity[] = useMemo(() => {
     return filteredByOriginator.map(activity => {
-      const metadataText = activity.metadata || ""
+      const metadataText = activity.metadata ?? ""
       const userText = activity.user
         ? `${activity.user.name ?? ""} ${activity.user.email}`
         : ""

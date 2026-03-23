@@ -8,7 +8,7 @@ const DynamicPieChartComponent = dynamic(
     const { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } = mod;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return function ChartWrapper({ data, dataKey, nameKey, colors }: { data: { [key: string]: any }[]; dataKey: string; nameKey: string; colors: string[]; }) {
+    return function ChartWrapper({ data, dataKey, nameKey, colors }: { data: Record<string, any>[]; dataKey: string; nameKey: string; colors: string[]; }) {
       return (
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -22,8 +22,7 @@ const DynamicPieChartComponent = dynamic(
               dataKey={dataKey}
               nameKey={nameKey}
             >
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {data.map((entry: { [key: string]: any }, index: number) => (
+              {data.map((entry: Record<string, any>, index: number) => (
                 <Cell key={`cell-${index}`} fill={colors[index % colors.length]} stroke="hsl(var(--background))" strokeWidth={2} />
               ))}
             </Pie>
@@ -41,6 +40,6 @@ const DynamicPieChartComponent = dynamic(
 );
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function DynamicPieChart(props: { data: { [key: string]: any }[]; dataKey: string; nameKey: string; colors: string[]; }) {
+export function DynamicPieChart(props: { data: Record<string, any>[]; dataKey: string; nameKey: string; colors: string[]; }) {
   return <DynamicPieChartComponent {...props} />;
 }
