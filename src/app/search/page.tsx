@@ -309,11 +309,7 @@ export default function SearchPage() {
     const combined = [...apiResults, ...filteredLocalResults];
     // Sort by updatedAt descending
     return combined.sort((a, b) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const aMs = '_updatedAtMs' in a ? (a as any)._updatedAtMs : new Date(a.updatedAt).getTime();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const bMs = '_updatedAtMs' in b ? (b as any)._updatedAtMs : new Date(b.updatedAt).getTime();
-      return bMs - aMs;
+      return b.updatedAt > a.updatedAt ? 1 : b.updatedAt < a.updatedAt ? -1 : 0;
     });
   }, [data?.results, filteredLocalResults]);
 
@@ -456,7 +452,7 @@ export default function SearchPage() {
                         <Badge variant="outline">{TYPE_LABELS[result.type]}</Badge>
                         <Badge variant="secondary">{result.status}</Badge>
                         {result.owner && <span>Owner: {result.owner}</span>}
-                        <span>Updated {dateFormatter.format(new Date(result.updatedAt))}</span>
+                        <span>Updated {dateFormatter.format(Date.parse(result.updatedAt))}</span>
                       </div>
                       {result.tags && result.tags.length > 0 && (
                         <div className="flex flex-wrap gap-2">

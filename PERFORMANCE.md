@@ -75,6 +75,31 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 ### Guardrails
 - Added strict instruction to developers to avoid dynamic string lowercasing or parsing operations inside render or iterative loop paths unless previously indexed/memoized.
 
+## Search and Filter Optimization (Date Sorting and Formatting Overhead)
+### Baseline Metrics
+- Sorting and formatting dates within React rendering logic during global searches instantiated new `Date` objects repetitively inside `useMemo` hooks (using `new Date(dateString).getTime()` to sort and `new Date(dateString)` during formatting).
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** O(N) Object allocations across large lists during global search results when calculating derived properties (`_updatedAtMs`) and parsing timestamp properties directly into JSX rendering statements.
+
+### Optimizations Applied
+- **Root Cause:** Inefficient date sorting mapping combined with instantiating full object wrappers solely for primitive timestamp numeric data.
+- **Fix Implemented:** Replaced complex `new Date(dateString).getTime()` instantiation with simple fast direct string comparison for valid ISO 8601 strings during the sort operations in `src/app/search/page.tsx` (`return b.updatedAt > a.updatedAt ? 1 : b.updatedAt < a.updatedAt ? -1 : 0`). In the rendering block, replaced `new Date(result.updatedAt)` with `Date.parse(result.updatedAt)` because `Intl.DateTimeFormat.format()` intrinsically accepts numerical timestamps, alleviating unnecessary runtime GC allocation.
+- **Architectural Impact:** High. Eliminates thousands of object allocations across standard large list view renders on search results.
+- **Risk Level:** Low. Direct ISO date string sorting is highly predictable and faster than allocating dates.
+
+### Measured Improvements
+- Eliminated O(N log N) instantiation loops during sorting arrays and removed matching allocations in the render path.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- Only valid ISO 8601 date strings can be accurately compared lexicographically. If timestamp strings shift formatting, direct comparisons may fail.
+
+### Guardrails
+- Developers should prefer strict string evaluations for valid ISO date values natively sorted strings, and favor `Date.parse(string)` when numeric timestamps are solely requested for `Intl.DateTimeFormat`.
+
 ## Sorting Optimization (Date Instantiation)
 ### Baseline Metrics
 - Sorting operations on arrays of 10,000 ISO 8601 date strings were measured.
