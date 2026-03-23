@@ -538,6 +538,7 @@ export default function WorkflowsPage() {
         <DialogContent className="max-w-xl">
             <DialogHeader>
                 <DialogTitle>{editingStep && (editingStep.id ? "Edit Step" : "Add Step") || ""}</DialogTitle>
+                <DialogDescription className="sr-only">Form to add or edit a workflow step.</DialogDescription>
             </DialogHeader>
             {editingStep && (
               <WorkflowStepEditor
