@@ -476,3 +476,30 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to avoid `await`ing network requests sequentially inside loops when the requests are independent. Use `Promise.all()` to parallelize these operations where feasible.
+
+## Database Aggregation Optimization (Codebase Health)
+### Baseline Metrics
+- When computing the overview of codebase health metrics for all repositories on the `/health` dashboard, `src/app/api/health/route.ts` executed `prisma.codebaseHealth.findMany` fetching every historical measurement (O(N)).
+- The Node.js server then instantiated a `Map` and sequentially looped over all `N` records to compute the latest status for each repository.
+
+### Identified Bottlenecks
+- **Infrastructure Bottlenecks & State & Data Problems:** Over-fetching database records. Moving filtering logic into the application layer (Node.js) instead of the database layer, leading to excessive memory allocation and database I/O overhead.
+
+### Optimizations Applied
+- **Root Cause:** Missing `distinct` clause on the `findMany` Prisma query when determining the latest distinct objects.
+- **Fix Implemented:** Replaced the in-memory Node `Map` loop reduction with Prisma's `distinct: ["repoOwner", "repoName"]` combined with the existing `orderBy: { measuredAt: "desc" }`.
+- **Architectural Impact:** High. Eliminates thousands of over-fetched JSON records from traversing the database-to-server boundary and removes O(N) object map allocations within the route handler.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Data transferred over the network from the Postgres database to the API server is reduced from O(Total_Records) to O(Distinct_Repositories).
+- Eliminated O(Total_Records) loop operations and Map memory allocations.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- The `distinct` array must always perfectly align with the intended grouping logic to avoid falsely collapsing different repositories.
+
+### Guardrails
+- Instruct developers to always prefer database-level aggregation (like Prisma `distinct` or `groupBy`) over fetching entire datasets into Node.js memory just to manually filter or reduce the results.

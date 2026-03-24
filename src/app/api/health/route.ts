@@ -61,6 +61,7 @@ async function GET_HANDLER(request: NextRequest) {
 
     // Get all repo health summaries
     const repos = await prisma.codebaseHealth.findMany({
+      distinct: ["repoOwner", "repoName"],
       select: {
         repoOwner: true,
         repoName: true,
@@ -72,16 +73,8 @@ async function GET_HANDLER(request: NextRequest) {
       },
     });
 
-    const latestByRepo = new Map<string, (typeof repos)[number]>();
-    for (const repo of repos) {
-      const key = `${repo.repoOwner}/${repo.repoName}`;
-      if (!latestByRepo.has(key)) {
-        latestByRepo.set(key, repo);
-      }
-    }
-
     return NextResponse.json({
-      repos: Array.from(latestByRepo.values()).map((repo) => ({
+      repos: repos.map((repo) => ({
         owner: repo.repoOwner,
         name: repo.repoName,
         latestScore: repo.healthScore,
