@@ -9,13 +9,14 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Search,
   Settings2,
   Shield,
   Trash2,
   Users,
   X,
 } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
   SiDatadog,
@@ -267,6 +268,7 @@ export default function IntegrationsPage() {
   const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({})
   const [secretScopes, setSecretScopes] = useState<string[]>([])
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
+  const [searchQuery, setSearchQuery] = useState("")
 
   const { data, isLoading, isError, error, refetch } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -357,8 +359,45 @@ export default function IntegrationsPage() {
   const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
   const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
-  const integrations = data?.integrations ?? []
-  const groupedByCategory = INTEGRATION_TYPES.reduce(
+  const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
+
+  // Innovator Feature: Search functionality
+  // WHY: The Integrations page can become cluttered as users connect multiple services
+  // and as the list of available integrations grows. Adding a client-side search allows
+  // users to quickly find specific integrations (both active and available) without manual scrolling.
+  const searchableIntegrations = useMemo(() => {
+    return integrations.map((integration) => {
+      const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
+      const typeName = typeInfo?.name || integration.type
+      return {
+        ...integration,
+        _searchIndex: (integration.name + " " + typeName).toLowerCase(),
+      }
+    })
+  }, [integrations])
+
+  const filteredIntegrations = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return searchableIntegrations.filter((integration) =>
+      integration._searchIndex.includes(query)
+    )
+  }, [searchableIntegrations, searchQuery])
+
+  const searchableIntegrationTypes = useMemo(() => {
+    return INTEGRATION_TYPES.map((type) => ({
+      ...type,
+      _searchIndex: (type.name + " " + type.description + " " + type.category.replace(/_/g, " ")).toLowerCase(),
+    }))
+  }, [])
+
+  const filteredIntegrationTypes = useMemo(() => {
+    const query = searchQuery.toLowerCase()
+    return searchableIntegrationTypes.filter((type) =>
+      type._searchIndex.includes(query)
+    )
+  }, [searchableIntegrationTypes, searchQuery])
+
+  const groupedByCategory = filteredIntegrationTypes.reduce(
     (acc, type) => {
       if (!acc[type.category]) acc[type.category] = []
       acc[type.category].push(type)
@@ -378,6 +417,18 @@ export default function IntegrationsPage() {
           Add Integration
         </Button>
       </PageHeader>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search integrations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 w-full md:w-[300px]"
+          />
+        </div>
+      </div>
 
       {isLoading && (
         <Card>
@@ -401,11 +452,11 @@ export default function IntegrationsPage() {
       )}
 
       {/* Active Integrations */}
-      {integrations.length > 0 && (
+      {integrations.length > 0 && filteredIntegrations.length > 0 && (
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">Active Integrations</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {integrations.map((integration) => {
+            {filteredIntegrations.map((integration) => {
               const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
               const category = typeInfo?.category || "other"
 
@@ -513,10 +564,11 @@ export default function IntegrationsPage() {
       )}
 
       {/* Available Integrations */}
-      <div className="space-y-6">
-        <h2 className="text-xl font-semibold">Available Integrations</h2>
+      {Object.keys(groupedByCategory).length > 0 && (
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold">Available Integrations</h2>
 
-        {Object.entries(groupedByCategory).map(([category, types]) => {
+          {Object.entries(groupedByCategory).map(([category, types]) => {
           const Icon = CATEGORY_ICONS[category] || Plug
           return (
             <div key={category} className="space-y-3">
@@ -575,7 +627,24 @@ export default function IntegrationsPage() {
             </div>
           )
         })}
-      </div>
+        </div>
+      )}
+
+      {/* No Results Empty State */}
+      {searchQuery && filteredIntegrations.length === 0 && Object.keys(groupedByCategory).length === 0 && (
+        <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl border border-dashed">
+          <div className="bg-muted p-4 rounded-full mb-4">
+            <Search className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium">No results found</h3>
+          <p className="text-muted-foreground max-w-sm mt-2 mb-6">
+            We couldn&apos;t find any integrations matching &quot;{searchQuery}&quot;.
+          </p>
+          <Button variant="outline" onClick={() => setSearchQuery("")}>
+            Clear search
+          </Button>
+        </div>
+      )}
 
       {/* Add Integration Dialog */}
       <Dialog open={isAddingNew && !!selectedType} onOpenChange={(open) => !open && resetForm()}>

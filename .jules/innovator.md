@@ -104,3 +104,8 @@ Prevention: When building a "global" search feature in a hybrid architecture (wh
 Opportunity: Radix UI / Shadcn Dialog components require both a `<DialogTitle>` and `<DialogDescription>` within `<DialogContent>` for accessibility compliance. Found instances where `<DialogDescription>` was missing in `src/app/sessions/[id]/page.tsx` and `src/app/workflows/page.tsx`.
 Learning: Always ensure both `<DialogTitle>` and `<DialogDescription>` are present. If visible equivalents are not needed or desired in the UI, they can still be included using `className="sr-only"` to satisfy screen reader requirements and suppress test warnings.
 Prevention: When implementing or modifying Dialog modals, explicitly verify the presence of both title and description components inside the content wrapper.
+
+2026-03-24 — Integrations Search Functionality
+Opportunity: Added search functionality to the Integrations page (`/integrations`). As users configure numerous external services, having a dedicated search input allows them to quickly locate specific active or available integrations without manual scrolling.
+Learning: By combining both 'Active' and 'Available' integration lists through `useMemo` hooks, we can provide a cohesive search experience that seamlessly filters both sections simultaneously. Including a clear 'No Results' fallback state ensures a good UX when a search query yields no matches.
+Prevention: Ensure all collection and configuration-based UI views have search mechanics implemented, prioritizing a consistent filtering pattern across the entire application.
