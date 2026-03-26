@@ -115,7 +115,7 @@ export default function WorkflowEditorPage() {
                 type: 'input',
                 data: { label: 'Start' },
                 position: { x: 250, y: 5 },
-                style: { background: '#10b981', color: '#fff', border: 'none', borderRadius: '20px' }
+                style: { background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', border: 'none', borderRadius: '20px' }
             },
             ...workflow.steps.map((step) => ({
                 id: step.id,
@@ -127,9 +127,9 @@ export default function WorkflowEditorPage() {
                 // Default position (will be overridden)
                 position: { x: 0, y: 0 },
                 style: {
-                    background: '#1e293b',
-                    color: '#f8fafc',
-                    border: '1px solid #334155',
+                    background: 'hsl(var(--card))',
+                    color: 'hsl(var(--card-foreground))',
+                    border: '1px solid hsl(var(--border))',
                     padding: '10px',
                     borderRadius: '5px',
                     minWidth: '150px',
@@ -158,7 +158,7 @@ export default function WorkflowEditorPage() {
                     label: 'True',
                     type: 'smoothstep',
                     markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#10b981' }
+                    style: { stroke: 'hsl(var(--primary))' }
                 });
             }
             if (step.conditionFalseStepId) {
@@ -169,7 +169,7 @@ export default function WorkflowEditorPage() {
                     label: 'False',
                     type: 'smoothstep',
                     markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#ef4444' }
+                    style: { stroke: 'hsl(var(--destructive))' }
                 });
             }
         });
@@ -584,9 +584,9 @@ export default function WorkflowEditorPage() {
                                                 step: tempStepData,
                                             },
                                             style: {
-                                                background: '#1e293b',
-                                                color: '#f8fafc',
-                                                border: '1px solid #334155',
+                                                background: 'hsl(var(--card))',
+                                                color: 'hsl(var(--card-foreground))',
+                                                border: '1px solid hsl(var(--border))',
                                                 padding: '10px',
                                                 borderRadius: '5px',
                                                 minWidth: '150px',
