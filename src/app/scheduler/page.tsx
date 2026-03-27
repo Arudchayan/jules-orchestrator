@@ -36,7 +36,9 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
 })
 
 function formatDateTime(date: string | number | Date) {
-  return DATE_TIME_FORMATTER.format(new Date(date))
+  return DATE_TIME_FORMATTER.format(
+    typeof date === "number" ? date : typeof date === "string" ? Date.parse(date) : date.getTime()
+  )
 }
 
 const CRON_PRESETS = [

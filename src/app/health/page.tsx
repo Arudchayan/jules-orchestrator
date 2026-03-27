@@ -562,7 +562,7 @@ function CodebaseHealthContent() {
                         ) : "-"}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {dateFormatter.format(new Date(r.lastMeasured))}
+                        {dateFormatter.format(Date.parse(r.lastMeasured))}
                       </TableCell>
                       <TableCell>
                         <Button variant="ghost" size="sm">View</Button>

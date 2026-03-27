@@ -145,7 +145,7 @@ export default function SettingsPage() {
             setErrorDetails(detail)
             setErrorLog((prev) => [
                 ...prev,
-                `[${timeFormatter.format(new Date())}] ${detail}`,
+                `[${timeFormatter.format(Date.now())}] ${detail}`,
             ])
         } finally {
             setIsValidating(false)
