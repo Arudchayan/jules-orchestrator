@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select"
 import { ScheduledJob, useAppStore } from "@/lib/store"
 import { Spinner } from "@/components/ui/spinner"
-import { exportScheduledJob, importScheduledJob } from "@/lib/data-management"
+import { duplicateScheduledJob, exportScheduledJob, importScheduledJob } from "@/lib/data-management"
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
   dateStyle: "short",
@@ -130,14 +130,12 @@ export default function SchedulerPage() {
   }
 
   const handleDuplicate = (job: ScheduledJob) => {
-      const newJob: ScheduledJob = {
-          id: uuidv4(),
-          workflowId: job.workflowId,
-          cron: job.cron,
-          enabled: false, // Default to disabled for safety
+      const result = duplicateScheduledJob(job)
+      if (result.success) {
+        toast.success(result.message)
+      } else {
+        toast.error(result.message)
       }
-      addScheduledJob(newJob)
-      toast.success("Job duplicated (disabled by default)")
   }
 
   const handleRunNow = async (job: ScheduledJob) => {

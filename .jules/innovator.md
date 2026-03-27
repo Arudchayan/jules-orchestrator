@@ -109,3 +109,8 @@ Prevention: When implementing or modifying Dialog modals, explicitly verify the 
 Opportunity: Added search functionality to the Integrations page (`/integrations`). As users configure numerous external services, having a dedicated search input allows them to quickly locate specific active or available integrations without manual scrolling.
 Learning: By combining both 'Active' and 'Available' integration lists through `useMemo` hooks, we can provide a cohesive search experience that seamlessly filters both sections simultaneously. Including a clear 'No Results' fallback state ensures a good UX when a search query yields no matches.
 Prevention: Ensure all collection and configuration-based UI views have search mechanics implemented, prioritizing a consistent filtering pattern across the entire application.
+
+2026-03-25 — Scheduled Jobs Duplication
+Opportunity: Discovered that the Scheduled Jobs collection page lacked a standardized duplication feature using the `duplicateData` pattern established in `src/lib/data-management.ts` for other entities (Workflows, Runbooks, Skills, AI Models, Alert Rules).
+Learning: Standardizing duplication mechanics across all collection-based UI views in a centralized utility (`data-management.ts`) rather than in local component state ensures consistent behavior, easy testability, and a predictable user experience. Scheduled job copies properly clear execution history and default to a disabled state to prevent unintended side effects.
+Prevention: Treat all custom user-defined entity collections uniformly. If one collection supports search, duplicate, export, and import, they all must support it for feature parity using centralized utility functions.
