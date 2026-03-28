@@ -55,9 +55,9 @@ const ALERT_OPTIONS: AlertOption[] = [
 
 const SEVERITY_STYLES: Record<AlertOption["severity"], string> = {
   critical: "border-destructive/30 bg-destructive/10 text-destructive",
-  high: "border-amber-500/30 bg-amber-500/10 text-amber-600",
-  medium: "border-blue-500/30 bg-blue-500/10 text-blue-600",
-  low: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600",
+  high: "border-accent/30 bg-accent/10 text-accent",
+  medium: "border-primary/30 bg-primary/10 text-primary",
+  low: "border-primary/30 bg-primary/10 text-primary",
 }
 
 const createEmptyStep = (): RunbookStep => ({
@@ -484,7 +484,7 @@ export default function RunbooksPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <div className="flex items-center gap-2 text-sm font-semibold mb-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" />
+                      <AlertTriangle className="h-4 w-4 text-accent" />
                       Alert triggers
                     </div>
                     {runbook.alertIds.length === 0 ? (

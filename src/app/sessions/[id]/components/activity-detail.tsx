@@ -50,7 +50,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
             )}
 
             {activity.planApproved && (
-                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm text-emerald-600 dark:text-emerald-400 shadow-sm">
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-primary dark:text-primary shadow-sm">
                     <p className="font-semibold">Plan Approved</p>
                     <p className="mt-1 font-mono text-xs">ID: {activity.planApproved.planId}</p>
                 </div>
@@ -88,7 +88,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
             )}
 
             {activity.sessionCompleted && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-600 dark:text-emerald-400">
+                <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm text-primary dark:text-primary">
                     <p className="font-semibold">Session Completed</p>
                     <p className="mt-1 opacity-80 font-medium">This session completed successfully.</p>
                 </div>
@@ -112,7 +112,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                                         {artifact.bashOutput.command}
                                     </pre>
                                     <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Output Stream</p>
-                                    <pre className="p-4 rounded-lg bg-black/90 dark:bg-black/40 font-mono text-[10px] text-white/80 overflow-x-auto max-h-[400px] custom-scrollbar border leading-tight">
+                                    <pre className="p-4 rounded-lg bg-background/90 dark:bg-background/40 font-mono text-[10px] text-foreground/80 overflow-x-auto max-h-[400px] custom-scrollbar border leading-tight">
                                         {artifact.bashOutput.output || "No output generated"}
                                     </pre>
                                 </div>

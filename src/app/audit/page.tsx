@@ -249,8 +249,8 @@ export default function AuditLogPage() {
           </Card>
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
-                <UserIcon className="h-5 w-5 text-emerald-500" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                <UserIcon className="h-5 w-5 text-primary" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.uniqueActors}</p>
@@ -260,8 +260,8 @@ export default function AuditLogPage() {
           </Card>
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
-                <ActivityIcon className="h-5 w-5 text-amber-500" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+                <ActivityIcon className="h-5 w-5 text-accent" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{stats.last24Hours}</p>

@@ -78,7 +78,7 @@ export function CommandMenu() {
     <CommandDialog open={open} onOpenChange={setOpen}>
       <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-4 py-3">
         <div className="flex items-center gap-2 font-mono text-sm text-foreground">
-          <span className="text-emerald-500">›</span>
+          <span className="text-primary">›</span>
           <span className="font-semibold">Command Shell</span>
         </div>
         <span className="text-xs text-muted-foreground">⌘/Ctrl K</span>

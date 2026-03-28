@@ -106,8 +106,8 @@ function HealthScoreCard({
   label?: string
 }) {
   const getColor = (s: number) => {
-    if (s >= 80) return "text-emerald-500"
-    if (s >= 60) return "text-amber-500"
+    if (s >= 80) return "text-primary"
+    if (s >= 60) return "text-accent"
     return "text-destructive"
   }
 
@@ -125,7 +125,7 @@ function HealthScoreCard({
           </div>
           {trend && (
             <div className={`flex items-center text-sm ${
-              trend === "improving" ? "text-emerald-500" :
+              trend === "improving" ? "text-primary" :
               trend === "declining" ? "text-destructive" :
               "text-muted-foreground"
             }`}>
@@ -174,7 +174,7 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
             <CardTitle className="text-sm font-medium text-muted-foreground">Lint Errors</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-amber-500">{data.latest.lintErrors}</div>
+            <div className="text-3xl font-bold text-accent">{data.latest.lintErrors}</div>
           </CardContent>
         </Card>
 
@@ -218,9 +218,9 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
                                 {issue.severity === 'critical' ? (
                                     <ShieldAlert className="h-5 w-5 text-destructive mt-0.5" />
                                 ) : issue.severity === 'warning' ? (
-                                    <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />
+                                    <AlertTriangle className="h-5 w-5 text-accent mt-0.5" />
                                 ) : (
-                                    <FileText className="h-5 w-5 text-blue-500 mt-0.5" />
+                                    <FileText className="h-5 w-5 text-primary mt-0.5" />
                                 )}
                                 <div>
                                     <p className="text-sm font-medium">{issue.message}</p>
@@ -235,7 +235,7 @@ function RepoDetail({ owner, repo }: { owner: string; repo: string }) {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
-                        <CheckCircle2 className="h-12 w-12 mb-2 text-emerald-500 opacity-20" />
+                        <CheckCircle2 className="h-12 w-12 mb-2 text-primary opacity-20" />
                         <p>No major issues detected</p>
                     </div>
                 )}
@@ -554,8 +554,8 @@ function CodebaseHealthContent() {
                       <TableCell>
                         {r.latestScore !== null ? (
                             <span className={`font-bold ${
-                                r.latestScore >= 80 ? "text-emerald-500" :
-                                r.latestScore >= 60 ? "text-amber-500" : "text-destructive"
+                                r.latestScore >= 80 ? "text-primary" :
+                                r.latestScore >= 60 ? "text-accent" : "text-destructive"
                             }`}>
                                 {r.latestScore}
                             </span>

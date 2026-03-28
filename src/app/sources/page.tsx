@@ -194,7 +194,7 @@ function SourceCard({ source }: { source: Source }) {
               </div>
             </div>
             {isPrivate ? (
-              <Lock className="h-4 w-4 text-amber-500 flex-shrink-0" />
+              <Lock className="h-4 w-4 text-accent flex-shrink-0" />
             ) : (
               <Unlock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
             )}

@@ -74,7 +74,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md border-primary/20 shadow-lg">
         <CardHeader className="text-center space-y-4 pb-2">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 shadow-lg shadow-primary/25">
-            <Bot className="h-8 w-8 text-white" />
+            <Bot className="h-8 w-8 text-foreground" />
           </div>
           <div>
             <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
@@ -141,7 +141,7 @@ export default function LoginPage() {
               <div className={`text-sm p-3 rounded-md border ${
                 noticeType === 'error' 
                   ? 'text-destructive bg-destructive/10 border-destructive/20'
-                  : 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-950/30 dark:border-emerald-800'
+                  : 'text-primary bg-primary/50 border-primary/20 dark:text-primary dark:bg-primary/30 dark:border-primary/80'
               }`}>
                 {notice}
               </div>
