@@ -439,7 +439,7 @@ export default function IncidentsPage() {
           <CardContent className="p-3 md:p-4">
             <div className="mb-4 flex flex-col gap-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <AlertTriangle className="h-4 w-4 text-accent" />
                 <h2 className="text-sm font-semibold">Active Incidents</h2>
               </div>
               <div className="relative">
@@ -558,7 +558,7 @@ export default function IncidentsPage() {
           <Card>
             <CardContent className="p-3 md:p-5">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                <CheckCircle2 className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-semibold">Capture Timeline Event</h3>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">

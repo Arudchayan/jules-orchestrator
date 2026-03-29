@@ -48,11 +48,11 @@ export default function FlowCanvas({
                 onNodeDragStop={onNodeDragStop}
                 onNodeClick={onNodeClick}
                 fitView
-                className="bg-slate-950"
+                className="bg-background"
             >
                 <Background color="#334155" gap={16} />
-                <Controls className="bg-slate-800 border-slate-700 fill-slate-300" />
-                <MiniMap className="!bg-slate-900 border-slate-700" maskColor="rgb(15 23 42 / 0.5)" nodeColor="#64748b" />
+                <Controls className="bg-muted border-border/50 fill-slate-300" />
+                <MiniMap className="!bg-card border-border/50" maskColor="rgb(15 23 42 / 0.5)" nodeColor="#64748b" />
                 <Panel position="top-right">
                     <Button size="sm" onClick={onAddStep} variant="secondary" className="min-h-[44px] sm:min-h-0">
                         <Plus className="h-4 w-4 mr-2" /> Add Step

@@ -21,7 +21,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
 
     return (
         <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black via-black/90 to-transparent pointer-events-none">
-            <div className="max-w-5xl mx-auto flex gap-3 p-2 bg-white/5 border border-white/10 rounded-2xl backdrop-blur-2xl shadow-2xl pointer-events-auto">
+            <div className="max-w-5xl mx-auto flex gap-3 p-2 bg-muted/50 border border-border/50 rounded-2xl backdrop-blur-2xl shadow-2xl pointer-events-auto">
                 <Input
                     placeholder="Ask Jules for changes or provide feedback..."
                     value={value}
@@ -35,7 +35,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
                     <Button
                         onClick={toggleListening}
                         variant="ghost"
-                        className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${isListening ? "bg-red-500/20 text-red-500 animate-pulse ring-2 ring-red-500/50" : "hover:bg-white/5 text-white/50"
+                        className={`h-12 w-12 rounded-xl flex items-center justify-center transition-all ${isListening ? "bg-destructive/10 text-destructive animate-pulse ring-2 ring-red-500/50" : "hover:bg-muted/50 text-muted-foreground/70"
                             }`}
                         title={micLabel}
                         aria-label={micLabel}
@@ -57,7 +57,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
                     )}
                 </Button>
             </div>
-            <p className="text-[10px] text-center text-white/20 mt-3 uppercase tracking-widest font-medium">
+            <p className="text-[10px] text-center text-muted-foreground/30 mt-3 uppercase tracking-widest font-medium">
                 Connected to Jules Orchestrator v1-alpha
             </p>
         </div>

@@ -130,7 +130,7 @@ export const ActivityItem = memo(function ActivityItem({
                         "h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border shadow-sm",
                         isUser
                             ? "bg-primary/10 border-primary/30 text-primary"
-                            : "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
+                            : "bg-primary/10 border-primary/30 text-primary"
                     )}>
                         <Icon className="h-4 w-4" />
                     </div>
@@ -145,7 +145,7 @@ export const ActivityItem = memo(function ActivityItem({
                     {!isSystem && (
                         <div className="flex items-center gap-2 mb-1 px-1">
                             <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                {isUser ? "You" : "Jules"} • {timeFormatter.format(new Date(activity.createTime))}
+                                {isUser ? "You" : "Jules"} • {timeFormatter.format(Date.parse(activity.createTime))}
                             </span>
                             <Button
                                 type="button"
@@ -281,9 +281,9 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
                 <div className="p-3 bg-muted/30 border-t animate-in fade-in zoom-in-95 duration-200">
                     {artifact.bashOutput && (
                         <div className="space-y-2">
-                            <div className="rounded-md bg-black/80 dark:bg-black/40 p-2 font-mono text-[10px]">
-                                <span className="text-emerald-500 mr-2">$</span>
-                                <span className="text-white/90">{artifact.bashOutput.command}</span>
+                            <div className="rounded-md bg-black/80 dark:bg-background/40 p-2 font-mono text-[10px]">
+                                <span className="text-primary mr-2">$</span>
+                                <span className="text-foreground/90">{artifact.bashOutput.command}</span>
                             </div>
                             <pre className="whitespace-pre-wrap text-[10px] text-muted-foreground font-mono overflow-x-auto max-h-60 custom-scrollbar">
                                 {artifact.bashOutput.output || "No output"}

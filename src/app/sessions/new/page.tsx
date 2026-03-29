@@ -239,7 +239,7 @@ export default function NewSessionPage() {
           {templates.length > 0 && (
             <div className="space-y-3">
               <p className="flex items-center gap-2 text-sm font-medium">
-                <Sparkles className="h-4 w-4 text-amber-500" />
+                <Sparkles className="h-4 w-4 text-accent" />
                 Quick Start Templates
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

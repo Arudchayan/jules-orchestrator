@@ -36,7 +36,9 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
 })
 
 function formatDateTime(date: string | number | Date) {
-  return DATE_TIME_FORMATTER.format(new Date(date))
+  return DATE_TIME_FORMATTER.format(
+    typeof date === "number" ? date : typeof date === "string" ? Date.parse(date) : date.getTime()
+  )
 }
 
 const CRON_PRESETS = [
@@ -430,7 +432,7 @@ export default function SchedulerPage() {
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full ${
                   job.lastRunStatus === "success"
-                    ? "bg-emerald-500/10 text-emerald-500"
+                    ? "bg-primary/10 text-primary"
                     : job.lastRunStatus === "failure"
                     ? "bg-destructive/10 text-destructive"
                     : job.enabled
@@ -514,7 +516,7 @@ export default function SchedulerPage() {
                 onClick={() => updateScheduledJob(job.id, { enabled: !job.enabled })}
                 className={
                   job.enabled
-                    ? "text-emerald-500 hover:text-emerald-600"
+                    ? "text-primary hover:text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 }
                 title={job.enabled ? "Disable Job" : "Enable Job"}
@@ -572,12 +574,12 @@ export default function SchedulerPage() {
             ) : (
                 selectedJobHistory.map((run, i) => (
                     <div key={i} className="flex gap-3 items-start p-3 rounded-lg border bg-muted/20">
-                        <div className={`mt-0.5 ${run.status === 'success' ? 'text-emerald-500' : 'text-destructive'}`}>
+                        <div className={`mt-0.5 ${run.status === 'success' ? 'text-primary' : 'text-destructive'}`}>
                             {run.status === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
                         </div>
                         <div className="flex-1 space-y-1">
                             <div className="flex justify-between items-center">
-                                <span className={`text-xs font-medium uppercase ${run.status === 'success' ? 'text-emerald-600' : 'text-destructive'}`}>
+                                <span className={`text-xs font-medium uppercase ${run.status === 'success' ? 'text-primary' : 'text-destructive'}`}>
                                     {run.status}
                                 </span>
                                 <span className="text-[10px] text-muted-foreground">

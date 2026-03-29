@@ -10,6 +10,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { MobileNav } from "@/components/mobile-nav";
 import { EnvInit } from "@/components/env-init";
+import { GlobalDropzone } from "@/components/global-dropzone";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -43,6 +44,7 @@ export default function RootLayout({
         </a>
         <EnvInit />
         <Providers>
+          <GlobalDropzone />
           <SidebarProvider>
             <AppSidebar />
             <SidebarInset id="main-content" tabIndex={-1}>

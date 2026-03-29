@@ -290,8 +290,8 @@ export default function TemplatesPage() {
                           <CardContent className="p-3 md:p-5">
                             <div className="flex items-start justify-between mb-3">
                               <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
-                                  <Layers className="h-5 w-5 text-amber-500" />
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+                                  <Layers className="h-5 w-5 text-accent" />
                                 </div>
                                 <div>
                                   <h3 className="font-medium">{template.name}</h3>
@@ -357,8 +357,8 @@ export default function TemplatesPage() {
                   <CardContent className="p-3 md:p-5">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
-                          <Layers className="h-5 w-5 text-amber-500" />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+                          <Layers className="h-5 w-5 text-accent" />
                         </div>
                         <div>
                           <h3 className="font-medium">{template.name}</h3>
