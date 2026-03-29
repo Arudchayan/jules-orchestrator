@@ -475,7 +475,7 @@ export default function IntegrationsPage() {
                             <div
                               className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"}`}
                             >
-                              <IconComponent className="h-5 w-5 text-white" />
+                              <IconComponent className="h-5 w-5 text-foreground" />
                             </div>
                           )
                         })()}
@@ -495,7 +495,7 @@ export default function IntegrationsPage() {
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Status</p>
                           <div className="flex items-center gap-2 text-sm font-medium">
                             <span
-                              className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-emerald-500" : "bg-slate-400"}`}
+                              className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-primary/500" : "bg-muted-foreground"}`}
                             />
                             {integration.isActive ? "Online" : "Paused"}
                           </div>
@@ -603,7 +603,7 @@ export default function IntegrationsPage() {
                               <div
                                 className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]}`}
                               >
-                                <IconComponent className="h-6 w-6 text-white" />
+                                <IconComponent className="h-6 w-6 text-foreground" />
                               </div>
                             )
                           })()}

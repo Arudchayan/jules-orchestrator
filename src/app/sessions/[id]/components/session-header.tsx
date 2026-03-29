@@ -113,7 +113,7 @@ export function SessionHeader({
                     variant={debugMode ? "default" : "outline"}
                     size="sm"
                     onClick={() => setDebugMode(!debugMode)}
-                    className={debugMode ? "bg-amber-600 hover:bg-amber-700 border-amber-500" : ""}
+                    className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
                     title="Toggle Debug Mode"
                 >
                     <Bug className="h-4 w-4 mr-2" />
