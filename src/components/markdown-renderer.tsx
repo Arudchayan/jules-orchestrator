@@ -37,10 +37,10 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
     };
 
     return !inline && match ? (
-        <div className="relative group rounded-lg overflow-hidden my-3 border border-border/50 bg-card">
+        <div className="relative group rounded-lg overflow-hidden my-3 border border-border bg-card">
             <button
                 onClick={handleCopy}
-                className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/20"
+                className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={isCopied ? "Copied" : "Copy code"}
             >
                 {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
@@ -56,7 +56,7 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
             </SyntaxHighlighter>
         </div>
     ) : (
-        <code className={cn("px-1.5 py-0.5 rounded bg-background/20 font-mono text-[0.9em]", className)} {...rest}>
+        <code className={cn("px-1.5 py-0.5 rounded bg-muted font-mono text-[0.9em]", className)} {...rest}>
             {children}
         </code>
     );
@@ -89,16 +89,16 @@ const MARKDOWN_COMPONENTS: Components = {
     ),
     code: CodeBlock,
     table: ({ children }) => (
-        <div className="overflow-x-auto my-4 border border-border/50 rounded-lg">
+        <div className="overflow-x-auto my-4 border border-border rounded-lg">
             <table className="w-full text-left border-collapse">{children}</table>
         </div>
     ),
-    thead: ({ children }) => <thead className="bg-muted/50 border-b border-border/50">{children}</thead>,
+    thead: ({ children }) => <thead className="bg-muted border-b border-border">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
-    tr: ({ children }) => <tr className="border-b border-border/25 last:border-0">{children}</tr>,
+    tr: ({ children }) => <tr className="border-b border-border last:border-0">{children}</tr>,
     th: ({ children }) => <th className="p-2 font-medium text-xs uppercase tracking-wider opacity-70">{children}</th>,
-    td: ({ children }) => <td className="p-2 border-r border-border/25 last:border-0 align-top">{children}</td>,
-    hr: () => <hr className="my-4 border-border/50" />,
+    td: ({ children }) => <td className="p-2 border-r border-border last:border-0 align-top">{children}</td>,
+    hr: () => <hr className="my-4 border-border" />,
 };
 
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({ children, className }: MarkdownRendererProps) {
