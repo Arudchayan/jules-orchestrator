@@ -49,8 +49,8 @@ function AutopilotLogs() {
   const logs = useAutopilotStore((state) => state.logs);
 
   return (
-    <Card className="h-full bg-slate-950 text-slate-50 border-slate-800 flex flex-col">
-      <CardHeader className="py-3 border-b border-slate-900">
+    <Card className="h-full bg-background text-foreground border-border/80 flex flex-col">
+      <CardHeader className="py-3 border-b border-border">
         <CardTitle className="text-xs font-mono flex items-center gap-2">
           <Terminal className="h-3 w-3" />
           System Logs
@@ -60,7 +60,7 @@ function AutopilotLogs() {
         <ScrollArea className="h-full p-4">
           <div className="font-mono text-xs space-y-1">
             {logs.map((log) => (
-              <div key={log.id} className="opacity-80 border-b border-slate-900/50 py-0.5 last:border-0 flex gap-2">
+              <div key={log.id} className="opacity-80 border-b border-border/50 py-0.5 last:border-0 flex gap-2">
                 <span className="opacity-50 shrink-0">
                   [{timeFormatter.format(log.timestamp)}]
                 </span>
@@ -217,7 +217,7 @@ export function AutopilotDashboard() {
     <div className="flex flex-col lg:grid lg:grid-cols-7 gap-6 min-h-[calc(100vh-120px)] lg:h-[calc(100vh-120px)]">
       {/* Left Column: Configuration & Status */}
       <div className="flex flex-col gap-6 lg:col-span-2 space-y-0">
-        <Card className={isActive ? "border-emerald-500/50 bg-emerald-500/5" : ""}>
+        <Card className={isActive ? "border-primary/50 bg-primary/5" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-5 w-5" />
@@ -233,7 +233,7 @@ export function AutopilotDashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {isActive ? (
-                  <Badge variant="outline" className="border-emerald-500 text-emerald-500 bg-emerald-500/10">
+                  <Badge variant="outline" className="border-primary text-primary bg-primary/10">
                     <Loader2 className="mr-1 h-3 w-3 animate-spin" />
                     RUNNING
                   </Badge>
@@ -247,7 +247,7 @@ export function AutopilotDashboard() {
                   </Badge>
                 )}
                 {analysisSessionId && (
-                    <Badge variant="secondary" className="animate-pulse bg-blue-500/10 text-blue-500 border-blue-500/20">
+                    <Badge variant="secondary" className="animate-pulse bg-primary/10 text-primary border-primary/30">
                         <FileCode2 className="mr-1 h-3 w-3" />
                         ANALYZING REPO
                     </Badge>
@@ -286,7 +286,7 @@ export function AutopilotDashboard() {
                 <Collapsible className="group">
                     <div className="flex items-center justify-between">
                          <label className="text-sm font-medium flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                            <CheckCircle2 className="h-4 w-4 text-primary" />
                             Context Loaded
                          </label>
                         <CollapsibleTrigger asChild>
@@ -492,9 +492,9 @@ export function AutopilotDashboard() {
                                                         <span className="text-xs font-mono text-muted-foreground">#{i + 1}</span>
                                                         <h4 className="font-medium text-sm">{task.title}</h4>
                                                         <Badge variant="outline" className={
-                                                            task.priority === "high" ? "text-red-500 border-red-500/30" :
-                                                            task.priority === "medium" ? "text-yellow-500 border-yellow-500/30" :
-                                                            "text-blue-500 border-blue-500/30"
+                                                            task.priority === "high" ? "text-destructive border-destructive/30" :
+                                                            task.priority === "medium" ? "text-accent border-accent/30" :
+                                                            "text-primary border-primary/30"
                                                         }>
                                                             {task.priority}
                                                         </Badge>

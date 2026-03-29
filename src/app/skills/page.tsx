@@ -248,7 +248,7 @@ export default function SkillsPage() {
             >
               <div className="flex items-start justify-between">
                 <div className="truncate pr-12 font-medium">{skill.name}</div>
-                {skill.isEnabled && <CheckCircle2 className="mt-1 h-3 w-3 text-emerald-500" />}
+                {skill.isEnabled && <CheckCircle2 className="mt-1 h-3 w-3 text-primary" />}
               </div>
               <div className="mt-1 truncate text-xs text-muted-foreground pr-12">{skill.description}</div>
 

@@ -43,17 +43,17 @@ const TOAST_ICONS = {
 } as const;
 
 const TOAST_STYLES = {
-    success: "border-emerald-500/30 bg-emerald-500/10",
-    error: "border-red-500/30 bg-red-500/10",
-    info: "border-blue-500/30 bg-blue-500/10",
-    warning: "border-amber-500/30 bg-amber-500/10",
+    success: "border-primary/30 bg-primary/10",
+    error: "border-destructive/30 bg-destructive/10",
+    info: "border-primary/30 bg-primary/10",
+    warning: "border-accent/30 bg-accent/10",
 } as const;
 
 const TOAST_ICON_STYLES = {
-    success: "text-emerald-400",
-    error: "text-red-400",
-    info: "text-blue-400",
-    warning: "text-amber-400",
+    success: "text-primary",
+    error: "text-destructive",
+    info: "text-primary",
+    warning: "text-accent",
 } as const;
 
 function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: () => void }) {
@@ -78,14 +78,14 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: () => void }) 
             <div className="flex items-start gap-3">
                 <Icon className={cn("h-5 w-5 mt-0.5 flex-shrink-0", TOAST_ICON_STYLES[toast.type])} />
                 <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white">{toast.title}</p>
+                    <p className="text-sm font-medium text-foreground">{toast.title}</p>
                     {toast.description && (
-                        <p className="mt-1 text-sm text-white/70">{toast.description}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{toast.description}</p>
                     )}
                 </div>
                 <button
                     onClick={onRemove}
-                    className="flex-shrink-0 rounded-lg p-1 text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                    className="flex-shrink-0 rounded-lg p-1 text-muted-foreground/70 hover:text-foreground hover:bg-muted transition-colors"
                     aria-label="Close notification"
                 >
                     <X className="h-4 w-4" />

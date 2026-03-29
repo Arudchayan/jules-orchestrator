@@ -60,9 +60,9 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
   };
 
   return (
-    <Card className="border border-emerald-500/20 bg-emerald-500/5">
+    <Card className="border border-primary/20 bg-primary/5">
       <CardContent className="p-4 space-y-4">
-        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-2 text-primary dark:text-primary">
           <GitPullRequest className="h-4 w-4" />
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">PR Outputs</h2>
         </div>
@@ -91,7 +91,7 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopy(pullRequest.url)}
-                      className={cn("h-8 text-[11px]", isCopied && "border-emerald-500 text-emerald-600")}
+                      className={cn("h-8 text-[11px]", isCopied && "border-primary text-primary")}
                       aria-label="Copy pull request URL"
                     >
                       {isCopied ? (

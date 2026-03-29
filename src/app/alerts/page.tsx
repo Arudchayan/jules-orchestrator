@@ -317,7 +317,7 @@ export default function AlertsPage() {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Updated {dateTimeFormatter.format(new Date(rule.updatedAt))}
+                  Updated {dateTimeFormatter.format(Date.parse(rule.updatedAt))}
                 </p>
               </CardHeader>
 

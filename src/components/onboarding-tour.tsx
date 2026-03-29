@@ -136,7 +136,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
           }}
         />
       ) : (
-        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0 bg-background/40" />
       )}
 
       <Card

@@ -85,7 +85,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               runStatus.state === "error"
                 ? "border-destructive/30 text-destructive bg-destructive/10"
                 : runStatus.state === "success"
-                ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/10"
+                ? "border-primary/30 text-primary bg-primary/10"
                 : "border-border text-muted-foreground bg-muted/5"
             }`}
           >

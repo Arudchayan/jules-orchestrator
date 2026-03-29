@@ -711,6 +711,30 @@ export function duplicateModel(model: AIModel): { success: boolean; message: str
     }
 }
 
+export function duplicateScheduledJob(job: ScheduledJob): { success: boolean; message: string; jobId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newJob: ScheduledJob = {
+            ...job,
+            id: crypto.randomUUID(),
+            enabled: false, // Default to disabled for safety
+            lastRun: undefined,
+            nextRun: undefined,
+            lastRunStatus: undefined,
+            lastRunResult: undefined,
+            runHistory: [],
+        };
+
+        store.addScheduledJob(newJob);
+
+        return { success: true, message: "Scheduled job duplicated successfully.", jobId: newJob.id };
+    } catch (e) {
+        logger.error({ err: e }, "Scheduled job duplication failed:");
+        return { success: false, message: "Failed to duplicate scheduled job." };
+    }
+}
+
 export function importScheduledJob(jsonData: string): { success: boolean; message: string; jobId?: string } {
     try {
         const parsed = JSON.parse(jsonData);
@@ -739,5 +763,45 @@ export function importScheduledJob(jsonData: string): { success: boolean; messag
     } catch (e) {
         logger.error({ err: e }, "Scheduled job import failed:");
         return { success: false, message: "Failed to parse scheduled job file." };
+    }
+}
+
+export function autoDetectAndImport(jsonData: string): { success: boolean; message: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (parsed && typeof parsed === "object") {
+            if ("type" in parsed && typeof parsed.type === "string") {
+                switch (parsed.type) {
+                    case "workflow":
+                        return importWorkflow(jsonData);
+                    case "runbook":
+                        return importRunbook(jsonData);
+                    case "skill":
+                        return importSkill(jsonData);
+                    case "alertRule":
+                        return importAlertRule(jsonData);
+                    case "template":
+                        return importTemplate(jsonData);
+                    case "model":
+                        return importModel(jsonData);
+                    case "scheduledJob":
+                        return importScheduledJob(jsonData);
+                    case "incident":
+                        return importIncident(jsonData);
+                    default:
+                        return { success: false, message: `Unsupported import type: ${parsed.type}` };
+                }
+            }
+
+            if (validateImportData(parsed)) {
+                return importData(jsonData);
+            }
+        }
+
+        return { success: false, message: "Invalid import file format." };
+    } catch (e) {
+        logger.error({ err: e }, "Auto detect import failed:");
+        return { success: false, message: "Failed to parse file as JSON." };
     }
 }

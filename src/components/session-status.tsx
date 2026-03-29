@@ -35,9 +35,9 @@ export function SessionStatus({ state }: SessionStatusProps) {
     // Custom success style if not using a specific variant
     // For now we'll use default but maybe we want green.
     // We can use tailwind classes on the Badge
-    className = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 border-emerald-500/20"
+    className = "bg-primary/15 text-primary dark:text-primary hover:bg-primary/25 border-primary/20"
   } else if (state === "AWAITING_PLAN_APPROVAL" || state === "AWAITING_USER_FEEDBACK") {
-      className = "text-amber-600 dark:text-amber-400 border-amber-500/50"
+      className = "text-accent dark:text-accent border-accent/30"
   }
 
   return (

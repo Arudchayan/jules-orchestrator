@@ -33,8 +33,8 @@ const nodeHeight = 36;
 const FlowCanvas = dynamic(() => import("./components/flow-canvas"), {
     ssr: false,
     loading: () => (
-        <div className="flex-1 flex items-center justify-center bg-slate-950">
-            <div className="text-slate-400 text-sm animate-pulse">Loading editor...</div>
+        <div className="flex-1 flex items-center justify-center bg-background">
+            <div className="text-muted-foreground text-sm animate-pulse">Loading editor...</div>
         </div>
     ),
 });
@@ -431,9 +431,9 @@ export default function WorkflowEditorPage() {
     }
 
     return (
-        <div className="h-[calc(100vh-64px)] flex flex-col bg-slate-950">
+        <div className="h-[calc(100vh-64px)] flex flex-col bg-background">
             {/* Header */}
-            <div className="flex flex-wrap md:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-white/10 bg-slate-900/50 backdrop-blur z-10">
+            <div className="flex flex-wrap md:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-border/50 bg-card/50 backdrop-blur z-10">
                 <div className="flex items-center gap-4 w-full md:w-auto min-w-0">
                     <Button
                         variant="ghost"
@@ -446,7 +446,7 @@ export default function WorkflowEditorPage() {
                     </Button>
                     <div className="min-w-0 flex-1">
                         <h1 className="text-lg sm:text-xl font-bold truncate">{workflow.name}</h1>
-                        <p className="text-xs text-white/50">Visual Editor</p>
+                        <p className="text-xs text-muted-foreground/70">Visual Editor</p>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
@@ -481,7 +481,7 @@ export default function WorkflowEditorPage() {
                         </Tooltip>
                     </TooltipProvider>
 
-                    <div className="hidden sm:block h-6 w-px bg-white/10 mx-2" />
+                    <div className="hidden sm:block h-6 w-px bg-muted mx-2" />
 
                     <TooltipProvider>
                         <Tooltip>
@@ -502,7 +502,7 @@ export default function WorkflowEditorPage() {
                                 <span className="hidden sm:inline">Saving...</span>
                             </div>
                         ) : lastSaved ? (
-                            <div className="flex items-center gap-1.5 text-emerald-500 transition-all duration-500">
+                            <div className="flex items-center gap-1.5 text-primary transition-all duration-500">
                                 <Check className="h-3 w-3" />
                                 <span className="hidden sm:inline">Saved</span>
                             </div>

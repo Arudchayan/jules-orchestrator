@@ -50,9 +50,9 @@ export function DiffViewer({ diff, className }: DiffViewerProps) {
                             return (
                                 <tr key={idx} className={cn(
                                     "font-mono text-[11px] leading-[1.5]",
-                                    isAdd && "bg-emerald-500/10 hover:bg-emerald-500/20",
-                                    isDel && "bg-rose-500/10 hover:bg-rose-500/20",
-                                    isHunk && "bg-indigo-500/20 text-indigo-200"
+                                    isAdd && "bg-primary/10 hover:bg-primary/500/20",
+                                    isDel && "bg-destructive/10 hover:bg-destructive/10",
+                                    isHunk && "bg-primary/10 text-primary"
                                 )}>
                                     {/* Line Number Decoration (Optional, keeping simple for now) */}
                                     <td className={cn(

@@ -145,7 +145,7 @@ export default function SettingsPage() {
             setErrorDetails(detail)
             setErrorLog((prev) => [
                 ...prev,
-                `[${timeFormatter.format(new Date())}] ${detail}`,
+                `[${timeFormatter.format(Date.now())}] ${detail}`,
             ])
         } finally {
             setIsValidating(false)
@@ -272,8 +272,8 @@ export default function SettingsPage() {
                     {hasKey ? (
                         <div className="flex items-center justify-between rounded-xl border bg-muted/50 p-4">
                             <div className="flex items-center gap-3">
-                                <Check className="h-5 w-5 text-emerald-500" />
-                                <span className="text-emerald-600 dark:text-emerald-400 font-medium">API Key configured</span>
+                                <Check className="h-5 w-5 text-primary" />
+                                <span className="text-primary dark:text-primary font-medium">API Key configured</span>
                             </div>
                             <Button variant="destructive" size="sm" onClick={handleClearApiKey}>
                                 <Trash2 className="mr-2 h-4 w-4" />

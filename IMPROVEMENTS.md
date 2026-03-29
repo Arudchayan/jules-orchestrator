@@ -461,9 +461,9 @@ Visual regression testing toggling between dark and light themes.
 
 
 **Status:** ✅ Completed
-- **Date:** 2024-05-14
-- **Implementation Summary:** Refactored multiple core components (`markdown-renderer`, `diff-viewer`, `flow-canvas`, `workflow page`) replacing hardcoded hexes/inline styles with strict `hsl(var(--color))` CSS semantic variables for absolute Light/Dark mode parity.
-- **Validation Summary:** Confirmed UI smoke tests and E2E regression suite passes reliably.
+- **Date:** 2026-03-28
+- **Implementation Summary:** Refactored multiple core components (`markdown-renderer`, `diff-viewer`, `flow-canvas`, `workflow page`) replacing hardcoded hexes/inline styles with strict `hsl(var(--color))` CSS semantic variables for absolute Light/Dark mode parity. Replaced all hardcoded tailwind colors with CSS variables using the semantic Tailwind configuration.
+- **Validation Summary:** Confirmed UI smoke tests and E2E regression suite passes reliably. Verified functionality by running `npm run lint`, `npm run build` and checking the application correctly builds.
 - **Performance Impact:** Enhanced theme switching behavior by delegating evaluation to native CSS instead of inline React style calculations.
 - **Risk Notes:** None.
 

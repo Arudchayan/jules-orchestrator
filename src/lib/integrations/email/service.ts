@@ -59,7 +59,7 @@ export function buildDailyDigestEmail(data: DigestData): EmailTemplate {
         <div class="container">
           <div class="header">
             <div class="logo">⚡ Jules Orchestrator</div>
-            <p style="color: #94a3b8;">Daily Digest - ${dateFormatter.format(new Date())}</p>
+            <p style="color: #94a3b8;">Daily Digest - ${dateFormatter.format(Date.now())}</p>
           </div>
           
           <div class="card">
@@ -110,7 +110,7 @@ export function buildDailyDigestEmail(data: DigestData): EmailTemplate {
       </html>
     `,
     text: `
-Jules Daily Digest - ${dateFormatter.format(new Date())}
+Jules Daily Digest - ${dateFormatter.format(Date.now())}
 
 Sessions Overview:
 - Created: ${data.sessions.created}

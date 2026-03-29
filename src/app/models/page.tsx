@@ -188,7 +188,7 @@ export default function ModelsPage() {
                     "flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br transition-transform group-hover:scale-110",
                     colorClass
                   )}>
-                    <Icon className="h-6 w-6 text-white" />
+                    <Icon className="h-6 w-6 text-foreground" />
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity absolute top-4 right-4 z-10">
@@ -287,7 +287,7 @@ export default function ModelsPage() {
                     </Button>
                   )}
                   {model.isDefault && (
-                    <div className="flex items-center text-xs text-emerald-500 font-medium">
+                    <div className="flex items-center text-xs text-primary font-medium">
                       <Check className="mr-1 h-4 w-4" /> Primary
                     </div>
                   )}

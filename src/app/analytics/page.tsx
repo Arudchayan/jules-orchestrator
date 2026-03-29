@@ -86,7 +86,7 @@ function MetricCard({
             <p className="text-xl md:text-3xl font-bold mt-0.5 md:mt-1">{value}</p>
             {change && (
               <p
-                className={`text-[10px] md:text-xs mt-0.5 md:mt-1 flex items-center gap-1 ${change.value >= 0 ? "text-emerald-500" : "text-destructive"
+                className={`text-[10px] md:text-xs mt-0.5 md:mt-1 flex items-center gap-1 ${change.value >= 0 ? "text-primary" : "text-destructive"
                   }`}
               >
                 {change.value >= 0 ? (
@@ -102,7 +102,7 @@ function MetricCard({
           <div
             className={`flex h-10 w-10 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-xl md:rounded-2xl bg-gradient-to-br ${color}`}
           >
-            <Icon className="h-5 w-5 md:h-7 md:w-7 text-white" />
+            <Icon className="h-5 w-5 md:h-7 md:w-7 text-foreground" />
           </div>
         </div>
       </CardContent>
@@ -253,7 +253,7 @@ export default function AnalyticsPage() {
         <Card>
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="flex items-center gap-2 text-sm md:text-base">
-              <Webhook className="h-4 w-4 md:h-5 md:w-5 text-amber-500" />
+              <Webhook className="h-4 w-4 md:h-5 md:w-5 text-accent" />
               Sessions by Trigger
             </CardTitle>
           </CardHeader>
@@ -273,7 +273,7 @@ export default function AnalyticsPage() {
         <Card>
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="flex items-center gap-2 text-sm md:text-base">
-              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-purple-500" />
+              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               Integration Events
             </CardTitle>
           </CardHeader>
@@ -293,7 +293,7 @@ export default function AnalyticsPage() {
         <Card>
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="flex items-center gap-2 text-sm md:text-base">
-              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-emerald-500" />
+              <GitBranch className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               Workflow Runs
             </CardTitle>
           </CardHeader>
@@ -303,9 +303,9 @@ export default function AnalyticsPage() {
                 <p className="text-sm text-muted-foreground">Total Runs</p>
                 <p className="text-2xl font-bold mt-1">{data.workflows.total}</p>
               </div>
-              <div className="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/30">
-                <p className="text-sm text-emerald-600 dark:text-emerald-400">Completed</p>
-                <p className="text-2xl font-bold mt-1 text-emerald-500">
+              <div className="p-4 rounded-xl border bg-primary/10 border-primary/30">
+                <p className="text-sm text-primary dark:text-primary">Completed</p>
+                <p className="text-2xl font-bold mt-1 text-primary">
                   {data.workflows.completed}
                 </p>
               </div>
@@ -313,9 +313,9 @@ export default function AnalyticsPage() {
                 <p className="text-sm text-destructive">Failed</p>
                 <p className="text-2xl font-bold mt-1 text-destructive">{data.workflows.failed}</p>
               </div>
-              <div className="p-4 rounded-xl border bg-amber-500/10 border-amber-500/30">
-                <p className="text-sm text-amber-600 dark:text-amber-400">Running</p>
-                <p className="text-2xl font-bold mt-1 text-amber-500">{data.workflows.running}</p>
+              <div className="p-4 rounded-xl border bg-accent/10 border-accent/30">
+                <p className="text-sm text-accent dark:text-accent">Running</p>
+                <p className="text-2xl font-bold mt-1 text-accent">{data.workflows.running}</p>
               </div>
             </div>
             <div className="mt-4 pt-4 border-t">
@@ -383,7 +383,7 @@ export default function AnalyticsPage() {
             </div>
             <div
               className={`rounded-xl border p-4 ${data.usage.spikeDays > 0
-                ? "border-amber-500/40 bg-amber-500/10"
+                ? "border-accent/30 bg-accent/10"
                 : "border-border bg-muted/50"
                 }`}
             >
@@ -399,7 +399,7 @@ export default function AnalyticsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-amber-500" />
+            <Lightbulb className="h-5 w-5 text-accent" />
             Cost Insights
           </CardTitle>
         </CardHeader>
@@ -422,7 +422,7 @@ export default function AnalyticsPage() {
             </div>
             <div className="rounded-xl border p-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-primary">
                   <Layers className="h-5 w-5" />
                 </div>
                 <p className="font-semibold">Caching</p>
@@ -437,7 +437,7 @@ export default function AnalyticsPage() {
             </div>
             <div className="rounded-xl border p-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-primary">
                   <GitPullRequest className="h-5 w-5" />
                 </div>
                 <p className="font-semibold">Batching</p>

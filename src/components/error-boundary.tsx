@@ -44,23 +44,23 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-8">
-          <Card className="max-w-md w-full border-rose-500/30 bg-rose-500/5">
+          <Card className="max-w-md w-full border-destructive/30 bg-destructive/10">
             <CardHeader className="text-center">
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-rose-500/20 flex items-center justify-center mb-4">
-                <AlertTriangle className="h-8 w-8 text-rose-400" />
+              <div className="mx-auto h-16 w-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-4">
+                <AlertTriangle className="h-8 w-8 text-destructive" />
               </div>
-              <CardTitle className="text-rose-200">Something went wrong</CardTitle>
+              <CardTitle className="text-destructive">Something went wrong</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-white/60 text-center">
+              <p className="text-sm text-muted-foreground/80 text-center">
                 An unexpected error occurred. Try refreshing the page or click below to retry.
               </p>
               {this.state.error && (
-                <details className="text-xs bg-black/20 rounded-lg p-3">
-                  <summary className="cursor-pointer text-white/50 hover:text-white/70">
+                <details className="text-xs bg-background/20 rounded-lg p-3">
+                  <summary className="cursor-pointer text-muted-foreground/70 hover:text-muted-foreground">
                     Technical details
                   </summary>
-                  <pre className="mt-2 overflow-auto text-rose-300/80 whitespace-pre-wrap">
+                  <pre className="mt-2 overflow-auto text-destructive whitespace-pre-wrap">
                     {this.state.error.message}
                   </pre>
                 </details>
