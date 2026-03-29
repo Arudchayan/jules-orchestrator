@@ -145,7 +145,7 @@ export const ActivityItem = memo(function ActivityItem({
                     {!isSystem && (
                         <div className="flex items-center gap-2 mb-1 px-1">
                             <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                {isUser ? "You" : "Jules"} • {timeFormatter.format(new Date(activity.createTime))}
+                                {isUser ? "You" : "Jules"} • {timeFormatter.format(Date.parse(activity.createTime))}
                             </span>
                             <Button
                                 type="button"

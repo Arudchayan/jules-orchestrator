@@ -461,7 +461,7 @@ export default function IntegrationsPage() {
               const category = typeInfo?.category || "other"
 
               const lastSyncLabel = integration.lastSyncAt
-                ? dateFormatter.format(new Date(integration.lastSyncAt))
+                ? dateFormatter.format(Date.parse(integration.lastSyncAt))
                 : "Never"
 
               return (

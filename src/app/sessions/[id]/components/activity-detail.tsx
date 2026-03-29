@@ -29,7 +29,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                         {activity.originator.toUpperCase()}
                     </Badge>
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {dateTimeFormatter.format(new Date(activity.createTime))}
+                        {dateTimeFormatter.format(Date.parse(activity.createTime))}
                     </span>
                 </div>
                 <p className="text-foreground whitespace-pre-wrap leading-relaxed">{activity.description}</p>
