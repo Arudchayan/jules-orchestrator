@@ -6,6 +6,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -78,14 +79,16 @@ export default function SourceDetailPage() {
 
   if (!source) {
     return (
-      <Card>
-        <CardContent className="space-y-4 py-12 text-center">
-          <p className="text-muted-foreground">Source not found</p>
+      <EmptyState
+        icon={GitBranch}
+        title="Source not found"
+        description="The requested repository could not be found."
+        action={
           <Button variant="outline" asChild>
             <Link href="/sessions/new">Back to new session</Link>
           </Button>
-        </CardContent>
-      </Card>
+        }
+      />
     )
   }
 

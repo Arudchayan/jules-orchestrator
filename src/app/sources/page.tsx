@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { EmptyState } from "@/components/empty-state"
 import { getJulesClient, getSourceId, type Source } from "@/lib/jules-api"
 
 export default function SourcesPage() {
@@ -139,19 +140,17 @@ export default function SourcesPage() {
           ))}
         </div>
       ) : sources.length > 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">No repositories match your search</p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Search}
+          title="No matches found"
+          description="No repositories match your search"
+        />
       ) : (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <GitBranch className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground mb-2">No repositories connected</p>
-            <p className="text-sm text-muted-foreground/80 max-w-md mx-auto mb-6">
-              Connect your GitHub repositories in Jules to start creating sessions.
-            </p>
+        <EmptyState
+          icon={GitBranch}
+          title="No repositories connected"
+          description="Connect your GitHub repositories in Jules to start creating sessions."
+          action={
             <a
               href="https://jules.google.com/settings"
               target="_blank"
@@ -162,8 +161,8 @@ export default function SourcesPage() {
                 Connect Repository
               </Button>
             </a>
-          </CardContent>
-        </Card>
+          }
+        />
       )}
     </div>
   )
