@@ -711,6 +711,30 @@ export function duplicateModel(model: AIModel): { success: boolean; message: str
     }
 }
 
+export function duplicateScheduledJob(job: ScheduledJob): { success: boolean; message: string; jobId?: string } {
+    try {
+        const store = useAppStore.getState();
+
+        const newJob: ScheduledJob = {
+            ...job,
+            id: crypto.randomUUID(),
+            enabled: false, // Default to disabled for safety
+            lastRun: undefined,
+            nextRun: undefined,
+            lastRunStatus: undefined,
+            lastRunResult: undefined,
+            runHistory: [],
+        };
+
+        store.addScheduledJob(newJob);
+
+        return { success: true, message: "Scheduled job duplicated successfully.", jobId: newJob.id };
+    } catch (e) {
+        logger.error({ err: e }, "Scheduled job duplication failed:");
+        return { success: false, message: "Failed to duplicate scheduled job." };
+    }
+}
+
 export function importScheduledJob(jsonData: string): { success: boolean; message: string; jobId?: string } {
     try {
         const parsed = JSON.parse(jsonData);
