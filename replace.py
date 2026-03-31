@@ -1,42 +1,80 @@
-import os
-import re
+with open("src/app/api/search/route.ts", "r") as f:
+    content = f.read()
 
-files_to_fix = []
-for root, _, files in os.walk('src'):
-    for file in files:
-        if file.endswith('.tsx') or file.endswith('.ts'):
-            files_to_fix.append(os.path.join(root, file))
+content = content.replace(
+    '''  const integrationResults = allowedTypes.has("integration")
+    ? await prisma.integration.findMany({
+        where: {
+          userId: user.id,
+          OR: query
+            ? [
+                { name: { contains: query } },
+                { type: { contains: query } },
+              ]
+            : undefined,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: MAX_RESULTS_PER_TYPE,
+      })
+    : []''',
+    '''  const integrationResults = allowedTypes.has("integration")
+    ? await prisma.integration.findMany({
+        where: {
+          userId: user.id,
+          OR: query
+            ? [
+                { name: { contains: query } },
+                { type: { contains: query } },
+              ]
+            : undefined,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: MAX_RESULTS_PER_TYPE,
+      })
+    : []
 
-def fix_file(file_path):
-    with open(file_path, 'r') as f:
-        content = f.read()
+  const incidentResults = allowedTypes.has("incident")
+    ? await prisma.incident.findMany({
+        where: {
+          OR: query
+            ? [
+                { title: { contains: query } },
+                { description: { contains: query } },
+              ]
+            : undefined,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: MAX_RESULTS_PER_TYPE,
+      })
+    : []'''
+)
 
-    # remaining colors
-    content = re.sub(r'bg-sky-[0-9]{3}/[0-9]{1,2}', 'bg-primary/10', content)
-    content = re.sub(r'bg-sky-[0-9]{3}', 'bg-primary/10', content)
-    content = re.sub(r'bg-purple-[0-9]{3}/[0-9]{1,2}', 'bg-primary/10', content)
-    content = re.sub(r'bg-purple-[0-9]{3}', 'bg-primary/10', content)
-    content = re.sub(r'bg-violet-[0-9]{3}/[0-9]{1,2}', 'bg-primary/10', content)
-    content = re.sub(r'bg-violet-[0-9]{3}', 'bg-primary/10', content)
+content = content.replace(
+    '''      _searchIndex: (
+        item.name + " " + `${item.type} integration` + " " + (user.name || user.email || "") + " " + item.type
+      ).toLowerCase()
+    })),
+  ]''',
+    '''      _searchIndex: (
+        item.name + " " + `${item.type} integration` + " " + (user.name || user.email || "") + " " + item.type
+      ).toLowerCase()
+    })),
+    ...incidentResults.map((item) => ({
+      id: item.id,
+      type: "incident" as const,
+      title: item.title,
+      summary: item.description || "No description provided",
+      status: item.status,
+      updatedAt: item.updatedAt.toISOString(),
+      owner: user.name || user.email,
+      tags: [item.severity],
+      _updatedAtMs: item.updatedAt.getTime(),
+      _searchIndex: (
+        item.title + " " + (item.description || "No description provided") + " " + item.status + " " + item.severity
+      ).toLowerCase()
+    })),
+  ]'''
+)
 
-    content = re.sub(r'border-sky-[0-9]{3}/[0-9]{1,2}', 'border-primary/30', content)
-    content = re.sub(r'border-sky-[0-9]{3}', 'border-primary/30', content)
-    content = re.sub(r'border-purple-[0-9]{3}/[0-9]{1,2}', 'border-primary/30', content)
-    content = re.sub(r'border-purple-[0-9]{3}', 'border-primary/30', content)
-    content = re.sub(r'border-violet-[0-9]{3}/[0-9]{1,2}', 'border-primary/30', content)
-    content = re.sub(r'border-violet-[0-9]{3}', 'border-primary/30', content)
-
-    content = re.sub(r'text-sky-[0-9]{3}/[0-9]{1,2}', 'text-primary', content)
-    content = re.sub(r'text-sky-[0-9]{3}', 'text-primary', content)
-    content = re.sub(r'text-purple-[0-9]{3}/[0-9]{1,2}', 'text-primary', content)
-    content = re.sub(r'text-purple-[0-9]{3}', 'text-primary', content)
-    content = re.sub(r'text-violet-[0-9]{3}/[0-9]{1,2}', 'text-primary', content)
-    content = re.sub(r'text-violet-[0-9]{3}', 'text-primary', content)
-
-    with open(file_path, 'w') as f:
-        f.write(content)
-
-for file in files_to_fix:
-    fix_file(file)
-
-print("Done")
+with open("src/app/api/search/route.ts", "w") as f:
+    f.write(content)
