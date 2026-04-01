@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import {
   Activity as ActivityIcon,
+  Download,
   Filter,
   ShieldCheck,
   User as UserIcon,
@@ -199,6 +200,37 @@ export default function AuditLogPage() {
     typeFilter,
   ])
 
+  const handleExportCsv = () => {
+    if (!visibleLogs || visibleLogs.length === 0) return
+
+    const headers = ["ID", "Timestamp", "Type", "Action", "Entity Type", "Entity ID", "Originator", "User"]
+    const rows = visibleLogs.map((activity) => [
+      activity.id,
+      new Date(activity._timestamp).toISOString(),
+      activity.type,
+      activity.action,
+      activity.entityType,
+      activity.entityId,
+      getOriginatorLabel(activity.originator || "unknown"),
+      activity.user?.email || "N/A",
+    ])
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
+    ].join("\n")
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.setAttribute("href", url)
+    link.setAttribute("download", `audit-log-${new Date().toISOString().substring(0, 10)}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   const stats = useMemo(() => {
     const users = new Set<string>()
     let last24HoursCount = 0
@@ -228,6 +260,10 @@ export default function AuditLogPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={visibleLogs.length === 0}>
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             Refresh
           </Button>
