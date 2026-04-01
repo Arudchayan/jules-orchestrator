@@ -391,10 +391,9 @@ function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
     const newWorkflowId = crypto.randomUUID();
 
     // Map old step IDs to new step IDs
-    const stepIdMap = new Map<string, string>();
-    workflow.steps.forEach(step => {
-        stepIdMap.set(step.id, crypto.randomUUID());
-    });
+    const stepIdMap = new Map<string, string>(
+        workflow.steps.map(step => [step.id, crypto.randomUUID()])
+    );
 
     // Clone steps with new IDs and update references
     const newSteps = workflow.steps.map(step => {
