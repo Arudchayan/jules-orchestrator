@@ -120,6 +120,11 @@ Opportunity: The application supports exporting and importing multiple domain en
 Learning: Centralizing the logic in `autoDetectAndImport` by parsing the JSON and looking for the `"type"` field works seamlessly across all current entities. A transparent, global overlay (`GlobalDropzone`) combined with window-level drag event listeners (`dragenter`, `dragleave`, `dragover`, `drop`) ensures the feature is always accessible. Using a drag counter prevents screen flicker when moving the cursor across child DOM elements.
 Prevention: When building file import features, consider if a global drag-and-drop mechanism can supersede or enhance component-local file inputs to drastically improve the user's flow and reduce friction.
 
+2026-03-25 — Audit Log Export to CSV
+Opportunity: The Audit Log page (`/audit`) lacked a way to export filtered activities. Since audit logs are primarily used for compliance and offline review, exporting to CSV is a critical feature that aligns with standard enterprise requirements.
+Learning: By combining the existing filtered data (`visibleLogs`) with simple array mapping, we can generate a CSV blob and trigger a download client-side. This keeps the backend stateless and simple while providing high utility to users wanting to perform deeper offline analysis of their system's audit trails.
+Prevention: When building views specifically intended for security or compliance review (like Audit Logs), ensure an "Export" mechanism (especially CSV, which is easily ingestible by tools like Excel) is included as part of the initial feature set.
+
 2026-03-31 — Global Search Support for Incidents
 Opportunity: Added 'Incidents' to the Global Search page (`/search`), allowing users to discover both Open and Resolved incidents directly via the primary search interface without navigating exclusively to the incidents collection.
 Learning: Integrating a database-persisted entity like Incidents into the global search requires modifying both the client-side filters (adding the filter key, label, icon, and route mapping) and the backend `api/search/route.ts` API. Importantly, because incidents represent global system issues rather than user-owned configurations in this schema, the Prisma query intentionally omits a `userId` filter and the resulting items are mapped without an explicitly attributed `owner`.
