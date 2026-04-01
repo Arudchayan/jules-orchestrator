@@ -4,9 +4,54 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { ArrowLeft, Layers, Play, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import * as React from "react"
+import { useState, useEffect } from "react"
 
 import { Button } from "@/components/ui/button"
+
+import { useCallback } from "react"
+
+function RateLimitCooldown({ resetTime, onExpire }: { resetTime: number, onExpire: () => void }) {
+  const [remainingSecs, setRemainingSecs] = useState<number>(() => resetTime - Math.floor(Date.now() / 1000))
+
+  const handleExpire = useCallback(() => {
+    onExpire();
+  }, [onExpire]);
+
+  useEffect(() => {
+    const calculateRemaining = () => resetTime - Math.floor(Date.now() / 1000);
+
+    let isMounted = true;
+
+    if (calculateRemaining() <= 0) {
+      handleExpire();
+      return;
+    }
+
+    const interval = setInterval(() => {
+      if (!isMounted) return;
+      const remaining = calculateRemaining();
+      setRemainingSecs(remaining);
+      if (remaining <= 0) {
+        clearInterval(interval);
+        handleExpire();
+      }
+    }, 1000)
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval)
+    }
+  }, [resetTime, handleExpire])
+
+  if (remainingSecs <= 0) return null
+
+  return (
+    <p className="text-xs text-destructive">
+      Rate limit exceeded. Try again in {remainingSecs}s.
+    </p>
+  )
+}
 import {
   Card,
   CardContent,
@@ -24,7 +69,7 @@ export default function NewSessionPage() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const client = getJulesClient()
-  const { templates } = useAppStore()
+  const { templates, rateLimitRemaining, rateLimitReset } = useAppStore()
 
   const [prompt, setPrompt] = useState("")
   const [title, setTitle] = useState("")
@@ -147,6 +192,23 @@ export default function NewSessionPage() {
     return errors
   }
   const validationErrors = getValidationErrors()
+
+  const [cooldownExpired, setCooldownExpired] = useState(false);
+  const [initialTime] = useState(() => Math.floor(Date.now() / 1000));
+
+  const isRateLimitedData = rateLimitRemaining === 0 && rateLimitReset !== null && initialTime < rateLimitReset;
+
+  // Need to ensure that if a new rate limit comes in, we clear the expired state.
+  // Instead of an effect which causes linter errors, we derive state using the reset timestamp.
+  const [lastReset, setLastReset] = useState(rateLimitReset);
+
+  if (rateLimitReset !== lastReset) {
+      setLastReset(rateLimitReset);
+      setCooldownExpired(false);
+  }
+
+  const isCooldownActive = isRateLimitedData && !cooldownExpired;
+
 
   const isFormValid = Object.keys(validationErrors).length === 0
 
@@ -559,31 +621,39 @@ export default function NewSessionPage() {
       </Card>
 
       {/* Submit */}
-      <div className="flex justify-end gap-3">
-        <Button variant="outline" asChild>
-          <Link href="/sessions">Cancel</Link>
-        </Button>
-        <Button
-          onClick={() => {
-            setShowErrors(true)
-            if (!isFormValid) return
-            createMutation.mutate()
-          }}
-          disabled={createMutation.isPending || (showErrors && !isFormValid)}
-          size="lg"
-        >
-          {createMutation.isPending ? (
-            <>
-              <Spinner className="mr-2 h-4 w-4" />
-              Creating...
-            </>
-          ) : (
-            <>
-              <Play className="mr-2 h-5 w-5" />
-              Start Session
-            </>
-          )}
-        </Button>
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex gap-3">
+          <Button variant="outline" asChild>
+            <Link href="/sessions">Cancel</Link>
+          </Button>
+          <Button
+            onClick={() => {
+              setShowErrors(true)
+              if (!isFormValid) return
+              createMutation.mutate()
+            }}
+            disabled={createMutation.isPending || (showErrors && !isFormValid) || isCooldownActive}
+            size="lg"
+          >
+            {createMutation.isPending ? (
+              <>
+                <Spinner className="mr-2 h-4 w-4" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Play className="mr-2 h-5 w-5" />
+                Start Session
+              </>
+            )}
+          </Button>
+        </div>
+        {isCooldownActive && rateLimitReset !== null && (
+          <RateLimitCooldown resetTime={rateLimitReset} onExpire={() => {
+              setCooldownExpired(true);
+              useAppStore.getState().setRateLimit(1, 0);
+          }} />
+        )}
       </div>
     </div>
   )
