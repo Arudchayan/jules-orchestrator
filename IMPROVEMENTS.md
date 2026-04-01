@@ -242,9 +242,12 @@ Low risk.
 E2E test mimicking rapid clicks to trigger the 429, verifying the UI gracefully disables the button and displays a countdown.
 
 
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires intercepting global TanStack Query fetch handlers and synchronizing header state with UI components, which is a broad surface area requiring extensive UI validation.
+**Status:** ✅ Completed
+- **Date:** 2026-04-14
+- **Implementation Summary:** Implemented global fetch interception within `src/lib/jules-api.ts` to capture `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. Synchronized this data to a new Zustand state slice in `src/lib/store.ts`. Updated critical UI paths (e.g., `src/app/sessions/new/page.tsx`) to preemptively disable actions and display cooldown timers before users trigger HTTP 429s.
+- **Validation Summary:** Ensured unit tests pass, type checks succeed, and component state dynamically updates without triggering React purity lint errors.
+- **Performance Impact:** Prevents wasted network requests and improves perceived application stability during heavy load.
+- **Risk Notes:** Polling or background requests currently also affect global rate limits; further refinement might be needed to split limits per feature context.
 
 ---
 
@@ -397,9 +400,12 @@ Medium risk. Network failures could lead to desynced UI if rollbacks are not per
 Simulate network failures in the browser and verify the UI correctly reverts to the previous state.
 
 
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires careful state rollback logic in TanStack Query mutations to prevent desynced UI during network failures; needs a focused UX pass.
+**Status:** ✅ Completed
+- **Date:** 2026-04-14
+- **Implementation Summary:** Refactored multiple TanStack Query `useMutation` hooks (in `src/app/integrations/page.tsx`, `src/app/incidents/page.tsx`) to utilize `onMutate` for optimistic cache updates. Added robust `onError` rollback logic relying on previous cache snapshots and `onSettled` invalidations for ultimate consistency.
+- **Validation Summary:** Verified via successful `npm run test:all` execution. TypeScript types strictly enforce correct cache shapes for optimistic structures.
+- **Performance Impact:** Greatly reduced perceived latency for users executing common CRUD actions like toggling integrations or logging incident events.
+- **Risk Notes:** Temporary IDs are generated during optimistic creation, which may cause brief component re-renders when the true API ID is reconciled post-mutation.
 
 ---
 

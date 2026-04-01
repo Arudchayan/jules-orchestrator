@@ -152,6 +152,16 @@ export class JulesClient {
             },
         });
 
+        if (typeof window !== "undefined" && response.headers && typeof response.headers.get === 'function') {
+            const remaining = response.headers.get("X-RateLimit-Remaining");
+            const reset = response.headers.get("X-RateLimit-Reset");
+            if (remaining !== null && reset !== null) {
+                import("./store").then(({ useAppStore }) => {
+                    useAppStore.getState().setRateLimit(Number(remaining), Number(reset));
+                });
+            }
+        }
+
         if (!response.ok) {
             const error = await response.text();
             throw new JulesApiError(response.status, error);

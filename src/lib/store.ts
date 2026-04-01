@@ -224,6 +224,11 @@ interface AppState {
     addRunbook: (runbook: Runbook) => void;
     updateRunbook: (id: string, runbook: Partial<Runbook>) => void;
     removeRunbook: (id: string) => void;
+
+    // Rate Limiting
+    rateLimitRemaining: number | null;
+    rateLimitReset: number | null;
+    setRateLimit: (remaining: number, reset: number) => void;
 }
 
 const computeJobSchedule = (job: ScheduledJob, now: Date) => {
@@ -591,6 +596,11 @@ export const useAppStore = create<AppState>()(
                 set((state) => ({
                     runbooks: state.runbooks.filter((r) => r.id !== id),
                 })),
+
+            // Rate Limiting
+            rateLimitRemaining: null,
+            rateLimitReset: null,
+            setRateLimit: (remaining, reset) => set({ rateLimitRemaining: remaining, rateLimitReset: reset }),
         }),
         {
             name: "jules-orchestrator-store",

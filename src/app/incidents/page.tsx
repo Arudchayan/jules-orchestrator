@@ -248,8 +248,43 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error("Failed to create incident")
       return response.json()
     },
-    onSuccess: (result) => {
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["incidents"] })
+      const previous = queryClient.getQueryData<IncidentResponse>(["incidents"])
+
+      const tempId = `temp-${Date.now()}`
+      const newIncident: Incident = {
+        id: tempId,
+        title: incidentForm.title,
+        description: incidentForm.description || null,
+        status: incidentForm.status,
+        severity: incidentForm.severity,
+        startedAt: incidentForm.startedAt ? new Date(incidentForm.startedAt).toISOString() : new Date().toISOString(),
+        resolvedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        eventCount: 0,
+        lastEventAt: null,
+      }
+
+      if (previous) {
+        queryClient.setQueryData<IncidentResponse>(["incidents"], {
+          ...previous,
+          incidents: [newIncident, ...previous.incidents],
+        })
+      }
+      return { previous }
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["incidents"], context.previous)
+      }
+      toast.error(error instanceof Error ? error.message : "Failed to create incident")
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["incidents"] })
+    },
+    onSuccess: (result) => {
       setSelectedIncidentId(result.incident.id)
       setIsCreateOpen(false)
       setIncidentForm({
@@ -284,9 +319,47 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error("Failed to create event")
       return response.json()
     },
+    onMutate: async () => {
+      if (!selectedIncidentId) return { previous: undefined }
+      await queryClient.cancelQueries({ queryKey: ["incident-events", selectedIncidentId] })
+
+      const previous = queryClient.getQueryData<{ events: IncidentEvent[] }>(["incident-events", selectedIncidentId])
+
+      const newEvent: IncidentEvent = {
+        id: `temp-${Date.now()}`,
+        type: eventForm.type,
+        summary: eventForm.summary,
+        details: eventForm.details || null,
+        occurredAt: eventForm.occurredAt ? new Date(eventForm.occurredAt).toISOString() : new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+        createdBy: {
+          id: "temp-user",
+          name: "You",
+          email: "",
+          image: null,
+        }
+      }
+
+      if (previous) {
+        queryClient.setQueryData<{ events: IncidentEvent[] }>(["incident-events", selectedIncidentId], {
+          events: [newEvent, ...previous.events],
+        })
+      }
+      return { previous }
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous && selectedIncidentId) {
+        queryClient.setQueryData(["incident-events", selectedIncidentId], context.previous)
+      }
+      toast.error(error instanceof Error ? error.message : "Failed to create event")
+    },
+    onSettled: () => {
+      if (selectedIncidentId) {
+        queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })
+        queryClient.invalidateQueries({ queryKey: ["incidents"] })
+      }
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })
-      queryClient.invalidateQueries({ queryKey: ["incidents"] })
       setEventForm({
         type: "update",
         summary: "",
