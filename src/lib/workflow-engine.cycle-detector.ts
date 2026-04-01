@@ -6,25 +6,25 @@ export function hasCycles(workflow: Workflow): boolean {
   }
 
   // Create an adjacency list
-  const adjList = new Map<string, string[]>();
-  workflow.steps.forEach(step => {
-    const neighbors: string[] = [];
-    if (step.type === "condition") {
-      if (step.conditionTrueStepId) neighbors.push(step.conditionTrueStepId);
-      if (step.conditionFalseStepId) neighbors.push(step.conditionFalseStepId);
-    } else {
-      if (step.nextStepId) {
-        neighbors.push(step.nextStepId);
+  const adjList = new Map<string, string[]>(
+    workflow.steps.map((step, currentIndex) => {
+      const neighbors: string[] = [];
+      if (step.type === "condition") {
+        if (step.conditionTrueStepId) neighbors.push(step.conditionTrueStepId);
+        if (step.conditionFalseStepId) neighbors.push(step.conditionFalseStepId);
       } else {
-        // default to next step in order
-        const currentIndex = workflow.steps.findIndex(s => s.id === step.id);
-        if (currentIndex >= 0 && currentIndex < workflow.steps.length - 1) {
-          neighbors.push(workflow.steps[currentIndex + 1].id);
+        if (step.nextStepId) {
+          neighbors.push(step.nextStepId);
+        } else {
+          // default to next step in order
+          if (currentIndex >= 0 && currentIndex < workflow.steps.length - 1) {
+            neighbors.push(workflow.steps[currentIndex + 1].id);
+          }
         }
       }
-    }
-    adjList.set(step.id, neighbors);
-  });
+      return [step.id, neighbors];
+    })
+  );
 
   const visited = new Set<string>();
   const recursionStack = new Set<string>();
