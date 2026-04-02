@@ -248,6 +248,57 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error("Failed to create incident")
       return response.json()
     },
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ["incidents"] })
+      const previousIncidents = queryClient.getQueryData<IncidentResponse>(["incidents"])
+
+      const payload = {
+        title: incidentForm.title,
+        description: incidentForm.description || undefined,
+        status: incidentForm.status as Incident["status"],
+        severity: incidentForm.severity as Incident["severity"],
+        startedAt: incidentForm.startedAt
+          ? new Date(incidentForm.startedAt)
+          : undefined,
+      }
+
+      const optimisticIncident: Incident = {
+        id: "temp-" + Date.now().toString(),
+        title: payload.title,
+        description: payload.description || null,
+        status: payload.status,
+        severity: payload.severity,
+        startedAt: (payload.startedAt || new Date()).toISOString(),
+        resolvedAt: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        eventCount: 0,
+        lastEventAt: null,
+      }
+
+      queryClient.setQueryData<IncidentResponse>(["incidents"], (old) => {
+        if (!old) return { 
+          incidents: [optimisticIncident], 
+          pagination: { total: 1, limit: 50, offset: 0, hasMore: false } 
+        }
+        return {
+          ...old,
+          incidents: [optimisticIncident, ...old.incidents],
+        }
+      })
+
+      return { previousIncidents }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousIncidents !== undefined) {
+        queryClient.setQueryData(["incidents"], context.previousIncidents)
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["incidents"] })
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["incidents"] })
+    },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["incidents"] })
       setSelectedIncidentId(result.incident.id)
@@ -283,6 +334,53 @@ export default function IncidentsPage() {
 
       if (!response.ok) throw new Error("Failed to create event")
       return response.json()
+    },
+    onMutate: async () => {
+      if (!selectedIncidentId) return { previousEvents: undefined }
+      await queryClient.cancelQueries({ queryKey: ["incident-events", selectedIncidentId] })
+      
+      const previousEvents = queryClient.getQueryData<{ events: IncidentEvent[] }>([
+        "incident-events",
+        selectedIncidentId,
+      ])
+
+      const optimisticEvent: IncidentEvent = {
+        id: "temp-" + Date.now().toString(),
+        type: eventForm.type,
+        summary: eventForm.summary,
+        details: eventForm.details || null,
+        occurredAt: (eventForm.occurredAt ? new Date(eventForm.occurredAt) : new Date()).toISOString(),
+        createdAt: new Date().toISOString(),
+        createdBy: { id: "me", name: "Me", email: "me@example.com", image: null },
+      }
+
+      queryClient.setQueryData<{ events: IncidentEvent[] }>(
+        ["incident-events", selectedIncidentId],
+        (old) => {
+          if (!old) return { events: [optimisticEvent] }
+          return {
+            ...old,
+            events: [optimisticEvent, ...old.events],
+          }
+        }
+      )
+
+      return { previousEvents }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousEvents !== undefined && selectedIncidentId) {
+        queryClient.setQueryData(
+          ["incident-events", selectedIncidentId],
+          context.previousEvents
+        )
+      } else if (selectedIncidentId) {
+        queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })
+      }
+    },
+    onSettled: () => {
+      if (selectedIncidentId) {
+        queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })

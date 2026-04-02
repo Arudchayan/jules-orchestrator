@@ -289,14 +289,48 @@ export default function IntegrationsPage() {
       if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to create integration"))
       return response.json()
     },
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({ queryKey: ["integrations"] })
+      const previousIntegrations = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
+      
+      const optimisticIntegration: Integration = {
+        id: "temp-" + Date.now().toString(),
+        type: payload.type,
+        name: payload.name,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        config: {},
+        lastSyncAt: null,
+        _count: { events: 0 },
+      }
+      
+      queryClient.setQueryData<{ integrations: Integration[] }>(["integrations"], (old) => {
+        if (!old) return { integrations: [optimisticIntegration] }
+        return {
+          ...old,
+          integrations: [...old.integrations, optimisticIntegration]
+        }
+      })
+      
+      return { previousIntegrations }
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previousIntegrations !== undefined) {
+        queryClient.setQueryData(["integrations"], context.previousIntegrations)
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["integrations"] })
+      }
+      toast.error(error instanceof Error ? error.message : "Failed to create integration")
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
       resetForm()
       toast.success("Integration connected")
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Failed to create integration")
-    },
+
   })
 
   const deleteMutation = useMutation({
@@ -322,13 +356,37 @@ export default function IntegrationsPage() {
       })
       if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to update integration"))
     },
+    onMutate: async ({ id, isActive }) => {
+      await queryClient.cancelQueries({ queryKey: ["integrations"] })
+      const previousIntegrations = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
+      
+      queryClient.setQueryData<{ integrations: Integration[] }>(["integrations"], (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          integrations: old.integrations.map(i => 
+            i.id === id ? { ...i, isActive } : i
+          )
+        }
+      })
+      
+      return { previousIntegrations }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
       toast.success("Integration updated")
     },
-    onError: (error) => {
+    onError: (error, _variables, context) => {
+      if (context?.previousIntegrations !== undefined) {
+        queryClient.setQueryData(["integrations"], context.previousIntegrations)
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["integrations"] })
+      }
       toast.error(error instanceof Error ? error.message : "Failed to update integration")
     },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
+    }
   })
 
   const resetForm = () => {

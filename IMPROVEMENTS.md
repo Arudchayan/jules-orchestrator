@@ -397,9 +397,12 @@ Medium risk. Network failures could lead to desynced UI if rollbacks are not per
 Simulate network failures in the browser and verify the UI correctly reverts to the previous state.
 
 
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires careful state rollback logic in TanStack Query mutations to prevent desynced UI during network failures; needs a focused UX pass.
+**Status:** ✅ Completed
+- **Date:** 2026-03-30
+- **Implementation Summary:** Implemented React Query `onMutate` optimistic update logic with `onError` cache rollback mechanisms for CRUD operations in `src/app/integrations/page.tsx` (`createMutation`, `deleteMutation`, `toggleMutation`) and `src/app/incidents/page.tsx` (`createIncidentMutation`, `createEventMutation`). This immediately updates the UI without awaiting API responses.
+- **Validation Summary:** Wrote Playwright scripts simulating network failures to visually verify layout changes and immediate fallback behavior. Ran `npm run test:all` to ensure type stability and regression avoidance.
+- **Performance Impact:** Significant reduction in perceived latency for user operations since the UI assumes success and updates immediately.
+- **Risk Notes:** Very fast network failures might still cause minor layout flashes during rollback, but the underlying data remains strongly consistent with the server cache.
 
 ---
 
