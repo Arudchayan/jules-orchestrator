@@ -85,7 +85,7 @@ export async function handleAnalysisPhase(
         try {
             const sessionId = analysisSessionId.includes("/") ? analysisSessionId : `sessions/${analysisSessionId}`;
             const session = await julesClient.getSession(sessionId);
-            if (session.state === "COMPLETED") {
+            if (session && session.state === "COMPLETED") {
                 addLog("Analysis completed. Retrieving summary...");
                 const { activities } = await julesClient.listActivities(sessionId);
                 // Find the last agent message or useful output
@@ -100,7 +100,7 @@ export async function handleAnalysisPhase(
                     // Fallback if no message found
                     set({ repoSummary: "Analysis completed but no summary found.", analysisSessionId: null });
                 }
-            } else if (session.state === "FAILED") {
+            } else if (session && session.state === "FAILED") {
                 addLog("Analysis failed. Proceeding without context.");
                 set({ repoSummary: "Analysis failed.", analysisSessionId: null });
             }
