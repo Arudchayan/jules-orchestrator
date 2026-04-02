@@ -91,7 +91,7 @@ describe("WorkflowsPage AI Generation", () => {
     fireEvent.click(newWorkflowBtn)
 
     // Fill description
-    const descriptionInput = screen.getByPlaceholderText(/Description \(optional\)/i)
+    const descriptionInput = screen.getByPlaceholderText(/Describe the orchestration you want to automate/i)
     fireEvent.change(descriptionInput, { target: { value: "Create a session to fix bugs" } })
 
     // Mock API response
@@ -138,7 +138,7 @@ describe("WorkflowsPage AI Generation", () => {
     fireEvent.click(newWorkflowBtn)
 
     // Fill description
-    fireEvent.change(screen.getByPlaceholderText(/Description \(optional\)/i), {
+    fireEvent.change(screen.getByPlaceholderText(/Describe the orchestration you want to automate/i), {
       target: { value: "Bad request" }
     })
 
