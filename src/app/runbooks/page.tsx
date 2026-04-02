@@ -102,8 +102,9 @@ export default function RunbooksPage() {
   }, [searchParams])
 
   const scheduleOptions = useMemo(() => {
+    const workflowNameMap = new Map(workflows.map((wf) => [wf.id, wf.name]))
     return scheduledJobs.map((job) => {
-      const workflowName = workflows.find((workflow) => workflow.id === job.workflowId)?.name
+      const workflowName = workflowNameMap.get(job.workflowId)
       return {
         id: job.id,
         label: `${workflowName ?? "Unknown Workflow"} • ${job.cron}`,
