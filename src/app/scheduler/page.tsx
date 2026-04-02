@@ -71,11 +71,14 @@ export default function SchedulerPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const selectedJobHistory = useMemo(() => {
-    if (!historyJobId) return []
-    const job = scheduledJobs.find((j) => j.id === historyJobId)
-    return job?.runHistory || []
+  const selectedHistoryJob = useMemo(() => {
+    if (!historyJobId) return null
+    return scheduledJobs.find((j) => j.id === historyJobId) || null
   }, [scheduledJobs, historyJobId])
+
+  const selectedJobHistory = useMemo(() => {
+    return selectedHistoryJob?.runHistory || []
+  }, [selectedHistoryJob])
 
   const nextRuns = useMemo(() => {
     if (!cron) return []
@@ -236,9 +239,13 @@ export default function SchedulerPage() {
     }
   }
 
-  const getWorkflowName = useMemo(() => {
-    return (id: string) => workflows.find((w) => w.id === id)?.name || "Unknown Workflow"
+  const workflowNameMap = useMemo(() => {
+    return new Map(workflows.map(w => [w.id, w.name]))
   }, [workflows])
+
+  const getWorkflowName = useMemo(() => {
+    return (id: string) => workflowNameMap.get(id) || "Unknown Workflow"
+  }, [workflowNameMap])
 
   type SearchableJob = typeof scheduledJobs[0] & { _searchIndex: string }
   const searchableJobs: SearchableJob[] = useMemo(() => {
@@ -563,7 +570,7 @@ export default function SchedulerPage() {
           <DialogHeader>
             <DialogTitle>Execution History</DialogTitle>
             <DialogDescription>
-              Recent runs for {historyJobId ? getWorkflowName(scheduledJobs.find(j => j.id === historyJobId)?.workflowId || "") : "this job"}.
+              Recent runs for {historyJobId ? getWorkflowName(selectedHistoryJob?.workflowId || "") : "this job"}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
