@@ -53,17 +53,29 @@ function SchedulerController() {
         if (initialized.current) return;
         initialized.current = true;
 
+        let lastWorkflowsArray = useAppStore.getState().workflows;
+        let cachedWorkflowsMap = new Map(lastWorkflowsArray.map(w => [w.id, w]));
+
+        const getWorkflowO1 = (id: string) => {
+            const currentWorkflows = useAppStore.getState().workflows;
+            if (currentWorkflows !== lastWorkflowsArray) {
+                lastWorkflowsArray = currentWorkflows;
+                cachedWorkflowsMap = new Map(currentWorkflows.map(w => [w.id, w]));
+            }
+            return cachedWorkflowsMap.get(id);
+        };
+
         const callbacks: SchedulerCallbacks = {
             getJobs: () => useAppStore.getState().scheduledJobs,
-            getWorkflow: (id) => useAppStore.getState().workflows.find((w) => w.id === id),
+            getWorkflow: getWorkflowO1,
             runWorkflow: (id) => useAppStore.getState().runWorkflow(id),
             updateJob: (id, updates) => useAppStore.getState().updateScheduledJob(id, updates),
             onJobStart: (job) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = getWorkflowO1(job.workflowId);
                 toast.info("Scheduled Job Started", `Running workflow: ${workflow?.name || job.workflowId}`);
             },
             onJobComplete: (job, result) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = getWorkflowO1(job.workflowId);
                 const typedResult = result as { sessionIds?: string[] } | null;
                 const sessionCount = typedResult?.sessionIds?.length ?? 0;
                 toast.success(
@@ -72,7 +84,7 @@ function SchedulerController() {
                 );
             },
             onJobError: (job, error) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = getWorkflowO1(job.workflowId);
                 toast.error(
                     "Scheduled Job Failed",
                     `${workflow?.name || "Workflow"} failed: ${error.message}`
