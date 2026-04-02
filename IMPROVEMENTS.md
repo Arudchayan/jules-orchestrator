@@ -401,11 +401,19 @@ Simulate network failures in the browser and verify the UI correctly reverts to 
 
 
 **Status:** ✅ Completed
+<<<<<<< HEAD
+- **Date:** 2026-03-30
+- **Implementation Summary:** Implemented React Query `onMutate` optimistic update logic with `onError` cache rollback mechanisms for CRUD operations in `src/app/integrations/page.tsx` (`createMutation`, `deleteMutation`, `toggleMutation`) and `src/app/incidents/page.tsx` (`createIncidentMutation`, `createEventMutation`). This immediately updates the UI without awaiting API responses.
+- **Validation Summary:** Wrote Playwright scripts simulating network failures to visually verify layout changes and immediate fallback behavior. Ran `npm run test:all` to ensure type stability and regression avoidance.
+- **Performance Impact:** Significant reduction in perceived latency for user operations since the UI assumes success and updates immediately.
+- **Risk Notes:** Very fast network failures might still cause minor layout flashes during rollback, but the underlying data remains strongly consistent with the server cache.
+=======
 - **Date:** 2026-04-14
 - **Implementation Summary:** Refactored multiple TanStack Query `useMutation` hooks (in `src/app/integrations/page.tsx`, `src/app/incidents/page.tsx`) to utilize `onMutate` for optimistic cache updates. Added robust `onError` rollback logic relying on previous cache snapshots and `onSettled` invalidations for ultimate consistency.
 - **Validation Summary:** Verified via successful `npm run test:all` execution. TypeScript types strictly enforce correct cache shapes for optimistic structures.
 - **Performance Impact:** Greatly reduced perceived latency for users executing common CRUD actions like toggling integrations or logging incident events.
 - **Risk Notes:** Temporary IDs are generated during optimistic creation, which may cause brief component re-renders when the true API ID is reconciled post-mutation.
+>>>>>>> master
 
 ---
 

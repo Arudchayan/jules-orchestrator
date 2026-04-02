@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -147,7 +147,7 @@ function TimelineEventCard({ event }: { event: IncidentEvent }) {
         </div>
         <h4 className="mt-2 font-medium">{event.summary}</h4>
         {event.details && (
-          <p className="mt-1 text-sm text-muted-foreground">{event.details}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{event.details}</p> 
         )}
       </div>
     </div>
@@ -192,7 +192,7 @@ export default function IncidentsPage() {
   const searchableIncidents: SearchableIncident[] = useMemo(() => {
     return incidents.map((incident) => ({
       ...incident,
-      _searchIndex: `${incident.title} ${incident.description || ""} ${incident.status} ${incident.severity}`.toLowerCase(),
+      _searchIndex: ${incident.title}   .toLowerCase(),
     }))
   }, [incidents])
 
@@ -220,8 +220,8 @@ export default function IncidentsPage() {
   const { data: eventsData, isLoading: eventsLoading } = useQuery<{ events: IncidentEvent[] }>({
     queryKey: ["incident-events", selectedIncidentId],
     queryFn: async () => {
-      const response = await fetch(`/api/incidents/${selectedIncidentId}/events`)
-      if (!response.ok) throw new Error("Failed to fetch incident events")
+      const response = await fetch(/api/incidents//events)
+      if (!response.ok) throw new Error("Failed to fetch incident events")      
       return response.json()
     },
     enabled: Boolean(selectedIncidentId),
@@ -252,9 +252,8 @@ export default function IncidentsPage() {
       await queryClient.cancelQueries({ queryKey: ["incidents"] })
       const previous = queryClient.getQueryData<IncidentResponse>(["incidents"])
 
-      const tempId = `temp-${Date.now()}`
-      const newIncident: Incident = {
-        id: tempId,
+      const optimisticIncident: Incident = {
+        id: "temp-" + Date.now().toString(),
         title: incidentForm.title,
         description: incidentForm.description || null,
         status: incidentForm.status,
@@ -267,17 +266,24 @@ export default function IncidentsPage() {
         lastEventAt: null,
       }
 
-      if (previous) {
-        queryClient.setQueryData<IncidentResponse>(["incidents"], {
-          ...previous,
-          incidents: [newIncident, ...previous.incidents],
-        })
-      }
+      queryClient.setQueryData<IncidentResponse>(["incidents"], (old) => {      
+        if (!old) return {
+          incidents: [optimisticIncident],
+          pagination: { total: 1, limit: 50, offset: 0, hasMore: false }        
+        }
+        return {
+          ...old,
+          incidents: [optimisticIncident, ...old.incidents],
+        }
+      })
+
       return { previous }
     },
     onError: (error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(["incidents"], context.previous)
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(["incidents"], context.previous)      
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["incidents"] })
       }
       toast.error(error instanceof Error ? error.message : "Failed to create incident")
     },
@@ -310,7 +316,7 @@ export default function IncidentsPage() {
           : undefined,
       }
 
-      const response = await fetch(`/api/incidents/${selectedIncidentId}/events`, {
+      const response = await fetch(/api/incidents//events, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -325,12 +331,12 @@ export default function IncidentsPage() {
 
       const previous = queryClient.getQueryData<{ events: IncidentEvent[] }>(["incident-events", selectedIncidentId])
 
-      const newEvent: IncidentEvent = {
-        id: `temp-${Date.now()}`,
+      const optimisticEvent: IncidentEvent = {
+        id: "temp-" + Date.now().toString(),
         type: eventForm.type,
         summary: eventForm.summary,
         details: eventForm.details || null,
-        occurredAt: eventForm.occurredAt ? new Date(eventForm.occurredAt).toISOString() : new Date().toISOString(),
+        occurredAt: (eventForm.occurredAt ? new Date(eventForm.occurredAt) : new Date()).toISOString(),
         createdAt: new Date().toISOString(),
         createdBy: {
           id: "temp-user",
@@ -340,16 +346,27 @@ export default function IncidentsPage() {
         }
       }
 
-      if (previous) {
-        queryClient.setQueryData<{ events: IncidentEvent[] }>(["incident-events", selectedIncidentId], {
-          events: [newEvent, ...previous.events],
-        })
-      }
+      queryClient.setQueryData<{ events: IncidentEvent[] }>(
+        ["incident-events", selectedIncidentId],
+        (old) => {
+          if (!old) return { events: [optimisticEvent] }
+          return {
+            ...old,
+            events: [optimisticEvent, ...old.events],
+          }
+        }
+      )
+
       return { previous }
     },
     onError: (error, _variables, context) => {
-      if (context?.previous && selectedIncidentId) {
-        queryClient.setQueryData(["incident-events", selectedIncidentId], context.previous)
+      if (context?.previous !== undefined && selectedIncidentId) {        
+        queryClient.setQueryData(
+          ["incident-events", selectedIncidentId],
+          context.previous
+        )
+      } else if (selectedIncidentId) {
+        queryClient.invalidateQueries({ queryKey: ["incident-events", selectedIncidentId] })
       }
       toast.error(error instanceof Error ? error.message : "Failed to create event")
     },
@@ -387,14 +404,14 @@ export default function IncidentsPage() {
       if (!response.ok) throw new Error("Failed to create incident from import");
       const { incident } = await response.json();
 
-      // If we have events in the import, try to create them concurrently
+      // If we have events in the import, try to create them concurrently       
       if (parsedData.timelineEvents && Array.isArray(parsedData.timelineEvents)) {
           const eventPromises = parsedData.timelineEvents
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any    
               .filter((ev: any) => ev.type !== "created")
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any    
               .map((ev: any) =>
-                  fetch(`/api/incidents/${incident.id}/events`, {
+                  fetch(/api/incidents//events, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
@@ -421,7 +438,7 @@ export default function IncidentsPage() {
     }
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {        
     const file = e.target.files?.[0]
     if (!file) return
 
@@ -434,7 +451,7 @@ export default function IncidentsPage() {
             // Append (Imported) to title
             const importedData = {
                 ...result.incidentData,
-                title: `${result.incidentData.title} (Imported)`
+                title: ${result.incidentData.title} (Imported)
             };
             importIncidentMutation.mutate(importedData)
         } else {
@@ -513,7 +530,7 @@ export default function IncidentsPage() {
             <div className="mb-4 flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-accent" />
-                <h2 className="text-sm font-semibold">Active Incidents</h2>
+                <h2 className="text-sm font-semibold">Active Incidents</h2>     
               </div>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -546,16 +563,12 @@ export default function IncidentsPage() {
                     key={incident.id}
                     type="button"
                     onClick={() => setSelectedIncidentId(incident.id)}
-                    className={`w-full rounded-lg border p-3 text-left transition hover:bg-accent/50 ${
-                      selectedIncidentId === incident.id
-                        ? "border-primary/50 bg-accent"
-                        : "border-border"
-                    }`}
+                    className={w-full rounded-lg border p-3 text-left transition hover:bg-accent/50 }
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2">   
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{incident.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 text-xs text-muted-foreground">      
                           Started {formatDateTime(incident.startedAt)}
                         </p>
                       </div>
@@ -590,11 +603,11 @@ export default function IncidentsPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {selectedIncident
                       ? selectedIncident.description || "No description provided."
-                      : "Choose an incident to review timeline activity."}
+                      : "Choose an incident to review timeline activity."}      
                   </p>
                 </div>
                 {selectedIncident && (
-                  <div className="flex flex-col items-end gap-2 text-sm">
+                  <div className="flex flex-col items-end gap-2 text-sm">       
                     <Badge variant={STATUS_BADGE[selectedIncident.status] || "secondary"} className="capitalize">
                       {selectedIncident.status}
                     </Badge>
@@ -610,17 +623,17 @@ export default function IncidentsPage() {
               </div>
               <div className="mt-6">
                 {eventsLoading ? (
-                  <div className="flex items-center justify-center py-10">
+                  <div className="flex items-center justify-center py-10">      
                     <Spinner className="h-6 w-6" />
                   </div>
                 ) : timelineEvents.length === 0 ? (
                   <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                    No timeline events yet. Capture the first event below.
+                    No timeline events yet. Capture the first event below.      
                   </div>
                 ) : (
                   <div className="space-y-2">
                     {timelineEvents.map((event) => (
-                      <TimelineEventCard key={event.id} event={event} />
+                      <TimelineEventCard key={event.id} event={event} />        
                     ))}
                   </div>
                 )}
@@ -665,7 +678,7 @@ export default function IncidentsPage() {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="event-occurred">Occurred at</Label>
+                      <Label htmlFor="event-occurred">Occurred at</Label>       
                       <Input
                         id="event-occurred"
                         type="datetime-local"
@@ -692,7 +705,7 @@ export default function IncidentsPage() {
                     <Label htmlFor="event-details">Details</Label>
                     <Textarea
                       id="event-details"
-                      placeholder="Add context, impact, or mitigation details"
+                      placeholder="Add context, impact, or mitigation details"  
                       value={eventForm.details}
                       onChange={(event) =>
                         setEventForm((prev) => ({ ...prev, details: event.target.value }))
@@ -721,7 +734,7 @@ export default function IncidentsPage() {
           <DialogHeader>
             <DialogTitle>New Incident</DialogTitle>
             <DialogDescription>
-              Start tracking an incident so the timeline captures key events.
+              Start tracking an incident so the timeline captures key events.   
             </DialogDescription>
           </DialogHeader>
           <form
@@ -784,7 +797,7 @@ export default function IncidentsPage() {
                   }
                 >
                   {SEVERITY_OPTIONS.map((severity) => (
-                    <option key={severity.value} value={severity.value}>
+                    <option key={severity.value} value={severity.value}>        
                       {severity.label}
                     </option>
                   ))}
