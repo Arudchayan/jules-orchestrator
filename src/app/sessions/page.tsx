@@ -10,7 +10,7 @@ import {
   Trash2,
 } from "lucide-react"
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
@@ -18,7 +18,6 @@ import { EmptyState } from "@/components/empty-state"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { OnboardingTour, type OnboardingStep } from "@/components/onboarding-tour"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -89,8 +88,18 @@ const sessionsTourSteps: OnboardingStep[] = [
 ]
 
 export default function SessionsPage() {
-  const client = getJulesClient()
-  const hasConfiguredApiKey = hasApiKey()
+  const hasConfiguredApiKey = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("storage", onStoreChange)
+      return () => window.removeEventListener("storage", onStoreChange)
+    },
+    () => hasApiKey(),
+    () => false,
+  )
+  const client = useMemo(
+    () => (hasConfiguredApiKey ? getJulesClient() : null),
+    [hasConfiguredApiKey],
+  )
   const [filter, setFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
   const [groupByRepo, setGroupByRepo] = useState(false)
@@ -105,6 +114,11 @@ export default function SessionsPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const isMobile = useIsMobile()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     if (isMobile && groupByRepo) {
@@ -252,6 +266,12 @@ export default function SessionsPage() {
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
   const activeSessionsCount = filteredSessions.filter((session) => ACTIVE_STATES.has(session.state)).length
+  const awaitingReviewCount = filteredSessions.filter(
+    (session) =>
+      session.state === "AWAITING_PLAN_APPROVAL" ||
+      session.state === "AWAITING_USER_FEEDBACK",
+  ).length
+  const failedSessionsCount = filteredSessions.filter((session) => session.state === "FAILED").length
 
   const handleLoadMore = async () => {
     if (!client || !pagination.nextPageToken) return
@@ -279,20 +299,19 @@ export default function SessionsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-0">
+    <div className="flex flex-col gap-6">
       <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
-      <PageHeader title="Sessions" description="Manage your Jules coding sessions">
-        <Button asChild data-tour="sessions-new">
+      <PageHeader
+        title="Sessions"
+        eyebrow="Delivery"
+        description="A clearer review surface for active runs, completed work, and the sessions that still need human attention."
+      >
+        <Button asChild className="rounded-xl" data-tour="sessions-new">
           <Link href="/sessions/new">
             <Plus className="mr-2 h-4 w-4" /> New Session
           </Link>
         </Button>
       </PageHeader>
-      <AssistantPanel
-        title="Sessions Assistant"
-        description="Get quick summaries and suggestions on your active work."
-        contextLabel="Sessions"
-      />
 
       {isError && (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
@@ -307,70 +326,120 @@ export default function SessionsPage() {
         </div>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-        <div className="relative" data-tour="sessions-search">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search sessions..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 w-full md:w-[300px]"
-            aria-label="Search sessions"
-          />
-        </div>
-        <div className="rounded-lg border bg-card/70 p-3">
-          <div className="mb-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-            <div>
-              <span className="font-medium text-foreground">{filteredSessions.length}</span> total sessions
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+        <section className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-5 shadow-sm shadow-black/5 md:p-6">
+          <div className="space-y-5">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-2xl space-y-2">
+                <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  Review queue
+                </span>
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+                  Search quickly, isolate active work, and surface runs that need human review.
+                </h2>
+                <p className="text-sm leading-7 text-muted-foreground md:text-base">
+                  The sessions surface is tuned for triage first: filter fast, scan status clearly, then jump into detail only when a run actually needs attention.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Visible</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{filteredSessions.length}</p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Active</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{activeSessionsCount}</p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Needs review</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{awaitingReviewCount}</p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Failed</p>
+                  <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{failedSessionsCount}</p>
+                </div>
+              </div>
             </div>
-            <div className="text-right">
-              <span className="font-medium text-foreground">{activeSessionsCount}</span> active now
-            </div>
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-wrap">
-            <Button
-              variant={groupByRepo ? "default" : "outline"}
-              size="sm"
-              onClick={() => setGroupByRepo((prev) => !prev)}
-              aria-pressed={groupByRepo}
-              disabled={isMobile}
-              className="shrink-0"
-            >
-              {isMobile ? "Group by Repo (desktop)" : groupByRepo ? "Grouped by Repo" : "Group by Repo"}
-            </Button>
-            <div className="flex items-center gap-2 shrink-0" data-tour="sessions-filters">
-              {filterOptions.map((option) => (
+
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+              <div className="relative" data-tour="sessions-search">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search by title, prompt, or repository"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-11 rounded-2xl border-border/80 bg-background/85 pl-10 shadow-sm shadow-black/5"
+                  aria-label="Search sessions"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2" data-tour="sessions-filters">
+                {filterOptions.map((option) => (
+                  <Button
+                    key={option.value}
+                    variant={filter === option.value ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setFilter(option.value)}
+                    aria-pressed={filter === option.value}
+                    className="rounded-full px-4"
+                  >
+                    {option.label}
+                  </Button>
+                ))}
                 <Button
-                  key={option.value}
-                  variant={filter === option.value ? "default" : "outline"}
+                  variant={groupByRepo ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setFilter(option.value)}
-                  aria-pressed={filter === option.value}
-                  className="shrink-0"
+                  onClick={() => setGroupByRepo((prev) => !prev)}
+                  aria-pressed={groupByRepo}
+                  disabled={isMobile}
+                  className="rounded-full px-4"
                 >
-                  {option.label}
+                  {isMobile ? "Repo groups on desktop" : groupByRepo ? "Grouped by repo" : "Group by repo"}
                 </Button>
-              ))}
+              </div>
             </div>
           </div>
-        </div>
+        </section>
+
+        <AssistantPanel
+          title="Sessions assistant"
+          description="Generate a quick read on active work, explain recent activity, or prep the next follow-up before opening a session."
+          contextLabel="Sessions"
+        />
       </div>
 
-      <Card>
-        <CardHeader className="p-0" />
-        <CardContent className="p-0" data-tour="sessions-table">
+      <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5" data-tour="sessions-table">
+        <div className="flex flex-col gap-3 border-b border-border/70 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Session inventory
+            </p>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Current session activity</h2>
+            <p className="text-sm leading-6 text-muted-foreground">
+              Review live work, completed runs, and follow-up actions in one place.
+            </p>
+          </div>
+          {(search || filter !== "all") && (
+            <Button variant="outline" className="rounded-xl" onClick={() => { setSearch(""); setFilter("all") }}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+
+        <div className="p-3 md:p-4">
           {isLoading ? (
             <div className="flex h-[300px] items-center justify-center">
               <Spinner />
             </div>
           ) : filteredSessions.length > 0 ? (
             groupByRepo ? (
-              <div className="flex flex-col gap-4 p-4">
+              <div className="flex flex-col gap-4 p-1 md:p-2">
                 {groupedSessions.map(([repoLabel, sessionsForRepo]) => (
-                  <div key={repoLabel} className="rounded-lg border bg-background">
-                    <div className="flex items-center justify-between border-b px-4 py-3">
+                  <div key={repoLabel} className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-background/80 shadow-sm shadow-black/5">
+                    <div className="flex items-center justify-between border-b border-border/70 px-4 py-4">
                       <div>
-                        <h3 className="text-sm font-semibold">{repoLabel}</h3>
+                        <h3 className="text-base font-semibold tracking-tight text-foreground">{repoLabel}</h3>
                         <p className="text-xs text-muted-foreground">
                           {sessionsForRepo.length} session
                           {sessionsForRepo.length === 1 ? "" : "s"}
@@ -379,6 +448,7 @@ export default function SessionsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="rounded-xl"
                         onClick={() => setSearch(repoLabel === "Unknown repository" ? "" : repoLabel)}
                       >
                         Filter
@@ -396,10 +466,7 @@ export default function SessionsPage() {
                       </TableHeader>
                       <TableBody>
                         {sessionsForRepo.map((session) => (
-                          <TableRow
-                            key={getSessionId(session)}
-                            className="hover:bg-muted/50 transition-colors"
-                          >
+                          <TableRow key={getSessionId(session)} className="border-border/70 transition-colors hover:bg-muted/30">
                             <TableCell className="font-mono text-xs text-muted-foreground">
                               {getSessionId(session).substring(0, 8)}
                             </TableCell>
@@ -427,7 +494,7 @@ export default function SessionsPage() {
                             <TableCell className="text-right">
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon">
+                                  <Button variant="ghost" size="icon" className="rounded-xl">
                                     <MoreHorizontal className="h-4 w-4" />
                                     <span className="sr-only">Actions</span>
                                   </Button>
@@ -456,26 +523,31 @@ export default function SessionsPage() {
                 ))}
               </div>
             ) : (
-            isMobile ? (
-              <div className="flex flex-col gap-2 p-3">
+            mounted && isMobile ? (
+              <div className="flex flex-col gap-3 p-1">
                 {filteredSessions.map((session) => (
                   <div
                     key={getSessionId(session)}
-                    className="flex items-start gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+                    className="flex items-start gap-3 rounded-[1.5rem] border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5 transition-colors hover:bg-muted/35"
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className="inline-flex rounded-full border border-border/70 bg-muted/50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                          {getRepoLabel(session)}
+                        </span>
+                      </div>
                       <Link
                         href={`/sessions/${getSessionId(session)}`}
                         className="hover:underline"
                       >
-                        <p className="font-medium text-sm truncate">
+                        <p className="truncate text-sm font-medium">
                           {session.title || "Untitled Session"}
                         </p>
                       </Link>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {session.prompt}
                       </p>
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="mt-2 flex items-center gap-2">
                         <SessionStatus state={session.state} />
                         <span className="text-[10px] text-muted-foreground">
                           {dateFormatter.format(session._createTimeMs)}
@@ -484,7 +556,7 @@ export default function SessionsPage() {
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="shrink-0 h-11 w-11">
+                        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-xl">
                           <MoreHorizontal className="h-4 w-4" />
                           <span className="sr-only">Actions</span>
                         </Button>
@@ -510,9 +582,10 @@ export default function SessionsPage() {
             ) : (
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="border-border/70">
                   <TableHead className="w-[100px]">ID</TableHead>
-                  <TableHead>Title</TableHead>
+                  <TableHead>Session</TableHead>
+                  <TableHead>Repository</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Created</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -520,7 +593,7 @@ export default function SessionsPage() {
               </TableHeader>
               <TableBody>
                 {filteredSessions.map((session: Session & { _searchIndex: string; _createTimeMs: number }) => (
-                  <TableRow key={getSessionId(session)} className="hover:bg-muted/50 transition-colors">
+                  <TableRow key={getSessionId(session)} className="border-border/70 transition-colors hover:bg-muted/30">
                     <TableCell className="font-mono text-xs text-muted-foreground">
                        {getSessionId(session).substring(0, 8)}
                     </TableCell>
@@ -534,6 +607,9 @@ export default function SessionsPage() {
                         </span>
                       </div>
                     </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {getRepoLabel(session)}
+                    </TableCell>
                     <TableCell>
                       <SessionStatus state={session.state} />
                     </TableCell>
@@ -543,7 +619,7 @@ export default function SessionsPage() {
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <Button variant="ghost" size="icon" className="rounded-xl">
                             <MoreHorizontal className="h-4 w-4" />
                             <span className="sr-only">Actions</span>
                           </Button>
@@ -608,11 +684,11 @@ export default function SessionsPage() {
                   </Button>
                 )
               }
-              className="border-none shadow-none"
+              className="min-h-[280px] border-none bg-transparent shadow-none"
             />
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {filteredSessions.length > 0 && pagination.nextPageToken && (
          <div className="flex justify-center pt-2">

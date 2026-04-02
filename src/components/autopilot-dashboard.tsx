@@ -49,9 +49,9 @@ function AutopilotLogs() {
   const logs = useAutopilotStore((state) => state.logs);
 
   return (
-    <Card className="h-full bg-background text-foreground border-border/80 flex flex-col">
-      <CardHeader className="py-3 border-b border-border">
-        <CardTitle className="text-xs font-mono flex items-center gap-2">
+    <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 text-foreground shadow-sm shadow-black/5">
+      <CardHeader className="border-b border-border/70 py-4">
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <Terminal className="h-3 w-3" />
           System Logs
         </CardTitle>
@@ -214,10 +214,10 @@ export function AutopilotDashboard() {
   };
 
   return (
-    <div className="flex flex-col lg:grid lg:grid-cols-7 gap-6 min-h-[calc(100vh-120px)] lg:h-[calc(100vh-120px)]">
+    <div className="flex min-h-[calc(100vh-160px)] flex-col gap-6 lg:grid lg:h-[calc(100vh-160px)] lg:grid-cols-7">
       {/* Left Column: Configuration & Status */}
-      <div className="flex flex-col gap-6 lg:col-span-2 space-y-0">
-        <Card className={isActive ? "border-primary/50 bg-primary/5" : ""}>
+      <div className="flex flex-col gap-6 space-y-0 lg:col-span-2">
+        <Card className={`rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5 ${isActive ? "border-primary/35 bg-primary/5" : ""}`}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Bot className="h-5 w-5" />
@@ -305,7 +305,7 @@ export function AutopilotDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                     <Settings2 className="h-4 w-4" />
@@ -457,7 +457,7 @@ export function AutopilotDashboard() {
       <div className="lg:col-span-5 h-full flex flex-col gap-6 min-h-[500px]">
         <Tabs defaultValue="queue" className="flex-1 flex flex-col">
             <div className="flex items-center justify-between pb-4">
-                <TabsList>
+                <TabsList className="h-11 rounded-full border border-border/70 bg-card/75 p-1 shadow-sm shadow-black/5">
                     <TabsTrigger value="queue">Task Queue ({queue.length})</TabsTrigger>
                     <TabsTrigger value="logs">Live Logs</TabsTrigger>
                     <TabsTrigger value="history">History</TabsTrigger>
@@ -470,7 +470,7 @@ export function AutopilotDashboard() {
             </div>
 
             <TabsContent value="queue" className="flex-1 min-h-0">
-                <Card className="h-full flex flex-col">
+                <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
                     <CardHeader className="py-4">
                         <CardTitle className="text-sm font-medium">Upcoming Tasks</CardTitle>
                     </CardHeader>
@@ -485,7 +485,7 @@ export function AutopilotDashboard() {
                             ) : (
                                 <div className="divide-y">
                                     {queue.map((task, i) => (
-                                        <div key={task.id} className="p-4 hover:bg-muted/50 transition-colors">
+                                        <div key={task.id} className="p-4 transition-colors hover:bg-muted/35">
                                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                                                 <div className="space-y-1 min-w-0">
                                                     <div className="flex items-center gap-2">
@@ -551,7 +551,7 @@ export function AutopilotDashboard() {
             </TabsContent>
 
             <TabsContent value="history" className="flex-1 min-h-0">
-                <Card className="h-full flex flex-col">
+                <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
                     <CardContent className="flex-1 p-0 min-h-0">
                          <ScrollArea className="h-full">
                             {history.length === 0 ? (

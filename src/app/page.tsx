@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   GitPullRequest,
   Play,
+  Sparkles,
   XCircle,
   Zap,
 } from "lucide-react"
@@ -19,7 +20,7 @@ import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -56,22 +57,30 @@ function MetricCard({
   value,
   icon: Icon,
   description,
+  className,
 }: {
   title: string
   value: string | number
   icon: React.ElementType
   description?: string
+  className?: string
 }) {
   return (
-    <Card className="border-border/70 bg-card/80 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-3 md:p-6">
-        <CardTitle className="text-xs md:text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-3.5 w-3.5 md:h-4 md:w-4 text-muted-foreground" />
+    <Card className={`border-border/70 bg-card/85 shadow-sm shadow-black/5 transition-all hover:-translate-y-0.5 hover:shadow-md ${className ?? ""}`}>
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 md:p-5 md:pb-3">
+        <div className="space-y-1">
+          <CardTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            {title}
+          </CardTitle>
+        </div>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm shadow-black/5">
+          <Icon className="h-4 w-4" />
+        </span>
       </CardHeader>
-      <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
-        <div className="text-xl md:text-2xl font-bold">{value}</div>
+      <CardContent className="space-y-2 p-4 pt-0 md:p-5 md:pt-0">
+        <div className="text-2xl font-semibold tracking-tight md:text-3xl">{value}</div>
         {description && (
-          <p className="text-[10px] md:text-xs text-muted-foreground">{description}</p>
+          <p className="text-xs leading-5 text-muted-foreground md:text-sm">{description}</p>
         )}
       </CardContent>
     </Card>
@@ -80,17 +89,20 @@ function MetricCard({
 
 function NoApiKeyState() {
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center rounded-2xl border bg-card/70 p-8 text-center shadow-sm space-y-4 animate-in fade-in-50">
-      <div className="rounded-full bg-muted p-4">
+    <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center rounded-[2rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-8 text-center shadow-sm shadow-black/5 animate-in fade-in-50">
+      <div className="rounded-2xl border border-border/80 bg-muted/60 p-4 shadow-sm shadow-black/5">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
-      <div>
-        <h1 className="text-2xl font-bold">Connect your Jules account</h1>
-        <p className="text-muted-foreground max-w-md mt-2">
+      <div className="mt-6 space-y-3">
+        <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Setup required
+        </span>
+        <h1 className="text-3xl font-semibold tracking-tight">Connect your Jules account</h1>
+        <p className="mx-auto max-w-xl text-base leading-7 text-muted-foreground">
           Add your Jules API key to unlock dashboards, sessions, workflows, and automation controls.
         </p>
       </div>
-      <Button asChild size="lg">
+      <Button asChild size="lg" className="mt-8 rounded-xl px-6">
         <Link href="/settings">Configure API Key</Link>
       </Button>
     </div>
@@ -150,11 +162,6 @@ function DashboardContent() {
 
     return (
         <div className="flex flex-col gap-6">
-            <AssistantPanel
-                title="Assistant Panel"
-                description="Stay on top of key activity with quick summaries and suggestions."
-                contextLabel="Dashboard"
-            />
             {isError && (
                 <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
                     <div className="flex items-center gap-2 font-medium">
@@ -166,34 +173,72 @@ function DashboardContent() {
                 </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-                <MetricCard
-                    title="Active Sessions"
-                    value={activeCount}
-                    icon={Zap}
-                    description="Currently running"
-                />
-                <MetricCard
-                    title="Completed"
-                    value={completedCount}
-                    icon={CheckCircle2}
-                    description="Last 7 days"
-                />
-                <MetricCard
-                    title="Failed"
-                    value={failedCount}
-                    icon={XCircle}
-                    description="Last 7 days"
-                />
-                <MetricCard
-                    title="PRs Created"
-                    value={prsCreatedCount}
-                    icon={GitPullRequest}
-                    description="Total contributions"
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+                <section className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-5 shadow-sm shadow-black/5 md:p-6">
+                    <div className="max-w-2xl space-y-3">
+                        <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            Operational snapshot
+                        </span>
+                        <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+                            Track what is running now, what shipped cleanly, and where automation needs attention.
+                        </h2>
+                        <p className="text-sm leading-7 text-muted-foreground md:text-base">
+                            Session activity refreshes automatically so the team can scan throughput, failure pressure, and output momentum without diving into each run.
+                        </p>
+                    </div>
+
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <MetricCard
+                            title="Active Sessions"
+                            value={activeCount}
+                            icon={Zap}
+                            description="Currently running across the workspace"
+                            className="xl:col-span-2"
+                        />
+                        <MetricCard
+                            title="Completed"
+                            value={completedCount}
+                            icon={CheckCircle2}
+                            description="Successful runs in the last 7 days"
+                        />
+                        <MetricCard
+                            title="PRs Created"
+                            value={prsCreatedCount}
+                            icon={GitPullRequest}
+                            description="Pull requests opened from sessions"
+                        />
+                        <MetricCard
+                            title="Failed"
+                            value={failedCount}
+                            icon={XCircle}
+                            description="Runs that need follow-up or retries"
+                            className="sm:col-span-2 xl:col-span-1"
+                        />
+                        <div className="rounded-[1.5rem] border border-border/70 bg-muted/40 p-4 shadow-sm shadow-black/5 sm:col-span-2 xl:col-span-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium text-foreground">Recent session flow</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Use the charts below to spot approval bottlenecks, delivery slowdowns, or rising failure clusters.
+                                    </p>
+                                </div>
+                                <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/85 px-3 py-1.5 text-xs text-muted-foreground shadow-sm shadow-black/5">
+                                    <Sparkles className="h-3.5 w-3.5 text-primary" />
+                                    Auto-refresh every 30 seconds
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <AssistantPanel
+                    title="Assistant panel"
+                    description="Stay on top of the busiest work with quick summaries, explanations, and next-step prompts."
+                    contextLabel="Dashboard"
                 />
             </div>
 
-            <div className="grid gap-3 md:gap-4 grid-cols-1 lg:grid-cols-7">
+            <div className="grid gap-4 lg:grid-cols-7">
                 <div className="lg:col-span-4">
                     <SessionsOverTimeChart
                         data={sessionChartData.overTime}
@@ -205,19 +250,22 @@ function DashboardContent() {
                 </div>
             </div>
 
-            <Card className="border-border/70">
-                <CardHeader>
-                    <div className="flex items-center justify-between gap-3">
-                      <CardTitle>Recent Activity</CardTitle>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href="/sessions">View all</Link>
-                      </Button>
+            <section className="rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5">
+                <div className="flex flex-col gap-4 border-b border-border/70 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6">
+                    <div className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                            Recent activity
+                        </p>
+                        <h2 className="text-xl font-semibold tracking-tight text-foreground">Latest automation sessions</h2>
+                        <p className="text-sm leading-6 text-muted-foreground">
+                            Keep an eye on the most recent runs before jumping into deeper session detail.
+                        </p>
                     </div>
-                    <CardDescription>
-                        Your recent automation sessions.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+                    <Button variant="outline" size="sm" asChild className="rounded-xl">
+                      <Link href="/sessions">View all</Link>
+                    </Button>
+                </div>
+                <div className="px-3 py-3 md:px-4 md:py-4">
                     {isLoading ? (
                         <div className="flex h-[200px] items-center justify-center">
                             <Spinner />
@@ -229,7 +277,7 @@ function DashboardContent() {
                                     <Link
                                         key={getSessionId(session)}
                                         href={`/sessions/${getSessionId(session)}`}
-                                        className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted/50 transition-colors"
+                                        className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/70 p-4 shadow-sm shadow-black/5 transition-colors hover:bg-muted/40"
                                     >
                                         <div className="flex-1 min-w-0">
                                             <p className="font-medium text-sm truncate">
@@ -246,19 +294,19 @@ function DashboardContent() {
                             <div className="hidden sm:block">
                                 <Table>
                                 <TableHeader>
-                                    <TableRow>
+                                    <TableRow className="border-border/70">
                                         <TableHead className="w-[100px]">ID</TableHead>
                                         <TableHead>Title</TableHead>
                                         <TableHead>Status</TableHead>
                                         <TableHead className="text-right">Created</TableHead>
                                     </TableRow>
                                 </TableHeader>
-                                <TableBody>
-                                    {sessions.slice(0, 5).map((session) => (
-                                        <TableRow key={getSessionId(session)}>
-                                            <TableCell className="font-mono text-xs text-muted-foreground">
-                                                {getSessionId(session).substring(0, 8)}
-                                            </TableCell>
+                                    <TableBody>
+                                        {sessions.slice(0, 5).map((session) => (
+                                            <TableRow key={getSessionId(session)} className="border-border/70 hover:bg-muted/30">
+                                                <TableCell className="font-mono text-xs text-muted-foreground">
+                                                    {getSessionId(session).substring(0, 8)}
+                                                </TableCell>
                                             <TableCell className="font-medium">
                                                 <Link href={`/sessions/${getSessionId(session)}`} className="hover:underline">
                                                     {session.title || "Untitled Session"}
@@ -277,12 +325,12 @@ function DashboardContent() {
                             </div>
                         </>
                     ) : (
-                        <div className="flex h-[100px] items-center justify-center text-muted-foreground">
+                        <div className="flex h-[120px] items-center justify-center text-sm text-muted-foreground">
                             No sessions found.
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </div>
+            </section>
         </div>
     )
 }
@@ -302,12 +350,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-0">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Dashboard"
-        description="Overview of your automation activity."
+        eyebrow="Overview"
+        description="A clearer command surface for active delivery, automation health, and recent work across the workspace."
       >
-        <Button asChild>
+        <Button asChild className="rounded-xl">
           <Link href="/sessions/new">
             <Play className="mr-2 h-4 w-4" /> New Session
           </Link>
@@ -315,7 +364,7 @@ export default function DashboardPage() {
       </PageHeader>
 
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
+        <TabsList className="grid h-11 w-full max-w-md grid-cols-2 rounded-full border border-border/70 bg-card/75 p-1 shadow-sm shadow-black/5">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="autopilot">Autopilot</TabsTrigger>
         </TabsList>

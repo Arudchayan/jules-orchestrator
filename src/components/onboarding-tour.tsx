@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { ArrowRight, Sparkles, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,7 +23,7 @@ type TooltipPosition = {
   left: number
 }
 
-const TOOLTIP_WIDTH = 320
+const TOOLTIP_WIDTH = 340
 const TOOLTIP_PADDING = 16
 
 const getStorageValue = (key: string) => {
@@ -124,10 +125,9 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none">
-      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />
       {targetRect ? (
         <div
-          className="absolute rounded-lg ring-2 ring-primary"
+          className="absolute rounded-2xl border border-primary/40 bg-primary/5 shadow-[0_0_0_9999px_hsl(var(--background)/0.22)] ring-1 ring-primary/50 transition-all duration-300"
           style={{
             top: targetRect.top - 6,
             left: targetRect.left - 6,
@@ -135,24 +135,49 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
             height: targetRect.height + 12,
           }}
         />
-      ) : (
-        <div className="absolute inset-0 bg-background/40" />
-      )}
+      ) : null}
 
       <Card
-        className="absolute w-[320px] shadow-xl pointer-events-auto"
+        className="pointer-events-auto absolute w-[340px] max-w-[calc(100vw-2rem)] rounded-3xl border border-border/80 bg-card/95 shadow-2xl shadow-black/15"
         style={{ top: tooltipPosition.top, left: tooltipPosition.left }}
       >
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-base">{currentStep.title}</CardTitle>
-          <p className="text-sm text-muted-foreground">{currentStep.description}</p>
+        <CardHeader className="space-y-3 pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <Sparkles className="h-3.5 w-3.5" />
+                Quick tour
+              </span>
+              <CardTitle className="text-base leading-6">{currentStep.title}</CardTitle>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 rounded-full"
+              onClick={handleClose}
+              aria-label="Close onboarding tour"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <p className="text-sm leading-6 text-muted-foreground">{currentStep.description}</p>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-muted-foreground">
-            Step {currentIndex + 1} of {steps.length}
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>
+              Step {currentIndex + 1} of {steps.length}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {steps.map((step, index) => (
+                <span
+                  key={step.id}
+                  className={index === currentIndex ? "h-1.5 w-5 rounded-full bg-primary" : "h-1.5 w-1.5 rounded-full bg-border"}
+                />
+              ))}
+            </div>
           </div>
         </CardContent>
-        <CardFooter className="flex items-center justify-between gap-2">
+        <CardFooter className="flex items-center justify-between gap-2 border-t border-border/70 pt-4">
           <Button variant="ghost" size="sm" onClick={handleClose}>
             Skip tour
           </Button>
@@ -167,6 +192,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
             </Button>
             <Button
               size="sm"
+              className="gap-1.5"
               onClick={() => {
                 if (isLastStep) {
                   handleClose()
@@ -176,6 +202,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
               }}
             >
               {isLastStep ? "Done" : "Next"}
+              {!isLastStep && <ArrowRight className="h-3.5 w-3.5" />}
             </Button>
           </div>
         </CardFooter>

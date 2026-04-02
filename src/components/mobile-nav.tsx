@@ -38,8 +38,8 @@ export function MobileNav() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden pb-[env(safe-area-inset-bottom)]">
-      <div className="flex items-center justify-around h-16">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:hidden">
+      <div className="mx-auto flex h-16 max-w-screen-sm items-center rounded-[1.35rem] border border-border/80 bg-background/94 px-1.5 shadow-[0_10px_35px_-18px_rgba(15,23,42,0.45)] backdrop-blur supports-[backdrop-filter]:bg-background/82">
         {visibleNav.map((item) => {
           const active = isActive(item.href)
           return (
@@ -49,9 +49,9 @@ export function MobileNav() {
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 transition-colors",
+                "flex h-full min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-all",
                 active
-                  ? "text-primary"
+                  ? "bg-accent text-foreground shadow-sm shadow-black/5"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -70,7 +70,10 @@ export function MobileNav() {
           onClick={toggleSidebar}
           aria-label="More navigation"
           aria-expanded={openMobile}
-          className="flex flex-col items-center justify-center gap-1 flex-1 h-full min-h-[44px] min-w-0 px-1 text-muted-foreground hover:text-foreground transition-colors"
+          className={cn(
+            "flex h-full min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-muted-foreground transition-all hover:text-foreground",
+            openMobile && "bg-accent text-foreground shadow-sm shadow-black/5",
+          )}
         >
           <Menu className="h-5 w-5 shrink-0" />
           <span className="text-xs leading-none font-medium">More</span>

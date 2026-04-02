@@ -77,117 +77,128 @@ export const WorkflowCard = memo(function WorkflowCard({
       : "secondary"
 
   return (
-    <Card className="group hover:border-primary/50 transition-all overflow-hidden">
+    <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
       <CardContent className="p-0">
         {runStatus?.message && (
           <div
-            className={`px-5 py-3 text-sm border-b ${
+            className={`border-b px-5 py-3 text-sm ${
               runStatus.state === "error"
-                ? "border-destructive/30 text-destructive bg-destructive/10"
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
                 : runStatus.state === "success"
-                ? "border-primary/30 text-primary bg-primary/10"
-                : "border-border text-muted-foreground bg-muted/5"
+                ? "border-primary/25 bg-primary/10 text-primary"
+                : "border-border text-muted-foreground bg-muted/10"
             }`}
           >
             {runStatus.message}
           </div>
         )}
-        <div className="p-5 flex flex-col sm:flex-row items-start justify-between gap-4">
-          <div className="flex items-center gap-3 w-full">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-              <GitBranch className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-medium">{workflow.name}</h3>
-                <Badge variant={statusVariant}>
-                  {status === "idle" ? "Idle" : status}
-                </Badge>
+        <div className="flex flex-col gap-5 p-5 md:p-6">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+            <div className="flex w-full items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm shadow-black/5">
+                <GitBranch className="h-5 w-5" />
               </div>
-              <p className="text-sm text-muted-foreground">
-                {workflow.steps.length} steps
-                {runState?.lastRunAt
-                  ? ` · Last run ${timeFormatter.format(new Date(runState.lastRunAt))}`
-                  : ""}
-              </p>
-              {runState?.lastNotification && (
-                <p className="text-xs text-muted-foreground/80">
-                  Notification: {runState.lastNotification}
-                </p>
-              )}
-              {runState?.lastSessionId && (
-                <p className="text-xs text-muted-foreground/80">
-                  Session: {runState.lastSessionId}
-                </p>
-              )}
-              {runState?.error && (
-                <p className="text-xs text-destructive">{runState.error}</p>
-              )}
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="border-border/70 bg-muted/45 text-muted-foreground">
+                    {workflow.steps.length} {workflow.steps.length === 1 ? "step" : "steps"}
+                  </Badge>
+                  <Badge variant={statusVariant} className="capitalize">
+                    {status === "idle" ? "Idle" : status}
+                  </Badge>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-semibold tracking-tight text-foreground">{workflow.name}</h3>
+                  {workflow.description ? (
+                    <p className="max-w-3xl text-sm leading-6 text-muted-foreground md:text-base">
+                      {workflow.description}
+                    </p>
+                  ) : (
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      Add a description so collaborators can understand what this workflow automates before opening the editor.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground md:text-sm">
+                  {runState?.lastRunAt ? (
+                    <span>Last run {timeFormatter.format(new Date(runState.lastRunAt))}</span>
+                  ) : (
+                    <span>No recent run yet</span>
+                  )}
+                  {runState?.lastNotification && <span>Notification: {runState.lastNotification}</span>}
+                  {runState?.lastSessionId && <span>Session: {runState.lastSessionId}</span>}
+                  {runState?.error && <span className="text-destructive">{runState.error}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex w-full flex-wrap gap-2 xl:w-auto xl:justify-end">
+              <Button
+                size="sm"
+                className="h-11 rounded-xl px-4"
+                aria-label="Run workflow"
+                onClick={() => onRun(workflow.id)}
+                disabled={runStatus?.state === "running"}
+              >
+                {runStatus?.state === "running" ? (
+                  <Spinner className="mr-2 h-4 w-4" />
+                ) : (
+                  <Play className="mr-2 h-4 w-4" />
+                )}
+                {runStatus?.state === "running" ? "Running..." : "Run workflow"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-11 rounded-xl px-4"
+                aria-label="Simulate workflow"
+                onClick={() => onSimulate(workflow)}
+              >
+                <Sparkles className="mr-2 h-4 w-4" />
+                Simulate
+              </Button>
+              <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4" aria-label="Open visual editor">
+                <Link href={`/workflows/${workflow.id}`}>
+                  <Settings2 className="mr-2 h-4 w-4" />
+                  Visual editor
+                </Link>
+              </Button>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground shrink-0"
+              className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
               aria-label="Export workflow"
               onClick={() => onExport(workflow)}
             >
-              <Download className="h-5 w-5 sm:h-4 sm:w-4" />
+              <Download className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground shrink-0"
+              className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
               aria-label="Duplicate workflow"
               onClick={() => onDuplicate(workflow)}
             >
-              <Copy className="h-5 w-5 sm:h-4 sm:w-4" />
+              <Copy className="h-4 w-4" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 sm:h-9 sm:w-9 text-destructive hover:text-destructive shrink-0"
+              className="h-10 w-10 rounded-xl text-destructive hover:text-destructive shrink-0"
               aria-label="Delete workflow"
               onClick={() => onDelete(workflow.id)}
             >
-              <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
-            </Button>
-            <Button asChild variant="outline" size="sm" className="h-11 sm:h-9 flex-1 sm:flex-none" aria-label="Open visual editor">
-              <Link href={`/workflows/${workflow.id}`}>
-                <Settings2 className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-                Visual Editor
-              </Link>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-11 sm:h-9 flex-1 sm:flex-none"
-              aria-label="Simulate workflow"
-              onClick={() => onSimulate(workflow)}
-            >
-              <Sparkles className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-              Simulate
-            </Button>
-            <Button
-              size="sm"
-              className="h-11 sm:h-9 flex-1 sm:flex-none"
-              aria-label="Run workflow"
-              onClick={() => onRun(workflow.id)}
-              disabled={runStatus?.state === "running"}
-            >
-              {runStatus?.state === "running" ? (
-                <Spinner className="mr-2 h-4 w-4" />
-              ) : (
-                <Play className="mr-2 h-4 w-4" />
-              )}
-              {runStatus?.state === "running" ? "Running..." : "Run"}
+              <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
         {simulatedOutput?.lines && (
-          <div className="px-5 pb-5 border-t bg-muted/10">
+          <div className="border-t border-border/70 bg-muted/10 px-5 pb-5 md:px-6">
             <div className="flex items-center justify-between py-4">
               <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Simulated Output
@@ -196,17 +207,17 @@ export const WorkflowCard = memo(function WorkflowCard({
                 {timeFormatter.format(new Date(simulatedOutput.finishedAt))}
               </span>
             </div>
-            <div className="rounded-lg border bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
               {simulatedOutput.lines.join("\n")}
             </div>
           </div>
         )}
 
         {isEditing && (
-          <div className="px-5 pb-5 border-t bg-muted/20 animate-in slide-in-from-top-4 duration-200">
+          <div className="animate-in slide-in-from-top-4 border-t border-border/70 bg-muted/20 px-5 pb-5 duration-200 md:px-6">
             <div className="flex items-center justify-between py-4">
               <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Steps</h4>
-              <Button size="sm" variant="outline" onClick={() => onAddStep(workflow.id)}>
+              <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onAddStep(workflow.id)}>
                 <Plus className="mr-2 h-3.5 w-3.5" />
                 Add Step
               </Button>
@@ -215,8 +226,8 @@ export const WorkflowCard = memo(function WorkflowCard({
             <div className="space-y-2">
               {workflow.steps.length > 0 ? (
                 workflow.steps.map((step, idx) => (
-                  <div key={step.id} className="flex items-center gap-4 p-3 rounded-lg border bg-card group/step">
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                  <div key={step.id} className="group/step flex items-center gap-4 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-sm shadow-black/5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                       {idx + 1}
                     </div>
                     <div className="flex-1">
@@ -231,26 +242,26 @@ export const WorkflowCard = memo(function WorkflowCard({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-11 w-11 sm:h-7 sm:w-7"
+                        className="h-11 w-11 rounded-xl sm:h-8 sm:w-8"
                         aria-label="Edit step"
                         onClick={() => onEditStep(workflow.id, step)}
                       >
-                        <Settings2 className="h-5 w-5 sm:h-3.5 sm:w-3.5" />
+                        <Settings2 className="h-5 w-5 sm:h-4 sm:w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-11 w-11 sm:h-7 sm:w-7 text-destructive hover:text-destructive"
+                        className="h-11 w-11 rounded-xl text-destructive hover:text-destructive sm:h-8 sm:w-8"
                         aria-label="Delete step"
                         onClick={() => onRemoveStep(workflow, step.id)}
                       >
-                        <Trash2 className="h-5 w-5 sm:h-3.5 sm:w-3.5" />
+                        <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
                       </Button>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-8 border-2 border-dashed rounded-xl">
+                <div className="rounded-2xl border border-dashed border-border/80 py-8 text-center">
                   <p className="text-sm text-muted-foreground">No steps defined yet</p>
                 </div>
               )}
