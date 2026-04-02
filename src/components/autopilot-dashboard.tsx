@@ -119,6 +119,10 @@ export function AutopilotDashboard() {
     { name: string; displayName: string }[]
   >([]);
 
+  const selectedSource = React.useMemo(() =>
+    sources.find((s) => s.name === sourceId),
+  [sources, sourceId]);
+
   // Fetch Models
   useEffect(() => {
     async function fetchModels() {
@@ -375,16 +379,15 @@ export function AutopilotDashboard() {
                 <div className="space-y-2">
                     <Label htmlFor="branch-input" className="text-sm font-medium">Branch (Optional)</Label>
                     <div className="relative">
-                        {!manualSourceMode && sources.find((s) => s.name === sourceId)?.githubRepo?.branches &&
-                        sources.find((s) => s.name === sourceId)!.githubRepo!.branches!.length > 0 ? (
+                        {!manualSourceMode && selectedSource?.githubRepo?.branches &&
+                        selectedSource.githubRepo.branches.length > 0 ? (
                             <Select value={selectedBranch} onValueChange={setSelectedBranch} disabled={isActive}>
                                 <SelectTrigger id="branch-input">
                                     <SelectValue placeholder="Select branch (default: main)" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="main">main (Default)</SelectItem>
-                                    {sources
-                                        .find((s) => s.name === sourceId)
+                                    {selectedSource
                                         ?.githubRepo?.branches?.map((b) => (
                                             <SelectItem key={b.displayName} value={b.displayName}>
                                                 {b.displayName}
