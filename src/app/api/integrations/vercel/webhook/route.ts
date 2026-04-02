@@ -1,6 +1,7 @@
 // Vercel webhook endpoint
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import crypto from "crypto";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import { decryptConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
@@ -113,51 +114,56 @@ async function POST_HANDLER(request: NextRequest) {
         const autoFixRequest = await vercelHandler.createAutoFixRequest(event);
 
         if (autoFixRequest) {
-          // Create a pending session for the auto-fix
-          const session = await prisma.session.create({
-            data: {
-              julesSessionId: `pending-vercel-${Date.now()}`,
-              title: autoFixRequest.title,
-              prompt: autoFixRequest.prompt,
-              state: "PENDING",
-              sourceId: autoFixRequest.sourceId,
-              branch: autoFixRequest.branch,
-              triggeredBy: "integration",
-              triggerSource: `vercel:deployment:${event.id}`,
-              triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
-            },
-          });
+          const sessionId = crypto.randomUUID();
 
-          // Update the integration event
-          await prisma.integrationEvent.update({
-            where: { id: integrationEvent.id },
-            data: {
-              status: "processed",
-              processedAt: new Date(),
-              sessionId: session.id,
-            },
-          });
+          await prisma.$transaction([
+            // Create a pending session for the auto-fix
+            prisma.session.create({
+              data: {
+                id: sessionId,
+                julesSessionId: `pending-vercel-${Date.now()}`,
+                title: autoFixRequest.title,
+                prompt: autoFixRequest.prompt,
+                state: "PENDING",
+                sourceId: autoFixRequest.sourceId,
+                branch: autoFixRequest.branch,
+                triggeredBy: "integration",
+                triggerSource: `vercel:deployment:${event.id}`,
+                triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
+              },
+            }),
 
-          // Log the deployment
-          await prisma.deployment.create({
-            data: {
-              watchId: watch.id,
-              externalId: event.id,
-              platform: "vercel",
-              status: "error",
-              url: event.metadata?.url,
-              branch: event.metadata?.branch,
-              commit: event.metadata?.commit,
-              errorMessage: (event.payload as { payload?: { error?: { message?: string } } })?.payload?.error?.message,
-              autoFixAttempted: true,
-              autoFixSessionId: session.id,
-            },
-          });
+            // Update the integration event
+            prisma.integrationEvent.update({
+              where: { id: integrationEvent.id },
+              data: {
+                status: "processed",
+                processedAt: new Date(),
+                sessionId: sessionId,
+              },
+            }),
+
+            // Log the deployment
+            prisma.deployment.create({
+              data: {
+                watchId: watch.id,
+                externalId: event.id,
+                platform: "vercel",
+                status: "error",
+                url: event.metadata?.url,
+                branch: event.metadata?.branch,
+                commit: event.metadata?.commit,
+                errorMessage: (event.payload as { payload?: { error?: { message?: string } } })?.payload?.error?.message,
+                autoFixAttempted: true,
+                autoFixSessionId: sessionId,
+              },
+            }),
+          ]);
 
           return NextResponse.json({
             success: true,
             message: "Auto-fix session created",
-            sessionId: session.id,
+            sessionId: sessionId,
           });
         }
       }
