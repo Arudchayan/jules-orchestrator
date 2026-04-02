@@ -76,14 +76,17 @@ async function GET_HANDLER(request: NextRequest) {
       },
     });
 
-    const totalWorkflowRuns = workflowRunGroups.reduce((acc, group) => acc + group._count.status, 0);
-
-    const workflowMetrics = {
-      total: totalWorkflowRuns,
-      completed: workflowRunGroups.find((g) => g.status === "completed")?._count.status || 0,
-      failed: workflowRunGroups.find((g) => g.status === "failed")?._count.status || 0,
-      running: workflowRunGroups.find((g) => g.status === "running")?._count.status || 0,
-    };
+    const workflowMetrics = workflowRunGroups.reduce(
+      (acc, group) => {
+        const count = group._count.status;
+        acc.total += count;
+        if (group.status === "completed") acc.completed = count;
+        else if (group.status === "failed") acc.failed = count;
+        else if (group.status === "running") acc.running = count;
+        return acc;
+      },
+      { total: 0, completed: 0, failed: 0, running: 0 }
+    );
 
     return NextResponse.json({
       period: {
