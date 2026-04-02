@@ -81,6 +81,32 @@ interface WorkflowRunOptions {
   onSessionCreated?: (session: Session) => void;
 }
 
+// Utility for cancelable sleep
+function cancelableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      return reject(new Error("Workflow aborted"));
+    }
+
+    let abortHandler: (() => void) | null = null;
+
+    const timer = setTimeout(() => {
+      if (signal && abortHandler) {
+        signal.removeEventListener("abort", abortHandler);
+      }
+      resolve();
+    }, ms);
+
+    if (signal) {
+      abortHandler = () => {
+        clearTimeout(timer);
+        reject(new Error("Workflow aborted"));
+      };
+      signal.addEventListener("abort", abortHandler, { once: true });
+    }
+  });
+}
+
 // Variable interpolation
 function interpolate(template: string, context: WorkflowContext): string {
   return template.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
@@ -336,7 +362,7 @@ async function executeApprovalStep(
     }
 
     // Wait 5 seconds before polling again
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    await cancelableSleep(5000, options.signal);
   }
 
   // Timeout
@@ -431,7 +457,7 @@ async function executeParallelStep(
 async function executeStepWithRetry(
   step: WorkflowStep,
   executor: () => Promise<unknown>,
-  _options: WorkflowRunOptions
+  options: WorkflowRunOptions
 ): Promise<unknown> {
   const config = step.config;
   const maxRetries = config.maxRetries ?? 3;
@@ -458,7 +484,7 @@ async function executeStepWithRetry(
 
       if (attempt < maxRetries) {
         const delay = calculateBackoff(attempt, baseDelay);
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        await cancelableSleep(delay, options.signal);
       }
     }
   }
