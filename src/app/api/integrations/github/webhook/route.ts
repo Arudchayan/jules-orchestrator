@@ -8,6 +8,13 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 
 
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+const ciWatchCache = new Map<string, CacheEntry<any>>();
+const CACHE_TTL = 60 * 1000; // 1 minute
+
 // POST /api/integrations/github/webhook
 async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:github:${getClientIp(request)}`, RATE_LIMITS.webhook);
@@ -135,17 +142,29 @@ async function handleCIFailure(
 ) {
   void integrationId;
   const meta = event.metadata || {};
+  const repoOwner = meta.repoOwner || "";
+  const repoName = meta.repoName || "";
 
   // Check if there's a CI watch for this repo
-  const watch = await prisma.cIWatch.findFirst({
-    where: {
-      platform: "github_actions",
-      repoOwner: meta.repoOwner || "",
-      repoName: meta.repoName || "",
-      isActive: true,
-      autoFixOnFail: true,
-    },
-  });
+  const cacheKey = `${repoOwner}/${repoName}`;
+  const now = Date.now();
+  let watch = null;
+
+  const cached = ciWatchCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    watch = cached.value;
+  } else {
+    watch = await prisma.cIWatch.findFirst({
+      where: {
+        platform: "github_actions",
+        repoOwner,
+        repoName,
+        isActive: true,
+        autoFixOnFail: true,
+      },
+    });
+    ciWatchCache.set(cacheKey, { value: watch, expiresAt: now + CACHE_TTL });
+  }
 
   if (!watch) {
     await prisma.integrationEvent.update({
