@@ -3,6 +3,12 @@ import { persist } from "zustand/middleware";
 import Cookies from "js-cookie";
 import { GeminiClient, type GeneratedTask } from "./gemini";
 import { getJulesClient, type Session } from "./jules-api";
+import {
+  pollRunningSessions,
+  handleAnalysisPhase,
+  processNextTask,
+  brainstormTasks
+} from "./autopilot-engine";
 
 const GEMINI_COOKIE_NAME = "gemini_api_key";
 const COOKIE_OPTIONS = { expires: 30, secure: true, sameSite: "strict" as const };
@@ -148,218 +154,86 @@ export const useAutopilotStore = create<AutopilotState>()(
         }
 
         try {
-          // Optimization: Fetch sessions once to use for both status updates and concurrency checking.
-          // This avoids N+1 API calls where N is the number of running tasks.
           const { sessions } = await julesClient.listSessions(50);
           const sessionMap = new Map<string, Session>(
-              sessions.map(s => [s.name, s] as [string, Session])
+            sessions.map(s => [s.name, s] as [string, Session])
           );
 
           // 0. Poll Running Sessions
-          const runningTasks = state.history.filter(t => t.status === "running");
-          if (runningTasks.length > 0) {
-            let historyUpdated = false;
-            const newHistory = [...state.history];
+          const { newHistory, historyUpdated } = await pollRunningSessions(
+            state.history,
+            sessionMap,
+            julesClient,
+            state.addLog
+          );
 
-            for (const task of runningTasks) {
-                if (!task.sessionId) continue;
-                try {
-                    const sessionId = task.sessionId.includes("/") ? task.sessionId : `sessions/${task.sessionId}`;
-
-                    // Optimization: Check if session is already in the fetched list
-                    let session = sessionMap.get(sessionId);
-
-                    // If not in the list (e.g. older than 50 sessions), fetch individually
-                    if (!session) {
-                        session = await julesClient.getSession(sessionId);
-                    }
-
-                    if (session.state === "COMPLETED") {
-                        const index = newHistory.findIndex(t => t.id === task.id);
-                        if (index !== -1) {
-                            newHistory[index] = { ...task, status: "completed" };
-                            historyUpdated = true;
-                            state.addLog(`Task completed: ${task.title}`);
-                        }
-                    } else if (session.state === "FAILED") {
-                         const index = newHistory.findIndex(t => t.id === task.id);
-                        if (index !== -1) {
-                            newHistory[index] = { ...task, status: "failed" };
-                            historyUpdated = true;
-                            state.addLog(`Task failed: ${task.title}`);
-                        }
-                    }
-                } catch (e) {
-                    console.error("Failed to poll session", task.sessionId, e);
-                }
-            }
-
-            if (historyUpdated) {
-                set({ history: newHistory });
-            }
+          if (historyUpdated) {
+            set({ history: newHistory });
           }
 
-          // 1. Check Active Sessions (Concurrency Limit)
+          // 1. Check Concurrency Limit
           const activeCount = sessions.filter(s =>
             ["QUEUED", "PLANNING", "IN_PROGRESS", "AWAITING_PLAN_APPROVAL"].includes(s.state)
           ).length;
 
-          if (activeCount >= state.maxConcurrent) {
-            return;
-          }
+          if (activeCount >= state.maxConcurrent) return;
 
-          // Resolve Source (Must be set for any operation)
-          const sourceToUse = state.sourceId;
-          if (!sourceToUse) {
-             state.addLog("Error: No repository selected. Please configure a source.");
-             set({ isActive: false });
-             return;
+          // Resolve Source
+          if (!state.sourceId) {
+            state.addLog("Error: No repository selected. Please configure a source.");
+            set({ isActive: false });
+            return;
           }
 
           const sourceContext = {
-             source: sourceToUse,
-             ...(state.selectedBranch ? { githubRepoContext: { startingBranch: state.selectedBranch } } : {})
+            source: state.sourceId,
+            ...(state.selectedBranch ? { githubRepoContext: { startingBranch: state.selectedBranch } } : {})
           };
 
-          // 2. Analysis Phase (If queue is empty, before brainstorming)
+          // 2. Analysis Phase
           if (state.queue.length === 0 && !state.repoSummary) {
-             if (!state.analysisSessionId) {
-                 // Start Analysis
-                 state.addLog("Starting repository analysis...");
-                 try {
-                     const session = await julesClient.createSession({
-                         prompt: "Perform a DEEP ANALYSIS of this repository. 1. List all files recursively (excluding node_modules). 2. Read README.md, package.json, and AGENTS.md. 3. Summarize Tech Stack, File Structure, and Key Patterns. Output a COMPREHENSIVE report.",
-                         title: "[Auto-Analysis] Repository Context",
-                         sourceContext,
-                         requirePlanApproval: false,
-                         automationMode: undefined // Default mode for analysis
-                     });
-                     set({ analysisSessionId: session.name });
-                 } catch (e) {
-                     state.addLog(`Analysis start failed: ${e}`);
-                     set({ isActive: false });
-                 }
-                 return;
-             } else {
-                 // Poll Analysis
-                 try {
-                     const sessionId = state.analysisSessionId.includes("/") ? state.analysisSessionId : `sessions/${state.analysisSessionId}`;
-                     const session = await julesClient.getSession(sessionId);
-                     if (session.state === "COMPLETED") {
-                         state.addLog("Analysis completed. Retrieving summary...");
-                         const { activities } = await julesClient.listActivities(sessionId);
-                         // Find the last agent message or useful output
-                         const lastMessage = activities
-                            .filter(a => a.agentMessaged)
-                            .sort((a, b) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
-
-                         if (lastMessage?.agentMessaged?.agentMessage) {
-                             set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });
-                             state.addLog("Repository summary acquired.");
-                         } else {
-                             // Fallback if no message found
-                             set({ repoSummary: "Analysis completed but no summary found.", analysisSessionId: null });
-                         }
-                     } else if (session.state === "FAILED") {
-                         state.addLog("Analysis failed. Proceeding without context.");
-                         set({ repoSummary: "Analysis failed.", analysisSessionId: null });
-                     }
-                     // If still running, just wait
-                     return;
-                 } catch (e) {
-                     state.addLog(`Analysis polling failed: ${e}`);
-                     return;
-                 }
-             }
+            const inAnalysis = await handleAnalysisPhase(
+              julesClient,
+              sourceContext,
+              state.analysisSessionId,
+              state.addLog,
+              set
+            );
+            if (inAnalysis) return;
           }
 
-          // 3. Check Queue
+          // 3. Process Queue
           if (state.queue.length > 0) {
-            // Process next task
-            const task = state.queue[0];
-            const remainingQueue = state.queue.slice(1);
-
-            state.addLog(`Starting task: ${task.title}`);
-
-            try {
-              // Create Session
-              const session = await julesClient.createSession({
-                prompt: task.prompt,
-                title: `[Auto] ${task.title}`,
-                sourceContext,
-                requirePlanApproval: false, // Autopilot implies autonomy!
-                automationMode: "AUTO_CREATE_PR"
-              });
-
-              const updatedTask: AutopilotTask = {
-                ...task,
-                status: "running",
-                sessionId: session.name, // Handle both ID formats
-              };
-
-              set((s) => ({
-                queue: remainingQueue,
-                history: [updatedTask, ...s.history].slice(0, HISTORY_LIMIT)
-              }));
-
-              state.addLog(`Session created: ${updatedTask.sessionId}`);
-
-            } catch (error) {
-              state.addLog(`Failed to start task "${task.title}": ${error}`);
-            }
+            await processNextTask(
+              state.queue[0],
+              state.queue.slice(1),
+              julesClient,
+              sourceContext,
+              HISTORY_LIMIT,
+              state.addLog,
+              set
+            );
             return;
           }
 
-          // 4. Queue Empty & Analysis Done? Brainstorm!
+          // 4. Brainstorm
           const activeTasks = state.history.filter(t => t.status === "running");
-          const shouldBrainstorm = state.queue.length === 0 && !state.isThinking && (state.executionMode === "continuous" || activeTasks.length === 0);
+          const shouldBrainstorm = state.queue.length === 0 &&
+            !state.isThinking &&
+            (state.executionMode === "continuous" || activeTasks.length === 0);
 
           if (shouldBrainstorm) {
-             set({ isThinking: true });
-             state.addLog(`Queue empty (Mode: ${state.executionMode}). Brainstorming new tasks...`);
-
-             try {
-               const gemini = new GeminiClient(state.geminiKey, state.model);
-
-               const completedTasks = state.history
-                 .filter(t => t.status === "completed")
-                 .map(t => t.title);
-
-               const failedTasks = state.history
-                  .filter(t => t.status === "failed")
-                  .map(t => t.title);
-
-               const newTasks = await gemini.generateTasks(
-                 state.goal,
-                 completedTasks,
-                 failedTasks,
-                 state.repoSummary || undefined,
-                 state.ideasPerBatch
-               );
-
-               if (newTasks.length === 0) {
-                 state.addLog("Gemini didn't generate any tasks. Pausing.");
-                 set({ isActive: false });
-               } else {
-                 const newQueue = newTasks.map(t => ({
-                   ...t,
-                   id: crypto.randomUUID(),
-                   status: "pending" as const,
-                   createdAt: new Date().toISOString()
-                 }));
-
-                 set({ queue: newQueue });
-                 state.addLog(`Generated ${newTasks.length} new tasks.`);
-               }
-
-             } catch (error) {
-               state.addLog(`Brainstorming failed: ${error}`);
-               // Don't kill the loop, just retry next tick
-             } finally {
-               set({ isThinking: false });
-             }
+            const gemini = new GeminiClient(state.geminiKey, state.model);
+            await brainstormTasks(
+              state.goal,
+              state.history,
+              state.repoSummary,
+              state.ideasPerBatch,
+              gemini,
+              state.addLog,
+              set
+            );
           }
-
         } catch (error) {
           console.error("Autopilot tick error:", error);
         }

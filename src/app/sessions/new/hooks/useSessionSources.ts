@@ -1,0 +1,47 @@
+"use client"
+
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
+import { useState } from "react"
+import { getJulesClient, getSourceId } from "@/lib/jules-api"
+
+export function useSessionSources(sourceFilter: string) {
+  const client = getJulesClient()
+  const [selectedSource, setSelectedSource] = useState<string>("")
+
+  const sourcesQuery = useInfiniteQuery({
+    queryKey: ["sources", sourceFilter],
+    queryFn: ({ pageParam }) =>
+      client?.listSources(20, sourceFilter, pageParam) ||
+      Promise.resolve({ sources: [] }),
+    getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
+    enabled: !!client,
+    initialPageParam: undefined as string | undefined,
+  })
+
+  const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? []
+  const sourcesLoading = sourcesQuery.isLoading
+  const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
+  const selectedSourceObj = sources.find((s) => s.name === selectedSource)
+  const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : ""
+
+  const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
+    queryKey: ["source", selectedSourceId],
+    queryFn: () => client?.getSource(selectedSourceId) ?? Promise.resolve(null),
+    enabled: !!client && !!selectedSourceId,
+  })
+
+  return {
+    selectedSource,
+    setSelectedSource,
+    sources,
+    sourcesLoading,
+    sourcesFetching,
+    selectedSourceObj,
+    selectedSourceId,
+    sourceDetails,
+    sourceLoading,
+    fetchNextPage: sourcesQuery.fetchNextPage,
+    hasNextPage: sourcesQuery.hasNextPage,
+    isFetchingNextPage: sourcesQuery.isFetchingNextPage,
+  }
+}

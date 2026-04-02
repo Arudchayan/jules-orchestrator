@@ -1,0 +1,30 @@
+"use client"
+
+import { useState } from "react"
+import { useAppStore } from "@/lib/store"
+
+export function useRateLimit() {
+  const { rateLimitRemaining, rateLimitReset, setRateLimit } = useAppStore()
+  const [cooldownExpired, setCooldownExpired] = useState(false)
+  const [initialTime] = useState(() => Math.floor(Date.now() / 1000))
+  const [lastReset, setLastReset] = useState(rateLimitReset)
+
+  if (rateLimitReset !== lastReset) {
+    setLastReset(rateLimitReset)
+    setCooldownExpired(false)
+  }
+
+  const isRateLimitedData = rateLimitRemaining === 0 && rateLimitReset !== null && initialTime < rateLimitReset
+  const isCooldownActive = isRateLimitedData && !cooldownExpired
+
+  const handleExpire = () => {
+    setCooldownExpired(true)
+    setRateLimit(1, 0)
+  }
+
+  return {
+    rateLimitReset,
+    isCooldownActive,
+    handleExpire,
+  }
+}
