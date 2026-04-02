@@ -8,6 +8,30 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 
 
+
+// Simple in-memory cache to mitigate N+1 queries during webhook floods
+const watchCache = new Map<string, { data: unknown; timestamp: number }>();
+const CACHE_TTL = 60000; // 1 minute
+const MAX_CACHE_SIZE = 1000;
+
+async function getCachedWatch<T>(cacheKey: string, queryFn: () => Promise<T>): Promise<T> {
+  const cached = watchCache.get(cacheKey);
+  const now = Date.now();
+  if (cached && now - cached.timestamp < CACHE_TTL) {
+    return cached.data as T;
+  }
+
+  const data = await queryFn();
+
+  if (watchCache.size >= MAX_CACHE_SIZE) {
+    // Simple eviction to prevent memory leaks in unbounded Maps
+    watchCache.clear();
+  }
+
+  watchCache.set(cacheKey, { data, timestamp: now });
+  return data;
+}
+
 // POST /api/integrations/github/webhook
 async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:github:${getClientIp(request)}`, RATE_LIMITS.webhook);
@@ -137,15 +161,18 @@ async function handleCIFailure(
   const meta = event.metadata || {};
 
   // Check if there's a CI watch for this repo
-  const watch = await prisma.cIWatch.findFirst({
-    where: {
-      platform: "github_actions",
-      repoOwner: meta.repoOwner || "",
-      repoName: meta.repoName || "",
-      isActive: true,
-      autoFixOnFail: true,
-    },
-  });
+  const cacheKey = `ci:github_actions:${meta.repoOwner || ""}:${meta.repoName || ""}`;
+  const watch = await getCachedWatch(cacheKey, () =>
+    prisma.cIWatch.findFirst({
+      where: {
+        platform: "github_actions",
+        repoOwner: meta.repoOwner || "",
+        repoName: meta.repoName || "",
+        isActive: true,
+        autoFixOnFail: true,
+      },
+    })
+  );
 
   if (!watch) {
     await prisma.integrationEvent.update({
@@ -224,13 +251,16 @@ async function handleIssue(
   if (!issue) return NextResponse.json({ success: true });
 
   // Check if there's an issue watch for this repo
-  const watch = await prisma.issueWatch.findFirst({
-    where: {
-      platform: "github_issues",
-      projectId: `${meta.repoOwner}/${meta.repoName}`,
-      isActive: true,
-    },
-  });
+  const cacheKey = `issue:github_issues:${meta.repoOwner}/${meta.repoName}`;
+  const watch = await getCachedWatch(cacheKey, () =>
+    prisma.issueWatch.findFirst({
+      where: {
+        platform: "github_issues",
+        projectId: `${meta.repoOwner}/${meta.repoName}`,
+        isActive: true,
+      },
+    })
+  );
 
   if (!watch) {
     await prisma.integrationEvent.update({
@@ -314,14 +344,17 @@ async function handleVulnerability(
   if (!alert) return NextResponse.json({ success: true });
 
   // Check if there's a vulnerability watch for this repo
-  const watch = await prisma.vulnerabilityWatch.findFirst({
-    where: {
-      platform: "dependabot",
-      repoOwner: meta.repoOwner || "",
-      repoName: meta.repoName || "",
-      isActive: true,
-    },
-  });
+  const cacheKey = `vuln:dependabot:${meta.repoOwner || ""}:${meta.repoName || ""}`;
+  const watch = await getCachedWatch(cacheKey, () =>
+    prisma.vulnerabilityWatch.findFirst({
+      where: {
+        platform: "dependabot",
+        repoOwner: meta.repoOwner || "",
+        repoName: meta.repoName || "",
+        isActive: true,
+      },
+    })
+  );
 
   if (!watch) {
     await prisma.integrationEvent.update({
