@@ -4,6 +4,7 @@ import { getJulesClient, getSessionId, type Session } from "./jules-api";
 import { notify } from "./integrations/notifications";
 import { calculateBackoff } from "./integrations/utils";
 import { safeFetch } from "@/lib/security";
+import { approvalEvents } from "./events";
 
 // Types
 interface WorkflowContext {
@@ -310,42 +311,78 @@ async function executeApprovalStep(
     },
   });
 
-  // Wait for approval (poll the database)
+  // Wait for approval
   const timeoutMs = (config.timeoutMinutes ?? 60) * 60 * 1000;
-  const startTime = Date.now();
 
-  while (Date.now() - startTime < timeoutMs) {
-    if (options.signal?.aborted) {
-      throw new Error("Workflow aborted");
+  return new Promise((resolve, reject) => {
+    let timeoutId: NodeJS.Timeout;
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      approvalEvents.off(`approval:${request.id}`, onApprovalEvent);
+      if (options.signal) {
+        options.signal.removeEventListener("abort", onAbort);
+      }
+    };
+
+    const onApprovalEvent = (data: { status: string; userId?: string }) => {
+      cleanup();
+      if (data.status === "approved") {
+        resolve({ approved: true, approvedBy: data.userId });
+      } else {
+        reject(new Error("Approval rejected"));
+      }
+    };
+
+    const onAbort = () => {
+      cleanup();
+      reject(new Error("Workflow aborted"));
+    };
+
+    approvalEvents.once(`approval:${request.id}`, onApprovalEvent);
+
+    if (options.signal) {
+      if (options.signal.aborted) {
+        onAbort();
+        return;
+      }
+      options.signal.addEventListener("abort", onAbort);
     }
 
-    const updatedRequest = await prisma.approvalRequest.findUnique({
+    timeoutId = setTimeout(async () => {
+      cleanup();
+
+      try {
+        await prisma.approvalRequest.update({
+          where: { id: request.id },
+          data: { status: "expired", resolvedAt: new Date() },
+        });
+      } catch (_err) {
+        // Ignore errors from update during timeout
+      }
+
+      reject(new Error("Approval timed out"));
+    }, timeoutMs);
+
+    // Initial check in case it was approved immediately before we hooked up the listener
+    prisma.approvalRequest.findUnique({
       where: { id: request.id },
       include: { actions: { take: 1, orderBy: { createdAt: "desc" } } },
+    }).then(updatedRequest => {
+      if (updatedRequest?.status === "approved") {
+        cleanup();
+        resolve({
+          approved: true,
+          approvedBy: updatedRequest.actions[0]?.userId,
+        });
+      } else if (updatedRequest?.status === "rejected") {
+        cleanup();
+        reject(new Error("Approval rejected"));
+      }
+    }).catch(() => {
+      // Ignore initial check errors, the listener/timeout will handle the rest
     });
-
-    if (updatedRequest?.status === "approved") {
-      return {
-        approved: true,
-        approvedBy: updatedRequest.actions[0]?.userId,
-      };
-    }
-
-    if (updatedRequest?.status === "rejected") {
-      throw new Error("Approval rejected");
-    }
-
-    // Wait 5 seconds before polling again
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-  }
-
-  // Timeout
-  await prisma.approvalRequest.update({
-    where: { id: request.id },
-    data: { status: "expired", resolvedAt: new Date() },
   });
-
-  throw new Error("Approval timed out");
 }
 
 async function executeWebhookStep(
