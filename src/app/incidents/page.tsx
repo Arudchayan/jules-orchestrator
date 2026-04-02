@@ -192,7 +192,7 @@ export default function IncidentsPage() {
   const searchableIncidents: SearchableIncident[] = useMemo(() => {
     return incidents.map((incident) => ({
       ...incident,
-      _searchIndex: ${incident.title}   .toLowerCase(),
+      _searchIndex: `${incident.title}`.toLowerCase(),
     }))
   }, [incidents])
 
@@ -220,7 +220,7 @@ export default function IncidentsPage() {
   const { data: eventsData, isLoading: eventsLoading } = useQuery<{ events: IncidentEvent[] }>({
     queryKey: ["incident-events", selectedIncidentId],
     queryFn: async () => {
-      const response = await fetch(/api/incidents//events)
+      const response = await fetch(`/api/incidents/${selectedIncidentId}/events`)
       if (!response.ok) throw new Error("Failed to fetch incident events")      
       return response.json()
     },
@@ -316,7 +316,7 @@ export default function IncidentsPage() {
           : undefined,
       }
 
-      const response = await fetch(/api/incidents//events, {
+      const response = await fetch(`/api/incidents/${selectedIncidentId}/events`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -411,7 +411,7 @@ export default function IncidentsPage() {
               .filter((ev: any) => ev.type !== "created")
               // eslint-disable-next-line @typescript-eslint/no-explicit-any    
               .map((ev: any) =>
-                  fetch(/api/incidents//events, {
+                  fetch(`/api/incidents/${selectedIncidentId}/events`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
@@ -451,7 +451,7 @@ export default function IncidentsPage() {
             // Append (Imported) to title
             const importedData = {
                 ...result.incidentData,
-                title: ${result.incidentData.title} (Imported)
+                title: `${result.incidentData.title} (Imported)`
             };
             importIncidentMutation.mutate(importedData)
         } else {
@@ -563,7 +563,7 @@ export default function IncidentsPage() {
                     key={incident.id}
                     type="button"
                     onClick={() => setSelectedIncidentId(incident.id)}
-                    className={w-full rounded-lg border p-3 text-left transition hover:bg-accent/50 }
+                    className={`w-full rounded-lg border p-3 text-left transition hover:bg-accent/50 ${selectedIncidentId === incident.id ? "bg-accent border-primary" : ""}`}
                   >
                     <div className="flex items-center justify-between gap-2">   
                       <div className="min-w-0">

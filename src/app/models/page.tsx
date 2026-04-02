@@ -38,16 +38,20 @@ import { duplicateModel, exportModel, importModel } from "@/lib/data-management"
 const PROVIDER_ICONS: Record<string, React.ElementType> = {
   OpenAI: Sparkles,
   Anthropic: Brain,
+  Claude: Brain,
   Google: Zap,
   Meta: Bot,
+  Llama: Bot,
   Mistral: Cpu,
 }
 
 const PROVIDER_COLORS: Record<string, string> = {
   OpenAI: "from-emerald-500 to-teal-600 shadow-lg",
   Anthropic: "from-amber-500 to-orange-600 shadow-lg",
+  Claude: "from-amber-500 to-orange-600 shadow-lg",
   Google: "from-indigo-500 to-blue-600 shadow-lg",
   Meta: "from-blue-500 to-cyan-600 shadow-lg",
+  Llama: "from-blue-500 to-cyan-600 shadow-lg",
   Mistral: "from-purple-500 to-pink-600 shadow-lg",
 }
 

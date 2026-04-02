@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -232,6 +232,7 @@ const CATEGORY_ICONS: Record<string, React.ElementType> = {
   security: Shield,
 }
 
+/*
 const CATEGORY_COLORS: Record<string, string> = {
   deployment: "from-blue-500 to-cyan-600",
   ci: "from-purple-500 to-pink-600",
@@ -240,6 +241,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   issue: "from-green-500 to-emerald-600",
   security: "from-indigo-500 to-violet-600",
 }
+*/
 
 // Optimization: Shared formatters to prevent parsing locale on render
 const dateFormatter = new Intl.DateTimeFormat()
@@ -335,7 +337,7 @@ export default function IntegrationsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(/api/integrations/, { method: "DELETE" })
+      const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" })
       if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to delete integration"))
     },
     onMutate: async (id) => {
@@ -364,7 +366,7 @@ export default function IntegrationsPage() {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      const response = await fetch(/api/integrations/, {
+      const response = await fetch(`/api/integrations/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
@@ -506,7 +508,7 @@ export default function IntegrationsPage() {
         <Card>
           <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
             <Spinner className="h-4 w-4" aria-hidden />
-            <span>Loading workspace integrations…</span>
+            <span>Loading workspace integrations...</span>
           </CardContent>
         </Card>
       )}
@@ -530,7 +532,7 @@ export default function IntegrationsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredIntegrations.map((integration) => {
               const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
-              const category = typeInfo?.category || "other"
+              // const category = typeInfo?.category || "other"
 
               const lastSyncLabel = integration.lastSyncAt
                 ? dateFormatter.format(Date.parse(integration.lastSyncAt))      
@@ -545,7 +547,7 @@ export default function IntegrationsPage() {
                           const IconComponent = getIntegrationIcon(integration.type)
                           return (
                             <div
-                              className={lex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br }
+                              className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br"
                             >
                               <IconComponent className="h-5 w-5 text-foreground" />
                             </div>
@@ -567,7 +569,7 @@ export default function IntegrationsPage() {
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Status</p>
                           <div className="flex items-center gap-2 text-sm font-medium">
                             <span
-                              className={h-2 w-2 rounded-full }
+                              className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-emerald-500" : "bg-zinc-500"}`}
                             />
                             {integration.isActive ? "Online" : "Paused"}        
                           </div>
@@ -658,7 +660,7 @@ export default function IntegrationsPage() {
                       key={type.type}
                       type="button"
                       disabled={isConnected}
-                      className={w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 }
+                      className={`w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 ${isConnected ? "opacity-50" : ""}`}
                       onClick={() => {
                         if (!isConnected) {
                           setSelectedType(type.type)
@@ -673,7 +675,7 @@ export default function IntegrationsPage() {
                             const IconComponent = getIntegrationIcon(type.type) 
                             return (
                               <div
-                                className={lex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br }
+                                className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br"
                               >
                                 <IconComponent className="h-6 w-6 text-foreground" />
                               </div>
@@ -738,14 +740,14 @@ export default function IntegrationsPage() {
 
                 {selectedTypeInfo?.fields.map((field) => (
                     <div key={field.key} className="space-y-2">
-                    <Label htmlFor={config-}>
+                    <Label htmlFor={`config-${field.key}`}>
                         {field.label}
                         {field.required && <span className="text-destructive ml-1">*</span>}
                     </Label>
                     {field.type === "password" ? (
                       <div className="flex gap-2">
                         <Input
-                          id={config-}
+                          id={`config-${field.key}`}
                           type={revealedFields[field.key] ? "text" : "password"}
                           placeholder={field.label}
                           value={(formData[field.key] as string) || ""}
@@ -768,7 +770,7 @@ export default function IntegrationsPage() {
                       </div>
                     ) : (
                       <Input
-                        id={config-}
+                        id={`config-${field.key}`}
                         type={field.type}
                         placeholder={field.label}
                         value={(formData[field.key] as string) || ""}
@@ -797,10 +799,10 @@ export default function IntegrationsPage() {
                       {SECRET_SCOPES.map((scope) => (
                         <div key={scope.value} className="flex items-start justify-between gap-4">
                           <div>
-                            <p id={secret-scope-label-} className="text-sm font-medium">
+                            <p id={`secret-scope-label-${scope.value}`} className="text-sm font-medium">
                               {scope.label}
                             </p>
-                            <p id={secret-scope-desc-} className="text-xs text-muted-foreground">
+                            <p id={`secret-scope-desc-${scope.value}`} className="text-xs text-muted-foreground">
                               {scope.description}
                             </p>
                           </div>
@@ -809,9 +811,9 @@ export default function IntegrationsPage() {
                             size="sm"
                             variant={secretScopes.includes(scope.value) ? "default" : "outline"}
                             aria-pressed={secretScopes.includes(scope.value)}   
-                            aria-labelledby={secret-scope-label-}
-                            aria-describedby={secret-scope-desc-}
-                            aria-label={${scope.label} . Toggle state}
+                            aria-labelledby={`secret-scope-label-${scope.value}`}
+                            aria-describedby={`secret-scope-desc-${scope.value}`}
+                            aria-label={`${scope.label} . Toggle state`}
                             onClick={() => {
                               setSecretScopes((prev) =>
                                 prev.includes(scope.value)
@@ -848,7 +850,7 @@ export default function IntegrationsPage() {
                         <strong>Webhook URL:</strong>
                     </p>
                     <code className="text-xs text-primary">
-                        {${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations//webhook}
+                        {"${typeof window !== \"undefined\" ? window.location.origin : \"\"}/api/integrations/webhook"}
                     </code>
                     </div>
                 )}
@@ -940,3 +942,5 @@ export default function IntegrationsPage() {
     </div>
   )
 }
+
+

@@ -20,6 +20,9 @@ const eslintConfig = defineConfig([
         },
       ],
       "n/no-process-env": "error",
+      "complexity": ["error", 10],
+      "max-lines-per-function": ["warn", 100],
+      "max-depth": ["error", 4],
     },
   },
   {

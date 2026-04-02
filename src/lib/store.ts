@@ -107,7 +107,7 @@ export interface ScheduledJob {
 // Model Types
 export interface AIModel {
     id: string;
-    provider: "OpenAI" | "Anthropic" | "Google" | "Meta" | "Mistral";
+    provider: "OpenAI" | "Anthropic" | "Google" | "Meta" | "Mistral" | "Claude" | "Llama";
     name: string;
     description: string;
     isEnabled: boolean;
