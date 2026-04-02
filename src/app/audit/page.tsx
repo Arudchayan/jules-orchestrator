@@ -1,61 +1,61 @@
-"use client"
+"use client";
 
-import { useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity as ActivityIcon,
   Download,
   Filter,
   ShieldCheck,
   User as UserIcon,
-} from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
-import { ActivityOriginatorFilter } from "@/components/activity-originator-filter"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { ActivityOriginatorFilter } from "@/components/activity-originator-filter";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import {
   ActivityOriginator,
   enrichActivities,
   filterActivitiesByOriginators,
   getOriginatorLabel,
   resolveActivityOriginator,
-} from "@/lib/activity"
+} from "@/lib/activity";
 
 interface AuditLogItem {
-  id: string
-  type: string
-  action: string
-  entityType: string
-  entityId: string
-  metadata: string | null
-  parsedMetadata?: Record<string, unknown>
-  originator?: ActivityOriginator
-  createdAt: string
-  timestamp?: number
+  id: string;
+  type: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata: string | null;
+  parsedMetadata?: Record<string, unknown>;
+  originator?: ActivityOriginator;
+  createdAt: string;
+  timestamp?: number;
   user: {
-    id: string
-    name: string | null
-    email: string
-    image: string | null
-  } | null
+    id: string;
+    name: string | null;
+    email: string;
+    image: string | null;
+  } | null;
   session: {
-    id: string
-    title: string | null
-    state: string
-  } | null
+    id: string;
+    title: string | null;
+    state: string;
+  } | null;
 }
 
 interface AuditLogResponse {
-  activities: AuditLogItem[]
+  activities: AuditLogItem[];
   pagination: {
-    total: number
-    limit: number
-    offset: number
-    hasMore: boolean
-  }
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
 }
 
 const DATE_RANGE_OPTIONS = [
@@ -63,133 +63,139 @@ const DATE_RANGE_OPTIONS = [
   { value: "24h", label: "Last 24 hours", rangeMs: 24 * 60 * 60 * 1000 },
   { value: "7d", label: "Last 7 days", rangeMs: 7 * 24 * 60 * 60 * 1000 },
   { value: "30d", label: "Last 30 days", rangeMs: 30 * 24 * 60 * 60 * 1000 },
-]
+];
 
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeStyle: "short",
-})
+});
 
 function formatAuditTimestamp(timestamp: number) {
-  return DATE_TIME_FORMATTER.format(timestamp)
+  return DATE_TIME_FORMATTER.format(timestamp);
 }
 
 export default function AuditLogPage() {
-  const [typeFilter, setTypeFilter] = useState<string>("all")
-  const [actionFilter, setActionFilter] = useState<string>("all")
-  const [entityFilter, setEntityFilter] = useState<string>("all")
-  const [dateRange, setDateRange] = useState<string>("7d")
-  const [search, setSearch] = useState<string>("")
-  const [originatorFilters, setOriginatorFilters] = useState<ActivityOriginator[]>([
-    "user",
-    "system",
-    "bot",
-  ])
-  const [limit, setLimit] = useState(100)
-  const [now, setNow] = useState<number>(() => Date.now())
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [actionFilter, setActionFilter] = useState<string>("all");
+  const [entityFilter, setEntityFilter] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<string>("7d");
+  const [search, setSearch] = useState<string>("");
+  const [originatorFilters, setOriginatorFilters] = useState<
+    ActivityOriginator[]
+  >(["user", "system", "bot"]);
+  const [limit, setLimit] = useState(100);
+  const [now, setNow] = useState<number>(() => Date.now());
   const cache = useMemo(
     () =>
       new Map<
         string,
         {
-          originator: ActivityOriginator
-          parsedMetadata: Record<string, unknown>
-          timestamp: number
+          originator: ActivityOriginator;
+          parsedMetadata: Record<string, unknown>;
+          timestamp: number;
         }
       >(),
-    []
-  )
+    [],
+  );
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setNow(Date.now())
-    }, 60000)
-    return () => clearInterval(interval)
-  }, [])
+      setNow(Date.now());
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   const { data, isLoading, refetch } = useQuery<AuditLogResponse>({
     queryKey: ["audit-log", limit],
     queryFn: async () => {
-      const params = new URLSearchParams({ limit: String(limit) })
-      const response = await fetch(`/api/activity?${params}`)
-      if (!response.ok) throw new Error("Failed to fetch audit logs")
-      return response.json()
+      const params = new URLSearchParams({ limit: String(limit) });
+      const response = await fetch(`/api/activity?${params}`);
+      if (!response.ok) throw new Error("Failed to fetch audit logs");
+      return response.json();
     },
     refetchInterval: 45000,
-  })
+  });
 
   const activitiesWithOriginator = useMemo(() => {
-    return enrichActivities(data?.activities, cache)
-  }, [data?.activities, cache])
+    return enrichActivities(data?.activities, cache);
+  }, [data?.activities, cache]);
 
-  const typeOptions = useMemo(() => {
-    const types = new Set<string>()
+  const { typeOptions, actionOptions, entityOptions } = useMemo(() => {
+    const types = new Set<string>();
+    const actions = new Set<string>();
+    const entities = new Set<string>();
     for (const activity of activitiesWithOriginator) {
-      types.add(activity.type)
+      types.add(activity.type);
+      actions.add(activity.action);
+      entities.add(activity.entityType);
     }
-    return ["all", ...Array.from(types).sort()]
-  }, [activitiesWithOriginator])
-
-  const actionOptions = useMemo(() => {
-    const actions = new Set<string>()
-    for (const activity of activitiesWithOriginator) {
-      actions.add(activity.action)
-    }
-    return ["all", ...Array.from(actions).sort()]
-  }, [activitiesWithOriginator])
-
-  const entityOptions = useMemo(() => {
-    const entities = new Set<string>()
-    for (const activity of activitiesWithOriginator) {
-      entities.add(activity.entityType)
-    }
-    return ["all", ...Array.from(entities).sort()]
-  }, [activitiesWithOriginator])
+    return {
+      typeOptions: ["all", ...Array.from(types).sort()],
+      actionOptions: ["all", ...Array.from(actions).sort()],
+      entityOptions: ["all", ...Array.from(entities).sort()],
+    };
+  }, [activitiesWithOriginator]);
 
   const dateRangeMs = useMemo(() => {
-    return DATE_RANGE_OPTIONS.find((option) => option.value === dateRange)?.rangeMs ?? null
-  }, [dateRange])
+    return (
+      DATE_RANGE_OPTIONS.find((option) => option.value === dateRange)
+        ?.rangeMs ?? null
+    );
+  }, [dateRange]);
 
   const filteredByOriginator = useMemo(() => {
-    return filterActivitiesByOriginators(activitiesWithOriginator, originatorFilters)
-  }, [activitiesWithOriginator, originatorFilters])
+    return filterActivitiesByOriginators(
+      activitiesWithOriginator,
+      originatorFilters,
+    );
+  }, [activitiesWithOriginator, originatorFilters]);
 
   // Optimization: Pre-calculate search index to avoid expensive operations during filtering
-  type SearchableActivity = AuditLogItem & { searchIndex: string; _timestamp: number }
+  type SearchableActivity = AuditLogItem & {
+    searchIndex: string;
+    _timestamp: number;
+  };
   const searchableActivities: SearchableActivity[] = useMemo(() => {
-    return filteredByOriginator.map(activity => {
-      const metadataText = activity.metadata ?? ""
+    return filteredByOriginator.map((activity) => {
+      const metadataText = activity.metadata ?? "";
       const userText = activity.user
         ? `${activity.user.name ?? ""} ${activity.user.email}`
-        : ""
+        : "";
       const searchIndex = (
-        activity.type + " " +
-        activity.action + " " +
-        activity.entityType + " " +
-        activity.entityId + " " +
-        metadataText + " " +
+        activity.type +
+        " " +
+        activity.action +
+        " " +
+        activity.entityType +
+        " " +
+        activity.entityId +
+        " " +
+        metadataText +
+        " " +
         userText
-      ).toLowerCase()
+      ).toLowerCase();
 
       const _timestamp = activity.timestamp ?? Date.parse(activity.createdAt);
-      return { ...activity, searchIndex, _timestamp }
-    })
-  }, [filteredByOriginator])
+      return { ...activity, searchIndex, _timestamp };
+    });
+  }, [filteredByOriginator]);
 
   const visibleLogs = useMemo(() => {
-    const searchValue = search.trim().toLowerCase()
-    const minTimestamp = dateRangeMs ? now - dateRangeMs : null
+    const searchValue = search.trim().toLowerCase();
+    const minTimestamp = dateRangeMs ? now - dateRangeMs : null;
 
     return searchableActivities.filter((activity) => {
-      if (typeFilter !== "all" && activity.type !== typeFilter) return false
-      if (actionFilter !== "all" && activity.action !== actionFilter) return false
-      if (entityFilter !== "all" && activity.entityType !== entityFilter) return false
-      if (minTimestamp && activity._timestamp < minTimestamp) return false
+      if (typeFilter !== "all" && activity.type !== typeFilter) return false;
+      if (actionFilter !== "all" && activity.action !== actionFilter)
+        return false;
+      if (entityFilter !== "all" && activity.entityType !== entityFilter)
+        return false;
+      if (minTimestamp && activity._timestamp < minTimestamp) return false;
 
-      if (!searchValue) return true
+      if (!searchValue) return true;
 
-      return activity.searchIndex.includes(searchValue)
-    })
+      return activity.searchIndex.includes(searchValue);
+    });
   }, [
     actionFilter,
     dateRangeMs,
@@ -198,69 +204,91 @@ export default function AuditLogPage() {
     now,
     search,
     typeFilter,
-  ])
+  ]);
 
   const handleExportCsv = () => {
-    if (!visibleLogs || visibleLogs.length === 0) return
+    if (!visibleLogs || visibleLogs.length === 0) return;
 
-    const headers = ["ID", "Timestamp", "Type", "Action", "Entity Type", "Entity ID", "Originator", "User"]
+    const headers = [
+      "ID",
+      "Timestamp",
+      "Type",
+      "Action",
+      "Entity Type",
+      "Entity ID",
+      "Originator",
+      "User",
+    ];
     const rows = visibleLogs.map((activity) => [
       activity.id,
-      new Date(activity._timestamp).toISOString(),
+      activity.createdAt,
       activity.type,
       activity.action,
       activity.entityType,
       activity.entityId,
       getOriginatorLabel(activity.originator || "unknown"),
       activity.user?.email || "N/A",
-    ])
+    ]);
 
     const csvContent = [
       headers.join(","),
-      ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")),
-    ].join("\n")
+      ...rows.map((row) =>
+        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","),
+      ),
+    ].join("\n");
 
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.setAttribute("href", url)
-    link.setAttribute("download", `audit-log-${new Date().toISOString().substring(0, 10)}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-  }
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute(
+      "download",
+      `audit-log-${new Date().toISOString().substring(0, 10)}.csv`,
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const stats = useMemo(() => {
-    const users = new Set<string>()
-    let last24HoursCount = 0
-    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000
+    const users = new Set<string>();
+    let last24HoursCount = 0;
+    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000;
     for (const activity of visibleLogs) {
       if (activity.user?.email) {
-        users.add(activity.user.email)
+        users.add(activity.user.email);
       }
       if (activity._timestamp > twentyFourHoursAgo) {
-        last24HoursCount++
+        last24HoursCount++;
       }
     }
     return {
       total: visibleLogs.length,
       uniqueActors: users.size,
       last24Hours: last24HoursCount,
-    }
-  }, [now, visibleLogs])
+    };
+  }, [now, visibleLogs]);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Audit Log</h1>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+            Audit Log
+          </h1>
           <p className="text-muted-foreground text-sm md:text-base mt-1">
-            Review security-sensitive events and operational changes in one place.
+            Review security-sensitive events and operational changes in one
+            place.
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={visibleLogs.length === 0}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={visibleLogs.length === 0}
+          >
             <Download className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
@@ -383,28 +411,33 @@ export default function AuditLogPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <ShieldCheck className="mx-auto mb-4 h-12 w-12 text-muted-foreground/50" />
-            <p className="text-muted-foreground">No audit events match these filters.</p>
+            <p className="text-muted-foreground">
+              No audit events match these filters.
+            </p>
             <p className="text-sm text-muted-foreground/80 mt-2">
-              Try expanding the date range or clearing filters to see more activity.
+              Try expanding the date range or clearing filters to see more
+              activity.
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-3">
           {visibleLogs.map((activity) => {
-            const originator = activity.originator ?? resolveActivityOriginator(activity)
-            const metadata = activity.parsedMetadata ?? {}
-            const actor = activity.user?.name || activity.user?.email || "System"
-            const actorEmail = activity.user?.email
-            const originatorLabel = getOriginatorLabel(originator)
+            const originator =
+              activity.originator ?? resolveActivityOriginator(activity);
+            const metadata = activity.parsedMetadata ?? {};
+            const actor =
+              activity.user?.name || activity.user?.email || "System";
+            const actorEmail = activity.user?.email;
+            const originatorLabel = getOriginatorLabel(originator);
             const originatorVariant =
               originator === "user"
                 ? "default"
                 : originator === "system"
-                ? "secondary"
-                : originator === "bot"
-                ? "outline"
-                : "secondary"
+                  ? "secondary"
+                  : originator === "bot"
+                    ? "outline"
+                    : "secondary";
 
             return (
               <div
@@ -428,7 +461,9 @@ export default function AuditLogPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-foreground">{actor}</span>
                     {actorEmail && (
-                      <span className="text-xs text-muted-foreground">{actorEmail}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {actorEmail}
+                      </span>
                     )}
                     <span className="text-xs text-muted-foreground">•</span>
                     <span>
@@ -448,12 +483,15 @@ export default function AuditLogPage() {
                   )}
                 </div>
               </div>
-            )
+            );
           })}
 
           {data?.pagination.hasMore && (
             <div className="flex justify-center pt-4">
-              <Button variant="outline" onClick={() => setLimit((value) => value + 100)}>
+              <Button
+                variant="outline"
+                onClick={() => setLimit((value) => value + 100)}
+              >
                 Load More
               </Button>
             </div>
@@ -461,5 +499,5 @@ export default function AuditLogPage() {
         </div>
       )}
     </div>
-  )
+  );
 }
