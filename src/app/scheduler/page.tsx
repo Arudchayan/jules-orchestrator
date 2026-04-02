@@ -71,11 +71,14 @@ export default function SchedulerPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const selectedJobHistory = useMemo(() => {
-    if (!historyJobId) return []
-    const job = scheduledJobs.find((j) => j.id === historyJobId)
-    return job?.runHistory || []
+  const historyJob = useMemo(() => {
+    if (!historyJobId) return null
+    return scheduledJobs.find((j) => j.id === historyJobId) || null
   }, [scheduledJobs, historyJobId])
+
+  const selectedJobHistory = useMemo(() => {
+    return historyJob?.runHistory || []
+  }, [historyJob])
 
   const nextRuns = useMemo(() => {
     if (!cron) return []
@@ -563,7 +566,7 @@ export default function SchedulerPage() {
           <DialogHeader>
             <DialogTitle>Execution History</DialogTitle>
             <DialogDescription>
-              Recent runs for {historyJobId ? getWorkflowName(scheduledJobs.find(j => j.id === historyJobId)?.workflowId || "") : "this job"}.
+              Recent runs for {historyJobId ? getWorkflowName(historyJob?.workflowId || "") : "this job"}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
