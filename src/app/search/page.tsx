@@ -12,6 +12,7 @@ import {
   Code,
   AlertCircle,
   Clock,
+  AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
 import { useMemo, useState, type ElementType } from "react"
@@ -71,13 +72,18 @@ const FILTERS = [
     label: "Scheduled Jobs",
     description: "Automated scheduled tasks",
   },
+  {
+    key: "incidents",
+    label: "Incidents",
+    description: "Tracked issues and timelines",
+  },
 ] as const
 
 type FilterKey = (typeof FILTERS)[number]["key"]
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
   title: string
   summary: string
   status: string
@@ -106,6 +112,7 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
   model: "Model",
   alertRule: "Alert Rule",
   scheduledJob: "Scheduled Job",
+  incident: "Incident",
 }
 
 const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
@@ -118,6 +125,7 @@ const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   model: Bot,
   alertRule: AlertCircle,
   scheduledJob: Clock,
+  incident: AlertTriangle,
 }
 
 const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
@@ -130,6 +138,7 @@ const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   models: "model",
   alerts: "alertRule",
   jobs: "scheduledJob",
+  incidents: "incident",
 }
 
 function getResultUrl(type: SearchResult["type"], id: string): string {
@@ -140,6 +149,8 @@ function getResultUrl(type: SearchResult["type"], id: string): string {
       return `/workflows/${id}`
     case "integration":
       return `/integrations`
+    case "incident":
+      return `/incidents`
     default:
       return "#"
   }

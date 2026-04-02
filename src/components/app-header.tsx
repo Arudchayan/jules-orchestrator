@@ -1,6 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
+import { Command, Search } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -13,79 +14,112 @@ import {
 } from "@/components/ui/breadcrumb"
 import React from "react"
 
-const ROUTE_LABELS: Record<string, string> = {
-  sessions: "Sessions",
-  workflows: "Workflows",
-  integrations: "Integrations",
-  settings: "Settings",
-  scheduler: "Scheduler",
-  analytics: "Analytics",
-  activity: "Activity",
-  audit: "Audit Log",
-  incidents: "Incidents",
-  templates: "Templates",
-  search: "Search",
-  sources: "Sources",
-  models: "Models",
-  memory: "Memory",
-  skills: "Skills",
-  new: "New",
+const ROUTE_META: Record<string, { label: string; section?: string }> = {
+  sessions: { label: "Sessions", section: "Delivery" },
+  workflows: { label: "Workflows", section: "Delivery" },
+  integrations: { label: "Integrations", section: "Configuration" },
+  settings: { label: "Settings", section: "Configuration" },
+  scheduler: { label: "Scheduler", section: "Delivery" },
+  analytics: { label: "Analytics", section: "Dashboard" },
+  activity: { label: "Activity", section: "Dashboard" },
+  audit: { label: "Audit Log", section: "Operations" },
+  incidents: { label: "Incidents", section: "Operations" },
+  templates: { label: "Templates", section: "Operations" },
+  search: { label: "Search", section: "Operations" },
+  sources: { label: "Sources", section: "Configuration" },
+  models: { label: "Models", section: "Configuration" },
+  memory: { label: "Memory", section: "Configuration" },
+  skills: { label: "Skills", section: "Configuration" },
+  new: { label: "New" },
 }
 
 export function AppHeader() {
   const pathname = usePathname()
   const segments = pathname.split("/").filter(Boolean)
+  const firstSegment = segments[0]
+  const sectionLabel = firstSegment ? ROUTE_META[firstSegment]?.section : "Dashboard"
 
   const currentLabel = segments.length > 0
     ? (() => {
         const lastSegment = segments[segments.length - 1]
-        let label = ROUTE_LABELS[lastSegment] || lastSegment
-        if (lastSegment.length > 20 && !ROUTE_LABELS[lastSegment]) label = "Details"
+        let label = ROUTE_META[lastSegment]?.label || lastSegment
+        if (lastSegment.length > 20 && !ROUTE_META[lastSegment]) label = "Details"
         return label
       })()
     : "Dashboard"
 
   return (
-    <header className="flex h-14 md:h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 md:px-4 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 sticky top-0 z-10">
-      <SidebarTrigger className="-ml-1 hidden md:flex" />
-      <Separator orientation="vertical" className="mr-2 h-4 hidden md:block" />
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/92 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <div className="flex min-h-16 items-center justify-between gap-3 px-3 py-3 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:min-h-14 md:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <SidebarTrigger className="-ml-1 hidden rounded-xl border border-border/70 bg-card/70 text-muted-foreground hover:bg-accent hover:text-foreground md:flex" />
+          <Separator orientation="vertical" className="hidden h-8 md:block" />
 
-      {/* Mobile: show page title */}
-      <span className="font-semibold text-sm md:hidden truncate">{currentLabel}</span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 md:hidden">
+              <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                {sectionLabel}
+              </span>
+            </div>
 
-      {/* Desktop: full breadcrumbs */}
-      <Breadcrumb className="hidden md:flex">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
-          </BreadcrumbItem>
-          {segments.length > 0 && <BreadcrumbSeparator />}
-
-          {segments.map((segment, index) => {
-            const isLast = index === segments.length - 1
-            const href = `/${segments.slice(0, index + 1).join("/")}`
-
-            let label = ROUTE_LABELS[segment] || segment
-
-            if (segment.length > 20 && !ROUTE_LABELS[segment]) {
-              label = "Details"
-            }
-
-            return (
-              <React.Fragment key={href}>
+            <Breadcrumb className="hidden md:flex">
+              <BreadcrumbList>
                 <BreadcrumbItem>
-                  {isLast ? (
-                    <BreadcrumbPage>{label}</BreadcrumbPage>
-                  ) : (
-                    <BreadcrumbLink href={href}>{label}</BreadcrumbLink>
-                  )}
+                  <BreadcrumbLink href="/">Dashboard</BreadcrumbLink>
                 </BreadcrumbItem>
-                {!isLast && <BreadcrumbSeparator />}
-              </React.Fragment>
-            )
-          })}
-        </BreadcrumbList>
-      </Breadcrumb>
+                {segments.length > 0 && <BreadcrumbSeparator />}
+
+                {segments.map((segment, index) => {
+                  const isLast = index === segments.length - 1
+                  const href = `/${segments.slice(0, index + 1).join("/")}`
+
+                  let label = ROUTE_META[segment]?.label || segment
+
+                  if (segment.length > 20 && !ROUTE_META[segment]) {
+                    label = "Details"
+                  }
+
+                  return (
+                    <React.Fragment key={href}>
+                      <BreadcrumbItem>
+                        {isLast ? (
+                          <BreadcrumbPage>{label}</BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink href={href}>{label}</BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                      {!isLast && <BreadcrumbSeparator />}
+                    </React.Fragment>
+                  )
+                })}
+              </BreadcrumbList>
+            </Breadcrumb>
+
+            <div className="flex min-w-0 items-center gap-2 md:hidden">
+              <span className="truncate text-sm font-semibold text-foreground">
+                {currentLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden items-center gap-2 md:flex">
+          <button
+            type="button"
+            onClick={() => {
+              const event = new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
+              document.dispatchEvent(event)
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-card/75 px-3 py-1.5 text-xs text-muted-foreground shadow-sm shadow-black/5 transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Search className="h-3.5 w-3.5" />
+            Quick search
+            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2 py-0.5 font-medium text-foreground">
+              <Command className="h-3 w-3" />K
+            </span>
+          </button>
+        </div>
+      </div>
     </header>
   )
 }

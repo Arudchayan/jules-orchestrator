@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
@@ -102,8 +102,8 @@ const INTEGRATION_TYPES = [
     description: "Monitor deployments and auto-fix build failures",
     category: "deployment",
     fields: [
-      { key: "token", label: "API Token", type: "password", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+      { key: "token", label: "API Token", type: "password", required: true },   
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },      
       { key: "projectFilter", label: "Project Filter (optional)", type: "text" },
     ],
   },
@@ -114,7 +114,7 @@ const INTEGRATION_TYPES = [
     category: "ci",
     fields: [
       { key: "token", label: "Personal Access Token", type: "password", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },      
     ],
   },
   {
@@ -125,7 +125,7 @@ const INTEGRATION_TYPES = [
     fields: [
       { key: "botToken", label: "Bot Token", type: "password", required: true },
       { key: "defaultChannel", label: "Default Channel", type: "text", required: true },
-      { key: "signingSecret", label: "Signing Secret", type: "password" },
+      { key: "signingSecret", label: "Signing Secret", type: "password" },      
     ],
   },
   {
@@ -145,7 +145,7 @@ const INTEGRATION_TYPES = [
     fields: [
       { key: "authToken", label: "Auth Token", type: "password", required: true },
       { key: "organization", label: "Organization Slug", type: "text", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },      
     ],
   },
   {
@@ -154,7 +154,7 @@ const INTEGRATION_TYPES = [
     description: "Monitor Railway deployments",
     category: "deployment",
     fields: [
-      { key: "token", label: "API Token", type: "password", required: true },
+      { key: "token", label: "API Token", type: "password", required: true },   
     ],
   },
   {
@@ -163,7 +163,7 @@ const INTEGRATION_TYPES = [
     description: "Monitor Render deployments",
     category: "deployment",
     fields: [
-      { key: "apiKey", label: "API Key", type: "password", required: true },
+      { key: "apiKey", label: "API Key", type: "password", required: true },    
     ],
   },
   {
@@ -172,8 +172,8 @@ const INTEGRATION_TYPES = [
     description: "Create sessions from Linear issues",
     category: "issue",
     fields: [
-      { key: "apiKey", label: "API Key", type: "password", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
+      { key: "apiKey", label: "API Key", type: "password", required: true },    
+      { key: "webhookSecret", label: "Webhook Secret", type: "password" },      
     ],
   },
   {
@@ -202,7 +202,7 @@ const INTEGRATION_TYPES = [
     description: "Auto-fix security vulnerabilities",
     category: "security",
     fields: [
-      { key: "token", label: "API Token", type: "password", required: true },
+      { key: "token", label: "API Token", type: "password", required: true },   
       { key: "organizationId", label: "Organization ID", type: "text", required: true },
     ],
   },
@@ -212,7 +212,7 @@ const INTEGRATION_TYPES = [
     description: "Monitor application performance",
     category: "monitoring",
     fields: [
-      { key: "apiKey", label: "API Key", type: "password", required: true },
+      { key: "apiKey", label: "API Key", type: "password", required: true },    
       { key: "appKey", label: "Application Key", type: "password", required: true },
     ],
   },
@@ -244,7 +244,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 // Optimization: Shared formatters to prevent parsing locale on render
 const dateFormatter = new Intl.DateTimeFormat()
 
-async function getApiErrorMessage(response: Response, fallback: string) {
+async function getApiErrorMessage(response: Response, fallback: string) {       
   try {
     const payload = (await response.json()) as { error?: string; message?: string }
     return payload.error || payload.message || fallback
@@ -262,12 +262,12 @@ export default function IntegrationsPage() {
   const queryClient = useQueryClient()
   const [isAddingNew, setIsAddingNew] = useState(false)
   const [selectedType, setSelectedType] = useState<string | null>(null)
-  const [formData, setFormData] = useState<Record<string, FormValue>>({})
+  const [formData, setFormData] = useState<Record<string, FormValue>>({})       
   const [integrationName, setIntegrationName] = useState("")
   const [integrationToDelete, setIntegrationToDelete] = useState<Integration | null>(null)
   const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({})
   const [secretScopes, setSecretScopes] = useState<string[]>([])
-  const [rotationReminderDays, setRotationReminderDays] = useState("90")
+  const [rotationReminderDays, setRotationReminderDays] = useState("90")        
   const [searchQuery, setSearchQuery] = useState("")
 
   const { data, isLoading, isError, error, refetch } = useQuery<{ integrations: Integration[] }>({
@@ -291,8 +291,8 @@ export default function IntegrationsPage() {
     },
     onMutate: async (payload) => {
       await queryClient.cancelQueries({ queryKey: ["integrations"] })
-      const previousIntegrations = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
-      
+      const previous = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
+
       const optimisticIntegration: Integration = {
         id: "temp-" + Date.now().toString(),
         type: payload.type,
@@ -303,7 +303,7 @@ export default function IntegrationsPage() {
         lastSyncAt: null,
         _count: { events: 0 },
       }
-      
+
       queryClient.setQueryData<{ integrations: Integration[] }>(["integrations"], (old) => {
         if (!old) return { integrations: [optimisticIntegration] }
         return {
@@ -311,12 +311,12 @@ export default function IntegrationsPage() {
           integrations: [...old.integrations, optimisticIntegration]
         }
       })
-      
-      return { previousIntegrations }
+
+      return { previous }
     },
     onError: (error, _variables, context) => {
-      if (context?.previousIntegrations !== undefined) {
-        queryClient.setQueryData(["integrations"], context.previousIntegrations)
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(["integrations"], context.previous)
       } else {
         queryClient.invalidateQueries({ queryKey: ["integrations"] })
       }
@@ -335,21 +335,36 @@ export default function IntegrationsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/integrations/${id}`, { method: "DELETE" })
+      const response = await fetch(/api/integrations/, { method: "DELETE" })
       if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to delete integration"))
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["integrations"] })
-      toast.success("Integration deleted")
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: ["integrations"] })
+      const previous = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
+      if (previous) {
+        queryClient.setQueryData<{ integrations: Integration[] }>(["integrations"], {
+          integrations: previous.integrations.filter((i) => i.id !== id),       
+        })
+      }
+      return { previous }
     },
-    onError: (error) => {
+    onError: (error, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(["integrations"], context.previous)
+      }
       toast.error(error instanceof Error ? error.message : "Failed to delete integration")
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
+    },
+    onSuccess: () => {
+      toast.success("Integration deleted")
     },
   })
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      const response = await fetch(`/api/integrations/${id}`, {
+      const response = await fetch(/api/integrations/, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
@@ -358,27 +373,23 @@ export default function IntegrationsPage() {
     },
     onMutate: async ({ id, isActive }) => {
       await queryClient.cancelQueries({ queryKey: ["integrations"] })
-      const previousIntegrations = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
-      
+      const previous = queryClient.getQueryData<{ integrations: Integration[] }>(["integrations"])
+
       queryClient.setQueryData<{ integrations: Integration[] }>(["integrations"], (old) => {
         if (!old) return old
         return {
           ...old,
-          integrations: old.integrations.map(i => 
+          integrations: old.integrations.map(i =>
             i.id === id ? { ...i, isActive } : i
           )
         }
       })
-      
-      return { previousIntegrations }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["integrations"] })
-      toast.success("Integration updated")
+
+      return { previous }
     },
     onError: (error, _variables, context) => {
-      if (context?.previousIntegrations !== undefined) {
-        queryClient.setQueryData(["integrations"], context.previousIntegrations)
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(["integrations"], context.previous)
       } else {
         queryClient.invalidateQueries({ queryKey: ["integrations"] })
       }
@@ -386,7 +397,10 @@ export default function IntegrationsPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
-    }
+    },
+    onSuccess: () => {
+      toast.success("Integration updated")
+    },
   })
 
   const resetForm = () => {
@@ -429,7 +443,7 @@ export default function IntegrationsPage() {
       const typeName = typeInfo?.name || integration.type
       return {
         ...integration,
-        _searchIndex: (integration.name + " " + typeName).toLowerCase(),
+        _searchIndex: (integration.name + " " + typeName).toLowerCase(),        
       }
     })
   }, [integrations])
@@ -502,7 +516,7 @@ export default function IntegrationsPage() {
           <CardContent className="space-y-3 p-4">
             <p className="text-sm font-medium text-destructive">Failed to load integrations</p>
             <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>      
               Retry
             </Button>
           </CardContent>
@@ -512,14 +526,14 @@ export default function IntegrationsPage() {
       {/* Active Integrations */}
       {integrations.length > 0 && filteredIntegrations.length > 0 && (
         <div className="space-y-4">
-          <h2 className="text-xl font-semibold">Active Integrations</h2>
+          <h2 className="text-xl font-semibold">Active Integrations</h2>        
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredIntegrations.map((integration) => {
               const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
               const category = typeInfo?.category || "other"
 
               const lastSyncLabel = integration.lastSyncAt
-                ? dateFormatter.format(Date.parse(integration.lastSyncAt))
+                ? dateFormatter.format(Date.parse(integration.lastSyncAt))      
                 : "Never"
 
               return (
@@ -531,14 +545,14 @@ export default function IntegrationsPage() {
                           const IconComponent = getIntegrationIcon(integration.type)
                           return (
                             <div
-                              className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category] || "from-gray-500 to-gray-600"}`}
+                              className={lex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br }
                             >
                               <IconComponent className="h-5 w-5 text-foreground" />
                             </div>
                           )
                         })()}
                         <div>
-                          <h3 className="font-medium">{integration.name}</h3>
+                          <h3 className="font-medium">{integration.name}</h3>   
                           <p className="text-xs text-muted-foreground">{typeInfo?.name || integration.type}</p>
                         </div>
                       </div>
@@ -553,9 +567,9 @@ export default function IntegrationsPage() {
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Status</p>
                           <div className="flex items-center gap-2 text-sm font-medium">
                             <span
-                              className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-primary/500" : "bg-muted-foreground"}`}
+                              className={h-2 w-2 rounded-full }
                             />
-                            {integration.isActive ? "Online" : "Paused"}
+                            {integration.isActive ? "Online" : "Paused"}        
                           </div>
                         </div>
                         <div className="space-y-1">
@@ -574,7 +588,7 @@ export default function IntegrationsPage() {
                       <div className="mt-3 space-y-2 text-xs text-muted-foreground">
                         {Array.isArray(integration.config.secretScopes) && integration.config.secretScopes.length > 0 && (
                           <div className="flex flex-wrap gap-2">
-                            {integration.config.secretScopes.map((scope) => (
+                            {integration.config.secretScopes.map((scope) => (   
                               <Badge key={scope} variant="secondary" className="text-[10px]">
                                 {scope.replace(/_/g, " ")}
                               </Badge>
@@ -595,8 +609,8 @@ export default function IntegrationsPage() {
                         aria-pressed={integration.isActive}
                         aria-label={
                           integration.isActive
-                            ? "Integration is enabled. Click to disable"
-                            : "Integration is disabled. Click to enable"
+                            ? "Integration is enabled. Click to disable"        
+                            : "Integration is disabled. Click to enable"        
                         }
                         onClick={() => toggleMutation.mutate({ id: integration.id, isActive: !integration.isActive })}
                       >
@@ -606,9 +620,9 @@ export default function IntegrationsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:text-destructive"
+                        className="text-destructive hover:text-destructive"     
                         aria-label="Delete integration"
-                        onClick={() => setIntegrationToDelete(integration)}
+                        onClick={() => setIntegrationToDelete(integration)}     
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -624,15 +638,15 @@ export default function IntegrationsPage() {
       {/* Available Integrations */}
       {Object.keys(groupedByCategory).length > 0 && (
         <div className="space-y-6">
-          <h2 className="text-xl font-semibold">Available Integrations</h2>
+          <h2 className="text-xl font-semibold">Available Integrations</h2>     
 
-          {Object.entries(groupedByCategory).map(([category, types]) => {
+          {Object.entries(groupedByCategory).map(([category, types]) => {       
           const Icon = CATEGORY_ICONS[category] || Plug
           return (
             <div key={category} className="space-y-3">
-              <div className="flex items-center gap-2 text-muted-foreground">
+              <div className="flex items-center gap-2 text-muted-foreground">   
                 <Icon className="h-4 w-4" />
-                <span className="text-sm font-medium uppercase tracking-wider">
+                <span className="text-sm font-medium uppercase tracking-wider"> 
                   {category.replace(/_/g, " ")}
                 </span>
               </div>
@@ -644,7 +658,7 @@ export default function IntegrationsPage() {
                       key={type.type}
                       type="button"
                       disabled={isConnected}
-                      className={`w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 ${isConnected ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                      className={w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 }
                       onClick={() => {
                         if (!isConnected) {
                           setSelectedType(type.type)
@@ -656,10 +670,10 @@ export default function IntegrationsPage() {
                       <CardContent className="p-5">
                         <div className="flex items-start gap-3">
                           {(() => {
-                            const IconComponent = getIntegrationIcon(type.type)
+                            const IconComponent = getIntegrationIcon(type.type) 
                             return (
                               <div
-                                className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${CATEGORY_COLORS[category]}`}
+                                className={lex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br }
                               >
                                 <IconComponent className="h-6 w-6 text-foreground" />
                               </div>
@@ -667,7 +681,7 @@ export default function IntegrationsPage() {
                           })()}
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <h3 className="font-medium">{type.name}</h3>
+                              <h3 className="font-medium">{type.name}</h3>      
                               {isConnected && (
                                 <Badge variant="secondary" className="text-[10px]">
                                   Connected
@@ -718,20 +732,20 @@ export default function IntegrationsPage() {
                     id="integration-name"
                     placeholder="Integration name..."
                     value={integrationName}
-                    onChange={(e) => setIntegrationName(e.target.value)}
+                    onChange={(e) => setIntegrationName(e.target.value)}        
                     />
                 </div>
 
                 {selectedTypeInfo?.fields.map((field) => (
                     <div key={field.key} className="space-y-2">
-                    <Label htmlFor={`config-${field.key}`}>
+                    <Label htmlFor={config-}>
                         {field.label}
                         {field.required && <span className="text-destructive ml-1">*</span>}
                     </Label>
                     {field.type === "password" ? (
                       <div className="flex gap-2">
                         <Input
-                          id={`config-${field.key}`}
+                          id={config-}
                           type={revealedFields[field.key] ? "text" : "password"}
                           placeholder={field.label}
                           value={(formData[field.key] as string) || ""}
@@ -754,7 +768,7 @@ export default function IntegrationsPage() {
                       </div>
                     ) : (
                       <Input
-                        id={`config-${field.key}`}
+                        id={config-}
                         type={field.type}
                         placeholder={field.label}
                         value={(formData[field.key] as string) || ""}
@@ -772,21 +786,21 @@ export default function IntegrationsPage() {
                 ))}
 
                 {selectedTypeInfo?.fields.some((field) => field.type === "password") && (
-                  <div className="space-y-4 rounded-lg border bg-muted/40 p-4">
+                  <div className="space-y-4 rounded-lg border bg-muted/40 p-4"> 
                     <div className="space-y-1">
-                      <h4 className="text-sm font-medium">Secret scopes</h4>
+                      <h4 className="text-sm font-medium">Secret scopes</h4>    
                       <p className="text-xs text-muted-foreground">
-                        Limit how each integration can use stored secrets.
+                        Limit how each integration can use stored secrets.      
                       </p>
                     </div>
                     <div className="space-y-3">
                       {SECRET_SCOPES.map((scope) => (
                         <div key={scope.value} className="flex items-start justify-between gap-4">
                           <div>
-                            <p id={`secret-scope-label-${scope.value}`} className="text-sm font-medium">
+                            <p id={secret-scope-label-} className="text-sm font-medium">
                               {scope.label}
                             </p>
-                            <p id={`secret-scope-desc-${scope.value}`} className="text-xs text-muted-foreground">
+                            <p id={secret-scope-desc-} className="text-xs text-muted-foreground">
                               {scope.description}
                             </p>
                           </div>
@@ -794,14 +808,14 @@ export default function IntegrationsPage() {
                             type="button"
                             size="sm"
                             variant={secretScopes.includes(scope.value) ? "default" : "outline"}
-                            aria-pressed={secretScopes.includes(scope.value)}
-                            aria-labelledby={`secret-scope-label-${scope.value}`}
-                            aria-describedby={`secret-scope-desc-${scope.value}`}
-                            aria-label={`${scope.label} ${secretScopes.includes(scope.value) ? "enabled" : "disabled"}. Toggle state`}
+                            aria-pressed={secretScopes.includes(scope.value)}   
+                            aria-labelledby={secret-scope-label-}
+                            aria-describedby={secret-scope-desc-}
+                            aria-label={${scope.label} . Toggle state}
                             onClick={() => {
                               setSecretScopes((prev) =>
                                 prev.includes(scope.value)
-                                  ? prev.filter((item) => item !== scope.value)
+                                  ? prev.filter((item) => item !== scope.value) 
                                   : [...prev, scope.value]
                               )
                             }}
@@ -834,7 +848,7 @@ export default function IntegrationsPage() {
                         <strong>Webhook URL:</strong>
                     </p>
                     <code className="text-xs text-primary">
-                        {`${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/${selectedWebhookPath}/webhook`}
+                        {${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations//webhook}
                     </code>
                     </div>
                 )}
@@ -912,7 +926,7 @@ export default function IntegrationsPage() {
                     onClick={() => {
                         if (integrationToDelete) {
                         deleteMutation.mutate(integrationToDelete.id, {
-                            onSuccess: () => setIntegrationToDelete(null),
+                            onSuccess: () => setIntegrationToDelete(null),      
                         })
                         }
                     }}

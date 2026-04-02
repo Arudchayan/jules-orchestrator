@@ -17,6 +17,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  SidebarSeparator,
   SidebarRail,
 } from "@/components/ui/sidebar"
 import {
@@ -115,21 +116,33 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   )
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <Bot className="size-4" />
+    <Sidebar collapsible="icon" variant="inset" {...props}>
+      <SidebarHeader className="gap-3 border-b border-sidebar-border/80 px-2 pb-3 pt-2">
+        <div className="rounded-2xl border border-sidebar-border/80 bg-sidebar-accent/55 p-2 shadow-sm shadow-black/5">
+          <div className="flex items-center gap-3 px-1 py-1">
+            <div className="flex aspect-square size-9 items-center justify-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm shadow-black/10">
+              <Bot className="size-4" />
+            </div>
+            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="truncate text-sm font-semibold text-sidebar-foreground">Jules Orchestrator</span>
+              <span className="truncate text-xs text-sidebar-foreground/70">
+                Automation control center
+              </span>
+            </div>
           </div>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-semibold">Jules Orchestrator</span>
+          <div className="mt-2 flex items-center gap-2 px-1 group-data-[collapsible=icon]:hidden">
+            <span className="inline-flex items-center rounded-full border border-sidebar-border/80 bg-sidebar px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/70">
+              Workspace
+            </span>
+            <span className="text-xs text-sidebar-foreground/70">Ship, review, and automate sessions faster</span>
           </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarSeparator />
+      <SidebarFooter className="pt-1">
         <NavUser user={userData} />
       </SidebarFooter>
       <SidebarRail />

@@ -346,12 +346,17 @@ export default function WorkflowsPage() {
     setDeletingWorkflowId(workflowId)
   }, [])
 
+  const runningWorkflowCount = Object.values(runStatuses).filter(
+    (status) => status.state === "running",
+  ).length
+  const automatedWorkflowCount = workflows.filter((workflow) => workflow.steps.length > 0).length
+
   return (
     <div className="flex flex-col gap-6 p-0">
-      {/* Header */}
       <PageHeader
         title="Workflows"
-        description="Build and run repeatable automation flows with clear step-level controls."
+        eyebrow="Automation"
+        description="Build reusable delivery flows, run them with confidence, and keep the workflow list easy to scan before you open the editor."
       >
         <div className="flex gap-2">
           <input
@@ -361,43 +366,87 @@ export default function WorkflowsPage() {
             accept=".json"
             onChange={handleFileChange}
           />
-          <Button variant="outline" onClick={handleImportClick}>
+          <Button variant="outline" className="rounded-xl" onClick={handleImportClick}>
             <Upload className="mr-2 h-4 w-4" />
             Import
           </Button>
-          <Button onClick={() => setIsCreating(true)}>
+          <Button className="rounded-xl" onClick={() => setIsCreating(true)}>
             <Plus className="mr-2 h-4 w-4" />
             New Workflow
           </Button>
         </div>
       </PageHeader>
 
-      {/* Create Form */}
+      <section className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-5 shadow-sm shadow-black/5 md:p-6">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
+          <div className="max-w-2xl space-y-2">
+            <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Workflow library
+            </span>
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+              Make reusable automation easy to find, understand, and run without opening every workflow first.
+            </h2>
+            <p className="text-sm leading-7 text-muted-foreground md:text-base">
+              Search, sort, and inspect step coverage from one surface, then dive into the visual editor only when you need to change structure.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Total</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{workflows.length}</p>
+            </div>
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Configured</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{automatedWorkflowCount}</p>
+            </div>
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5 sm:col-span-1 col-span-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Running</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{runningWorkflowCount}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {isCreating && (
-        <Card className="border-primary/50">
-          <CardHeader>
-            <CardTitle>Create Workflow</CardTitle>
+        <Card className="rounded-[1.75rem] border-primary/25 bg-card/85 shadow-sm shadow-black/5">
+          <CardHeader className="space-y-2 border-b border-border/70">
+            <CardTitle className="text-xl tracking-tight">Create workflow</CardTitle>
+            <p className="text-sm leading-6 text-muted-foreground">
+              Start with a clear name, describe the automation you want, then choose between a manual blank workflow or an AI-generated first draft.
+            </p>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <Input
-              placeholder="Workflow name..."
-              aria-label="Workflow name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Textarea
-              placeholder="Description (optional)..."
-              aria-label="Workflow description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[100px]"
-            />
-            <div className="flex flex-col gap-4 sm:flex-row sm:justify-between">
+          <CardContent className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_240px] md:p-6">
+            <div className="space-y-4">
+              <Input
+                placeholder="Workflow name"
+                aria-label="Workflow name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11 rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5"
+              />
+              <Textarea
+                placeholder="Describe the orchestration you want to automate"
+                aria-label="Workflow description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="min-h-[140px] rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5"
+              />
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-sm shadow-black/5">
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">Creation mode</h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Generate a first draft when you already know the outcome, or create a blank workflow when you want full control step by step.
+                </p>
+              </div>
+
               <Button
                 variant="secondary"
                 onClick={handleGenerate}
                 disabled={!description.trim() || isGenerating}
-                className="w-full sm:w-auto"
+                className="h-11 w-full rounded-xl"
               >
                 {isGenerating ? (
                   <Spinner className="mr-2 h-4 w-4" />
@@ -407,10 +456,10 @@ export default function WorkflowsPage() {
                 Generate with AI
               </Button>
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setIsCreating(false)}>
+                <Button variant="outline" className="rounded-xl" onClick={() => setIsCreating(false)}>
                   Cancel
                 </Button>
-                <Button onClick={handleCreate} disabled={!name}>
+                <Button className="rounded-xl" onClick={handleCreate} disabled={!name}>
                   Create
                 </Button>
               </div>
@@ -420,18 +469,18 @@ export default function WorkflowsPage() {
       )}
 
       {workflows.length > 0 && (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="rounded-lg border bg-card/70 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-4 rounded-[1.5rem] border border-border/70 bg-card/80 p-4 shadow-sm shadow-black/5 sm:flex-row sm:items-center">
+          <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-2 text-xs text-muted-foreground shadow-sm shadow-black/5">
             <span className="font-semibold text-foreground">{workflows.length}</span> workflows
           </div>
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search workflows..."
+              placeholder="Search workflows by name or description"
               aria-label="Search workflows"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 w-full md:w-[300px]"
+              className="h-11 rounded-2xl border-border/80 bg-background/85 pl-9 shadow-sm shadow-black/5"
             />
           </div>
           <Select
@@ -440,7 +489,7 @@ export default function WorkflowsPage() {
               setSortBy(value as "name" | "createdAt" | "stepsCount")
             }
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
@@ -454,11 +503,19 @@ export default function WorkflowsPage() {
 
       {/* Workflows List */}
       {workflows.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {filteredWorkflows.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              No workflows found matching &quot;{searchQuery}&quot;
-            </div>
+            <EmptyState
+              icon={Search}
+              title="No workflows match this search"
+              description={`Try a different term or clear the current query to see the full workflow library again.`}
+              action={
+                <Button variant="outline" className="rounded-xl" onClick={() => setSearchQuery("")}>
+                  Clear search
+                </Button>
+              }
+              className="min-h-[260px]"
+            />
           ) : (
             filteredWorkflows.map((workflow) => (
               <WorkflowCard
@@ -481,15 +538,15 @@ export default function WorkflowsPage() {
           )}
         </div>
       ) : !isCreating ? (
-         <EmptyState
+        <EmptyState
             icon={GitBranch}
             title="No workflows yet"
             description="Create workflows to chain multiple Jules sessions together with conditional logic, delays, and notifications."
             action={
-               <Button onClick={() => setIsCreating(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create Your First Workflow
-              </Button>
+               <Button className="rounded-xl" onClick={() => setIsCreating(true)}>
+                 <Plus className="mr-2 h-4 w-4" />
+                 Create Your First Workflow
+               </Button>
             }
           />
       ) : null}

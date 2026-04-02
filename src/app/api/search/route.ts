@@ -7,7 +7,7 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
   title: string
   summary: string
   status: string
@@ -39,6 +39,8 @@ const TYPE_MAP: Record<string, SearchResult["type"]> = {
   scheduledjob: "scheduledJob",
   jobs: "scheduledJob",
   job: "scheduledJob",
+  incidents: "incident",
+  incident: "incident",
 }
 
 const MAX_RESULTS_PER_TYPE = 20
@@ -71,7 +73,7 @@ async function GET_HANDLER(request: NextRequest) {
 
   const allowedTypes = requestedTypes.length
     ? new Set(requestedTypes)
-    : new Set<SearchResult["type"]>(["session", "workflow", "integration"])
+    : new Set<SearchResult["type"]>(["session", "workflow", "integration", "incident"])
 
   const userWorkflows = await prisma.workflow.findMany({
     where: { userId: user.id },
@@ -134,6 +136,21 @@ async function GET_HANDLER(request: NextRequest) {
       })
     : []
 
+  const incidentResults = allowedTypes.has("incident")
+    ? await prisma.incident.findMany({
+        where: {
+          OR: query
+            ? [
+                { title: { contains: query } },
+                { description: { contains: query } },
+              ]
+            : undefined,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: MAX_RESULTS_PER_TYPE,
+      })
+    : []
+
   const results: (SearchResult & { _updatedAtMs: number; _searchIndex: string })[] = [
     ...sessionResults.map((item) => ({
       id: item.id,
@@ -175,6 +192,20 @@ async function GET_HANDLER(request: NextRequest) {
       _updatedAtMs: item.updatedAt.getTime(),
       _searchIndex: (
         item.name + " " + `${item.type} integration` + " " + (user.name || user.email || "") + " " + item.type
+      ).toLowerCase()
+    })),
+    ...incidentResults.map((item) => ({
+      id: item.id,
+      type: "incident" as const,
+      title: item.title,
+      summary: item.description || "No description provided",
+      status: item.status,
+      updatedAt: item.updatedAt.toISOString(),
+      owner: undefined, // Incidents are global
+      tags: [item.severity],
+      _updatedAtMs: item.updatedAt.getTime(),
+      _searchIndex: (
+        item.title + " " + (item.description || "No description provided") + " " + item.status + " " + item.severity
       ).toLowerCase()
     })),
   ]

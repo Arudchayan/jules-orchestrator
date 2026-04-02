@@ -1,12 +1,11 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Bot, ChevronDown, ChevronUp, FileText, Lightbulb, Sparkles } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { getJulesClient } from "@/lib/jules-api"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -60,7 +59,15 @@ export function AssistantPanel({
   const client = getJulesClient()
   const queryClient = useQueryClient()
   const isMobile = useIsMobile()
-  const [isOpen, setIsOpen] = useState(!isMobile)
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+  const [isOpen, setIsOpen] = useState(false)
+  const [hasUserControlledOpen, setHasUserControlledOpen] = useState(false)
+
+  const open = !mounted ? false : hasUserControlledOpen ? isOpen : !isMobile
 
   const sessionLabel = useMemo(() => {
     if (sessionTitle) return `the session \"${sessionTitle}\"`
@@ -86,61 +93,86 @@ export function AssistantPanel({
   const isActionDisabled = !client || !sessionId || sendQuickAction.isPending
 
   return (
-    <Card className="border border-muted/70 bg-muted/30">
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 md:p-6">
-          <div className="flex items-center gap-2 md:gap-3 min-w-0">
-            <div className="flex h-8 w-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Bot className="h-4 w-4" />
+    <Collapsible
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setHasUserControlledOpen(true)
+        setIsOpen(nextOpen)
+      }}
+      className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--muted)/0.35)_100%)] shadow-sm shadow-black/5"
+    >
+      <div className="flex flex-col gap-4 p-4 md:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm shadow-black/5">
+                <Bot className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                    {contextLabel}
+                  </span>
+                  {sessionState && (
+                    <Badge variant="outline" className="capitalize">
+                      {formatSessionState(sessionState)}
+                    </Badge>
+                  )}
+                </div>
+                <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground md:text-xl">
+                  {title}
+                </h2>
+              </div>
             </div>
-            <div className="min-w-0">
-              <CardTitle className="text-sm md:text-base">{title}</CardTitle>
-              <p className="text-xs md:text-sm text-muted-foreground truncate">{description}</p>
-            </div>
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
           </div>
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Toggle assistant panel">
-              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            <Button variant="ghost" size="icon" className="rounded-full" aria-label="Toggle assistant panel">
+              {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
           </CollapsibleTrigger>
-        </CardHeader>
-        <CollapsibleContent>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{contextLabel}:</span>
-              {sessionTitle ? (
-                <span className="font-medium text-foreground">{sessionTitle}</span>
-              ) : (
-                <span>{sessionLabel}</span>
-              )}
-              {sessionState && (
-                <Badge variant="secondary" className="capitalize">
-                  {formatSessionState(sessionState)}
-                </Badge>
-              )}
-            </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {QUICK_ACTIONS.map((action) => (
-                <Button
-                  key={action.key}
-                  variant="outline"
-                  className="justify-start gap-2"
-                  disabled={isActionDisabled}
-                  onClick={() => sendQuickAction.mutate(action.buildPrompt(sessionLabel))}
-                >
-                  <action.icon className="h-4 w-4 text-primary" />
-                  <span>{action.label}</span>
-                </Button>
-              ))}
-            </div>
-            {!sessionId && (
-              <p className="text-xs text-muted-foreground">
-                Open a session to enable assistant actions.
-              </p>
-            )}
-          </CardContent>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Focused on</span>
+          <span className="rounded-full border border-border/70 bg-background/80 px-3 py-1.5 text-sm text-foreground shadow-sm shadow-black/5">
+            {sessionTitle || sessionLabel}
+          </span>
+        </div>
+
+        <CollapsibleContent className="grid gap-3 border-t border-border/70 pt-4 data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
+          <div className="grid gap-2 lg:grid-cols-3">
+            {QUICK_ACTIONS.map((action) => (
+              <Button
+                key={action.key}
+                variant="outline"
+                className="h-auto min-h-11 justify-start gap-3 rounded-2xl border-border/80 bg-background/80 px-4 py-3 text-left shadow-sm shadow-black/5 hover:bg-accent/70"
+                disabled={isActionDisabled}
+                onClick={() => sendQuickAction.mutate(action.buildPrompt(sessionLabel))}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <action.icon className="h-4 w-4" />
+                </span>
+                <span className="flex flex-col items-start">
+                  <span className="font-medium text-foreground">{action.label}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {action.key === "summarize"
+                      ? "Progress, blockers, next steps"
+                      : action.key === "explain"
+                        ? "Latest activity and reasoning"
+                        : "Recommended next actions"}
+                  </span>
+                </span>
+              </Button>
+            ))}
+          </div>
+          {!sessionId && (
+            <p className="text-xs leading-5 text-muted-foreground">
+              Open a session to enable assistant actions.
+            </p>
+          )}
         </CollapsibleContent>
-      </Collapsible>
-    </Card>
+      </div>
+    </Collapsible>
   )
 }
