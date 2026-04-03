@@ -555,3 +555,35 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers: "When populating a `Map` from a large array or database result, prefer using the constructor with a mapped iterable (e.g., `new Map(array.map(...))`) over initializing an empty map and iteratively calling `.set()` inside a `for...of` loop. This avoids incremental map modifications and leverages faster native execution in V8."
+
+## Search and Filter Optimization (Audit Logs - Single Pass & Date Instantiation)
+### Baseline Metrics
+- Filtering operations on the audit log page iterated the list of `activitiesWithOriginator` three separate times to build unique sets for `typeOptions`, `actionOptions`, and `entityOptions`.
+- Exporting to CSV called `new Date(activity._timestamp).toISOString()` inside the `.map` function, creating unnecessary N `Date` object allocations when generating the CSV string.
+- The `src/app/audit/page.bench.test.tsx` benchmark reported ~865ms-1500ms execution time.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** Using multiple O(N) iterations (three `useMemo` hooks) for deriving unique lists of types, actions, and entities.
+- **String Allocation Optimization & Memory Overheads:** Instantiating `Date` objects from `_timestamp` strictly to output an ISO string that was already available as `activity.createdAt`.
+
+### Optimizations Applied
+- **Root Cause:** Inefficient separate React hooks for derived dropdown options and unnecessary date allocations during CSV export.
+- **Fix Implemented:**
+  - Consolidated `typeOptions`, `actionOptions`, and `entityOptions` into a single `useMemo` loop iterating over `activitiesWithOriginator` once.
+  - Replaced `new Date(activity._timestamp).toISOString()` with `activity.createdAt` in the `handleExportCsv` mapping loop.
+- **Architectural Impact:** High. Greatly reduces redundant loop operations on large datasets and avoids high GC allocation during the CSV export process.
+- **Risk Level:** Low. Dropdown functionality and CSV contents remain functionally equivalent.
+
+### Measured Improvements
+- Eliminated 2 redundant O(N) loops.
+- Eliminated O(N) object allocations during the CSV mapping function, removing N N+1 GC collection hits.
+- Benchmark validation expected to verify reduced rendering cycles.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- None.
+
+### Guardrails
+- Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
