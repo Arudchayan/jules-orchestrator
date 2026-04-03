@@ -238,6 +238,86 @@ const computeJobSchedule = (job: ScheduledJob, now: Date) => {
     };
 };
 
+interface ExecutionContext {
+    lastSessionId?: string;
+    lastSessionState?: string;
+    lastStepType?: string;
+}
+
+const evaluateConditionStep = (step: WorkflowStep, context: ExecutionContext): boolean => {
+    const { left, operator, right } = step.config as Record<string, string>;
+    let leftValue = left;
+
+    if (left === "$lastSessionState") leftValue = context.lastSessionState || "";
+    else if (left === "$lastSessionId") leftValue = context.lastSessionId || "";
+    else if (left === "$lastStepType") leftValue = context.lastStepType || "";
+
+    let isTrue = false;
+    const op = operator || "truthy";
+
+    if (op === "truthy") isTrue = !!leftValue;
+    else if (!leftValue) isTrue = false;
+    else if (op === "equals") isTrue = leftValue === right;
+    else if (op === "not_equals") isTrue = leftValue !== right;
+    else if (op === "contains") isTrue = String(leftValue).includes(right || "");
+    else {
+        const nLeft = parseFloat(leftValue);
+        const nRight = parseFloat(right || "0");
+        if (!isNaN(nLeft) && !isNaN(nRight)) {
+            if (op === "greater_than") isTrue = nLeft > nRight;
+            if (op === "less_than") isTrue = nLeft < nRight;
+        }
+    }
+    return isTrue;
+};
+
+const executeSessionStepLegacy = async (
+    step: WorkflowStep,
+    workflowName: string,
+    sourceName: string,
+    defaultBranch: string,
+    client: NonNullable<ReturnType<typeof getJulesClient>>,
+    context: ExecutionContext,
+    sessionIds: string[],
+    skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[]
+) => {
+    const prompt = typeof step.config.prompt === "string" ? step.config.prompt.trim() : "";
+    if (!prompt) {
+        skippedSteps.push({
+            id: step.id,
+            type: step.type,
+            reason: "Missing prompt template.",
+        });
+        return;
+    }
+
+    const sourceOverride = typeof step.config.source === "string" ? step.config.source : sourceName;
+    const branchOverride = typeof step.config.branch === "string" ? step.config.branch : defaultBranch;
+
+    try {
+        const session = await client.createSession({
+            prompt,
+            title: workflowName,
+            sourceContext: {
+                source: sourceOverride,
+                githubRepoContext: { startingBranch: branchOverride },
+            },
+            requirePlanApproval: true,
+        });
+        const sid = getSessionId(session);
+        sessionIds.push(sid);
+        context.lastSessionId = sid;
+        context.lastSessionState = session.state;
+    } catch (error) {
+        console.error("Session creation failed", error);
+        skippedSteps.push({
+            id: step.id,
+            type: step.type,
+            reason: "Session creation failed: " + (error instanceof Error ? error.message : String(error)),
+        });
+    }
+};
+
 export const useAppStore = create<AppState>()(
     persist(
         (set, get) => ({
@@ -360,78 +440,24 @@ export const useAppStore = create<AppState>()(
                                 reason: "Missing prompt template.",
                             });
                         } else {
-                            const sourceOverride =
-                                typeof currentStep.config.source === "string" ? currentStep.config.source : source.name;
-                            const branchOverride =
-                                typeof currentStep.config.branch === "string" ? currentStep.config.branch : defaultBranch;
-
-                            try {
-                                const session = await client.createSession({
-                                    prompt,
-                                    title: workflow.name,
-                                    sourceContext: {
-                                        source: sourceOverride,
-                                        githubRepoContext: { startingBranch: branchOverride },
-                                    },
-                                    requirePlanApproval: true,
-                                });
-                                const sid = getSessionId(session);
-                                sessionIds.push(sid);
-                                context.lastSessionId = sid;
-                                context.lastSessionState = session.state;
-                            } catch (error) {
-                                console.error("Session creation failed", error);
-                                skippedSteps.push({
-                                    id: currentStep.id,
-                                    type: currentStep.type,
-                                    reason: "Session creation failed: " + (error instanceof Error ? error.message : String(error)),
-                                });
-                            }
+                            await executeSessionStepLegacy(currentStep, workflow.name, source.name, defaultBranch, client, context, sessionIds, skippedSteps);
                         }
                     } else if (currentStep.type === "delay") {
                         const delay = Number(currentStep.config.delay);
                         if (Number.isFinite(delay) && delay > 0) {
-                            await new Promise((resolve) => {
-                                setTimeout(resolve, delay * 1000);
-                            });
+                            await new Promise((resolve) => setTimeout(resolve, delay * 1000));
                         }
                     } else if (currentStep.type === "notification") {
                         const message = typeof currentStep.config.message === "string" ? currentStep.config.message : "";
                         if (message) {
-                            toast.info(message, {
-                                description: `Workflow: ${workflow.name}`,
-                            });
+                            toast.info(message, { description: `Workflow: ${workflow.name}` });
                             notifications.push(message);
                         }
                     } else if (currentStep.type === "condition") {
-                        // Evaluate Condition
-                        const { left, operator, right } = currentStep.config as Record<string, string>;
-                        let leftValue = left;
-
-                        if (left === "$lastSessionState") leftValue = context.lastSessionState || "";
-                        else if (left === "$lastSessionId") leftValue = context.lastSessionId || "";
-                        else if (left === "$lastStepType") leftValue = context.lastStepType || "";
-
-                        let isTrue = false;
-                        const op = operator || "truthy";
-
-                        if (op === "truthy") isTrue = !!leftValue;
-                        else if (!leftValue) isTrue = false;
-                        else if (op === "equals") isTrue = leftValue === right;
-                        else if (op === "not_equals") isTrue = leftValue !== right;
-                        else if (op === "contains") isTrue = String(leftValue).includes(right || "");
-                        else {
-                            const nLeft = parseFloat(leftValue);
-                            const nRight = parseFloat(right || "0");
-                            if (!isNaN(nLeft) && !isNaN(nRight)) {
-                                if (op === "greater_than") isTrue = nLeft > nRight;
-                                if (op === "less_than") isTrue = nLeft < nRight;
-                            }
-                        }
-
+                        const isTrue = evaluateConditionStep(currentStep, context);
                         nextStepId = isTrue ? currentStep.conditionTrueStepId : currentStep.conditionFalseStepId;
                     } else {
-                         skippedSteps.push({
+                        skippedSteps.push({
                             id: currentStep.id,
                             type: currentStep.type,
                             reason: "Step type not supported.",

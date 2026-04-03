@@ -53,6 +53,19 @@ const resolveValue = (value: unknown, context: ExecutionContext) => {
     return value;
 };
 
+const conditionOperatorEvaluators: Record<ConditionOperator, (l: unknown, r: unknown) => boolean> = {
+    equals: (l, r) => l === r,
+    not_equals: (l, r) => l !== r,
+    contains: (l, r) => {
+        if (typeof l === "string" && typeof r === "string") return l.includes(r);
+        if (Array.isArray(l)) return l.includes(r);
+        return false;
+    },
+    greater_than: (l, r) => Number(l) > Number(r),
+    less_than: (l, r) => Number(l) < Number(r),
+    truthy: (l) => Boolean(l),
+};
+
 const evaluateCondition = (config: Record<string, unknown>, context: ExecutionContext) => {
     const operator = (config.operator as ConditionOperator | undefined) ?? "truthy";
     const leftValue = resolveValue(
@@ -61,27 +74,8 @@ const evaluateCondition = (config: Record<string, unknown>, context: ExecutionCo
     );
     const rightValue = resolveValue(config.right, context);
 
-    switch (operator) {
-        case "equals":
-            return leftValue === rightValue;
-        case "not_equals":
-            return leftValue !== rightValue;
-        case "contains":
-            if (typeof leftValue === "string" && typeof rightValue === "string") {
-                return leftValue.includes(rightValue);
-            }
-            if (Array.isArray(leftValue)) {
-                return leftValue.includes(rightValue);
-            }
-            return false;
-        case "greater_than":
-            return Number(leftValue) > Number(rightValue);
-        case "less_than":
-            return Number(leftValue) < Number(rightValue);
-        case "truthy":
-        default:
-            return Boolean(leftValue);
-    }
+    const evaluator = conditionOperatorEvaluators[operator] || conditionOperatorEvaluators.truthy;
+    return evaluator(leftValue, rightValue);
 };
 
 const delay = (ms: number, signal?: AbortSignal) =>
@@ -119,26 +113,147 @@ const getNextStepId = (
     return orderedSteps[currentIndex + 1]?.id;
 };
 
-export async function executeWorkflow(
-    workflow: Workflow,
-    options: WorkflowExecutionOptions = {}
-): Promise<WorkflowExecutionResult> {
-    const startedAt = new Date().toISOString();
-    const stepExecutions: StepExecution[] = [];
-    const stepById = new Map(workflow.steps.map((step) => [step.id, step]));
-    const context: ExecutionContext = {
-        values: {},
-    };
-
-    if (workflow.steps.length === 0) {
-        return {
-            workflowId: workflow.id,
-            startedAt,
-            finishedAt: new Date().toISOString(),
-            stepExecutions,
-        };
+function createSessionContextOptionsLegacy(step: WorkflowStep, workflowName: string, options: WorkflowExecutionOptions) {
+    const prompt = String(step.config.prompt ?? "").trim();
+    if (!prompt) {
+        throw new Error("Session steps require a prompt.");
     }
 
+    const sourceId = (step.config.sourceId as string | undefined) ?? options.sourceFallback?.sourceId;
+    if (!sourceId) {
+        throw new Error("Session steps require a sourceId in the step config or a workflow fallback.");
+    }
+
+    const branch = (step.config.branch as string | undefined) ?? options.sourceFallback?.branch;
+    return { prompt, title: (step.config.title as string | undefined) ?? workflowName, sourceId, branch };
+}
+
+async function executeSessionStep(
+    step: WorkflowStep,
+    workflowName: string,
+    options: WorkflowExecutionOptions,
+    context: ExecutionContext,
+    stepExecution: StepExecution
+) {
+    const client = getJulesClient();
+    if (!client) {
+        throw new Error("Missing Jules API client. Add an API key in settings.");
+    }
+
+    const { prompt, title, sourceId, branch } = createSessionContextOptionsLegacy(step, workflowName, options);
+
+    const session = await client.createSession({
+        prompt,
+        title,
+        sourceContext: {
+            source: sourceId,
+            ...(branch ? { githubRepoContext: { startingBranch: branch } } : {}),
+        },
+        requirePlanApproval: Boolean(step.config.requirePlanApproval),
+        automationMode: step.config.automationMode as "AUTO_CREATE_PR" | undefined,
+    });
+
+    const sessionId = getSessionId(session);
+    stepExecution.output = {
+        sessionId,
+        sessionUrl: session.url,
+        sessionState: session.state,
+    };
+    context.lastSession = session;
+    context.values.lastSessionId = sessionId;
+    context.values.lastSessionState = session.state;
+    context.values.lastSessionUrl = session.url;
+    options.onSessionCreated?.(session);
+}
+
+async function executeDelayStep(
+    step: WorkflowStep,
+    options: WorkflowExecutionOptions,
+    stepExecution: StepExecution
+) {
+    const delaySeconds = Number(step.config.delay ?? 0);
+    const delayMs = Number.isFinite(delaySeconds) ? delaySeconds * 1000 : 0;
+    stepExecution.output = { delaySeconds };
+    await delay(delayMs, options.signal);
+}
+
+function executeNotificationStep(
+    step: WorkflowStep,
+    options: WorkflowExecutionOptions,
+    stepExecution: StepExecution
+) {
+    const message = String(step.config.message ?? "Workflow notification");
+    stepExecution.output = { message };
+    options.onNotification?.(message, step);
+}
+
+async function processStepExecution(
+    currentStep: WorkflowStep,
+    workflow: Workflow,
+    options: WorkflowExecutionOptions,
+    context: ExecutionContext,
+    stepExecution: StepExecution,
+    stepById: Map<string, WorkflowStep>,
+    stepExecutions: StepExecution[]
+): Promise<WorkflowStep | undefined> {
+    let nextStepId: string | undefined;
+
+    try {
+        switch (currentStep.type) {
+            case "session":
+                await executeSessionStep(currentStep, workflow.name, options, context, stepExecution);
+                break;
+            case "delay":
+                await executeDelayStep(currentStep, options, stepExecution);
+                break;
+            case "condition": {
+                const conditionResult = evaluateCondition(currentStep.config, context);
+                stepExecution.output = { result: conditionResult };
+                nextStepId = getNextStepId(currentStep, workflow.steps, conditionResult);
+                if (nextStepId && !stepById.has(nextStepId)) {
+                    throw new Error(`Workflow references missing step "${nextStepId}".`);
+                }
+                stepExecution.finishedAt = new Date().toISOString();
+                stepExecutions.push(stepExecution);
+                context.lastStep = currentStep;
+                context.values.lastStepId = currentStep.id;
+                context.values.lastStepType = currentStep.type;
+                return nextStepId ? stepById.get(nextStepId) : undefined;
+            }
+            case "notification":
+                executeNotificationStep(currentStep, options, stepExecution);
+                break;
+            default:
+                stepExecution.status = "skipped";
+                stepExecution.output = { reason: "Unknown step type." };
+        }
+    } catch (error) {
+        stepExecution.status = "failed";
+        stepExecution.error = error instanceof Error ? error.message : "Unknown error.";
+        stepExecution.finishedAt = new Date().toISOString();
+        stepExecutions.push(stepExecution);
+        throw error;
+    }
+
+    stepExecution.finishedAt = new Date().toISOString();
+    stepExecutions.push(stepExecution);
+    context.lastStep = currentStep;
+    context.values.lastStepId = currentStep.id;
+    context.values.lastStepType = currentStep.type;
+    nextStepId = nextStepId ?? getNextStepId(currentStep, workflow.steps);
+    if (nextStepId && !stepById.has(nextStepId)) {
+        throw new Error(`Workflow references missing step "${nextStepId}".`);
+    }
+    return nextStepId ? stepById.get(nextStepId) : undefined;
+}
+
+async function runLegacyWorkflowLoop(
+    workflow: Workflow,
+    options: WorkflowExecutionOptions,
+    context: ExecutionContext,
+    stepExecutions: StepExecution[],
+    stepById: Map<string, WorkflowStep>
+) {
     let currentStep: WorkflowStep | undefined = workflow.steps[0];
     let executionCount = 0;
 
@@ -157,125 +272,31 @@ export async function executeWorkflow(
             finishedAt: stepStartedAt,
         };
 
-        let nextStepId: string | undefined;
+        currentStep = await processStepExecution(
+            currentStep,
+            workflow,
+            options,
+            context,
+            stepExecution,
+            stepById,
+            stepExecutions
+        );
+    }
+}
 
-        try {
-            switch (currentStep.type) {
-                case "session": {
-                    const client = getJulesClient();
-                    if (!client) {
-                        throw new Error("Missing Jules API client. Add an API key in settings.");
-                    }
+export async function executeWorkflow(
+    workflow: Workflow,
+    options: WorkflowExecutionOptions = {}
+): Promise<WorkflowExecutionResult> {
+    const startedAt = new Date().toISOString();
+    const stepExecutions: StepExecution[] = [];
+    const stepById = new Map(workflow.steps.map((step) => [step.id, step]));
+    const context: ExecutionContext = {
+        values: {},
+    };
 
-                    const prompt = String(currentStep.config.prompt ?? "").trim();
-                    if (!prompt) {
-                        throw new Error("Session steps require a prompt.");
-                    }
-
-                    const sourceId =
-                        (currentStep.config.sourceId as string | undefined) ??
-                        options.sourceFallback?.sourceId;
-                    if (!sourceId) {
-                        throw new Error(
-                            "Session steps require a sourceId in the step config or a workflow fallback."
-                        );
-                    }
-
-                    const branch =
-                        (currentStep.config.branch as string | undefined) ??
-                        options.sourceFallback?.branch;
-                    const session = await client.createSession({
-                        prompt,
-                        title: (currentStep.config.title as string | undefined) ?? workflow.name,
-                        sourceContext: {
-                            source: sourceId,
-                            ...(branch
-                                ? { githubRepoContext: { startingBranch: branch } }
-                                : {}),
-                        },
-                        requirePlanApproval: Boolean(currentStep.config.requirePlanApproval),
-                        automationMode: currentStep.config
-                            .automationMode as "AUTO_CREATE_PR" | undefined,
-                    });
-
-                    const sessionId = getSessionId(session);
-                    stepExecution.output = {
-                        sessionId,
-                        sessionUrl: session.url,
-                        sessionState: session.state,
-                    };
-                    context.lastSession = session;
-                    context.values.lastSessionId = sessionId;
-                    context.values.lastSessionState = session.state;
-                    context.values.lastSessionUrl = session.url;
-                    options.onSessionCreated?.(session);
-                    break;
-                }
-                case "delay": {
-                    const delaySeconds = Number(currentStep.config.delay ?? 0);
-                    const delayMs = Number.isFinite(delaySeconds)
-                        ? delaySeconds * 1000
-                        : 0;
-                    stepExecution.output = { delaySeconds };
-                    await delay(delayMs, options.signal);
-                    break;
-                }
-                case "condition": {
-                    const conditionResult = evaluateCondition(
-                        currentStep.config,
-                        context
-                    );
-                    stepExecution.output = { result: conditionResult };
-                    nextStepId = getNextStepId(
-                        currentStep,
-                        workflow.steps,
-                        conditionResult
-                    );
-                    if (nextStepId && !stepById.has(nextStepId)) {
-                        throw new Error(
-                            `Workflow references missing step "${nextStepId}".`
-                        );
-                    }
-                    stepExecution.finishedAt = new Date().toISOString();
-                    stepExecutions.push(stepExecution);
-                    context.lastStep = currentStep;
-                    context.values.lastStepId = currentStep.id;
-                    context.values.lastStepType = currentStep.type;
-                    currentStep = nextStepId ? stepById.get(nextStepId) : undefined;
-                    continue;
-                }
-                case "notification": {
-                    const message = String(
-                        currentStep.config.message ?? "Workflow notification"
-                    );
-                    stepExecution.output = { message };
-                    options.onNotification?.(message, currentStep);
-                    break;
-                }
-                default: {
-                    stepExecution.status = "skipped";
-                    stepExecution.output = { reason: "Unknown step type." };
-                }
-            }
-        } catch (error) {
-            stepExecution.status = "failed";
-            stepExecution.error =
-                error instanceof Error ? error.message : "Unknown error.";
-            stepExecution.finishedAt = new Date().toISOString();
-            stepExecutions.push(stepExecution);
-            throw error;
-        }
-
-        stepExecution.finishedAt = new Date().toISOString();
-        stepExecutions.push(stepExecution);
-        context.lastStep = currentStep;
-        context.values.lastStepId = currentStep.id;
-        context.values.lastStepType = currentStep.type;
-        nextStepId = nextStepId ?? getNextStepId(currentStep, workflow.steps);
-        if (nextStepId && !stepById.has(nextStepId)) {
-            throw new Error(`Workflow references missing step "${nextStepId}".`);
-        }
-        currentStep = nextStepId ? stepById.get(nextStepId) : undefined;
+    if (workflow.steps.length > 0) {
+        await runLegacyWorkflowLoop(workflow, options, context, stepExecutions, stepById);
     }
 
     return {

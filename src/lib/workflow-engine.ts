@@ -82,41 +82,51 @@ interface WorkflowRunOptions {
   onSessionCreated?: (session: Session) => void;
 }
 
+function resolveSessionOutput(trimmedKey: string, context: WorkflowContext): string | null {
+  if (!trimmedKey.startsWith("session.")) return null;
+  const [, sessionKey, prop] = trimmedKey.split(".");
+  const session = context.sessions[sessionKey];
+  if (session && prop) {
+    return String((session as unknown as Record<string, unknown>)[prop] ?? "");
+  }
+  return null;
+}
+
+function resolveStepOutput(trimmedKey: string, context: WorkflowContext): string | null {
+  if (!trimmedKey.startsWith("output.")) return null;
+  const [, stepId, prop] = trimmedKey.split(".");
+  const output = context.outputs[stepId] as Record<string, unknown> | undefined;
+  if (output && prop) {
+    return String(output[prop] ?? "");
+  }
+  return null;
+}
+
 // Variable interpolation
+function resolveInterpolatedKey(trimmedKey: string, context: WorkflowContext): string | null {
+  if (trimmedKey.startsWith("var.")) {
+    const varName = trimmedKey.slice(4);
+    return String(context.variables[varName] ?? "");
+  }
+
+  const sessionOut = resolveSessionOutput(trimmedKey, context);
+  if (sessionOut !== null) return sessionOut;
+
+  const stepOut = resolveStepOutput(trimmedKey, context);
+  if (stepOut !== null) return stepOut;
+
+  if (context.variables[trimmedKey] !== undefined) {
+    return String(context.variables[trimmedKey]);
+  }
+
+  return null;
+}
+
 function interpolate(template: string, context: WorkflowContext): string {
   return template.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
     const trimmedKey = key.trim();
-
-    // Check variables
-    if (trimmedKey.startsWith("var.")) {
-      const varName = trimmedKey.slice(4);
-      return String(context.variables[varName] ?? "");
-    }
-
-    // Check session outputs
-    if (trimmedKey.startsWith("session.")) {
-      const [, sessionKey, prop] = trimmedKey.split(".");
-      const session = context.sessions[sessionKey];
-      if (session && prop) {
-        return String((session as unknown as Record<string, unknown>)[prop] ?? "");
-      }
-    }
-
-    // Check step outputs
-    if (trimmedKey.startsWith("output.")) {
-      const [, stepId, prop] = trimmedKey.split(".");
-      const output = context.outputs[stepId] as Record<string, unknown> | undefined;
-      if (output && prop) {
-        return String(output[prop] ?? "");
-      }
-    }
-
-    // Direct variable lookup
-    if (context.variables[trimmedKey] !== undefined) {
-      return String(context.variables[trimmedKey]);
-    }
-
-    return "";
+    const result = resolveInterpolatedKey(trimmedKey, context);
+    return result !== null ? result : "";
   });
 }
 
@@ -132,35 +142,41 @@ function resolveValue(value: unknown, context: WorkflowContext): unknown {
 }
 
 // Condition evaluation
+const conditionOperators: Record<string, (l: unknown, r: unknown) => boolean> = {
+  equals: (l, r) => l === r,
+  not_equals: (l, r) => l !== r,
+  contains: (l, r) => {
+    if (typeof l === "string" && typeof r === "string") return l.includes(r);
+    if (Array.isArray(l)) return l.includes(r);
+    return false;
+  },
+  greater_than: (l, r) => Number(l) > Number(r),
+  less_than: (l, r) => Number(l) < Number(r),
+  truthy: (l) => Boolean(l),
+};
+
 function evaluateCondition(config: StepConfig, context: WorkflowContext): boolean {
   const operator = config.operator ?? "truthy";
   const leftValue = resolveValue(config.left ?? "", context);
   const rightValue = resolveValue(config.right ?? "", context);
 
-  switch (operator) {
-    case "equals":
-      return leftValue === rightValue;
-    case "not_equals":
-      return leftValue !== rightValue;
-    case "contains":
-      if (typeof leftValue === "string" && typeof rightValue === "string") {
-        return leftValue.includes(rightValue);
-      }
-      if (Array.isArray(leftValue)) {
-        return leftValue.includes(rightValue);
-      }
-      return false;
-    case "greater_than":
-      return Number(leftValue) > Number(rightValue);
-    case "less_than":
-      return Number(leftValue) < Number(rightValue);
-    case "truthy":
-    default:
-      return Boolean(leftValue);
-  }
+  const evalFn = conditionOperators[operator] || conditionOperators.truthy;
+  return evalFn(leftValue, rightValue);
 }
 
 // Step executors
+function createSessionContextOptions(config: StepConfig, context: WorkflowContext) {
+  const prompt = interpolate(config.prompt ?? "", context);
+  const title = interpolate(config.title ?? "", context);
+  const sourceId = interpolate(config.sourceId ?? "", context);
+  const branch = config.branch ? interpolate(config.branch, context) : undefined;
+
+  if (!prompt) throw new Error("Session step requires a prompt");
+  if (!sourceId) throw new Error("Session step requires a sourceId");
+
+  return { prompt, title, sourceId, branch };
+}
+
 async function executeSessionStep(
   step: WorkflowStep,
   context: WorkflowContext,
@@ -172,19 +188,7 @@ async function executeSessionStep(
     throw new Error("Jules API client not configured. Add an API key in Settings.");
   }
 
-  const config = step.config;
-  const prompt = interpolate(config.prompt ?? "", context);
-  const title = interpolate(config.title ?? "", context);
-  const sourceId = interpolate(config.sourceId ?? "", context);
-  const branch = config.branch ? interpolate(config.branch, context) : undefined;
-
-  if (!prompt) {
-    throw new Error("Session step requires a prompt");
-  }
-
-  if (!sourceId) {
-    throw new Error("Session step requires a sourceId");
-  }
+  const { prompt, title, sourceId, branch } = createSessionContextOptions(step.config, context);
 
   const session = await client.createSession({
     prompt,
@@ -193,8 +197,8 @@ async function executeSessionStep(
       source: sourceId,
       ...(branch ? { githubRepoContext: { startingBranch: branch } } : {}),
     },
-    requirePlanApproval: config.requirePlanApproval ?? true,
-    automationMode: config.automationMode,
+    requirePlanApproval: step.config.requirePlanApproval ?? true,
+    automationMode: step.config.automationMode,
   });
 
   const sessionId = getSessionId(session);
@@ -264,6 +268,51 @@ async function executeNotificationStep(
   return { sent: true };
 }
 
+async function waitForApprovalPollDelay(options: WorkflowRunOptions) {
+  try {
+    await delayTimer(5000, undefined, { signal: options.signal });
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("Workflow aborted");
+    }
+    throw error;
+  }
+}
+
+async function checkApprovalRequest(requestId: string) {
+  const updatedRequest = await prisma.approvalRequest.findUnique({
+    where: { id: requestId },
+    include: { actions: { take: 1, orderBy: { createdAt: "desc" } } },
+  });
+
+  if (updatedRequest?.status === "approved") {
+    return {
+      approved: true,
+      approvedBy: updatedRequest.actions[0]?.userId,
+    };
+  }
+
+  if (updatedRequest?.status === "rejected") {
+    throw new Error("Approval rejected");
+  }
+
+  return undefined;
+}
+
+async function getApprovalStatus(requestId: string, timeoutMs: number, options: WorkflowRunOptions) {
+  const startTime = Date.now();
+  while (true) {
+    if (Date.now() - startTime >= timeoutMs) break;
+    if (options.signal?.aborted) throw new Error("Workflow aborted");
+
+    const result = await checkApprovalRequest(requestId);
+    if (result) return result;
+
+    await waitForApprovalPollDelay(options);
+  }
+  return null;
+}
+
 async function executeApprovalStep(
   step: WorkflowStep,
   context: WorkflowContext,
@@ -272,12 +321,10 @@ async function executeApprovalStep(
 ): Promise<{ approved: boolean; approvedBy?: string }> {
   const config = step.config;
 
-  // Auto-approve if configured
   if (config.autoApprove) {
     return { approved: true, approvedBy: "auto" };
   }
 
-  // Create approval request
   const request = await prisma.approvalRequest.create({
     data: {
       type: "workflow_step",
@@ -295,7 +342,6 @@ async function executeApprovalStep(
 
   options.onApprovalRequired?.(step.id, request.id);
 
-  // Send notification
   await notify({
     type: "warning",
     title: "Approval Required",
@@ -309,43 +355,13 @@ async function executeApprovalStep(
     },
   });
 
-  // Wait for approval (poll the database)
   const timeoutMs = (config.timeoutMinutes ?? 60) * 60 * 1000;
-  const startTime = Date.now();
+  const status = await getApprovalStatus(request.id, timeoutMs, options);
 
-  while (Date.now() - startTime < timeoutMs) {
-    if (options.signal?.aborted) {
-      throw new Error("Workflow aborted");
-    }
-
-    const updatedRequest = await prisma.approvalRequest.findUnique({
-      where: { id: request.id },
-      include: { actions: { take: 1, orderBy: { createdAt: "desc" } } },
-    });
-
-    if (updatedRequest?.status === "approved") {
-      return {
-        approved: true,
-        approvedBy: updatedRequest.actions[0]?.userId,
-      };
-    }
-
-    if (updatedRequest?.status === "rejected") {
-      throw new Error("Approval rejected");
-    }
-
-    // Wait 5 seconds before polling again
-    try {
-      await delayTimer(5000, undefined, { signal: options.signal });
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new Error("Workflow aborted");
-      }
-      throw error;
-    }
+  if (status) {
+    return status;
   }
 
-  // Timeout
   await prisma.approvalRequest.update({
     where: { id: request.id },
     data: { status: "expired", resolvedAt: new Date() },
@@ -434,6 +450,34 @@ async function executeParallelStep(
   return { results: output };
 }
 
+async function handleRetryAttempt(
+  attempt: number,
+  maxRetries: number,
+  baseDelay: number,
+  lastError: Error,
+  retryPatterns: string[],
+  options: WorkflowRunOptions
+) {
+  if (retryPatterns.length > 0) {
+    const shouldRetry = retryPatterns.some((pattern) =>
+      lastError.message.toLowerCase().includes(pattern.toLowerCase())
+    );
+    if (!shouldRetry) throw lastError;
+  }
+
+  if (attempt < maxRetries) {
+    const delay = calculateBackoff(attempt, baseDelay);
+    try {
+      await delayTimer(delay, undefined, { signal: options.signal });
+    } catch (delayError: unknown) {
+      if (delayError instanceof Error && delayError.name === "AbortError") {
+        throw new Error("Workflow aborted");
+      }
+      throw delayError;
+    }
+  }
+}
+
 async function executeStepWithRetry(
   step: WorkflowStep,
   executor: () => Promise<unknown>,
@@ -451,28 +495,7 @@ async function executeStepWithRetry(
       return await executor();
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
-
-      // Check if we should retry this error
-      if (retryPatterns.length > 0) {
-        const shouldRetry = retryPatterns.some((pattern) =>
-          lastError!.message.toLowerCase().includes(pattern.toLowerCase())
-        );
-        if (!shouldRetry) {
-          throw lastError;
-        }
-      }
-
-      if (attempt < maxRetries) {
-        const delay = calculateBackoff(attempt, baseDelay);
-        try {
-          await delayTimer(delay, undefined, { signal: options.signal });
-        } catch (delayError: unknown) {
-          if (delayError instanceof Error && delayError.name === "AbortError") {
-            throw new Error("Workflow aborted");
-          }
-          throw delayError;
-        }
-      }
+      await handleRetryAttempt(attempt, maxRetries, baseDelay, lastError, retryPatterns, options);
     }
   }
 
@@ -596,6 +619,41 @@ function getNextStepId(
 }
 
 // Main workflow executor
+async function runWorkflowLoop(
+  workflow: Workflow,
+  context: WorkflowContext,
+  runId: string,
+  options: WorkflowRunOptions
+) {
+  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
+  let currentStep: WorkflowStep | undefined = workflow.steps[0];
+  let executionCount = 0;
+  const maxExecutions = 1000;
+
+  while (currentStep) {
+    if (options.signal?.aborted) {
+      throw new Error("Workflow aborted");
+    }
+
+    if (executionCount >= maxExecutions) {
+      throw new Error("Workflow exceeded maximum step executions");
+    }
+    executionCount++;
+
+    const output = await executeStep(currentStep, workflow, context, runId, options);
+
+    await prisma.workflowRun.update({
+      where: { id: runId },
+      data: {
+        context: JSON.stringify(context),
+      },
+    });
+
+    const nextStepId = getNextStepId(currentStep, output, workflow);
+    currentStep = nextStepId ? stepMap.get(nextStepId) : undefined;
+  }
+}
+
 export async function executeWorkflow(
   workflow: Workflow,
   options: WorkflowRunOptions = {}
@@ -627,8 +685,6 @@ export async function executeWorkflow(
     },
   });
 
-  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
-
   try {
     if (workflow.steps.length === 0) {
       await prisma.workflowRun.update({
@@ -641,34 +697,7 @@ export async function executeWorkflow(
       return { runId: run.id, status: "completed", context };
     }
 
-    let currentStep: WorkflowStep | undefined = workflow.steps[0];
-    let executionCount = 0;
-    const maxExecutions = 1000;
-
-    while (currentStep) {
-      if (options.signal?.aborted) {
-        throw new Error("Workflow aborted");
-      }
-
-      if (executionCount >= maxExecutions) {
-        throw new Error("Workflow exceeded maximum step executions");
-      }
-      executionCount++;
-
-      const output = await executeStep(currentStep, workflow, context, run.id, options);
-
-      // Update run context
-      await prisma.workflowRun.update({
-        where: { id: run.id },
-        data: {
-          context: JSON.stringify(context),
-        },
-      });
-
-      // Get next step
-      const nextStepId = getNextStepId(currentStep, output, workflow);
-      currentStep = nextStepId ? stepMap.get(nextStepId) : undefined;
-    }
+    await runWorkflowLoop(workflow, context, run.id, options);
 
     // Complete
     await prisma.workflowRun.update({
