@@ -286,25 +286,35 @@ export default function WorkflowEditorPage() {
     const saveWorkflowData = useCallback((nodesToSave: FlowNode[], edgesToSave: Edge[], isAutoSave = false) => {
          if (!workflowId) return;
 
+        // Pre-compute edges to avoid O(N^2) search
+        const edgeMap = new Map<string, { nextStepId?: string, conditionTrueStepId?: string, conditionFalseStepId?: string }>();
+        for (let i = 0; i < edgesToSave.length; i++) {
+            const e = edgesToSave[i];
+            let current = edgeMap.get(e.source);
+            if (!current) {
+                current = {};
+                edgeMap.set(e.source, current);
+            }
+            if (!e.label) current.nextStepId = e.target;
+            else if (e.label === 'True') current.conditionTrueStepId = e.target;
+            else if (e.label === 'False') current.conditionFalseStepId = e.target;
+        }
+
         // Convert Graph -> Workflow Steps
         const newSteps: WorkflowStep[] = nodesToSave
             .filter(n => n.id !== 'start') // Exclude dummy start node
             .map((node) => {
                 const stepData = node.data.step as Partial<WorkflowStep> | undefined;
-                const outEdges = edgesToSave.filter(e => e.source === node.id);
-
-                const nextStepId = outEdges.find(e => !e.label)?.target;
-                const conditionTrueStepId = outEdges.find(e => e.label === 'True')?.target;
-                const conditionFalseStepId = outEdges.find(e => e.label === 'False')?.target;
+                const edgeInfo = edgeMap.get(node.id) || {};
 
                 return {
                     id: node.id,
                     type: (node.data.stepType as WorkflowStep['type']) || 'session',
                     name: (node.data.label as string) || 'New Step',
                     config: stepData?.config || {},
-                    nextStepId: nextStepId,
-                    conditionTrueStepId: conditionTrueStepId,
-                    conditionFalseStepId: conditionFalseStepId
+                    nextStepId: edgeInfo.nextStepId,
+                    conditionTrueStepId: edgeInfo.conditionTrueStepId,
+                    conditionFalseStepId: edgeInfo.conditionFalseStepId
                 };
             });
 
