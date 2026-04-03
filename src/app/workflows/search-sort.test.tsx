@@ -75,7 +75,7 @@ describe("WorkflowsPage Search and Sort", () => {
 
     it("filters workflows by name", () => {
         render(<WorkflowsPage />);
-        const searchInput = screen.getByPlaceholderText("Search workflows...");
+        const searchInput = screen.getByPlaceholderText("Search workflows by name or description");
         fireEvent.change(searchInput, { target: { value: "Alpha" } });
 
         expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("WorkflowsPage Search and Sort", () => {
 
     it("filters workflows by description", () => {
         render(<WorkflowsPage />);
-        const searchInput = screen.getByPlaceholderText("Search workflows...");
+        const searchInput = screen.getByPlaceholderText("Search workflows by name or description");
         fireEvent.change(searchInput, { target: { value: "Special" } });
 
         expect(screen.queryByText("Alpha Workflow")).not.toBeInTheDocument();
@@ -95,10 +95,10 @@ describe("WorkflowsPage Search and Sort", () => {
 
     it("shows no results message when no match found", () => {
         render(<WorkflowsPage />);
-        const searchInput = screen.getByPlaceholderText("Search workflows...");
+        const searchInput = screen.getByPlaceholderText("Search workflows by name or description");
         fireEvent.change(searchInput, { target: { value: "XYZ" } });
 
-        expect(screen.getByText('No workflows found matching "XYZ"')).toBeInTheDocument();
+        expect(screen.getByText('No workflows match this search')).toBeInTheDocument();
     });
 
     it("sorts by name (default)", () => {
