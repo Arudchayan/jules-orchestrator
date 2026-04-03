@@ -657,14 +657,6 @@ export async function executeWorkflow(
 
       const output = await executeStep(currentStep, workflow, context, run.id, options);
 
-      // Update run context
-      await prisma.workflowRun.update({
-        where: { id: run.id },
-        data: {
-          context: JSON.stringify(context),
-        },
-      });
-
       // Get next step
       const nextStepId = getNextStepId(currentStep, output, workflow);
       currentStep = nextStepId ? stepMap.get(nextStepId) : undefined;
