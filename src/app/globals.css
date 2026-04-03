@@ -152,6 +152,14 @@
 
 /* Mobile-specific styles */
 @layer utilities {
+  /** Uppercase section labels; use with `tracking-*` / `text-muted-foreground` as needed */
+  .ui-label-caps {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;

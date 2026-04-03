@@ -1,0 +1,84 @@
+"use client"
+
+import Link from "next/link"
+
+import { SessionStatus } from "@/components/session-status"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { getSessionId } from "@/lib/jules-api"
+
+import { dateFormatter } from "../sessions-constants"
+import type { SearchableSession } from "./sessions-page-types"
+import { SessionsRowActionsMenu } from "./sessions-row-actions-menu"
+
+type SessionsDesktopTableProps = {
+  sessions: SearchableSession[]
+  getRepoLabel: (session: SearchableSession) => string
+  onRequestDelete: (sessionId: string) => void
+}
+
+export function SessionsDesktopTable({
+  sessions,
+  getRepoLabel,
+  onRequestDelete,
+}: SessionsDesktopTableProps) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow className="border-border/70">
+          <TableHead className="w-[100px]">ID</TableHead>
+          <TableHead>Session</TableHead>
+          <TableHead>Repository</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Created</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {sessions.map((session) => {
+          const id = getSessionId(session)
+          return (
+            <TableRow
+              key={id}
+              className="border-border/70 transition-colors hover:bg-muted/30"
+            >
+              <TableCell className="font-mono text-xs text-muted-foreground">
+                {id.substring(0, 8)}
+              </TableCell>
+              <TableCell className="font-medium">
+                <div className="flex flex-col">
+                  <Link href={`/sessions/${id}`} className="hover:underline">
+                    <span className="block max-w-[300px] truncate">
+                      {session.title || "Untitled Session"}
+                    </span>
+                  </Link>
+                  <span className="block max-w-[300px] truncate text-xs text-muted-foreground">
+                    {session.prompt}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">
+                {getRepoLabel(session)}
+              </TableCell>
+              <TableCell>
+                <SessionStatus state={session.state} />
+              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">
+                {dateFormatter.format(session._createTimeMs)}
+              </TableCell>
+              <TableCell className="text-right">
+                <SessionsRowActionsMenu sessionId={id} onDelete={() => onRequestDelete(id)} />
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}

@@ -366,10 +366,7 @@ export default function SearchPage() {
 
   return (
     <div className="flex flex-col gap-6 p-0">
-      <PageHeader
-        title="Search"
-        description="Find sessions, workflows, integrations, templates, and more across your workspace."
-      />
+      <PageHeader title="Search" />
 
       <Card>
         <CardContent className="p-4 md:p-6 space-y-5">
@@ -444,7 +441,7 @@ export default function SearchPage() {
         <EmptyState
           icon={Search}
           title="Search is unavailable"
-          description="We couldn't load results right now. Please refresh and try again."
+          description="Refresh and try again."
         />
       ) : results.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -490,7 +487,7 @@ export default function SearchPage() {
         <EmptyState
           icon={Search}
           title="No matches found"
-          description="Try a different keyword or broaden your filters to see more results."
+          description="Adjust keywords or filters."
         />
       )}
     </div>

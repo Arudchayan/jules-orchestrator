@@ -250,8 +250,8 @@ export default function SessionDetailPage() {
       <div className="flex-1 flex flex-col min-h-0 relative">
         <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
           <AssistantPanel
-            title="Session Assistant"
-            description="Ask Jules to summarize, explain, or suggest next actions."
+            title="Assistant"
+            description="Summarize, explain, or suggest next steps."
             contextLabel="Session"
             sessionId={sessionId}
             sessionTitle={session.title}

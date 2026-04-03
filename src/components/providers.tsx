@@ -7,6 +7,7 @@ import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 import { CommandMenu } from "@/components/command-menu";
+import { WebVitalsReporter } from "@/components/web-vitals-reporter";
 import { toast } from "sonner";
 
 function ThemeController() {
@@ -141,6 +142,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <SessionProvider>
             <QueryClientProvider client={queryClient}>
                 <ToastProvider>
+                    <WebVitalsReporter />
                     <ThemeController />
                     <SchedulerController />
                     <CommandMenu />

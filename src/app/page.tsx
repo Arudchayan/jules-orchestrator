@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table"
 import { Spinner } from "@/components/ui/spinner"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
+import { fetchSessionsForDashboardChart } from "@/lib/fetch-sessions-for-dashboard-chart"
 import { buildSessionChartData } from "@/lib/session-charts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { AutopilotDashboard } from "@/components/autopilot-dashboard"
@@ -94,12 +95,12 @@ function NoApiKeyState() {
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
       <div className="mt-6 space-y-3">
-        <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="ui-label-caps inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 tracking-[0.18em] text-muted-foreground">
           Setup required
         </span>
         <h1 className="text-3xl font-semibold tracking-tight">Connect your Jules account</h1>
-        <p className="mx-auto max-w-xl text-base leading-7 text-muted-foreground">
-          Add your Jules API key to unlock dashboards, sessions, workflows, and automation controls.
+        <p className="mx-auto max-w-md text-sm text-muted-foreground">
+          Add your Jules API key in Settings to load sessions and metrics.
         </p>
       </div>
       <Button asChild size="lg" className="mt-8 rounded-xl px-6">
@@ -114,7 +115,10 @@ function DashboardContent() {
     const router = useRouter()
     const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ["sessions", "dashboard"],
-        queryFn: () => client?.listSessions(50) || Promise.resolve({ sessions: [] }),
+        queryFn: () =>
+          client
+            ? fetchSessionsForDashboardChart(client).then((sessions) => ({ sessions }))
+            : Promise.resolve({ sessions: [] }),
         enabled: !!client,
         refetchInterval: 30000,
     })
@@ -175,91 +179,62 @@ function DashboardContent() {
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
                 <section className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-5 shadow-sm shadow-black/5 md:p-6">
-                    <div className="max-w-2xl space-y-3">
-                        <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                            Operational snapshot
-                        </span>
-                        <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
-                            Track what is running now, what shipped cleanly, and where automation needs attention.
-                        </h2>
-                        <p className="text-sm leading-7 text-muted-foreground md:text-base">
-                            Session activity refreshes automatically so the team can scan throughput, failure pressure, and output momentum without diving into each run.
-                        </p>
-                    </div>
+                    <p className="text-sm text-muted-foreground">Live totals; charts below.</p>
 
                     <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <MetricCard
                             title="Active Sessions"
                             value={activeCount}
                             icon={Zap}
-                            description="Currently running across the workspace"
                             className="xl:col-span-2"
                         />
                         <MetricCard
                             title="Completed"
                             value={completedCount}
                             icon={CheckCircle2}
-                            description="Successful runs in the last 7 days"
                         />
                         <MetricCard
                             title="PRs Created"
                             value={prsCreatedCount}
                             icon={GitPullRequest}
-                            description="Pull requests opened from sessions"
                         />
                         <MetricCard
                             title="Failed"
                             value={failedCount}
                             icon={XCircle}
-                            description="Runs that need follow-up or retries"
                             className="sm:col-span-2 xl:col-span-1"
                         />
                         <div className="rounded-[1.5rem] border border-border/70 bg-muted/40 p-4 shadow-sm shadow-black/5 sm:col-span-2 xl:col-span-3">
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <p className="text-sm font-medium text-foreground">Recent session flow</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        Use the charts below to spot approval bottlenecks, delivery slowdowns, or rising failure clusters.
-                                    </p>
-                                </div>
+                                <p className="text-sm font-medium text-foreground">Session trends</p>
                                 <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/85 px-3 py-1.5 text-xs text-muted-foreground shadow-sm shadow-black/5">
                                     <Sparkles className="h-3.5 w-3.5 text-primary" />
-                                    Auto-refresh every 30 seconds
+                                    Auto-refresh
                                 </span>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <AssistantPanel
-                    title="Assistant panel"
-                    description="Stay on top of the busiest work with quick summaries, explanations, and next-step prompts."
-                    contextLabel="Dashboard"
-                />
+                <AssistantPanel title="Assistant" contextLabel="Dashboard" />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-7">
-                <div className="lg:col-span-4">
+            <div className="grid min-w-0 gap-4 lg:grid-cols-7">
+                <div className="min-w-0 lg:col-span-4">
                     <SessionsOverTimeChart
                         data={sessionChartData.overTime}
                         hasData={sessionChartData.hasOverTimeData}
                     />
                 </div>
-                <div className="lg:col-span-3">
+                <div className="min-w-0 lg:col-span-3">
                     <SessionStatusChart data={sessionChartData.statusDistribution} />
                 </div>
             </div>
 
             <section className="rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5">
                 <div className="flex flex-col gap-4 border-b border-border/70 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6">
-                    <div className="space-y-1.5">
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                            Recent activity
-                        </p>
-                        <h2 className="text-xl font-semibold tracking-tight text-foreground">Latest automation sessions</h2>
-                        <p className="text-sm leading-6 text-muted-foreground">
-                            Keep an eye on the most recent runs before jumping into deeper session detail.
-                        </p>
+                    <div className="space-y-1">
+                        <h2 className="text-xl font-semibold tracking-tight text-foreground">Recent sessions</h2>
                     </div>
                     <Button variant="outline" size="sm" asChild className="rounded-xl">
                       <Link href="/sessions">View all</Link>
@@ -351,11 +326,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Dashboard"
-        eyebrow="Overview"
-        description="A clearer command surface for active delivery, automation health, and recent work across the workspace."
-      >
+      <PageHeader title="Dashboard" eyebrow="Overview">
         <Button asChild className="rounded-xl">
           <Link href="/sessions/new">
             <Play className="mr-2 h-4 w-4" /> New Session

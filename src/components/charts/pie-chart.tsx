@@ -41,5 +41,9 @@ const DynamicPieChartComponent = dynamic(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function DynamicPieChart(props: { data: Record<string, any>[]; dataKey: string; nameKey: string; colors: string[]; }) {
-  return <DynamicPieChartComponent {...props} />;
+  return (
+    <div className="h-full min-h-0 w-full min-w-0">
+      <DynamicPieChartComponent {...props} />
+    </div>
+  );
 }

@@ -317,8 +317,8 @@ export default function ActivityPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Activity Feed</h1>
-          <p className="text-sm md:text-base text-muted-foreground mt-1">Real-time activity across all sessions and workflows</p>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Activity</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Sessions and workflows</p>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <div className="relative w-full md:w-64">

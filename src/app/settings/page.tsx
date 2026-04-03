@@ -195,10 +195,7 @@ export default function SettingsPage() {
 
     return (
         <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
-            <PageHeader
-                title="Settings"
-                description="Configure authentication, API access, data backups, and visual preferences."
-            />
+            <PageHeader title="Settings" />
 
             {/* Account */}
             <Card>

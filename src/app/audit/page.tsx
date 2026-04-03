@@ -277,10 +277,7 @@ export default function AuditLogPage() {
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
             Audit Log
           </h1>
-          <p className="text-muted-foreground text-sm md:text-base mt-1">
-            Review security-sensitive events and operational changes in one
-            place.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Security and admin events</p>
         </div>
         <div className="flex items-center gap-3">
           <Button

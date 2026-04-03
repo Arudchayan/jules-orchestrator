@@ -50,7 +50,7 @@ const formatSessionState = (state?: string) => {
 
 export function AssistantPanel({
   title = "Assistant",
-  description = "Quick insights and actions powered by Jules.",
+  description,
   contextLabel = "Context",
   sessionId,
   sessionTitle,
@@ -110,7 +110,7 @@ export function AssistantPanel({
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                  <span className="ui-label-caps inline-flex items-center rounded-full border border-border/70 bg-muted/60 px-2.5 py-1 tracking-[0.16em] text-muted-foreground">
                     {contextLabel}
                   </span>
                   {sessionState && (
@@ -124,7 +124,9 @@ export function AssistantPanel({
                 </h2>
               </div>
             </div>
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
+            {description ? (
+              <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
+            ) : null}
           </div>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full" aria-label="Toggle assistant panel">
