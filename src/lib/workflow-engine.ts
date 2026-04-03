@@ -1,4 +1,5 @@
 // Enhanced Workflow Engine with parallel execution, context passing, approvals, and retry
+import { setTimeout as delayTimer } from "timers/promises";
 import prisma from "@/lib/db";
 import { getJulesClient, getSessionId, type Session } from "./jules-api";
 import { notify } from "./integrations/notifications";
@@ -233,16 +234,14 @@ async function executeDelayStep(
   const delaySeconds = Number(step.config.delay ?? 0);
 
   if (delaySeconds > 0) {
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(resolve, delaySeconds * 1000);
-
-      if (options.signal) {
-        options.signal.addEventListener("abort", () => {
-          clearTimeout(timer);
-          reject(new Error("Workflow aborted"));
-        });
+    try {
+      await delayTimer(delaySeconds * 1000, undefined, { signal: options.signal });
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error("Workflow aborted");
       }
-    });
+      throw error;
+    }
   }
 
   return { delaySeconds };
@@ -336,7 +335,14 @@ async function executeApprovalStep(
     }
 
     // Wait 5 seconds before polling again
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    try {
+      await delayTimer(5000, undefined, { signal: options.signal });
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new Error("Workflow aborted");
+      }
+      throw error;
+    }
   }
 
   // Timeout
@@ -431,7 +437,7 @@ async function executeParallelStep(
 async function executeStepWithRetry(
   step: WorkflowStep,
   executor: () => Promise<unknown>,
-  _options: WorkflowRunOptions
+  options: WorkflowRunOptions
 ): Promise<unknown> {
   const config = step.config;
   const maxRetries = config.maxRetries ?? 3;
@@ -458,7 +464,14 @@ async function executeStepWithRetry(
 
       if (attempt < maxRetries) {
         const delay = calculateBackoff(attempt, baseDelay);
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        try {
+          await delayTimer(delay, undefined, { signal: options.signal });
+        } catch (delayError: unknown) {
+          if (delayError instanceof Error && delayError.name === "AbortError") {
+            throw new Error("Workflow aborted");
+          }
+          throw delayError;
+        }
       }
     }
   }
@@ -643,14 +656,6 @@ export async function executeWorkflow(
       executionCount++;
 
       const output = await executeStep(currentStep, workflow, context, run.id, options);
-
-      // Update run context
-      await prisma.workflowRun.update({
-        where: { id: run.id },
-        data: {
-          context: JSON.stringify(context),
-        },
-      });
 
       // Get next step
       const nextStepId = getNextStepId(currentStep, output, workflow);

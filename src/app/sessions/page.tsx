@@ -7,11 +7,13 @@ import {
   MoreHorizontal,
   Plus,
   Search,
+  Send,
   Trash2,
 } from "lucide-react"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
+import { useToast } from "@/components/toast"
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
@@ -105,6 +107,8 @@ export default function SessionsPage() {
   const [groupByRepo, setGroupByRepo] = useState(false)
   const [sessions, setSessions] = useState<Session[]>([])
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
+  const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
+  const [bulkMessage, setBulkMessage] = useState("")
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 50,
@@ -115,6 +119,7 @@ export default function SessionsPage() {
   const queryClient = useQueryClient()
   const isMobile = useIsMobile()
   const [mounted, setMounted] = useState(false)
+  const toast = useToast()
 
   useEffect(() => {
     setMounted(true)
@@ -180,6 +185,62 @@ export default function SessionsPage() {
     },
     onSettled: () => {
       setSessionToDelete(null)
+      queryClient.invalidateQueries({ queryKey: ["sessions"] })
+    },
+  })
+
+  const waitingForFeedbackSessions = useMemo(
+    () => sessions.filter((session) => session.state === "AWAITING_USER_FEEDBACK"),
+    [sessions],
+  )
+
+  const bulkMessageMutation = useMutation({
+    mutationFn: async ({ message, sessionIds }: { message: string, sessionIds: string[] }) => {
+      if (!client) {
+        throw new Error("Jules client is not available")
+      }
+
+      const results = await Promise.allSettled(
+        sessionIds.map((sessionId) => client.sendMessage(`sessions/${sessionId}`, message)),
+      )
+
+      const successCount = results.filter((result) => result.status === "fulfilled").length
+
+      return {
+        successCount,
+        failureCount: results.length - successCount,
+      }
+    },
+    onSuccess: ({ successCount, failureCount }) => {
+      if (successCount > 0 && failureCount === 0) {
+        toast.success(
+          "Messages sent",
+          `Sent your message to ${successCount} waiting session${successCount === 1 ? "" : "s"}.`,
+        )
+        setIsBulkMessageDialogOpen(false)
+        setBulkMessage("")
+        return
+      }
+
+      if (successCount > 0) {
+        toast.warning(
+          "Some messages failed",
+          `Sent ${successCount}; ${failureCount} failed.`,
+        )
+        setIsBulkMessageDialogOpen(false)
+        setBulkMessage("")
+        return
+      }
+
+      toast.error(
+        "Messages not sent",
+        `Failed to send your message to ${failureCount} waiting session${failureCount === 1 ? "" : "s"}.`,
+      )
+    },
+    onError: () => {
+      toast.error("Messages not sent", "Unable to reach Jules right now.")
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["sessions"] })
     },
   })
@@ -272,6 +333,25 @@ export default function SessionsPage() {
       session.state === "AWAITING_USER_FEEDBACK",
   ).length
   const failedSessionsCount = filteredSessions.filter((session) => session.state === "FAILED").length
+  const waitingForFeedbackCount = waitingForFeedbackSessions.length
+  const trimmedBulkMessage = bulkMessage.trim()
+
+  const handleBulkDialogOpenChange = (open: boolean) => {
+    if (bulkMessageMutation.isPending) return
+    setIsBulkMessageDialogOpen(open)
+    if (!open) {
+      setBulkMessage("")
+    }
+  }
+
+  const handleBulkMessageSubmit = () => {
+    if (!trimmedBulkMessage || waitingForFeedbackCount === 0) return
+
+    bulkMessageMutation.mutate({
+      message: trimmedBulkMessage,
+      sessionIds: waitingForFeedbackSessions.map((session) => getSessionId(session)),
+    })
+  }
 
   const handleLoadMore = async () => {
     if (!client || !pagination.nextPageToken) return
@@ -306,6 +386,15 @@ export default function SessionsPage() {
         eyebrow="Delivery"
         description="A clearer review surface for active runs, completed work, and the sessions that still need human attention."
       >
+        <Button
+          variant="outline"
+          className="rounded-xl"
+          onClick={() => setIsBulkMessageDialogOpen(true)}
+          disabled={waitingForFeedbackCount === 0 || bulkMessageMutation.isPending}
+        >
+          {bulkMessageMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}
+          Message waiting for feedback
+        </Button>
         <Button asChild className="rounded-xl" data-tour="sessions-new">
           <Link href="/sessions/new">
             <Plus className="mr-2 h-4 w-4" /> New Session
@@ -705,6 +794,48 @@ export default function SessionsPage() {
       {loadMoreError && (
           <p className="text-center text-sm text-destructive">{loadMoreError}</p>
       )}
+
+      <Dialog open={isBulkMessageDialogOpen} onOpenChange={handleBulkDialogOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Message waiting sessions</DialogTitle>
+            <DialogDescription>
+              Send one message to all {waitingForFeedbackCount} loaded session{waitingForFeedbackCount === 1 ? "" : "s"} awaiting user feedback.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <label htmlFor="bulk-session-message" className="text-sm font-medium text-foreground">
+              Message
+            </label>
+            <textarea
+              id="bulk-session-message"
+              value={bulkMessage}
+              onChange={(event) => setBulkMessage(event.target.value)}
+              placeholder="Tell Jules what to send to each waiting session"
+              className="flex min-h-28 w-full rounded-2xl border border-border/80 bg-background/85 px-3 py-2 text-sm shadow-sm shadow-black/5 transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={bulkMessageMutation.isPending}
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => handleBulkDialogOpenChange(false)}
+              disabled={bulkMessageMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleBulkMessageSubmit}
+              disabled={!trimmedBulkMessage || bulkMessageMutation.isPending}
+            >
+              {bulkMessageMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : null}
+              Send message
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!sessionToDelete} onOpenChange={(open) => !open && setSessionToDelete(null)}>
         <DialogContent>

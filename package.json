@@ -89,7 +89,7 @@
     "@types/react-dom": "^19",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@types/uuid": "^10.0.0",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^4.7.0",
     "autocannon": "^8.0.0",
     "eslint": "^9.39.3",
     "eslint-config-next": "16.1.1",
