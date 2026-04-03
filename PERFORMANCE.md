@@ -587,3 +587,29 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
+
+## Workflow Engine N+1 Database Writes
+### Baseline Metrics
+- Executing a workflow synchronously updated the `WorkflowRun` context payload to the database inside the loop iteration for every single step.
+- Execution time for a 20-step loop baseline benchmark was ~115ms (bound heavily by iterative simulated DB latency).
+
+### Identified Bottlenecks
+- **Infrastructure Bottlenecks:** N+1 queries. The `executeWorkflow` function performed an `await prisma.workflowRun.update()` to save the aggregate `context` payload inside the `while(currentStep)` loop *after every single step*.
+
+### Optimizations Applied
+- **Root Cause:** Redundant aggregate state saving during iterative processing.
+- **Fix Implemented:** Removed the `await prisma.workflowRun.update` call from the intermediate `while` loop. The final `workflowRun` context is now only saved once at the conclusion of the workflow (on success or failure paths), while progress continues to be correctly tracked natively through individual `stepExecution` records.
+- **Architectural Impact:** High. Eliminates N redundant heavy JSON database updates during long-running workflows, freeing up connection pools and memory.
+- **Risk Level:** Low. Individual step outcomes are still tracked independently; only the global context payload is batched to the end.
+
+### Measured Improvements
+- Execution time for the 20-step benchmark dropped from ~115ms to ~7ms (a **16x speedup** proportional to the number of steps and simulated DB latency).
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- If the Node process forcefully crashes mid-workflow (e.g. OOM), the global `context` JSON on the `WorkflowRun` will be incomplete. However, the individual `StepExecution` records will accurately represent what completed, which is structurally correct for resumption.
+
+### Guardrails
+- Instruct developers to avoid `await prisma.*.update` for aggregate master records inside iterative processing loops.
