@@ -555,3 +555,61 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers: "When populating a `Map` from a large array or database result, prefer using the constructor with a mapped iterable (e.g., `new Map(array.map(...))`) over initializing an empty map and iteratively calling `.set()` inside a `for...of` loop. This avoids incremental map modifications and leverages faster native execution in V8."
+
+## Search and Filter Optimization (Audit Logs - Single Pass & Date Instantiation)
+### Baseline Metrics
+- Filtering operations on the audit log page iterated the list of `activitiesWithOriginator` three separate times to build unique sets for `typeOptions`, `actionOptions`, and `entityOptions`.
+- Exporting to CSV called `new Date(activity._timestamp).toISOString()` inside the `.map` function, creating unnecessary N `Date` object allocations when generating the CSV string.
+- The `src/app/audit/page.bench.test.tsx` benchmark reported ~865ms-1500ms execution time.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** Using multiple O(N) iterations (three `useMemo` hooks) for deriving unique lists of types, actions, and entities.
+- **String Allocation Optimization & Memory Overheads:** Instantiating `Date` objects from `_timestamp` strictly to output an ISO string that was already available as `activity.createdAt`.
+
+### Optimizations Applied
+- **Root Cause:** Inefficient separate React hooks for derived dropdown options and unnecessary date allocations during CSV export.
+- **Fix Implemented:**
+  - Consolidated `typeOptions`, `actionOptions`, and `entityOptions` into a single `useMemo` loop iterating over `activitiesWithOriginator` once.
+  - Replaced `new Date(activity._timestamp).toISOString()` with `activity.createdAt` in the `handleExportCsv` mapping loop.
+- **Architectural Impact:** High. Greatly reduces redundant loop operations on large datasets and avoids high GC allocation during the CSV export process.
+- **Risk Level:** Low. Dropdown functionality and CSV contents remain functionally equivalent.
+
+### Measured Improvements
+- Eliminated 2 redundant O(N) loops.
+- Eliminated O(N) object allocations during the CSV mapping function, removing N N+1 GC collection hits.
+- Benchmark validation expected to verify reduced rendering cycles.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- None.
+
+### Guardrails
+- Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
+
+## Workflow Engine N+1 Database Writes
+### Baseline Metrics
+- Executing a workflow synchronously updated the `WorkflowRun` context payload to the database inside the loop iteration for every single step.
+- Execution time for a 20-step loop baseline benchmark was ~115ms (bound heavily by iterative simulated DB latency).
+
+### Identified Bottlenecks
+- **Infrastructure Bottlenecks:** N+1 queries. The `executeWorkflow` function performed an `await prisma.workflowRun.update()` to save the aggregate `context` payload inside the `while(currentStep)` loop *after every single step*.
+
+### Optimizations Applied
+- **Root Cause:** Redundant aggregate state saving during iterative processing.
+- **Fix Implemented:** Removed the `await prisma.workflowRun.update` call from the intermediate `while` loop. The final `workflowRun` context is now only saved once at the conclusion of the workflow (on success or failure paths), while progress continues to be correctly tracked natively through individual `stepExecution` records.
+- **Architectural Impact:** High. Eliminates N redundant heavy JSON database updates during long-running workflows, freeing up connection pools and memory.
+- **Risk Level:** Low. Individual step outcomes are still tracked independently; only the global context payload is batched to the end.
+
+### Measured Improvements
+- Execution time for the 20-step benchmark dropped from ~115ms to ~7ms (a **16x speedup** proportional to the number of steps and simulated DB latency).
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- If the Node process forcefully crashes mid-workflow (e.g. OOM), the global `context` JSON on the `WorkflowRun` will be incomplete. However, the individual `StepExecution` records will accurately represent what completed, which is structurally correct for resumption.
+
+### Guardrails
+- Instruct developers to avoid `await prisma.*.update` for aggregate master records inside iterative processing loops.

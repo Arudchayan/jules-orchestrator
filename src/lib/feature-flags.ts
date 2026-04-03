@@ -26,7 +26,6 @@ export const FEATURE_KEYS = [
   "alerts",
   "sources",
   "models",
-  "memory",
   "skills",
   "webhooks",
   "approvals",
@@ -36,7 +35,7 @@ export const FEATURE_KEYS = [
  * Disabled by default until wired to real data or product-ready.
  * Remove a key from this list or set `NEXT_PUBLIC_FEATURES_ENABLED=thatkey` to expose it.
  */
-export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = ["memory"];
+export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -104,7 +103,6 @@ const PAGE_RULES_RAW: PageRule[] = [
   { prefix: "/alerts", feature: "alerts" },
   { prefix: "/sources", feature: "sources" },
   { prefix: "/models", feature: "models" },
-  { prefix: "/memory", feature: "memory" },
   { prefix: "/skills", feature: "skills" },
 ];
 const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(

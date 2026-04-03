@@ -56,7 +56,7 @@ const PROVIDER_COLORS: Record<string, string> = {
 }
 
 export default function ModelsPage() {
-  const { models, updateModel, setDefaultModel, removeModel } = useAppStore()
+  const { models, updateModel, setDefaultModel, removeModel, setModels } = useAppStore()
   const [searchQuery, setSearchQuery] = useState("")
   const [modelToDelete, setModelToDelete] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -91,19 +91,57 @@ export default function ModelsPage() {
 
     try {
       const text = await file.text()
-      const result = importModel(text)
 
+      // Try single model import first
+      const result = importModel(text)
       if (result.success) {
         toast.success(result.message)
+        if (e.target) e.target.value = ""
+        return
+      }
+
+      // Fallback to bulk import
+      const parsed = JSON.parse(text) as typeof models
+      if (Array.isArray(parsed)) {
+        const normalized = parsed
+            .filter((model) => model && model.name && model.provider)
+            .map((model) => ({
+                id: model.id ?? crypto.randomUUID(),
+                provider: model.provider,
+                name: model.name,
+                description: model.description || "",
+                isEnabled: typeof model.isEnabled === "boolean" ? model.isEnabled : false,
+                isDefault: false, // Don't allow bulk overriding default model
+                contextWindow: model.contextWindow || "Unknown",
+            }))
+
+        // Ensure only one model remains default if any
+        setModels([...models, ...normalized])
+        toast.success("Models array imported successfully.")
       } else {
-        toast.error(result.message)
+        toast.error("Import failed. Please upload a valid models JSON file.")
       }
     } catch (error) {
-      console.error(error)
-      toast.error("Failed to read model file")
+      console.error("Failed to import models", error)
+      toast.error("Import failed. Please upload a valid models JSON file.")
     } finally {
       if (e.target) e.target.value = ""
     }
+  }
+
+  const handleBulkExport = () => {
+    if (!models.length) return
+    const blob = new Blob([JSON.stringify(models, null, 2)], {
+      type: "application/json",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "models.json"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
   }
 
   const confirmDelete = () => {
@@ -133,7 +171,7 @@ export default function ModelsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">AI Models</h1>
-          <p className="text-sm md:text-base text-muted-foreground mt-1">Configure and manage the language models used for orchestration</p>
+          <p className="mt-1 text-sm text-muted-foreground">Models for orchestration</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           <input
@@ -146,6 +184,14 @@ export default function ModelsPage() {
           <Button variant="outline" onClick={handleImportClick}>
             <Upload className="mr-2 h-4 w-4" />
             Import
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handleBulkExport}
+            disabled={!models.length}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export
           </Button>
         </div>
       </div>

@@ -8,8 +8,6 @@ The following were removed from the codebase:
 - **Team switcher** — static “Pro” plan label; sidebar uses a single app title row.
 - **Bundled JSON templates** — `default-templates.json` deleted; templates start empty (add or import in UI).
 - **Hardcoded model catalog** — initial Zustand `models` list cleared; add models in UI or import.
-- **Memory graph** — demo nodes/links removed; `/memory` shows an empty state until a real API exists.
-
 ## Placeholder IDs (not “demo UI”)
 
 Integration webhooks may still create `Session` rows with temporary `julesSessionId` values until Jules creates a real session.
@@ -18,7 +16,7 @@ Integration webhooks may still create `Session` rows with temporary `julesSessio
 
 Set **`NEXT_PUBLIC_FEATURES_DISABLED`** (comma-separated keys) to turn off more areas.
 
-**Built-in defaults:** `memory` is disabled until you opt in with **`NEXT_PUBLIC_FEATURES_ENABLED=memory`** (or remove `memory` from `BUILTIN_DISABLED_FEATURES` in [`src/lib/feature-flags.ts`](../src/lib/feature-flags.ts)).
+**Built-in defaults:** see `BUILTIN_DISABLED_FEATURES` in [`src/lib/feature-flags.ts`](../src/lib/feature-flags.ts) (currently empty; add keys there to ship with features off by default).
 
 `NEXT_PUBLIC_FEATURES_ENABLED` subtracts keys from the effective disabled set (union of built-in + `FEATURES_DISABLED`).
 

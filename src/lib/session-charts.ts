@@ -59,64 +59,74 @@ type SessionChartData = {
   };
 };
 
-export function buildSessionChartData(
-  sessions: Session[],
-  now: Date = new Date()
-): SessionChartData {
-  // Optimization: Use array instead of Map for buckets to avoid hashing overhead
-  // Buckets are ordered from oldest (index 0) to newest (index 6)
-  const buckets = new Array(7);
-  const statusCounts: Record<string, number> = {};
+type MutableBucket = {
+  start: string;
+  dateLabel: string;
+  sessions: number;
+  completed: number;
+  failed: number;
+};
 
-  // Summary stats
-  let prsCreatedCount = 0;
-
-  // Optimization: Reuse a single Date object for iteration to reduce allocations
+/**
+ * Seven local-calendar days: from six days before "today" at local midnight through
+ * "today" (inclusive), aligned with bucket boundaries used for the area chart.
+ */
+export function getSessionChartWindowBounds(now: Date = new Date()): {
+  windowStartIso: string;
+  windowEndExclusiveIso: string;
+  bucketsTemplate: readonly MutableBucket[];
+} {
   const iteratorDate = new Date(now);
   iteratorDate.setHours(0, 0, 0, 0);
   iteratorDate.setDate(iteratorDate.getDate() - 6);
 
-  // Pre-calculate UTC boundaries and initialize buckets
-  const minIsoString = iteratorDate.toISOString();
-  let maxIsoString = "";
+  const windowStartIso = iteratorDate.toISOString();
+  const bucketsTemplate: MutableBucket[] = [];
 
   for (let i = 0; i < 7; i++) {
-    buckets[i] = {
+    bucketsTemplate.push({
       start: iteratorDate.toISOString(),
-      // Format date once during initialization instead of repeatedly in map
       dateLabel: dateFormatter.format(iteratorDate.getTime()),
       sessions: 0,
       completed: 0,
-      failed: 0
-    };
-
-    // Move to next day
+      failed: 0,
+    });
     iteratorDate.setDate(iteratorDate.getDate() + 1);
   }
 
-  // The end boundary for the last bucket (start of tomorrow)
-  maxIsoString = iteratorDate.toISOString();
+  const windowEndExclusiveIso = iteratorDate.toISOString();
 
-  sessions.forEach((session) => {
-    // Global stats
+  return { windowStartIso, windowEndExclusiveIso, bucketsTemplate };
+}
+
+export function buildSessionChartData(
+  sessions: Session[],
+  now: Date = new Date()
+): SessionChartData {
+  const { windowStartIso, windowEndExclusiveIso, bucketsTemplate } =
+    getSessionChartWindowBounds(now);
+
+  const buckets = bucketsTemplate.map((b) => ({ ...b }));
+  const statusCounts: Record<string, number> = {};
+  let prsCreatedCount = 0;
+
+  const windowSessions = sessions.filter(
+    (s) => s.createTime >= windowStartIso && s.createTime < windowEndExclusiveIso
+  );
+
+  windowSessions.forEach((session) => {
     statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
 
     if (session.outputs?.[0]?.pullRequest) {
       prsCreatedCount++;
     }
 
-    // Optimization: Skip expensive Date parsing for sessions outside the window
-    if (session.createTime >= minIsoString && session.createTime < maxIsoString) {
-      // Iterate backwards (Newest -> Oldest) to find the correct bucket
-      // This is efficient because most sessions are recent.
-      // Also avoids Map lookup inside the loop.
-      for (let i = 6; i >= 0; i--) {
-        if (session.createTime >= buckets[i].start) {
-          buckets[i].sessions++;
-          if (session.state === "COMPLETED") buckets[i].completed++;
-          if (session.state === "FAILED") buckets[i].failed++;
-          break; // Found the bucket, stop searching
-        }
+    for (let i = 6; i >= 0; i--) {
+      if (session.createTime >= buckets[i].start) {
+        buckets[i].sessions++;
+        if (session.state === "COMPLETED") buckets[i].completed++;
+        if (session.state === "FAILED") buckets[i].failed++;
+        break;
       }
     }
   });

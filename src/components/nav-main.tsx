@@ -48,7 +48,7 @@ export function NavMain({
 
           return (
             <SidebarGroup key={item.title} className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-2 shadow-sm shadow-black/5 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
-              <SidebarGroupLabel className="h-auto px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
+              <SidebarGroupLabel className="ui-label-caps h-auto px-2 pb-2 pt-1 tracking-[0.16em] text-sidebar-foreground/55">
                 {item.title}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -57,7 +57,7 @@ export function NavMain({
                     asChild
                     isActive={itemIsActive || item.isActive || hasActiveChild}
                     tooltip={item.title}
-                    className="h-10 rounded-xl px-3 text-[15px] font-medium data-[active=true]:bg-sidebar data-[active=true]:shadow-sm"
+                    className="h-10 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-sidebar data-[active=true]:shadow-sm"
                   >
                     <Link href={item.url} aria-current={itemIsActive ? "page" : undefined}>
                       {item.icon && <item.icon />}

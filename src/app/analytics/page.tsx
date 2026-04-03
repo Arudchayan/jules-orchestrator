@@ -166,9 +166,7 @@ export default function AnalyticsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Analytics</h1>
-          <p className="text-muted-foreground text-sm md:text-base mt-1">
-            Session metrics and insights for the last {data.period.days} days
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Last {data.period.days} days</p>
         </div>
         <Button variant="outline" onClick={() => refetch()} size="sm" className="self-start sm:self-auto">
           <RefreshCw className="mr-2 h-4 w-4" />
@@ -227,7 +225,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:gap-6 lg:grid-cols-2">
         {/* Sessions Over Time */}
         <Card>
           <CardHeader className="p-4 md:p-6">
@@ -237,7 +235,7 @@ export default function AnalyticsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
-            <div className="h-[220px] md:h-[300px]">
+            <div className="h-[220px] min-h-0 min-w-0 md:h-[300px]">
               <DynamicAreaChart
                 data={data.dailyBreakdown}
                 dataKey="created"
@@ -258,7 +256,7 @@ export default function AnalyticsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
-            <div className="h-[220px] md:h-[300px]">
+            <div className="h-[220px] min-h-0 min-w-0 md:h-[300px]">
               <DynamicPieChart
                 data={triggerData}
                 dataKey="value"
@@ -278,7 +276,7 @@ export default function AnalyticsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
-            <div className="h-[220px] md:h-[300px]">
+            <div className="h-[220px] min-h-0 min-w-0 md:h-[300px]">
               <DynamicBarChart
                 data={eventData}
                 dataKey="value"

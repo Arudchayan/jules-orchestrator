@@ -22,11 +22,13 @@ The `E2E_BYPASS_AUTH=true` flag bypasses Google OAuth on localhost (guarded in m
 | E2E (Playwright) | `npm run test:e2e` (dev server defaults to port **3100** via `playwright.config.ts`; override with `PW_PORT` / `PW_BASE_URL`) |
 | DB push | `npx prisma db push` |
 | Generate Prisma client | `npx prisma generate` |
+| LOC inventory (`src/`) | `npm run inventory:loc` (add `-- --json` for machine-readable) |
+| Dead files / deps (Knip) | `npm run inventory:knip` (files + dependencies only; shadcn re-exports omitted) |
 
 ### Feature flags
 - **`NEXT_PUBLIC_FEATURES_DISABLED`**: comma-separated keys to hide nav/command items and block matching pages (redirect to `/`) and APIs (**403** JSON `{ "error": "feature_disabled", "feature": "<key>" }`).
 - **`NEXT_PUBLIC_FEATURES_ENABLED`**: comma-separated keys to opt in (removes from the built-in disabled set).
-- Built-in defaults: see `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts` (currently includes `memory` until a real memory API exists). Inbound webhooks under `/api/integrations/*/webhook` are never blocked. See `docs/FEATURES_AND_MOCKS.md`.
+- Built-in defaults: see `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`. Inbound webhooks under `/api/integrations/*/webhook` are never blocked. See `docs/FEATURES_AND_MOCKS.md`.
 
 ### Data: client vs server
 - **Zustand + `localStorage`** (see `src/lib/store.ts`): workflows, templates, skills, runbooks, alerts, and related UI state are primarily client-persisted unless a screen explicitly loads from an API.

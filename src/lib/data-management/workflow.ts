@@ -1,0 +1,87 @@
+import { useAppStore, type Workflow } from "../store";
+import { logger } from "@/lib/logger";
+import { BACKUP_VERSION, type WorkflowExportData } from "./types";
+import { validateWorkflowImport } from "./validation";
+import { downloadJson } from "./download-json";
+
+export function exportWorkflow(workflow: Workflow): void {
+    const exportPayload: WorkflowExportData = {
+        version: BACKUP_VERSION,
+        type: "workflow",
+        timestamp: new Date().toISOString(),
+        data: workflow,
+    };
+
+    const filename = `workflow-${workflow.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    downloadJson(exportPayload, filename);
+}
+
+/**
+ * Creates a clone of a workflow with regenerated IDs for the workflow and all steps.
+ */
+function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
+    const newWorkflowId = crypto.randomUUID();
+
+    const stepIdMap = new Map<string, string>(
+        workflow.steps.map(step => [step.id, crypto.randomUUID()])
+    );
+
+    const newSteps = workflow.steps.map(step => {
+        const newId = stepIdMap.get(step.id)!;
+
+        return {
+            ...step,
+            id: newId,
+            nextStepId: step.nextStepId ? stepIdMap.get(step.nextStepId) || step.nextStepId : undefined,
+            conditionTrueStepId: step.conditionTrueStepId
+                ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId
+                : undefined,
+            conditionFalseStepId: step.conditionFalseStepId
+                ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId
+                : undefined,
+        };
+    });
+
+    return {
+        ...workflow,
+        id: newWorkflowId,
+        name: `${workflow.name}${suffix}`,
+        steps: newSteps,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+    };
+}
+
+export function importWorkflow(jsonData: string): { success: boolean; message: string; workflowId?: string } {
+    try {
+        const parsed = JSON.parse(jsonData);
+
+        if (!validateWorkflowImport(parsed)) {
+            return { success: false, message: "Invalid workflow file format." };
+        }
+
+        const workflow = parsed.data;
+        const store = useAppStore.getState();
+
+        const newWorkflow = createWorkflowClone(workflow, " (Imported)");
+        store.addWorkflow(newWorkflow);
+
+        return { success: true, message: "Workflow imported successfully.", workflowId: newWorkflow.id };
+    } catch (e) {
+        logger.error({ err: e }, "Workflow import failed:");
+        return { success: false, message: "Failed to parse workflow file." };
+    }
+}
+
+export function duplicateWorkflow(workflow: Workflow): { success: boolean; message: string; workflowId?: string } {
+    try {
+        const store = useAppStore.getState();
+        const newWorkflow = createWorkflowClone(workflow, " (Copy)");
+        store.addWorkflow(newWorkflow);
+
+        return { success: true, message: "Workflow duplicated successfully.", workflowId: newWorkflow.id };
+    } catch (e) {
+        logger.error({ err: e }, "Workflow duplication failed:");
+        return { success: false, message: "Failed to duplicate workflow." };
+    }
+}
