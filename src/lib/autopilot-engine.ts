@@ -30,6 +30,8 @@ export async function pollRunningSessions(
                 session = await julesClient.getSession(sessionId);
             }
 
+            if (!session) continue;
+
             if (session.state === "COMPLETED") {
                 const index = newHistory.findIndex(t => t.id === task.id);
                 if (index !== -1) {
@@ -85,13 +87,14 @@ export async function handleAnalysisPhase(
         try {
             const sessionId = analysisSessionId.includes("/") ? analysisSessionId : `sessions/${analysisSessionId}`;
             const session = await julesClient.getSession(sessionId);
+            if (!session) return true;
             if (session.state === "COMPLETED") {
                 addLog("Analysis completed. Retrieving summary...");
                 const { activities } = await julesClient.listActivities(sessionId);
                 // Find the last agent message or useful output
                 const lastMessage = activities
-                    .filter(a => a.agentMessaged)
-                    .sort((a, b) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
+                    .filter((a: any) => a.agentMessaged)
+                    .sort((a: any, b: any) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
 
                 if (lastMessage?.agentMessaged?.agentMessage) {
                     set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });
