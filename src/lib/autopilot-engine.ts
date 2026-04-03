@@ -1,4 +1,4 @@
-import { type Session } from "./jules-api";
+import { type Session, type Activity } from "./jules-api";
 import { type AutopilotTask } from "./autopilot";
 import { type GeminiClient } from "./gemini";
 
@@ -30,14 +30,14 @@ export async function pollRunningSessions(
                 session = await julesClient.getSession(sessionId);
             }
 
-            if (session.state === "COMPLETED") {
+            if (session && session.state === "COMPLETED") {
                 const index = newHistory.findIndex(t => t.id === task.id);
                 if (index !== -1) {
                     newHistory[index] = { ...task, status: "completed" };
                     historyUpdated = true;
                     addLog(`Task completed: ${task.title}`);
                 }
-            } else if (session.state === "FAILED") {
+            } else if (session && session.state === "FAILED") {
                 const index = newHistory.findIndex(t => t.id === task.id);
                 if (index !== -1) {
                     newHistory[index] = { ...task, status: "failed" };
@@ -90,8 +90,8 @@ export async function handleAnalysisPhase(
                 const { activities } = await julesClient.listActivities(sessionId);
                 // Find the last agent message or useful output
                 const lastMessage = activities
-                    .filter(a => a.agentMessaged)
-                    .sort((a, b) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
+                    .filter((a: Activity) => a.agentMessaged)
+                    .sort((a: Activity, b: Activity) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
 
                 if (lastMessage?.agentMessaged?.agentMessage) {
                     set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });
