@@ -283,9 +283,12 @@ export default function SearchPage() {
       });
     });
 
+    // Pre-compute map of workflows for Scheduled Jobs
+    const workflowMap = new Map<string, string>(workflows.map((w) => [w.id, w.name]));
+
     // Map Scheduled Jobs
     scheduledJobs.forEach((job) => {
-      const workflowName = workflows.find((w) => w.id === job.workflowId)?.name || "Unknown Workflow";
+      const workflowName = workflowMap.get(job.workflowId) || "Unknown Workflow";
       results.push({
         id: job.id,
         type: "scheduledJob",
