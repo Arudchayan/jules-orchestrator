@@ -19,6 +19,7 @@ import {
   executeNotificationStep,
   executeSessionStep,
   executeWebhookStep,
+  executeAgentGroupStep,
 } from "./step-handlers";
 import type { Workflow, WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
 
@@ -136,6 +137,8 @@ export async function executeStep(
           return executeApprovalStep(step, context, runId, options);
         case "webhook":
           return executeWebhookStep(step, context);
+        case "agent_group":
+          return executeAgentGroupStep(step, context);
         case "parallel":
           return executeParallelStep(step, workflow, context, runId, options, executeStep);
         case "condition":

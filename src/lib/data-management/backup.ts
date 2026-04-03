@@ -15,6 +15,7 @@ export function exportData(): void {
             skills: state.skills,
             scheduledJobs: state.scheduledJobs,
             models: state.models,
+            agentGroups: state.agentGroups,
             theme: state.theme,
             debugMode: state.debugMode,
         },
@@ -39,6 +40,7 @@ export function importData(jsonData: string): { success: boolean; message: strin
         store.setSkills(data.skills);
         store.setScheduledJobs(data.scheduledJobs);
         store.setModels(data.models);
+        store.setAgentGroups(data.agentGroups || []);
         store.setTheme(data.theme);
         store.setDebugMode(data.debugMode);
 
