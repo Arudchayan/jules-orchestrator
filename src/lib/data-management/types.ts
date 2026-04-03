@@ -6,6 +6,7 @@ import type {
     CustomSkill,
     Runbook,
     AlertRule,
+    AgentGroup,
 } from "../store";
 
 export const BACKUP_VERSION = 1;
@@ -19,6 +20,7 @@ export interface BackupData {
         skills: CustomSkill[];
         scheduledJobs: ScheduledJob[];
         models: AIModel[];
+        agentGroups: AgentGroup[];
         theme: "dark" | "light" | "system";
         debugMode: boolean;
     };
@@ -80,4 +82,11 @@ export interface ScheduledJobExportData {
     type: "scheduledJob";
     timestamp: string;
     data: ScheduledJob;
+}
+
+export interface AgentGroupExportData {
+    version: number;
+    type: "agentGroup";
+    timestamp: string;
+    data: AgentGroup;
 }

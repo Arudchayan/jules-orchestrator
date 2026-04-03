@@ -1,45 +1,27 @@
-# Specification: JulesOrchestrator Logic Refactoring
+# Specification: Agent-to-Agent (A2A) Interoperability
 
 ## Goal
-Reduce the cyclomatic complexity of `runWorkflow` in `src/lib/store.ts` and `tick` in `src/lib/autopilot.ts` from 50+ to <= 10.
-
-## Targeted Functions
-1.  **`runWorkflow`** in `src/lib/store.ts` (Zustand store action)
-2.  **`tick`** in `src/lib/autopilot.ts` (Zustand store action)
+Implement A2A (Agent-to-Agent) interoperability to support cross-framework handoffs (LangGraph, CrewAI, AutoGen) using a standardized A2A JSON-RPC protocol (`Jules_A2A_v1`).
 
 ## Requirements
-- Break down monolithic logic into small, decoupled helper functions.
-- Move domain-specific logic to dedicated modules.
-- Ensure all functions have a cyclomatic complexity of 10 or less.
-- Maintain existing functionality and state management.
-- Verify changes with `npm run lint` and `npm run build`.
+1. **AgentGroup Entity**:
+   - Add `AgentGroup` to the core data models (`src/lib/store/types.ts`).
+   - Manage `AgentGroup` within the global Zustand store (`src/lib/store/app-store.ts`).
+   - Support system-wide import, export, and backup operations for `AgentGroup` via `src/lib/data-management.ts`.
 
-## Refactoring Strategy
+2. **Workflow Engine Update**:
+   - Add an `agent_group` step type to the workflow engine (`src/lib/workflow-engine/types.ts`).
+   - Implement execution logic for `agent_group` in `src/lib/workflow-engine/step-handlers.ts`.
 
-### 1. `runWorkflow` (src/lib/store.ts)
-- Currently handles:
-    - Initial setup (source/client validation).
-    - Loop through steps.
-    - Handling different step types (session, delay, notification, condition).
-    - Navigation logic (next step, jump, linear fallback).
-- Proposed Structure:
-    - Extract step execution into a separate module/function.
-    - Extract navigation logic into a separate function.
-    - Use a strategy pattern or a simple dispatcher for step types.
+3. **A2A JSON-RPC Protocol (Jules_A2A_v1)**:
+   - Use JSON-RPC 2.0 standard for A2A communication.
+   - Support `capabilities` method for capability discovery.
+   - Support `handoff` method for cross-framework handoffs.
 
-### 2. `tick` (src/lib/autopilot.ts)
-- Currently handles:
-    - Polling running sessions.
-    - Concurrency and source checks.
-    - Repository analysis phase.
-    - Task processing from queue.
-    - Brainstorming new tasks.
-- Proposed Structure:
-    - Extract each phase into its own function.
-    - Use clear state-checking guards to reduce nesting.
-    - Move logic for analysis, brainstorming, and session polling to helper functions or a dedicated `autopilot-engine.ts`.
+4. **Built-in `/normalize` Custom Skill**:
+   - Implement a `/normalize` skill/utility to standardize message payloads from various frameworks to the `Jules_A2A_v1` protocol.
 
-## Constraints
-- Do not change the external API of the stores (exported hooks and types).
-- Maintain type safety.
-- Follow existing coding style.
+## Architecture
+- `AgentGroup` entity in Zustand store handles the configuration of external agent frameworks.
+- `executeAgentGroupStep` handles sending JSON-RPC 2.0 requests to the agent group's endpoint.
+- `/normalize` utility transforms proprietary framework payloads into the `Jules_A2A_v1` standard format before dispatching.

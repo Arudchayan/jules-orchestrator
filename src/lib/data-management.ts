@@ -11,5 +11,6 @@ export {
     duplicateScheduledJob,
     importScheduledJob,
 } from "./data-management/scheduled-jobs";
+export { exportAgentGroup, importAgentGroup, duplicateAgentGroup } from "./data-management/agent-groups";
 export { validateImportData, validateIncidentImport } from "./data-management/validation";
 export { autoDetectAndImport } from "./data-management/auto-import";

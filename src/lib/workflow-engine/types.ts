@@ -40,11 +40,16 @@ export interface StepConfig {
   method?: "GET" | "POST" | "PUT" | "PATCH";
   headers?: Record<string, string>;
   body?: string;
+
+  // Agent Group step
+  agentGroupId?: string;
+  rpcMethod?: string;
+  rpcParams?: Record<string, unknown>;
 }
 
 export interface WorkflowStep {
   id: string;
-  type: "session" | "condition" | "delay" | "notification" | "approval" | "retry" | "parallel" | "webhook";
+  type: "session" | "condition" | "delay" | "notification" | "approval" | "retry" | "parallel" | "webhook" | "agent_group";
   name?: string;
   config: StepConfig;
   nextStepId?: string;

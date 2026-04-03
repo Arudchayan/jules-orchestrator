@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { hasCycles } from "../workflow-engine.cycle-detector";
 import { getJulesClient, getSessionId, type Session, type Source } from "../jules-api";
 import type {
+    AgentGroup,
     AIModel,
     AlertRule,
     CustomSkill,
@@ -99,6 +100,13 @@ interface AppState {
     addRunbook: (runbook: Runbook) => void;
     updateRunbook: (id: string, runbook: Partial<Runbook>) => void;
     removeRunbook: (id: string) => void;
+
+    // Agent Groups
+    agentGroups: AgentGroup[];
+    setAgentGroups: (groups: AgentGroup[]) => void;
+    addAgentGroup: (group: AgentGroup) => void;
+    updateAgentGroup: (id: string, group: Partial<AgentGroup>) => void;
+    removeAgentGroup: (id: string) => void;
 
     // Rate Limiting
     rateLimitRemaining: number | null;
@@ -466,6 +474,22 @@ export const useAppStore = create<AppState>()(
                     runbooks: state.runbooks.filter((r) => r.id !== id),
                 })),
 
+            // Agent Groups
+            agentGroups: [],
+            setAgentGroups: (groups) => set({ agentGroups: groups }),
+            addAgentGroup: (group) =>
+                set((state) => ({ agentGroups: [group, ...state.agentGroups] })),
+            updateAgentGroup: (id, updates) =>
+                set((state) => ({
+                    agentGroups: state.agentGroups.map((g) =>
+                        g.id === id ? { ...g, ...updates } : g
+                    ),
+                })),
+            removeAgentGroup: (id) =>
+                set((state) => ({
+                    agentGroups: state.agentGroups.filter((g) => g.id !== id),
+                })),
+
             // Rate Limiting
             rateLimitRemaining: null,
             rateLimitReset: null,
@@ -487,6 +511,7 @@ export const useAppStore = create<AppState>()(
                     models: state.models,
                     skills: state.skills.slice(0, MAX_SKILLS),
                     runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
+                    agentGroups: state.agentGroups,
                 };
 
                 enqueueDebouncedStorageSizeCheck(limitedState);

@@ -5,6 +5,8 @@ import { notify } from "../integrations/notifications";
 import { safeFetch } from "@/lib/security";
 import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
+import { createA2ARequest, normalizeA2APayload } from "./a2a-protocol";
+import { useAppStore } from "../store";
 
 // eslint-disable-next-line complexity
 export async function executeSessionStep(
@@ -230,4 +232,58 @@ export async function executeWebhookStep(
   }
 
   return { status: response.status, body: responseBody };
+}
+
+export async function executeAgentGroupStep(
+  step: WorkflowStep,
+  context: WorkflowContext
+): Promise<unknown> {
+  const config = step.config;
+  const agentGroupId = interpolate(config.agentGroupId ?? "", context);
+  const rpcMethod = interpolate(config.rpcMethod ?? "handoff", context);
+  
+  const rpcParams: Record<string, unknown> = {};
+  if (config.rpcParams) {
+    for (const [key, value] of Object.entries(config.rpcParams)) {
+        if (typeof value === 'string') {
+            rpcParams[key] = interpolate(value, context);
+        } else {
+            rpcParams[key] = value;
+        }
+    }
+  }
+
+  if (!agentGroupId) {
+    throw new Error("Agent Group step requires an agentGroupId");
+  }
+
+  const store = useAppStore.getState();
+  const agentGroup = store.agentGroups.find(g => g.id === agentGroupId);
+
+  if (!agentGroup) {
+    throw new Error(`Agent Group not found: ${agentGroupId}`);
+  }
+
+  const requestPayload = createA2ARequest(rpcMethod, rpcParams);
+
+  const response = await safeFetch(agentGroup.endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(requestPayload),
+  });
+
+  let responseBody: unknown;
+  try {
+    responseBody = await response.json();
+  } catch {
+    responseBody = await response.text();
+  }
+
+  if (!response.ok) {
+    throw new Error(`Agent Group RPC failed with status ${response.status}: ${JSON.stringify(responseBody)}`);
+  }
+
+  return normalizeA2APayload(responseBody, agentGroup.framework);
 }

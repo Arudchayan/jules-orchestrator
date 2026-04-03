@@ -1,5 +1,6 @@
 export { useAppStore } from "./store/app-store";
 export type {
+    AgentGroup,
     AIModel,
     AlertCondition,
     AlertEscalationStep,

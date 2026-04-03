@@ -9,6 +9,7 @@ import { importTemplate } from "./templates";
 import { importModel } from "./models";
 import { importScheduledJob } from "./scheduled-jobs";
 import { importIncident } from "./incidents";
+import { importAgentGroup } from "./agent-groups";
 
 // eslint-disable-next-line complexity
 export function autoDetectAndImport(jsonData: string): { success: boolean; message: string } {
@@ -34,6 +35,9 @@ export function autoDetectAndImport(jsonData: string): { success: boolean; messa
                         return importScheduledJob(jsonData);
                     case "incident":
                         return importIncident(jsonData);
+                    case "agentGroup":
+                        importAgentGroup(parsed);
+                        return { success: true, message: "Agent group imported successfully." };
                     default:
                         return { success: false, message: `Unsupported import type: ${parsed.type}` };
                 }
