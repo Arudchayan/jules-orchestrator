@@ -38,6 +38,25 @@
 1. *Complete pre commit steps.*
    - Ensure proper testing, verifications, reviews, and reflections are done.
 
-## Step 6: Submit
+## Step 6: Implement MCP Client Layer
+- Write `src/lib/mcp-client.ts` encapsulating `@modelcontextprotocol/sdk`.
+- Expose methods: `connect()`, `disconnect()`, `listTools()`, `callTool()`.
+
+## Step 7: Implement MCP Integration Module
+- Register `mcp` within `src/lib/integrations/types.ts`.
+- Implement `src/lib/integrations/mcp/handler.ts` containing the standard interface mapping (`validateConfig`, `parseWebhook`, etc.).
+
+## Step 8: API Route for MCP Skill
+- Create `src/app/api/skills/optimize/route.ts` that acts as the backend handler for orchestrating MCP tools.
+- Implement strict Auth boundaries via `@/auth`.
+- Ensure SSE transport connections don't leak (use `try/finally` block to call `disconnect()`).
+
+## Step 9: Verification and Code Quality Checks
+- Run `npm run typecheck` to verify correct types alignment with the SDK.
+- Run `npm run lint` and `npm run test:all` to ensure no regressions.
+- Resolve any security or complexity reviews.
+- Update `SPEC.md` and `PLAN.md` fulfilling the Spec-Driven Dev criteria.
+
+## Step 10: Submit
 1. *Submit the change.*
    - Once all tests pass, I will submit the change with a descriptive commit message.

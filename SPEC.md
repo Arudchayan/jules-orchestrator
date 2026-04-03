@@ -25,3 +25,20 @@ Implement A2A (Agent-to-Agent) interoperability to support cross-framework hando
 - `AgentGroup` entity in Zustand store handles the configuration of external agent frameworks.
 - `executeAgentGroupStep` handles sending JSON-RPC 2.0 requests to the agent group's endpoint.
 - `/normalize` utility transforms proprietary framework payloads into the `Jules_A2A_v1` standard format before dispatching.
+
+# Specification: MCP Tool Integration
+
+## Goal
+Implement Model Context Protocol (MCP) support to provide universal tool integration capabilities to JulesOrchestrator, meeting 2026 SOTA standards for Code Quality, Performance, and Security.
+
+## Target Architecture
+1. **src/lib/mcp-client.ts**: Standalone MCP SDK client wrapper handling lifecycle (connect, listTools, callTool, disconnect).
+2. **src/lib/integrations/mcp/handler.ts**: Next.js integration handler adapting standard Orchestrator events to MCP functionality.
+3. **src/app/api/skills/optimize/route.ts**: API route allowing authenticated orchestration agents/users to invoke MCP tools dynamically.
+
+## Requirements
+- Use official @modelcontextprotocol/sdk.
+- Must securely manage SSE transport state to avoid resource exhaustion/memory leaks.
+- Ensure API endpoints proxying tool execution require strict authentication (@/auth).
+- Connect properly to orchestrator integration types (IntegrationHandler).
+- Validate changes via npm run test:all and npm run typecheck.
