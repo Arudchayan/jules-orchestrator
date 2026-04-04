@@ -77,13 +77,18 @@ const FILTERS = [
     label: "Incidents",
     description: "Tracked issues and timelines",
   },
-] as const
+
+  {
+    key: "agentGroups",
+    label: "Agent Groups",
+    description: "Multi-agent configurations",
+  },] as const
 
 type FilterKey = (typeof FILTERS)[number]["key"]
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
+  type: "session" | "agentGroup" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
   title: string
   summary: string
   status: string
@@ -112,6 +117,7 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
   model: "Model",
   alertRule: "Alert Rule",
   scheduledJob: "Scheduled Job",
+  agentGroup: "Agent Group",
   incident: "Incident",
 }
 
@@ -125,6 +131,7 @@ const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   model: Bot,
   alertRule: AlertCircle,
   scheduledJob: Clock,
+  agentGroup: Bot,
   incident: AlertTriangle,
 }
 
@@ -138,6 +145,7 @@ const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   models: "model",
   alerts: "alertRule",
   jobs: "scheduledJob",
+  agentGroups: "agentGroup",
   incidents: "incident",
 }
 
@@ -162,7 +170,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 export default function SearchPage() {
-  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows } = useAppStore()
+  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups } = useAppStore()
 
   const [query, setQuery] = useState("")
   const [activeFilters, setActiveFilters] = useState<FilterKey[]>([...FILTERS.map((filter) => filter.key)])
@@ -202,6 +210,24 @@ export default function SearchPage() {
   const localResults = useMemo(() => {
     const results: (SearchResult & { _searchIndex: string, _updatedAtMs: number })[] = [];
     const nowIso = new Date(nowMs).toISOString();
+
+
+    // Map Agent Groups
+    agentGroups.forEach((group) => {
+      results.push({
+        id: group.id,
+        type: "agentGroup",
+        title: group.name,
+        summary: group.description || "Agent Group",
+        status: "active",
+        owner: "System",
+        tags: [group.framework, ...group.capabilities],
+
+        updatedAt: group.updatedAt,
+        _updatedAtMs: new Date(group.updatedAt).getTime(),
+        _searchIndex: (group.name + " " + (group.description || "") + " " + group.framework + " " + group.capabilities.join(', ')).toLowerCase()
+      });
+    });
 
     // Map Templates
     templates.forEach((template) => {

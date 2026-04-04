@@ -27,6 +27,7 @@ export const FEATURE_KEYS = [
   "sources",
   "models",
   "skills",
+  "agents",
   "webhooks",
   "approvals",
 ] as const;
@@ -104,6 +105,7 @@ const PAGE_RULES_RAW: PageRule[] = [
   { prefix: "/sources", feature: "sources" },
   { prefix: "/models", feature: "models" },
   { prefix: "/skills", feature: "skills" },
+  { prefix: "/agents", feature: "agents" },
 ];
 const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
   (a, b) => b.prefix.length - a.prefix.length,
