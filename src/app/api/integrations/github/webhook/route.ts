@@ -33,32 +33,30 @@ async function POST_HANDLER(request: NextRequest) {
       return NextResponse.json({ error: "No active GitHub integration" }, { status: 404 });
     }
 
-    const integrationWithSecret = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => typeof candidate.config.webhookSecret === "string" && candidate.config.webhookSecret.length > 0);
+    let matchedIntegration = null;
+    let hasConfiguredSecret = false;
 
-    if (!integrationWithSecret?.config.webhookSecret) {
+    // Single pass to decrypt configs and find the matching integration to avoid redundant decryption mappings
+    for (const integration of integrations) {
+      const config = decryptConfig<{ webhookSecret?: string }>(integration.config);
+      const secret = config.webhookSecret;
+
+      if (typeof secret === "string" && secret.length > 0) {
+        hasConfiguredSecret = true;
+        if (signature && githubActionsHandler.verifySignature(payload, signature, secret)) {
+          matchedIntegration = { integration, config };
+          break; // Stop decrypting once we find a match
+        }
+      }
+    }
+
+    if (!hasConfiguredSecret) {
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
     }
 
     if (!signature) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
-
-    const matchedIntegration = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => {
-        const secret = candidate.config.webhookSecret;
-        return typeof secret === "string" && secret.length > 0
-          ? githubActionsHandler.verifySignature(payload, signature, secret)
-          : false;
-      });
 
     if (!matchedIntegration) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
