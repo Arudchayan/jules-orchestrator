@@ -588,6 +588,32 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 ### Guardrails
 - Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
 
+## Webhook Signature Validation Optimization
+### Baseline Metrics
+- Verifying incoming webhooks required decrypting configuration payloads to retrieve the `webhookSecret`.
+- The previous implementation used `.map()` to iterate over all active integrations and decrypt their configurations, followed by a `.find()` to locate the correct one based on a signature match. This process occurred twice per request.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path & Network Inefficiencies:** Inefficient mapping operations that decrypted all configurations simultaneously, irrespective of finding an early match, wasting significant computational cycles and causing redundant cryptographic overhead.
+
+### Optimizations Applied
+- **Root Cause:** Use of `.map()` followed by `.find()` on arrays requiring expensive per-item operations (like `decryptConfig`).
+- **Fix Implemented:** Replaced the `.map().find()` chains in `src/app/api/integrations/github/webhook/route.ts` with a single `for...of` loop. The loop uses an early `break` immediately after the first successful signature verification, completely short-circuiting further decryption.
+- **Architectural Impact:** High. Eliminates redundant cryptographic processing for subsequent unrelated integrations on every single webhook invocation.
+- **Risk Level:** Low. Functional logic identical; early exit simply optimizes the operation.
+
+### Measured Improvements
+- Removed redundant cryptographic overhead, changing execution from O(N) strict decryptions down to O(1) in the best case, and avoiding intermediate array allocations entirely.
+
+### Tradeoffs Introduced
+- None.
+
+### Remaining Risks
+- None.
+
+### Guardrails
+- Instruct developers: "When iterating through a collection to find a specific configuration requiring expensive operations (like `decryptConfig` for webhook secrets), avoid using `.map()` followed by `.find()`. Instead, use a `for...of` loop with an early `break` to short-circuit the execution, preventing redundant cryptographic overhead."
+
 ## Workflow Engine N+1 Database Writes
 ### Baseline Metrics
 - Executing a workflow synchronously updated the `WorkflowRun` context payload to the database inside the loop iteration for every single step.
