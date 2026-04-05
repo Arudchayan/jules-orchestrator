@@ -203,8 +203,9 @@ export default function IntegrationsPage() {
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
 
   const searchableIntegrations = useMemo(() => {
+    const typesMap = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
     return integrations.map((integration) => {
-      const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
+      const typeInfo = typesMap.get(integration.type)
       const typeName = typeInfo?.name || integration.type
       return {
         ...integration,
