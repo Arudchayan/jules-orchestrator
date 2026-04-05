@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { HealthOverviewEmpty } from "./health-overview-empty"
 import { HealthRepoSearch } from "./health-repo-search"
@@ -22,8 +22,13 @@ export function HealthOverviewRepoSection({
 }) {
   if (isLoading) {
     return (
-      <div className="flex justify-center p-12">
-        <Spinner />
+      <div className="space-y-4 p-4 md:p-8" aria-busy="true" aria-label="Loading repositories">
+        <Skeleton className="h-10 w-full max-w-md rounded-xl" />
+        <div className="space-y-2 rounded-xl border p-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-lg" />
+          ))}
+        </div>
       </div>
     )
   }

@@ -12,7 +12,7 @@ export function AutopilotLogs() {
   const logs = useAutopilotStore((state) => state.logs);
 
   return (
-    <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 text-foreground shadow-sm shadow-black/5">
+    <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 text-foreground shadow-token-sm">
       <CardHeader className="border-b border-border/70 py-4">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <Terminal className="h-3 w-3" />

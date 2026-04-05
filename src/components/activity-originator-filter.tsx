@@ -30,17 +30,26 @@ export function ActivityOriginatorFilter({
   return (
     <fieldset className="flex items-center gap-3 border-none p-0 m-0">
       <legend className="sr-only">Filter by originator</legend>
-      {ORIGINATOR_OPTIONS.map((option) => (
-        <label key={option.value} className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-border bg-muted/50 text-primary focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-900"
-            checked={selectedOriginators.includes(option.value)}
-            onChange={() => toggleOriginator(option.value)}
-          />
-          <span>{option.label}</span>
-        </label>
-      ))}
+      {ORIGINATOR_OPTIONS.map((option) => {
+        const id = `activity-originator-${option.value}`;
+        const checked = selectedOriginators.includes(option.value);
+        return (
+          <label
+            key={option.value}
+            htmlFor={id}
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-xs text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+          >
+            <input
+              id={id}
+              type="checkbox"
+              className="h-5 w-5 shrink-0 rounded border-border bg-muted/50 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              checked={checked}
+              onChange={() => toggleOriginator(option.value)}
+            />
+            <span>{option.label}</span>
+          </label>
+        );
+      })}
     </fieldset>
   );
 }

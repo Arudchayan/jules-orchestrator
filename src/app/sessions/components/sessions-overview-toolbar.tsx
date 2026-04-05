@@ -37,7 +37,7 @@ export function SessionsOverviewToolbar({
   isMobile,
 }: SessionsOverviewToolbarProps) {
   return (
-    <section className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,hsl(var(--card))_0%,hsl(var(--background))_100%)] p-5 shadow-sm shadow-black/5 md:p-6">
+    <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
       <div className="space-y-5">
         <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <p className="text-sm text-muted-foreground">
@@ -45,19 +45,19 @@ export function SessionsOverviewToolbar({
           </p>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-2xl">
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Visible</p>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{visibleCount}</p>
             </div>
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Active</p>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{activeSessionsCount}</p>
             </div>
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Needs review</p>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{awaitingReviewCount}</p>
             </div>
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5">
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Failed</p>
               <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{failedSessionsCount}</p>
             </div>
@@ -71,34 +71,39 @@ export function SessionsOverviewToolbar({
               placeholder="Search by title, prompt, or repository"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="h-11 rounded-2xl border-border/80 bg-background/85 pl-10 shadow-sm shadow-black/5"
+              className="h-11 rounded-2xl border-border/80 bg-background/85 pl-10 shadow-token-sm"
               aria-label="Search sessions"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2" data-tour="sessions-filters">
-            {filterOptions.map((option) => (
+          <div
+            className="relative min-w-0 max-w-full md:max-w-none"
+            data-tour="sessions-filters"
+          >
+            <div className="scrollbar-hide flex min-w-0 flex-nowrap gap-2 overflow-x-auto pb-1 pt-0.5 after:pointer-events-none after:absolute after:right-0 after:top-0 after:z-[1] after:h-full after:w-10 after:bg-gradient-to-l after:from-background after:to-transparent md:after:hidden">
+              {filterOptions.map((option) => (
+                <Button
+                  key={option.value}
+                  variant={filter === option.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => onFilterChange(option.value)}
+                  aria-pressed={filter === option.value}
+                  className="shrink-0 rounded-full px-4"
+                >
+                  {option.label}
+                </Button>
+              ))}
               <Button
-                key={option.value}
-                variant={filter === option.value ? "default" : "outline"}
+                variant={groupByRepo ? "default" : "outline"}
                 size="sm"
-                onClick={() => onFilterChange(option.value)}
-                aria-pressed={filter === option.value}
-                className="rounded-full px-4"
+                onClick={onGroupByRepoToggle}
+                aria-pressed={groupByRepo}
+                disabled={isMobile}
+                className="shrink-0 rounded-full px-4"
               >
-                {option.label}
+                {isMobile ? "Repo groups on desktop" : groupByRepo ? "Grouped by repo" : "Group by repo"}
               </Button>
-            ))}
-            <Button
-              variant={groupByRepo ? "default" : "outline"}
-              size="sm"
-              onClick={onGroupByRepoToggle}
-              aria-pressed={groupByRepo}
-              disabled={isMobile}
-              className="rounded-full px-4"
-            >
-              {isMobile ? "Repo groups on desktop" : groupByRepo ? "Grouped by repo" : "Group by repo"}
-            </Button>
+            </div>
           </div>
         </div>
       </div>

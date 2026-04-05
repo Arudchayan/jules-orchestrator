@@ -30,6 +30,9 @@ The `E2E_BYPASS_AUTH=true` flag bypasses Google OAuth on localhost (guarded in m
 - **`NEXT_PUBLIC_FEATURES_ENABLED`**: comma-separated keys to opt in (removes from the built-in disabled set).
 - Built-in defaults: see `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`. Inbound webhooks under `/api/integrations/*/webhook` are never blocked. See `docs/FEATURES_AND_MOCKS.md`.
 
+### Icon sizes (Lucide)
+Use a small scale for consistency: **xs** `h-3 w-3`, **sm** `h-4 w-4` (inline with text), **md** `h-5 w-5`, **lg** `h-6 w-6`, **xl** `h-8 w-8` (hero / empty states).
+
 ### Data: client vs server
 - **Zustand + `localStorage`** (see `src/lib/store.ts`): workflows, templates, skills, runbooks, alerts, and related UI state are primarily client-persisted unless a screen explicitly loads from an API.
 - **Prisma / PostgreSQL**: users, teams, integrations, sessions, activity logs, webhooks, and other models in `prisma/schema.prisma` are server-side. Prefer APIs + Prisma when adding multi-user or durable server truth.

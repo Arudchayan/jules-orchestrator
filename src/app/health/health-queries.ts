@@ -11,6 +11,7 @@ export function useHealthOverviewQuery(enabled: boolean) {
       return res.json()
     },
     enabled,
+    refetchIntervalInBackground: false,
   })
 }
 

@@ -36,7 +36,7 @@ const _ChartGradients = React.memo(function ChartGradients() {
 export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
                     <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
@@ -49,7 +49,7 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
                 <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
@@ -81,7 +81,7 @@ interface SessionStatusData {
 export const SessionStatusChart = React.memo(function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
     if (!data || data.length === 0) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
                     <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
@@ -94,7 +94,7 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({ data 
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
                 <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 
 import { CustomMetricsCard } from "./custom-metrics-card"
 import { HealthOverviewRepoSection } from "./health-overview-repo-section"
@@ -20,7 +21,14 @@ export function CodebaseHealthContent() {
   const owner = searchParams.get("owner")
   const repo = searchParams.get("repo")
 
-  const { data: overview, isLoading } = useHealthOverviewQuery(!owner || !repo)
+  const {
+    data: overview,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useHealthOverviewQuery(!owner || !repo)
 
   const filteredRepos = useFilteredHealthRepos(overview?.repos, searchQuery)
 
@@ -51,6 +59,19 @@ export function CodebaseHealthContent() {
       </div>
 
       <CustomMetricsCard />
+
+      {isError && (
+        <Card className="border-destructive/50 bg-destructive/10" role="alert">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-destructive">
+              {error instanceof Error ? error.message : "Failed to load health overview"}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <HealthOverviewRepoSection
         isLoading={isLoading}

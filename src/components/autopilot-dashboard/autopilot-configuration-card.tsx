@@ -63,7 +63,7 @@ export function AutopilotConfigurationCard({
   const branchList = selectedSource?.githubRepo?.branches;
 
   return (
-    <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+    <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Settings2 className="h-4 w-4" />

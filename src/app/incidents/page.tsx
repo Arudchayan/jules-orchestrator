@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { exportIncident, importIncident } from "@/lib/data-management"
 
 import { CaptureEventCard } from "./components/capture-event-card"
@@ -35,7 +37,7 @@ export default function IncidentsPage() {
     occurredAt: "",
   })
 
-  const { data, isLoading, refetch } = useQuery<IncidentResponse>({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<IncidentResponse>({
     queryKey: ["incidents"],
     queryFn: async () => {
       const response = await fetch("/api/incidents")
@@ -43,6 +45,7 @@ export default function IncidentsPage() {
       return response.json()
     },
     refetchInterval: 60000,
+    refetchIntervalInBackground: false,
   })
 
   const incidents = useMemo(() => data?.incidents ?? [], [data])
@@ -341,6 +344,19 @@ export default function IncidentsPage() {
         onNewIncident={() => setIsCreateOpen(true)}
         onFileChange={handleFileChange}
       />
+
+      {isError && (
+        <Card className="border-destructive/50 bg-destructive/10" role="alert">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-destructive">
+              {error instanceof Error ? error.message : "Failed to load incidents"}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2fr]">
         <IncidentsListPanel

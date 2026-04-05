@@ -1,12 +1,7 @@
 import type { OnboardingStep } from "@/components/onboarding-tour"
+import { JULES_ACTIVE_SESSION_STATES } from "@/lib/constants"
 
-export const ACTIVE_STATES = new Set([
-  "QUEUED",
-  "PLANNING",
-  "IN_PROGRESS",
-  "AWAITING_PLAN_APPROVAL",
-  "AWAITING_USER_FEEDBACK",
-])
+export const ACTIVE_STATES = JULES_ACTIVE_SESSION_STATES
 
 export const dateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",

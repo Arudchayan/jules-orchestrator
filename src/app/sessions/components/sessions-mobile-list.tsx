@@ -27,7 +27,7 @@ export function SessionsMobileList({
         return (
           <div
             key={id}
-            className="flex items-start gap-3 rounded-[1.5rem] border border-border/70 bg-background/80 p-4 shadow-sm shadow-black/5 transition-colors hover:bg-muted/35"
+            className="flex items-start gap-3 rounded-[1.5rem] border border-border/70 bg-background/80 p-4 shadow-token-sm transition-colors hover:bg-muted/35"
           >
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">

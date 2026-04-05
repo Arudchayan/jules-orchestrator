@@ -51,7 +51,7 @@ export function SessionsBulkMessageDialog({
             value={bulkMessage}
             onChange={(event) => onBulkMessageChange(event.target.value)}
             placeholder="Tell Jules what to send to each waiting session"
-            className="flex min-h-28 w-full rounded-2xl border border-border/80 bg-background/85 px-3 py-2 text-sm shadow-sm shadow-black/5 transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-28 w-full rounded-2xl border border-border/80 bg-background/85 px-3 py-2 text-sm shadow-token-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isPending}
           />
         </div>

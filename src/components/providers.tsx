@@ -126,7 +126,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 defaultOptions: {
                     queries: {
                         staleTime: 30 * 1000, // 30 seconds
-                        refetchInterval: 30 * 1000, // Poll every 30 seconds
+                        refetchInterval: false,
+                        refetchIntervalInBackground: false,
                         retry: (failureCount, error: unknown) => {
                             const err = error as { status?: number, message?: string };
                             if (err?.status === 429 || err?.message?.includes("429")) return false;

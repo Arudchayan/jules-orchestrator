@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   ActivityOriginator,
   enrichActivities,
@@ -228,7 +228,7 @@ export default function ActivityPage() {
     return () => clearInterval(interval)
   }, [])
 
-  const { data, isLoading, refetch } = useQuery<ActivityResponse>({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<ActivityResponse>({
     queryKey: ["activity", filter, limit],
     queryFn: async () => {
       const params = new URLSearchParams({ limit: String(limit) })
@@ -238,6 +238,7 @@ export default function ActivityPage() {
       return response.json()
     },
     refetchInterval: 30000,
+    refetchIntervalInBackground: false,
   })
 
   const filterOptions = [
@@ -354,8 +355,21 @@ export default function ActivityPage() {
         </div>
       </div>
 
+      {isError && (
+        <Card className="border-destructive/50 bg-destructive/10" role="alert">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-destructive">
+              {error instanceof Error ? error.message : "Failed to load activity"}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Stats */}
-      {data && (
+      {data && !isError && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           <Card>
             <CardContent className="p-3 md:p-4 flex items-center gap-3">
@@ -412,8 +426,10 @@ export default function ActivityPage() {
 
       {/* Activity List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Spinner className="h-8 w-8" />
+        <div className="space-y-3 py-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
         </div>
       ) : visibleActivities.length === 0 ? (
         <Card>

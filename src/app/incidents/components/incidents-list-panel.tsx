@@ -3,7 +3,7 @@ import { AlertTriangle, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { SEVERITY_BADGE, STATUS_BADGE } from "../incidents-constants"
 import { formatDateTime } from "../incidents-format"
@@ -49,8 +49,18 @@ export function IncidentsListPanel({
           </div>
         </div>
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <Spinner className="h-6 w-6" />
+          <div className="space-y-3 py-2" aria-busy="true" aria-label="Loading incidents">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-[min(100%,14rem)]" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : incidents.length === 0 ? (
           <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">

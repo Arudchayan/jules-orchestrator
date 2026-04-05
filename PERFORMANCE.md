@@ -1,5 +1,17 @@
 # Performance Ledger
 
+## Bundle analysis (Monaco vs lighter editors)
+
+- **Windows:** `npm run analyze` runs `next build` with `ANALYZE=true` (see `package.json`).
+- **macOS/Linux:** run `ANALYZE=true npm run build` (or `ANALYZE=true npx next build`) with the same `@next/bundle-analyzer` wiring from `next.config`.
+- **Monaco** (`@monaco-editor/react`) is appropriate for full IDE-style editing; for small JSON/YAML snippets, consider **CodeMirror 6** (`@codemirror/view` + `@codemirror/lang-json`) or `@uiw/react-codemirror` to shrink the editor chunk.
+- Heavy routes should keep editors behind `next/dynamic` with `{ ssr: false }` and a `loading` skeleton.
+
+## RSC vs client-only pages
+
+- **Analytics** uses a server `page.tsx` that calls `getAnalyticsOverview()` and passes data into `AnalyticsPageClient` for charts and refresh.
+- **Runbooks**, **Models**, and **Audit** use a server `page.tsx` shell that renders a client subtree; interactive state remains in Zustand / React Query (`*-page-client.tsx`).
+
 ## Baseline Metrics (Before Optimization)
 
 ### Runtime Performance

@@ -2,7 +2,7 @@ import { Clock } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { SEVERITY_BADGE, STATUS_BADGE } from "../incidents-constants"
 import { formatDateTime } from "../incidents-format"
@@ -52,8 +52,10 @@ export function IncidentTimelineDetailCard({
         </div>
         <div className="mt-6">
           {eventsLoading ? (
-            <div className="flex items-center justify-center py-10">
-              <Spinner className="h-6 w-6" />
+            <div className="space-y-2 py-4" aria-busy="true" aria-label="Loading timeline">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-lg" />
+              ))}
             </div>
           ) : timelineEvents.length === 0 ? (
             <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">

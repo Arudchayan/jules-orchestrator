@@ -16,16 +16,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { type CustomSkill, useAppStore } from "@/lib/store"
 import { exportSkill, importSkill } from "@/lib/data-management"
 
 // Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
 const Editor = dynamic(() => import("@monaco-editor/react"), {
   loading: () => (
-    <div className="flex h-full items-center justify-center bg-muted/20">
-      <Spinner className="h-8 w-8" />
-      <span className="ml-3 text-muted-foreground">Loading editor...</span>
+    <div className="flex h-[min(60vh,520px)] w-full flex-col gap-3 bg-muted/20 p-4" aria-busy="true">
+      <Skeleton className="h-6 w-40" />
+      <Skeleton className="min-h-0 flex-1 w-full rounded-md" />
+      <span className="text-xs text-muted-foreground">Loading editor…</span>
     </div>
   ),
   ssr: false,

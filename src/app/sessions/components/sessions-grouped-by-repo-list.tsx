@@ -34,7 +34,7 @@ export function SessionsGroupedByRepoList({
       {groupedSessions.map(([repoLabel, sessionsForRepo]) => (
         <div
           key={repoLabel}
-          className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-background/80 shadow-sm shadow-black/5"
+          className="overflow-hidden rounded-[1.5rem] border border-border/70 bg-background/80 shadow-token-sm"
         >
           <div className="flex items-center justify-between border-b border-border/70 px-4 py-4">
             <div>

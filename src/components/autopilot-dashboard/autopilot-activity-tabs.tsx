@@ -36,7 +36,7 @@ export function AutopilotActivityTabs({
   return (
     <Tabs defaultValue="queue" className="flex-1 flex flex-col">
       <div className="flex items-center justify-between pb-4">
-        <TabsList className="h-11 rounded-full border border-border/70 bg-card/75 p-1 shadow-sm shadow-black/5">
+        <TabsList className="h-11 rounded-full border border-border/70 bg-card/75 p-1 shadow-token-sm">
           <TabsTrigger value="queue">Task Queue ({queue.length})</TabsTrigger>
           <TabsTrigger value="logs">Live Logs</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
@@ -49,7 +49,7 @@ export function AutopilotActivityTabs({
       </div>
 
       <TabsContent value="queue" className="flex-1 min-h-0">
-        <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
           <CardHeader className="py-4">
             <CardTitle className="text-sm font-medium">Upcoming Tasks</CardTitle>
           </CardHeader>
@@ -135,7 +135,7 @@ export function AutopilotActivityTabs({
       </TabsContent>
 
       <TabsContent value="history" className="flex-1 min-h-0">
-        <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="flex h-full flex-col rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
           <CardContent className="flex-1 p-0 min-h-0">
             <ScrollArea className="h-full">
               {history.length === 0 ? (

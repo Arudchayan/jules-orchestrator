@@ -30,7 +30,7 @@ export function WorkflowsCreateCard({
   onCreate,
 }: WorkflowsCreateCardProps) {
   return (
-    <Card className="rounded-[1.75rem] border-primary/25 bg-card/85 shadow-sm shadow-black/5">
+    <Card className="rounded-[1.75rem] border-primary/25 bg-card/85 shadow-token-sm">
       <CardHeader className="space-y-2 border-b border-border/70">
         <CardTitle className="text-xl tracking-tight">Create workflow</CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -44,18 +44,18 @@ export function WorkflowsCreateCard({
             aria-label="Workflow name"
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
-            className="h-11 rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5"
+            className="h-11 rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
           />
           <Textarea
             placeholder="Describe the orchestration you want to automate"
             aria-label="Workflow description"
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
-            className="min-h-[140px] rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5"
+            className="min-h-[140px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
           />
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-sm shadow-black/5">
+        <div className="flex flex-col justify-between gap-4 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-token-sm">
           <div className="space-y-2">
             <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Creation mode

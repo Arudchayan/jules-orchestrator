@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { ActiveIntegrationCard } from "./components/active-integration-card"
 import { AvailableIntegrationsSection } from "./components/available-integrations-section"
@@ -41,13 +41,14 @@ export default function IntegrationsPage() {
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
   const [searchQuery, setSearchQuery] = useState("")
 
-  const { data, isLoading, isError, error, refetch } = useQuery<{ integrations: Integration[] }>({
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
     queryFn: async () => {
       const response = await fetch("/api/integrations")
       if (!response.ok) throw new Error(await getApiErrorMessage(response, "Failed to fetch integrations"))
       return response.json()
     },
+    refetchIntervalInBackground: false,
   })
 
   const resetForm = () => {
@@ -259,13 +260,27 @@ export default function IntegrationsPage() {
         </div>
       </div>
 
-      {isLoading && (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-            <Spinner className="h-4 w-4" aria-hidden />
-            <span>Loading workspace integrations...</span>
-          </CardContent>
-        </Card>
+      {isPending && data === undefined && (
+        <div
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+          aria-label="Loading workspace integrations"
+        >
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardContent className="space-y-3 p-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-12 w-12 rounded-xl" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-[66%]" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
 
       {isError && (
@@ -273,7 +288,7 @@ export default function IntegrationsPage() {
           <CardContent className="space-y-3 p-4">
             <p className="text-sm font-medium text-destructive">Failed to load integrations</p>
             <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Unknown error"}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               Retry
             </Button>
           </CardContent>

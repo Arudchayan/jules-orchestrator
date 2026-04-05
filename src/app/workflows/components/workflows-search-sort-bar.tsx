@@ -31,8 +31,8 @@ export function WorkflowsSearchSortBar({
   if (workflowCount === 0) return null
 
   return (
-    <div className="flex flex-col gap-4 rounded-[1.5rem] border border-border/70 bg-card/80 p-4 shadow-sm shadow-black/5 sm:flex-row sm:items-center">
-      <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-2 text-xs text-muted-foreground shadow-sm shadow-black/5">
+    <div className="flex flex-col gap-4 rounded-[1.5rem] border border-border/70 bg-card/80 p-4 shadow-token-sm sm:flex-row sm:items-center">
+      <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-2 text-xs text-muted-foreground shadow-token-sm">
         <span className="font-semibold text-foreground">{workflowCount}</span> workflows
       </div>
       <div className="relative flex-1">
@@ -42,11 +42,11 @@ export function WorkflowsSearchSortBar({
           aria-label="Search workflows"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
-          className="h-11 rounded-2xl border-border/80 bg-background/85 pl-9 shadow-sm shadow-black/5"
+          className="h-11 rounded-2xl border-border/80 bg-background/85 pl-9 shadow-token-sm"
         />
       </div>
       <Select value={sortBy} onValueChange={(value) => onSortByChange(value as WorkflowsSortKey)}>
-        <SelectTrigger className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-sm shadow-black/5">
+        <SelectTrigger className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm">
           <SelectValue placeholder="Sort by" />
         </SelectTrigger>
         <SelectContent>

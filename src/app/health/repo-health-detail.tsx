@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { HealthDegradationIssuesCard } from "./health-degradation-issues-card"
 import { HealthHistoryChartCard } from "./health-history-chart-card"
@@ -11,8 +11,14 @@ export function RepoHealthDetail({ owner, repo }: { owner: string; repo: string 
 
   if (isLoading)
     return (
-      <div className="flex justify-center p-8">
-        <Spinner />
+      <div className="space-y-6 p-4 md:p-8" aria-busy="true" aria-label="Loading repository health">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     )
   if (error) return <div className="p-8 text-destructive">Error loading health data</div>

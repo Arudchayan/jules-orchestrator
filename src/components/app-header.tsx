@@ -112,7 +112,7 @@ export function AppHeader() {
               const event = new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
               document.dispatchEvent(event)
             }}
-            className="h-9 gap-2 rounded-full border-border/70 bg-card/75 px-3 text-xs font-normal text-muted-foreground shadow-sm shadow-black/5 hover:bg-accent hover:text-foreground"
+            className="h-9 gap-2 rounded-full border-border/70 bg-card/75 px-3 text-xs font-normal text-muted-foreground shadow-token-sm hover:bg-accent hover:text-foreground"
           >
             <Search className="h-3.5 w-3.5" />
             Quick search

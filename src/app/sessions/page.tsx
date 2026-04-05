@@ -10,7 +10,13 @@ import { PageHeader } from "@/components/page-header"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { OnboardingTour } from "@/components/onboarding-tour"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import {
+  SESSIONS_LIST_REFETCH_MS_ACTIVE,
+  SESSIONS_LIST_REFETCH_MS_IDLE,
+  SESSIONS_PAGE_SIZE,
+} from "@/lib/constants"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
 import { useIsMobile } from "@/hooks/use-mobile"
 
@@ -50,7 +56,7 @@ export default function SessionsPage() {
   const [bulkMessage, setBulkMessage] = useState("")
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: 50,
+    limit: SESSIONS_PAGE_SIZE,
     nextPageToken: undefined as string | undefined,
   })
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -74,7 +80,12 @@ export default function SessionsPage() {
     queryKey: ["sessions"],
     queryFn: () => client?.listSessions(pagination.limit) || Promise.resolve({ sessions: [] }),
     enabled: !!client,
-    refetchInterval: 15000,
+    refetchInterval: (query) => {
+      const list = query.state.data?.sessions ?? []
+      const hasActive = list.some((s) => ACTIVE_STATES.has(s.state))
+      return hasActive ? SESSIONS_LIST_REFETCH_MS_ACTIVE : SESSIONS_LIST_REFETCH_MS_IDLE
+    },
+    refetchIntervalInBackground: false,
   })
 
   const deleteSessionMutation = useMutation({
@@ -348,7 +359,7 @@ export default function SessionsPage() {
         <AssistantPanel title="Assistant" contextLabel="Sessions" />
       </div>
 
-      <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5" data-tour="sessions-table">
+      <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm" data-tour="sessions-table">
         <SessionsTableToolbar
           hasActiveFilters={Boolean(search || filter !== "all")}
           onClearFilters={() => { setSearch(""); setFilter("all") }}
@@ -356,8 +367,10 @@ export default function SessionsPage() {
 
         <div className="p-3 md:p-4">
           {isLoading ? (
-            <div className="flex h-[300px] items-center justify-center">
-              <Spinner />
+            <div className="space-y-3 p-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-xl" />
+              ))}
             </div>
           ) : filteredSessions.length > 0 ? (
             groupByRepo ? (

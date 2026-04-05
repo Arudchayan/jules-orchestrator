@@ -46,7 +46,7 @@ export function AutopilotStatusCard({
 }: AutopilotStatusCardProps) {
   return (
     <Card
-      className={`rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5 ${isActive ? "border-primary/35 bg-primary/5" : ""}`}
+      className={`rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm ${isActive ? "border-primary/35 bg-primary/5" : ""}`}
     >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
