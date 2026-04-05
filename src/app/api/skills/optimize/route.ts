@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MCPClient } from "@/lib/mcp-client";
 import { auth } from "@/auth";
+import { withErrorHandler } from "@/lib/api-error-handler";
 
 // The optimize skill allows listing and executing MCP tools
-export async function POST(request: NextRequest) {
+const POST_HANDLER = async (request: NextRequest) => {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
@@ -42,9 +43,8 @@ export async function POST(request: NextRequest) {
       await client.disconnect();
     }
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "MCP skill execution failed", details: error.message },
-      { status: 500 }
-    );
+    throw new Error("MCP skill execution failed: " + (error?.message || String(error)));
   }
-}
+};
+
+export const POST = withErrorHandler(POST_HANDLER);

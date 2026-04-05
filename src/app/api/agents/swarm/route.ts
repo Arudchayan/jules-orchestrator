@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { SwarmOrchestrator } from "@/lib/agents/swarm";
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function POST(req: Request) {
+const POST_HANDLER = async (req: Request) => {
     try {
         const rateLimitResult = await checkRateLimit("api_swarm", RATE_LIMITS.api);
         if (!rateLimitResult.success) {
@@ -32,9 +33,8 @@ export async function POST(req: Request) {
 
     } catch (error) {
         console.error("Swarm API Error:", error);
-        return NextResponse.json(
-            { error: "Internal Server Error" },
-            { status: 500 }
-        );
+        throw error;
     }
-}
+};
+
+export const POST = withErrorHandler(POST_HANDLER);
