@@ -94,6 +94,7 @@ describe("Data Management", () => {
             const setSkills = vi.fn();
             const setScheduledJobs = vi.fn();
             const setModels = vi.fn();
+            const setAgentGroups = vi.fn();
             const setTheme = vi.fn();
             const setDebugMode = vi.fn();
 
@@ -104,6 +105,7 @@ describe("Data Management", () => {
                 setSkills,
                 setScheduledJobs,
                 setModels,
+                setAgentGroups,
                 setTheme,
                 setDebugMode,
             });
