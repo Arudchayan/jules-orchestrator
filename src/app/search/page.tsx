@@ -78,13 +78,18 @@ const FILTERS = [
     label: "Incidents",
     description: "Tracked issues and timelines",
   },
+  {
+    key: "agentGroups",
+    label: "Agent Groups",
+    description: "Configured groups for Agent-to-Agent communication",
+  },
 ] as const
 
 type FilterKey = (typeof FILTERS)[number]["key"]
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident" | "agentGroup"
   title: string
   summary: string
   status: string
@@ -114,6 +119,7 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
   alertRule: "Alert Rule",
   scheduledJob: "Scheduled Job",
   incident: "Incident",
+  agentGroup: "Agent Group",
 }
 
 const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
@@ -127,6 +133,7 @@ const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   alertRule: AlertCircle,
   scheduledJob: Clock,
   incident: AlertTriangle,
+  agentGroup: Bot,
 }
 
 const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
@@ -140,6 +147,7 @@ const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   alerts: "alertRule",
   jobs: "scheduledJob",
   incidents: "incident",
+  agentGroups: "agentGroup",
 }
 
 function getResultUrl(type: SearchResult["type"], id: string): string {
@@ -152,6 +160,8 @@ function getResultUrl(type: SearchResult["type"], id: string): string {
       return `/integrations`
     case "incident":
       return `/incidents`
+    case "agentGroup":
+      return `/agents`
     default:
       return "#"
   }
@@ -163,7 +173,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 export default function SearchPage() {
-  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows } = useAppStore()
+  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups } = useAppStore()
 
   const [query, setQuery] = useState("")
   const [activeFilters, setActiveFilters] = useState<FilterKey[]>([...FILTERS.map((filter) => filter.key)])
@@ -303,8 +313,24 @@ export default function SearchPage() {
       });
     });
 
+    // Map Agent Groups
+    agentGroups.forEach((group) => {
+      const summary = group.description || "No description provided";
+      results.push({
+        id: group.id,
+        type: "agentGroup",
+        title: group.name,
+        summary: summary,
+        status: "Active",
+        updatedAt: group.updatedAt,
+        tags: ["agentGroup"],
+        _updatedAtMs: Date.parse(group.updatedAt),
+        _searchIndex: (group.name + " " + summary).toLowerCase(),
+      });
+    });
+
     return results;
-  }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, nowMs]);
+  }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups, nowMs]);
 
   const filteredLocalResults = useMemo(() => {
     const queryLower = query.trim().toLowerCase();
