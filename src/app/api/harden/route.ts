@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { withErrorHandler } from "@/lib/api-error-handler";
 
-export async function GET(request: NextRequest) {
+async function GET_HANDLER(request: NextRequest) {
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`harden:get:${ip}`, RATE_LIMITS.api);
   
@@ -27,3 +28,5 @@ export async function GET(request: NextRequest) {
 
   return response;
 }
+
+export const GET = withErrorHandler(GET_HANDLER);

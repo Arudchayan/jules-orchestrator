@@ -26,8 +26,8 @@ Unit test the wrapper with mocked exceptions. Validate all endpoints return stru
 
 **Status:** ✅ Completed
 - **Date:** 2026-03-07
-- **Implementation Summary:** Implemented a centralized `withErrorHandler` middleware wrapper for all Next.js API route handlers to catch exceptions, sanitize error surfaces, and return normalized JSON responses with standardized error codes.
-- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build`.
+- **Implementation Summary:** Implemented a centralized `withErrorHandler` middleware wrapper for all Next.js API route handlers to catch exceptions, sanitize error surfaces, and return normalized JSON responses with standardized error codes. Covered all existing routes, including `/api/agents/swarm`, `/api/harden`, and `/api/skills/optimize`.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build` locally. All missing routes were explicitly audited and updated.
 - **Performance Impact:** Negligible overhead during error handling; improved predictability.
 - **Risk Notes:** None.
 
