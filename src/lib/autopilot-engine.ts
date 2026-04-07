@@ -87,7 +87,7 @@ export async function handleAnalysisPhase(
         try {
             const sessionId = analysisSessionId.includes("/") ? analysisSessionId : `sessions/${analysisSessionId}`;
             const session = await julesClient.getSession(sessionId);
-            if (!session) continue;
+            if (!session) return true;
 
             if (session.state === "COMPLETED") {
                 addLog("Analysis completed. Retrieving summary...");
