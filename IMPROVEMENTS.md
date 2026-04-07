@@ -504,6 +504,7 @@ Write unit tests for the logger specifically injecting mock API keys and verifyi
 - **Validation Summary:** Verified with new unit tests `src/lib/logger.test.ts` testing nested structures, arrays, and standard strings containing fake credentials.
 - **Performance Impact:** Negligible overhead due to regex matching during log formatting.
 - **Risk Notes:** Edge-case custom formats of keys might not be matched by the regex; ensure tokens adhere to standard formats.
+- **Observability Hooks Added:** None.
 
 
 ---
