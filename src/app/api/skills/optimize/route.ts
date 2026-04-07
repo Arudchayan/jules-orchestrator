@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
 
 // The optimize skill allows listing and executing MCP tools
-async function POST_HANDLER(request: NextRequest) {
+const POST_HANDLER = async (request: NextRequest) => {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
@@ -43,8 +43,8 @@ async function POST_HANDLER(request: NextRequest) {
       await client.disconnect();
     }
   } catch (error: any) {
-    throw new Error(`MCP skill execution failed: ${error.message}`);
+    throw new Error("MCP skill execution failed: " + (error?.message || String(error)));
   }
-}
+};
 
 export const POST = withErrorHandler(POST_HANDLER);

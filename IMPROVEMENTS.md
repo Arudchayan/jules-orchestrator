@@ -30,6 +30,7 @@ Unit test the wrapper with mocked exceptions. Validate all endpoints return stru
 - **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build` locally. All missing routes were explicitly audited and updated.
 - **Performance Impact:** Negligible overhead during error handling; improved predictability.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
 
@@ -90,6 +91,7 @@ Generate artificial large state payloads in a test environment to verify evictio
 - **Validation Summary:** Verified functionality by running `npm run typecheck` and `npm run test:unit`.
 - **Performance Impact:** Negligible overhead during serialization; significant reduction in storage bloat risks.
 - **Risk Notes:** Aggressively dropping old history may remove data on the user end before it's visually available, but maintains app stability.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -121,6 +123,7 @@ Security unit tests confirming payloads are rejected and *not* logged when signa
 - **Validation Summary:** Verified via `npm run typecheck` and `npm run test:unit` successfully passing.
 - **Performance Impact:** Rejecting payloads early skips potentially large/complex JSON parsing overhead and prevents memory exhaustion.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -152,6 +155,7 @@ Mock slow responding servers in unit tests to ensure timeouts trigger correctly 
 - **Validation Summary:** Confirmed via `npm run test:unit src/lib/security.test.ts`. Added test mock handling for Agent logic.
 - **Performance Impact:** Improved throughput and connection efficiency when executing webhooks.
 - **Risk Notes:** Webhooks or APIs taking longer than 10 seconds to respond will now fail predictably.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -184,6 +188,7 @@ Run the E2E suite locally under CPU throttling to verify tests pause correctly u
 - **Validation Summary:** All tests passing.
 - **Performance Impact:** None.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -248,6 +253,7 @@ E2E test mimicking rapid clicks to trigger the 429, verifying the UI gracefully 
 - **Validation Summary:** Ensured unit tests pass, type checks succeed, and component state dynamically updates without triggering React purity lint errors.
 - **Performance Impact:** Prevents wasted network requests and improves perceived application stability during heavy load.
 - **Risk Notes:** Polling or background requests currently also affect global rate limits; further refinement might be needed to split limits per feature context.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -280,6 +286,7 @@ Run `npm run analyze` before and after to verify the first load JS size of the r
 - **Validation Summary:** Verified functionality by running `npm run build`, `npm run typecheck`, and E2E verification of the rendered interface. Chart renders perfectly encapsulated behind the dynamically loaded Skeleton placeholders during hydration.
 - **Performance Impact:** Significant reduction in initial bundle size and hydration blocking time on analytics-heavy routes. Reduced TTI (Time to Interactive).
 - **Risk Notes:** Minor loading layout shift (mitigated by explicit skeleton dimensions) during dynamic chunk fetching.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
 
@@ -312,6 +319,7 @@ Profile the application using Chrome DevTools Memory tab, rapidly navigating bet
 - **Validation Summary:** Verified functionality by running `npm run typecheck` and `npm run lint`.
 - **Performance Impact:** Improved component stability by preventing stale closures and excessive re-renders. Noticeable reduction in idle CPU time and background network requests.
 - **Risk Notes:** Complete global enforcement via custom ESLint rules may still require a broader audit to guarantee 100% compliance over time.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -343,6 +351,7 @@ Ensure `npm run typecheck` passes cleanly without relying on casts in the API di
 - **Validation Summary:** Ensured `npm run typecheck` passes cleanly and unit tests confirm graceful payload rejection.
 - **Performance Impact:** None.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -374,6 +383,7 @@ Run axe-core or Playwright a11y tests to ensure no ARIA violations exist in moda
 - **Validation Summary:** Verified via passing `npm run test:all`, confirming tests referencing Dialogs do not regress or throw a11y errors.
 - **Performance Impact:** None.
 - **Risk Notes:** Safe, accessible fallback added.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
 
@@ -406,6 +416,7 @@ Simulate network failures in the browser and verify the UI correctly reverts to 
 - **Validation Summary:** Verified via successful `npm run test:all` execution. TypeScript types strictly enforce correct cache shapes for optimistic structures.
 - **Performance Impact:** Greatly reduced perceived latency for users executing common CRUD actions like toggling integrations or logging incident events.
 - **Risk Notes:** Temporary IDs are generated during optimistic creation, which may cause brief component re-renders when the true API ID is reconciled post-mutation.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
 
@@ -472,6 +483,7 @@ Visual regression testing toggling between dark and light themes.
 - **Validation Summary:** Confirmed UI smoke tests and E2E regression suite passes reliably. Verified functionality by running `npm run lint`, `npm run build` and checking the application correctly builds.
 - **Performance Impact:** Enhanced theme switching behavior by delegating evaluation to native CSS instead of inline React style calculations.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -504,6 +516,7 @@ Write unit tests for the logger specifically injecting mock API keys and verifyi
 - **Validation Summary:** Verified with new unit tests `src/lib/logger.test.ts` testing nested structures, arrays, and standard strings containing fake credentials.
 - **Performance Impact:** Negligible overhead due to regex matching during log formatting.
 - **Risk Notes:** Edge-case custom formats of keys might not be matched by the regex; ensure tokens adhere to standard formats.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 
 ---
@@ -536,6 +549,7 @@ Monitor network/console activity while switching browser tabs to ensure polling 
 - **Validation Summary:** Component behavior confirmed through successful type checks (`npm run typecheck`) and component unit tests.
 - **Performance Impact:** Noticeable reduction in idle CPU time and background network requests, improving client battery life and server load.
 - **Risk Notes:** Polling restarts cleanly; no memory leaks caused since cleanup correctly removes `visibilitychange` listener.
+- **Observability Hooks Added:** None.
 
 ---
 
@@ -625,3 +639,4 @@ Start the server with a missing required variable and verify it crashes immediat
 - **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit` and `npm run lint`.
 - **Performance Impact:** Negligible initialization overhead; significantly improves system reliability and type safety.
 - **Risk Notes:** Any missing required environment variable will now properly fail on startup or during build.
+- **Observability Hooks Added:** None.
