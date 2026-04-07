@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Download, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import { useGlobalNow } from "@/hooks/use-global-now";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AUDIT_DATE_RANGE_OPTIONS } from "./audit-constants";
@@ -38,7 +39,7 @@ export function AuditPageClient() {
     ActivityOriginator[]
   >(["user", "system", "bot"]);
   const [limit, setLimit] = useState(100);
-  const [now, setNow] = useState<number>(() => Date.now());
+  const now = useGlobalNow();
   const cache = useMemo(
     () =>
       new Map<
@@ -51,13 +52,6 @@ export function AuditPageClient() {
       >(),
     [],
   );
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
 
   const { data, isLoading, refetch } = useQuery<AuditLogResponse>({
     queryKey: ["audit-log", limit],
@@ -156,9 +150,9 @@ export function AuditPageClient() {
     dateRangeMs,
     entityFilter,
     searchableActivities,
-    now,
     search,
     typeFilter,
+    now,
   ]);
 
   const handleExportCsv = () => {
@@ -208,22 +202,16 @@ export function AuditPageClient() {
 
   const stats = useMemo(() => {
     const users = new Set<string>();
-    let last24HoursCount = 0;
-    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000;
     for (const activity of visibleLogs) {
       if (activity.user?.email) {
         users.add(activity.user.email);
-      }
-      if (activity._timestamp > twentyFourHoursAgo) {
-        last24HoursCount++;
       }
     }
     return {
       total: visibleLogs.length,
       uniqueActors: users.size,
-      last24Hours: last24HoursCount,
     };
-  }, [now, visibleLogs]);
+  }, [visibleLogs]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -254,7 +242,7 @@ export function AuditPageClient() {
         <AuditStatsRow
           total={stats.total}
           uniqueActors={stats.uniqueActors}
-          last24Hours={stats.last24Hours}
+          visibleLogs={visibleLogs}
         />
       )}
 
