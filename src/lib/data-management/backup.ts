@@ -40,7 +40,7 @@ export function importData(jsonData: string): { success: boolean; message: strin
         store.setSkills(data.skills);
         store.setScheduledJobs(data.scheduledJobs);
         store.setModels(data.models);
-        if (store.setAgentGroups) if (store.setAgentGroups) store.setAgentGroups(data.agentGroups || []);
+        if (store.setAgentGroups) store.setAgentGroups(data.agentGroups || []);
         store.setTheme(data.theme);
         store.setDebugMode(data.debugMode);
 
