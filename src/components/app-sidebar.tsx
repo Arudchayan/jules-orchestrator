@@ -79,6 +79,7 @@ const navSections: NavSection[] = [
       { title: "Alerts", url: "/alerts", feature: "alerts" },
       { title: "Sources", url: "/sources", feature: "sources" },
       { title: "Models", url: "/models", feature: "models" },
+      { title: "Agent Groups", url: "/agents", feature: "agents" },
       { title: "Skills", url: "/skills", feature: "skills" },
     ],
   },

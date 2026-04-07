@@ -135,6 +135,11 @@ Opportunity: Discovered that while the AI Models page supported single model exp
 Learning: Adding a dedicated "Export" button leveraging `URL.createObjectURL(blob)` for the entire `models` array provides a straightforward bulk export mechanism. Concurrently, updating the `handleFileChange` method to first attempt single model import (`importModel`) and then explicitly fallback to parsing and mapping an array of models via `setModels` guarantees backward compatibility while dramatically improving bulk data management.
 Prevention: When building collection management views, ensure export and import capabilities are designed to handle both single items and bulk collections symmetrically to prevent configuration migration friction.
 
+2026-04-04 — Agent Groups UI Implementation
+Opportunity: The AgentGroup state existed in the Zustand store and Data Management APIs, but there was no UI to create, edit, search, duplicate, or export/import agent groups. This left the user unable to configure Agent-to-Agent (A2A) orchestration.
+Learning: Following the established collection page pattern (like Skills and Models) allowed rapid implementation of the Agent Groups page. Connecting it to the Global Search ensures these configurations are easily discoverable.
+Prevention: When new domain entities are added to the global store, always build their corresponding collection UI, export/import mechanics, and global search mapping in tandem to maintain application feature parity.
+
 2026-04-05 — Custom Skills Bulk Export/Import
 Opportunity: The Custom Skills page (`/skills`) supported single skill export and import, but lacked the ability to export and import the entire collection at once. This hindered users trying to backup or migrate their entire custom skill set.
 Learning: Leveraging `URL.createObjectURL(blob)` on an array of `skills` provides an immediate bulk export. For import, wrapping the existing single-import logic with an initial `Array.isArray` check allows the same file input to gracefully handle both single objects and arrays of objects. Generating new IDs for the imported array items prevents collisions and database corruption.

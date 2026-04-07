@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Clock,
   AlertTriangle,
+  Users,
 } from "lucide-react"
 import Link from "next/link"
 import { useMemo, useState, type ElementType } from "react"
@@ -133,7 +134,7 @@ const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   alertRule: AlertCircle,
   scheduledJob: Clock,
   incident: AlertTriangle,
-  agentGroup: Bot,
+  agentGroup: Users,
 }
 
 const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
@@ -213,6 +214,22 @@ export default function SearchPage() {
   const localResults = useMemo(() => {
     const results: (SearchResult & { _searchIndex: string, _updatedAtMs: number })[] = [];
     const nowIso = new Date(nowMs).toISOString();
+
+    // Map Agent Groups
+    agentGroups.forEach((group) => {
+      results.push({
+        id: group.id,
+        type: "agentGroup",
+        title: group.name,
+        summary: group.description || "Agent Group",
+        status: "active",
+        owner: "System",
+        tags: [group.framework, ...group.capabilities],
+        updatedAt: group.updatedAt,
+        _updatedAtMs: new Date(group.updatedAt).getTime(),
+        _searchIndex: (group.name + " " + (group.description || "") + " " + group.framework + " " + group.capabilities.join(', ')).toLowerCase()
+      });
+    });
 
     // Map Templates
     templates.forEach((template) => {
@@ -310,22 +327,6 @@ export default function SearchPage() {
         tags: ["scheduled"],
         _updatedAtMs: job.lastRun ? Date.parse(job.lastRun) : nowMs,
         _searchIndex: (workflowName + " " + job.cron).toLowerCase(),
-      });
-    });
-
-    // Map Agent Groups
-    agentGroups.forEach((group) => {
-      const summary = group.description || "No description provided";
-      results.push({
-        id: group.id,
-        type: "agentGroup",
-        title: group.name,
-        summary: summary,
-        status: "Active",
-        updatedAt: group.updatedAt,
-        tags: ["agentGroup"],
-        _updatedAtMs: Date.parse(group.updatedAt),
-        _searchIndex: (group.name + " " + summary).toLowerCase(),
       });
     });
 
