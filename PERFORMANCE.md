@@ -12,6 +12,32 @@
 - **Analytics** uses a server `page.tsx` that calls `getAnalyticsOverview()` and passes data into `AnalyticsPageClient` for charts and refresh.
 - **Runbooks**, **Models**, and **Audit** use a server `page.tsx` shell that renders a client subtree; interactive state remains in Zustand / React Query (`*-page-client.tsx`).
 
+## Global Render Blocking Optimization (Timer Extractions)
+### Baseline Metrics
+- Prior to extraction, components `ActivityPage` and `AuditPageClient` executed a root-level N-minute `setInterval` combined with a `useState` that caused complete re-rendering of all rendered lists, components, maps, and stats. This forced a massive React rendering queue scaling O(N) with the number of listed children items per minute.
+- Individual child nodes mapping the date representations were re-executing `formatTimeAgo` across hundreds of unchanged records.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path & Unnecessary re-renders:** A single `setInterval` causing heavy full-page re-rendering in lists by triggering the root level parent state of complex components with hundreds of children.
+
+### Optimizations Applied
+- **Root Cause:** A top level component controlling UI-isolated metrics (such as "X hours ago", or "24 Hour stat counts") through standard React `useState` hooks.
+- **Fix Implemented:** Replaced root level `setInterval` updates in `src/app/activity/page.tsx` and `src/app/audit/audit-page-client.tsx`. Extracted the granular UI components into isolated nodes: `LastHourStat`, `ActivityTime`, and `Last24HoursStat`. To avoid generating N-count individual interval timers across the list nodes, a new global tick hook `useGlobalNow` (`src/hooks/use-global-now.ts`) was implemented. It establishes a background singleton tick across subscribers without needing component-level `setInterval` instances, ensuring efficient organic UI aging.
+- **Architectural Impact:** High. Prevents the parent containers from arbitrarily re-rendering on clock ticks, decoupling granular stat/date renderings from list-mappings. Avoids layout thrashing.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Eliminated O(N) list-item re-rendering due to root container state changes every 60 seconds. Only the specifically subscribed localized subcomponents update individually based on the singleton global interval tick.
+
+### Tradeoffs Introduced
+- Slightly complexified component logic due to extraction of subcomponents from main rendering paths.
+
+### Remaining Risks
+- The `useGlobalNow` ticker currently runs unconditionally in the background if there are subscribers. It could be optimized further with a visibility state checker to prevent ticking while hidden.
+
+### Guardrails
+- Memory constraint enforces extracting ticking timer data properties into isolated sub-components to prevent root-level list re-renders.
+
 ## Baseline Metrics (Before Optimization)
 
 ### Runtime Performance

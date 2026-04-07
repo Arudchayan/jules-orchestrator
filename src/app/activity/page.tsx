@@ -18,6 +18,7 @@ import {
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
+import { useGlobalNow } from "@/hooks/use-global-now"
 import { ActivityOriginatorFilter } from "@/components/activity-originator-filter"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -115,7 +116,35 @@ function formatTimeAgo(timestamp: number, nowMs: number): string {
   return DATE_FORMATTER.format(timestamp)
 }
 
-function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }) {
+function ActivityTime({ timestamp }: { timestamp: number }) {
+  const now = useGlobalNow()
+
+  return (
+    <span className="text-xs text-muted-foreground">
+      {formatTimeAgo(timestamp, now)}
+    </span>
+  )
+}
+
+function LastHourStat({ activities }: { activities: ActivityItem[] }) {
+  const now = useGlobalNow()
+
+  const count = useMemo(() => {
+    const oneHourAgo = now - 3600000
+    let c = 0
+    for (const activity of activities) {
+      const ts = activity.timestamp ?? Date.parse(activity.createdAt)
+      if (ts > oneHourAgo) {
+        c++
+      }
+    }
+    return c
+  }, [activities, now])
+
+  return <p className="text-2xl font-bold">{count}</p>
+}
+
+function ActivityCard({ activity }: { activity: ActivityItem }) {
   const Icon = ACTIVITY_ICONS[activity.type] || ActivityIcon
   const iconColor = ACTIVITY_COLORS[activity.type] || "text-muted-foreground"
   const actionBadge = ACTION_BADGES[activity.action]
@@ -172,9 +201,7 @@ function ActivityCard({ activity, now }: { activity: ActivityItem; now: number }
       </div>
 
       <div className="flex flex-col items-end gap-2 shrink-0">
-        <span className="text-xs text-muted-foreground">
-          {formatTimeAgo(activity.timestamp ?? Date.parse(activity.createdAt), now)}
-        </span>
+        <ActivityTime timestamp={activity.timestamp ?? Date.parse(activity.createdAt)} />
         {activity.user && (
           <div className="flex items-center gap-1">
             {activity.user.image ? (
@@ -206,7 +233,6 @@ export default function ActivityPage() {
     "bot",
   ])
   const [limit, setLimit] = useState(50)
-  const [now, setNow] = useState<number>(() => Date.now())
   // Use a stable cache map to avoid re-parsing JSON for existing activities
   const cache = useMemo(
     () =>
@@ -220,13 +246,6 @@ export default function ActivityPage() {
       >(),
     []
   )
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(Date.now())
-    }, 60000)
-    return () => clearInterval(interval)
-  }, [])
 
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery<ActivityResponse>({
     queryKey: ["activity", filter, limit],
@@ -300,18 +319,6 @@ export default function ActivityPage() {
       failed,
     }
   }, [visibleActivities])
-
-  const lastHourCount = useMemo(() => {
-    if (!now) return 0
-    const oneHourAgo = now - 3600000
-    let count = 0
-    for (const activity of visibleActivities) {
-      if ((activity.timestamp ?? 0) > oneHourAgo) {
-        count++
-      }
-    }
-    return count
-  }, [visibleActivities, now])
 
   return (
     <div className="flex flex-col gap-6 p-0">
@@ -414,9 +421,7 @@ export default function ActivityPage() {
                 <Clock className="h-5 w-5 text-accent" />
               </div>
               <div>
-                <p className="text-2xl font-bold">
-                  {now ? lastHourCount : "--"}
-                </p>
+                <LastHourStat activities={visibleActivities} />
                 <p className="text-xs text-muted-foreground">Last Hour</p>
               </div>
             </CardContent>
@@ -455,7 +460,7 @@ export default function ActivityPage() {
       ) : (
         <div className="space-y-3">
           {visibleActivities.map((activity) => (
-            <ActivityCard key={activity.id} activity={activity} now={now} />
+            <ActivityCard key={activity.id} activity={activity} />
           ))}
 
           {data?.pagination.hasMore && (

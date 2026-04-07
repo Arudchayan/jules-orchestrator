@@ -1,0 +1,57 @@
+
+> jules-orchestrator@0.1.0 dev
+> next dev --turbopack
+
+   ▲ Next.js 15.5.9 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.0.2:3000
+   - Experiments (use with caution):
+     · optimizePackageImports
+
+ ✓ Starting...
+ ○ Compiling middleware ...
+ ✓ Compiled middleware in 1494ms
+ ✓ Ready in 3.1s
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ ○ Compiling /activity ...
+ ✓ Compiled /activity in 8.3s
+[Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException: [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException:  [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+[Error: the worker thread exited]
+ ⨯ uncaughtException: [Error: the worker thread exited]
+ ⨯ uncaughtException:  [Error: the worker thread exited]
+ GET /activity 200 in 10637ms
+ ○ Compiling /api/auth/[...nextauth] ...
+ ✓ Compiled /api/auth/[...nextauth] in 3.7s
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /api/auth/session 200 in 4986ms
+ GET /api/activity?limit=50 200 in 4640ms
+[Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException: [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+ ⨯ uncaughtException:  [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+[Error: the worker thread exited]
+ ⨯ uncaughtException: [Error: the worker thread exited]
+ ⨯ uncaughtException:  [Error: the worker thread exited]
+ GET /audit 200 in 5000ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /api/auth/session 200 in 411ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
