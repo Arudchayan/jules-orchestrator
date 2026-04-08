@@ -83,7 +83,7 @@ export function SessionHeader({
                         <SessionStatus state={session.state} />
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Created {dateTimeFormatter.format(new Date(session.createTime))}
+                        Created {dateTimeFormatter.format(Date.parse(session.createTime))}
                     </p>
                 </div>
             </div>

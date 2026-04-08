@@ -31,7 +31,7 @@ async function GET_HANDLER() {
     const userWorkflowIds = new Set(userWorkflows.map(w => w.id));
 
     // Filter in-memory jobs to only those belonging to user's workflows
-    const allJobs = listScheduledJobs();
+    const allJobs = await listScheduledJobs();
     const authorizedJobs = allJobs.filter(job => userWorkflowIds.has(job.workflowId));
 
     return NextResponse.json({ jobs: authorizedJobs });
@@ -76,14 +76,16 @@ async function POST_HANDLER(request: Request) {
         return NextResponse.json({ error: "Forbidden: You do not own this workflow" }, { status: 403 });
     }
 
-    const newJob: ScheduledJob = {
-        id: crypto.randomUUID(),
+    const newJob = {
         workflowId: body.workflowId,
         cron: body.cron,
         enabled: body.enabled ?? true,
+        timezone: "UTC",
+        lastRun: null,
+        nextRun: null,
     };
 
-    const created = createScheduledJob(newJob);
+    const created = await createScheduledJob(newJob);
 
     return NextResponse.json({ job: created }, { status: 201 });
 }

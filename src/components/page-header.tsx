@@ -18,14 +18,14 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "grid gap-5 border-b border-border/70 pb-5 md:gap-6 md:pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end",
+        "grid gap-5 border-b border-border/70 pb-5 md:gap-6 md:pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center",
         className,
       )}
       {...props}
     >
       <div className="space-y-3">
         {eyebrow && (
-          <span className="inline-flex w-fit items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="ui-label-caps inline-flex w-fit items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 tracking-[0.18em] text-muted-foreground">
             {eyebrow}
           </span>
         )}

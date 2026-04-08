@@ -39,6 +39,7 @@ import {
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
+  const [modKey, setModKey] = React.useState("Ctrl")
   const router = useRouter()
   const { setTheme, workflows = [], runbooks = [] } = useAppStore()
   const disabled = React.useMemo(() => getDisabledFeatures(), [])
@@ -54,6 +55,14 @@ export function CommandMenu() {
     enabled: open && typeof window !== "undefined",
     staleTime: 10000, // Keep fresh
   })
+
+  React.useEffect(() => {
+    const isApple =
+      typeof navigator !== "undefined" &&
+      (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ||
+        /Mac OS X/.test(navigator.userAgent))
+    setModKey(isApple ? "⌘" : "Ctrl")
+  }, [])
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -81,7 +90,9 @@ export function CommandMenu() {
           <span className="text-primary">›</span>
           <span className="font-semibold">Command Shell</span>
         </div>
-        <span className="text-xs text-muted-foreground">⌘/Ctrl K</span>
+        <span className="text-xs text-muted-foreground">
+          {modKey} K
+        </span>
       </div>
       <CommandInput className="font-mono" placeholder="Type a command or search..." />
       <CommandList>
