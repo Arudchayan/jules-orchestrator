@@ -20,6 +20,8 @@ export async function pollRunningSessions(
             const session = await julesClient.getSession(task.sessionId);
             if (!session) continue;
 
+            if (!session) continue;
+
             if (session.state === "COMPLETED") {
                 const index = newHistory.findIndex(t => t.id === task.id);
                 if (index !== -1) {
@@ -63,7 +65,45 @@ export async function handleAnalysisPhase(
             });
             setAnalysisSessionId(session.id || session.name);
         } catch (e) {
+<<<<<<< HEAD
+            addLog(`Analysis start failed: ${e}`);
+            set({ isActive: false });
+        }
+        return true; // Analysis started, wait for next tick
+    } else {
+        // Poll Analysis
+        try {
+            const sessionId = analysisSessionId.includes("/") ? analysisSessionId : `sessions/${analysisSessionId}`;
+            const session = await julesClient.getSession(sessionId);
+            if (!session) continue;
+
+            if (session.state === "COMPLETED") {
+                addLog("Analysis completed. Retrieving summary...");
+                const { activities } = await julesClient.listActivities(sessionId);
+                // Find the last agent message or useful output
+                const lastMessage = activities
+                    .filter((a: Activity) => a.agentMessaged)
+                    .sort((a: Activity, b: Activity) => (b.createTime > a.createTime ? 1 : b.createTime < a.createTime ? -1 : 0))[0];
+
+                if (lastMessage?.agentMessaged?.agentMessage) {
+                    set({ repoSummary: lastMessage.agentMessaged.agentMessage, analysisSessionId: null });
+                    addLog("Repository summary acquired.");
+                } else {
+                    // Fallback if no message found
+                    set({ repoSummary: "Analysis completed but no summary found.", analysisSessionId: null });
+                }
+            } else if (session.state === "FAILED") {
+                addLog("Analysis failed. Proceeding without context.");
+                set({ repoSummary: "Analysis failed.", analysisSessionId: null });
+            }
+            // If still running or failed, we return true to indicate we are still in analysis phase (or just finished it)
+            return true;
+        } catch (e) {
+            addLog(`Analysis polling failed: ${e}`);
+            return true;
+=======
             addLog(`Failed to start analysis: ${e instanceof Error ? e.message : String(e)}`);
+>>>>>>> master
         }
         return;
     }
