@@ -122,7 +122,7 @@ export const WorkflowCard = memo(function WorkflowCard({
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground md:text-sm">
                   {runState?.lastRunAt ? (
-                    <span>Last run {timeFormatter.format(new Date(runState.lastRunAt))}</span>
+                    <span>Last run {timeFormatter.format(Date.parse(runState.lastRunAt))}</span>
                   ) : (
                     <span>No recent run yet</span>
                   )}
@@ -204,7 +204,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                 Simulated Output
               </h4>
               <span className="text-xs text-muted-foreground">
-                {timeFormatter.format(new Date(simulatedOutput.finishedAt))}
+                {timeFormatter.format(Date.parse(simulatedOutput.finishedAt))}
               </span>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">

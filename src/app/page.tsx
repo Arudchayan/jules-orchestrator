@@ -280,7 +280,7 @@ function DashboardContent() {
                                                 {session.title || "Untitled Session"}
                                             </p>
                                             <p className="text-xs text-muted-foreground mt-0.5">
-                                                {dateFormatter.format(new Date(session.createTime))}
+                                                {dateFormatter.format(Date.parse(session.createTime))}
                                             </p>
                                         </div>
                                         <SessionStatus state={session.state} />
@@ -312,7 +312,7 @@ function DashboardContent() {
                                                 <SessionStatus state={session.state} />
                                             </TableCell>
                                             <TableCell className="text-right text-muted-foreground text-xs">
-                                                {dateFormatter.format(new Date(session.createTime))}
+                                                {dateFormatter.format(Date.parse(session.createTime))}
                                             </TableCell>
                                         </TableRow>
                                     ))}
