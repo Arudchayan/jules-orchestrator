@@ -76,13 +76,23 @@ export async function getAnalyticsOverview(days: number): Promise<AnalyticsOverv
     },
   });
 
-  const totalWorkflowRuns = workflowRunGroups.reduce((acc, group) => acc + group._count.status, 0);
+  let totalWorkflowRuns = 0;
+  let workflowsCompleted = 0;
+  let workflowsFailed = 0;
+  let workflowsRunning = 0;
+
+  for (const group of workflowRunGroups) {
+    totalWorkflowRuns += group._count.status;
+    if (group.status === "completed") workflowsCompleted = group._count.status;
+    if (group.status === "failed") workflowsFailed = group._count.status;
+    if (group.status === "running") workflowsRunning = group._count.status;
+  }
 
   const workflowMetrics = {
     total: totalWorkflowRuns,
-    completed: workflowRunGroups.find((g) => g.status === "completed")?._count.status || 0,
-    failed: workflowRunGroups.find((g) => g.status === "failed")?._count.status || 0,
-    running: workflowRunGroups.find((g) => g.status === "running")?._count.status || 0,
+    completed: workflowsCompleted,
+    failed: workflowsFailed,
+    running: workflowsRunning,
   };
 
   return {
