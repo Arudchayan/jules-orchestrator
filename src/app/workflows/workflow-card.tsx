@@ -77,7 +77,7 @@ export const WorkflowCard = memo(function WorkflowCard({
       : "secondary"
 
   return (
-    <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-sm shadow-black/5 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+    <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
       <CardContent className="p-0">
         {runStatus?.message && (
           <div
@@ -95,7 +95,7 @@ export const WorkflowCard = memo(function WorkflowCard({
         <div className="flex flex-col gap-5 p-5 md:p-6">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div className="flex w-full items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm shadow-black/5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-token-sm">
                 <GitBranch className="h-5 w-5" />
               </div>
               <div className="min-w-0 flex-1 space-y-3">
@@ -122,7 +122,7 @@ export const WorkflowCard = memo(function WorkflowCard({
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground md:text-sm">
                   {runState?.lastRunAt ? (
-                    <span>Last run {timeFormatter.format(new Date(runState.lastRunAt))}</span>
+                    <span>Last run {timeFormatter.format(Date.parse(runState.lastRunAt))}</span>
                   ) : (
                     <span>No recent run yet</span>
                   )}
@@ -204,7 +204,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                 Simulated Output
               </h4>
               <span className="text-xs text-muted-foreground">
-                {timeFormatter.format(new Date(simulatedOutput.finishedAt))}
+                {timeFormatter.format(Date.parse(simulatedOutput.finishedAt))}
               </span>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
@@ -226,7 +226,7 @@ export const WorkflowCard = memo(function WorkflowCard({
             <div className="space-y-2">
               {workflow.steps.length > 0 ? (
                 workflow.steps.map((step, idx) => (
-                  <div key={step.id} className="group/step flex items-center gap-4 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-sm shadow-black/5">
+                  <div key={step.id} className="group/step flex items-center gap-4 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-token-sm">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                       {idx + 1}
                     </div>

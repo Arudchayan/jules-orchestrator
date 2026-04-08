@@ -107,7 +107,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
         <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
           {events.map((event, index) => {
             const style = EVENT_STYLES[event.type];
-            const label = `${style.label} • ${timeFormatter.format(new Date(event.time))}`;
+            const label = `${style.label} • ${timeFormatter.format(Date.parse(event.time))}`;
             return (
               <button
                 key={`${event.activityId}-${event.type}-${index}`}

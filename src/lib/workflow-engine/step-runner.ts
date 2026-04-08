@@ -1,0 +1,188 @@
+import { setTimeout as delayTimer } from "timers/promises";
+import prisma from "@/lib/db";
+
+async function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  try {
+    await delayTimer(ms, undefined, { signal });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("Workflow aborted");
+    }
+    throw err;
+  }
+}
+import { calculateBackoff } from "../integrations/utils";
+import { evaluateCondition } from "./context";
+import {
+  executeApprovalStep,
+  executeDelayStep,
+  executeNotificationStep,
+  executeSessionStep,
+  executeWebhookStep,
+  executeAgentGroupStep,
+} from "./step-handlers";
+import type { Workflow, WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
+
+async function executeParallelStep(
+  step: WorkflowStep,
+  workflow: Workflow,
+  context: WorkflowContext,
+  runId: string,
+  options: WorkflowRunOptions,
+  executeStepFn: (
+    step: WorkflowStep,
+    workflow: Workflow,
+    context: WorkflowContext,
+    runId: string,
+    options: WorkflowRunOptions
+  ) => Promise<unknown>
+): Promise<{ results: Record<string, unknown> }> {
+  const parallelStepIds = step.config.parallelSteps ?? [];
+  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
+
+  const promises = parallelStepIds.map(async (stepId) => {
+    const parallelStep = stepMap.get(stepId);
+    if (!parallelStep) {
+      return { stepId, error: "Step not found" };
+    }
+
+    try {
+      const result = await executeStepFn(parallelStep, workflow, context, runId, options);
+      return { stepId, result };
+    } catch (error) {
+      return { stepId, error: error instanceof Error ? error.message : "Unknown error" };
+    }
+  });
+
+  const results = await Promise.all(promises);
+
+  const output: Record<string, unknown> = {};
+  for (const { stepId, result, error } of results) {
+    output[stepId] = error ? { error } : result;
+  }
+
+  const failures = results.filter((r) => "error" in r && r.error);
+  if (failures.length > 0 && step.config.waitForAll !== false) {
+    throw new Error(`Parallel step failures: ${failures.map((f) => f.error).join(", ")}`);
+  }
+
+  return { results: output };
+}
+
+async function executeStepWithRetry(
+  step: WorkflowStep,
+  executor: () => Promise<unknown>,
+  options: WorkflowRunOptions
+): Promise<unknown> {
+  const config = step.config;
+  const maxRetries = config.maxRetries ?? 3;
+  const baseDelay = config.backoffMs ?? 1000;
+  const retryPatterns = config.retryOn ?? [];
+
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await executor();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+
+      if (retryPatterns.length > 0) {
+        const shouldRetry = retryPatterns.some((pattern) =>
+          lastError!.message.toLowerCase().includes(pattern.toLowerCase())
+        );
+        if (!shouldRetry) {
+          throw lastError;
+        }
+      }
+
+      if (attempt < maxRetries) {
+        await delayWithAbort(calculateBackoff(attempt, baseDelay), options.signal);
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+export async function executeStep(
+  step: WorkflowStep,
+  workflow: Workflow,
+  context: WorkflowContext,
+  runId: string,
+  options: WorkflowRunOptions
+): Promise<unknown> {
+  options.onStepStart?.(step.id, step.type);
+
+  const execution = await prisma.stepExecution.create({
+    data: {
+      stepId: step.id,
+      runId,
+      status: "running",
+    },
+  });
+
+  try {
+    let output: unknown;
+
+    const executor = async () => {
+      switch (step.type) {
+        case "session":
+          return executeSessionStep(step, context, runId, options);
+        case "delay":
+          return executeDelayStep(step, context, options);
+        case "notification":
+          return executeNotificationStep(step, context);
+        case "approval":
+          return executeApprovalStep(step, context, runId, options);
+        case "webhook":
+          return executeWebhookStep(step, context);
+        case "agent_group":
+          return executeAgentGroupStep(step, context);
+        case "parallel":
+          return executeParallelStep(step, workflow, context, runId, options, executeStep);
+        case "condition":
+          return { result: evaluateCondition(step.config, context) };
+        default:
+          throw new Error(`Unknown step type: ${step.type}`);
+      }
+    };
+
+    if (step.type === "retry" || step.config.maxRetries) {
+      output = await executeStepWithRetry(step, executor, options);
+    } else {
+      output = await executor();
+    }
+
+    context.outputs[step.id] = output;
+
+    await prisma.stepExecution.update({
+      where: { id: execution.id },
+      data: {
+        status: "success",
+        completedAt: new Date(),
+        output: JSON.stringify(output),
+      },
+    });
+
+    options.onStepComplete?.(step.id, output);
+
+    return output;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    context.errors.push(`Step ${step.id}: ${errorMessage}`);
+
+    await prisma.stepExecution.update({
+      where: { id: execution.id },
+      data: {
+        status: "failed",
+        completedAt: new Date(),
+        error: errorMessage,
+      },
+    });
+
+    options.onStepError?.(step.id, errorMessage);
+
+    throw error;
+  }
+}

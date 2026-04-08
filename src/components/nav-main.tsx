@@ -47,8 +47,8 @@ export function NavMain({
           const hasActiveChild = item.items?.some((subItem) => isRouteActive(subItem.url)) ?? false
 
           return (
-            <SidebarGroup key={item.title} className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-2 shadow-sm shadow-black/5 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
-              <SidebarGroupLabel className="h-auto px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
+            <SidebarGroup key={item.title} className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-2 shadow-token-sm group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
+              <SidebarGroupLabel className="ui-label-caps h-auto px-2 pb-2 pt-1 tracking-[0.16em] text-sidebar-foreground/55">
                 {item.title}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -57,9 +57,14 @@ export function NavMain({
                     asChild
                     isActive={itemIsActive || item.isActive || hasActiveChild}
                     tooltip={item.title}
-                    className="h-10 rounded-xl px-3 text-[15px] font-medium data-[active=true]:bg-sidebar data-[active=true]:shadow-sm"
+                    className="h-10 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-sidebar data-[active=true]:shadow-sm"
                   >
-                    <Link href={item.url} aria-current={itemIsActive ? "page" : undefined}>
+                    <Link
+                      href={item.url}
+                      aria-current={itemIsActive ? "page" : undefined}
+                      aria-label={item.title}
+                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+                    >
                       {item.icon && <item.icon />}
                       <span>{item.title}</span>
                     </Link>
@@ -73,7 +78,11 @@ export function NavMain({
                           aria-current={isRouteActive(subItem.url) ? "page" : undefined}
                           className="h-8 rounded-lg px-2.5 text-sidebar-foreground/78 data-[active=true]:bg-sidebar data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground"
                         >
-                          <Link href={subItem.url}>
+                          <Link
+                            href={subItem.url}
+                            aria-label={subItem.title}
+                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+                          >
                             <span>{subItem.title}</span>
                           </Link>
                         </SidebarMenuSubButton>

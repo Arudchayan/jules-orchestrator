@@ -79,7 +79,7 @@ const navSections: NavSection[] = [
       { title: "Alerts", url: "/alerts", feature: "alerts" },
       { title: "Sources", url: "/sources", feature: "sources" },
       { title: "Models", url: "/models", feature: "models" },
-      { title: "Memory", url: "/memory", feature: "memory" },
+      { title: "Agent Groups", url: "/agents", feature: "agents" },
       { title: "Skills", url: "/skills", feature: "skills" },
     ],
   },
@@ -117,25 +117,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" variant="inset" {...props}>
-      <SidebarHeader className="gap-3 border-b border-sidebar-border/80 px-2 pb-3 pt-2">
-        <div className="rounded-2xl border border-sidebar-border/80 bg-sidebar-accent/55 p-2 shadow-sm shadow-black/5">
-          <div className="flex items-center gap-3 px-1 py-1">
-            <div className="flex aspect-square size-9 items-center justify-center rounded-2xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm shadow-black/10">
-              <Bot className="size-4" />
-            </div>
-            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate text-sm font-semibold text-sidebar-foreground">Jules Orchestrator</span>
-              <span className="truncate text-xs text-sidebar-foreground/70">
-                Automation control center
-              </span>
-            </div>
+      <SidebarHeader className="border-b border-sidebar-border/80 px-2 py-2">
+        <div className="flex items-center gap-3 px-1">
+          <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+            <Bot className="size-4" />
           </div>
-          <div className="mt-2 flex items-center gap-2 px-1 group-data-[collapsible=icon]:hidden">
-            <span className="inline-flex items-center rounded-full border border-sidebar-border/80 bg-sidebar px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/70">
-              Workspace
-            </span>
-            <span className="text-xs text-sidebar-foreground/70">Ship, review, and automate sessions faster</span>
-          </div>
+          <span className="min-w-0 truncate text-sm font-semibold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+            Jules Orchestrator
+          </span>
         </div>
       </SidebarHeader>
       <SidebarContent>

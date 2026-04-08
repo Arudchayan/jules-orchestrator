@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getJulesClient, getSourceId, type Source } from "@/lib/jules-api"
 
 const privacyLabel = (source?: Source) => {
@@ -71,8 +71,22 @@ export default function SourceDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-20">
-        <Spinner className="h-8 w-8" />
+      <div className="mx-auto max-w-4xl space-y-6 py-8" aria-busy="true" aria-label="Loading source">
+        <Skeleton className="h-9 w-48" />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-64" />
+            <Skeleton className="mt-2 h-4 w-full max-w-lg" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-8 w-24 rounded-full" />
+              <Skeleton className="h-8 w-28 rounded-full" />
+            </div>
+            <Skeleton className="h-10 w-full max-w-md" />
+            <Skeleton className="h-10 w-full max-w-md" />
+          </CardContent>
+        </Card>
       </div>
     )
   }
