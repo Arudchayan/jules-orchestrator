@@ -1,10 +1,3 @@
-import { type Session, type Activity } from "./jules-api";
-import { type AutopilotTask } from "./autopilot";
-import { type GeminiClient } from "./gemini";
-
-/**
- * Polls the status of running sessions and updates the task status accordingly.
- */
 export async function pollRunningSessions(
     history: any[],
     julesClient: any,
