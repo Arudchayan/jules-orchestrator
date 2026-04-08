@@ -10,11 +10,11 @@
 
  ✓ Starting...
  ○ Compiling middleware ...
- ✓ Compiled middleware in 1494ms
+ ✓ Compiled middleware in 1393ms
  ✓ Ready in 3.1s
 WARN: DATABASE_URL is not defined. Database connections will fail.
- ○ Compiling /activity ...
- ✓ Compiled /activity in 8.3s
+ ○ Compiling /workflows ...
+ ✓ Compiled /workflows in 8.7s
 [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
   code: 'MODULE_NOT_FOUND',
   requireStack: []
@@ -30,28 +30,23 @@ WARN: DATABASE_URL is not defined. Database connections will fail.
 [Error: the worker thread exited]
  ⨯ uncaughtException: [Error: the worker thread exited]
  ⨯ uncaughtException:  [Error: the worker thread exited]
- GET /activity 200 in 10637ms
+ GET /workflows 200 in 10527ms
  ○ Compiling /api/auth/[...nextauth] ...
- ✓ Compiled /api/auth/[...nextauth] in 3.7s
+ ✓ Compiled /api/auth/[...nextauth] in 2.5s
 WARN: DATABASE_URL is not defined. Database connections will fail.
- GET /api/auth/session 200 in 4986ms
- GET /api/activity?limit=50 200 in 4640ms
-[Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
-  code: 'MODULE_NOT_FOUND',
-  requireStack: []
-}
- ⨯ uncaughtException: [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
-  code: 'MODULE_NOT_FOUND',
-  requireStack: []
-}
- ⨯ uncaughtException:  [Error: Cannot find module '/ROOT/node_modules/thread-stream/lib/worker.js'] {
-  code: 'MODULE_NOT_FOUND',
-  requireStack: []
-}
-[Error: the worker thread exited]
- ⨯ uncaughtException: [Error: the worker thread exited]
- ⨯ uncaughtException:  [Error: the worker thread exited]
- GET /audit 200 in 5000ms
 WARN: DATABASE_URL is not defined. Database connections will fail.
- GET /api/auth/session 200 in 411ms
+ GET /api/auth/session 200 in 4130ms
+ GET /api/auth/session 200 in 374ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /workflows 200 in 551ms
+ GET /api/auth/session 200 in 378ms
+ GET /api/auth/session 200 in 311ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /workflows 200 in 518ms
+ GET /api/auth/session 200 in 368ms
+ GET /api/auth/session 200 in 357ms
+WARN: DATABASE_URL is not defined. Database connections will fail.
+ GET /workflows 200 in 581ms
+ GET /api/auth/session 200 in 406ms
+ GET /api/auth/session 200 in 495ms
 WARN: DATABASE_URL is not defined. Database connections will fail.

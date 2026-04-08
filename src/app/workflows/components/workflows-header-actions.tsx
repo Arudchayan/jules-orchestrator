@@ -1,7 +1,7 @@
 "use client"
 
 import type { ChangeEvent, RefObject } from "react"
-import { Plus, Upload } from "lucide-react"
+import { Download, Plus, Upload } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 
@@ -10,6 +10,8 @@ type WorkflowsHeaderActionsProps = {
   onImportClick: () => void
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void
   onNewWorkflow: () => void
+  onExportAll: () => void
+  hasWorkflows: boolean
 }
 
 export function WorkflowsHeaderActions({
@@ -17,6 +19,8 @@ export function WorkflowsHeaderActions({
   onImportClick,
   onFileChange,
   onNewWorkflow,
+  onExportAll,
+  hasWorkflows,
 }: WorkflowsHeaderActionsProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -30,6 +34,16 @@ export function WorkflowsHeaderActions({
       <Button variant="outline" size="sm" className="rounded-xl" onClick={onImportClick}>
         <Upload className="mr-2 h-4 w-4" />
         Import
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-xl"
+        onClick={onExportAll}
+        disabled={!hasWorkflows}
+      >
+        <Download className="mr-2 h-4 w-4" />
+        Export
       </Button>
       <Button size="sm" className="rounded-xl" onClick={onNewWorkflow}>
         <Plus className="mr-2 h-4 w-4" />
