@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw, Copy, Check } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "./ui";
 
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
   errorInfo: React.ErrorInfo | null;
+  isCopied: boolean;
 }
 
 interface ErrorBoundaryProps {
@@ -17,9 +18,17 @@ interface ErrorBoundaryProps {
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  private copyTimeout: NodeJS.Timeout | null = null;
+
   constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
+    this.state = { hasError: false, error: null, errorInfo: null, isCopied: false };
+  }
+
+  componentWillUnmount() {
+    if (this.copyTimeout) {
+      clearTimeout(this.copyTimeout);
+    }
   }
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
@@ -33,7 +42,30 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   handleReset = (): void => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
+    this.setState({ hasError: false, error: null, errorInfo: null, isCopied: false });
+  };
+
+  handleCopy = async (e: React.MouseEvent): Promise<void> => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const { error, errorInfo } = this.state;
+    if (!error) return;
+
+    const textToCopy = `Error: ${error.message}\n\nStack:\n${error.stack || "N/A"}\n\nComponent Stack:\n${
+      errorInfo?.componentStack || "N/A"
+    }`;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      this.setState({ isCopied: true });
+      if (this.copyTimeout) clearTimeout(this.copyTimeout);
+      this.copyTimeout = setTimeout(() => {
+        this.setState({ isCopied: false });
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy error details:", err);
+    }
   };
 
   render(): React.ReactNode {
@@ -56,10 +88,18 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 An unexpected error occurred. Try refreshing the page or click below to retry.
               </p>
               {this.state.error && (
-                <details className="text-xs bg-background/20 rounded-lg p-3">
-                  <summary className="cursor-pointer text-muted-foreground/70 hover:text-muted-foreground">
+                <details className="text-xs bg-background/20 rounded-lg p-3 relative group">
+                  <summary className="cursor-pointer text-muted-foreground/70 hover:text-muted-foreground pr-8">
                     Technical details
                   </summary>
+                  <button
+                    onClick={this.handleCopy}
+                    className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={this.state.isCopied ? "Copied error details" : "Copy error details"}
+                    title="Copy error details"
+                  >
+                    {this.state.isCopied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                  </button>
                   <pre className="mt-2 overflow-auto text-destructive whitespace-pre-wrap">
                     {this.state.error.message}
                   </pre>
