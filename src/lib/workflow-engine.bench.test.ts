@@ -1,64 +1,90 @@
-import { bench, describe, vi } from "vitest";
-import { executeWorkflow } from "./workflow-engine";
-import type { Workflow } from "./workflow-engine";
-import prisma from "@/lib/db";
+import { describe, bench, expect } from "vitest";
+import { vi } from "vitest";
+
+// Mock Prisma directly so we don't need a DATABASE_URL for benchmarking
+vi.mock("@/lib/db", () => {
+  return {
+    default: {
+      workflowRun: {
+        create: vi.fn().mockResolvedValue({ id: "mock-run-id" }),
+        update: vi.fn().mockResolvedValue({}),
+      },
+      stepExecution: {
+        create: vi.fn().mockResolvedValue({ id: "mock-exec-id" }),
+        update: vi.fn().mockResolvedValue({}),
+      },
+      approvalRequest: {
+        create: vi.fn().mockResolvedValue({ id: "req-1", description: "test" }),
+        update: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue({ status: "pending" }),
+      },
+    },
+  };
+});
+
+import { executeWorkflow, type Workflow } from "./workflow-engine";
 import { approvalEvents } from "./events";
 
-// Mock the dependencies
-let attempt = 0;
-vi.mock("@/lib/db", () => ({
-  default: {
-    approvalRequest: {
-      create: vi.fn().mockResolvedValue({ id: "req-1", description: "test" }),
-      update: vi.fn(),
-      findUnique: vi.fn().mockImplementation(() => {
-        // Return pending for a while, then approved
-        attempt++;
-        if (attempt > 3) { // Force polling to happen 3 times
-          return Promise.resolve({ status: "approved", actions: [{ userId: "user-1" }] });
+describe("Workflow Engine - Performance", () => {
+  bench("Abort during retry delay", async () => {
+    const workflow: Workflow = {
+      id: "wf-bench-retry",
+      name: "Bench Retry Workflow",
+      steps: [
+        {
+          id: "step-retry",
+          type: "retry",
+          config: {
+            maxRetries: 3,
+            backoffMs: 1000,
+          },
+        },
+      ],
+    };
+
+    const controller = new AbortController();
+    const executionPromise = executeWorkflow(workflow, {
+      signal: controller.signal,
+      onStepStart: (stepId) => {
+        if (stepId === "step-retry") {
+          setTimeout(() => controller.abort(), 10);
         }
-        return Promise.resolve({ status: "pending" });
-      }),
-    },
-    stepExecution: {
-      create: vi.fn().mockResolvedValue({ id: "exec-1" }),
-      update: vi.fn(),
-    },
-    workflowRun: {
-      create: vi.fn().mockResolvedValue({ id: "run-1" }),
-      update: vi.fn(),
-    },
-  },
-}));
-
-vi.mock("./integrations/notifications", () => ({
-  notify: vi.fn().mockResolvedValue(true),
-}));
-
-describe("Workflow Engine - Approval Execution", () => {
-  const mockWorkflow: Workflow = {
-    id: "wf-1",
-    name: "Approval Workflow",
-    steps: [
-      {
-        id: "step-1",
-        type: "approval",
-        config: { timeoutMinutes: 60, message: "Approve this?" },
       },
-    ],
-  };
+    });
+
+    const result = await executionPromise;
+    expect(result.status).toBe("failed");
+  }, { iterations: 5, time: 500 });
 
   bench("approval step execution polling delay", async () => {
-    attempt = 0;
+    const mockWorkflow: Workflow = {
+      id: "wf-1",
+      name: "Approval Workflow",
+      steps: [
+        {
+          id: "step-1",
+          type: "approval",
+          config: { timeoutMinutes: 60, message: "Approve this?" },
+        },
+      ],
+    };
 
-    // In optimized version with events, we fire event after small delay
     const timer = setTimeout(() => {
-      // For pub/sub path
       approvalEvents.emit("approval:req-1", { status: "approved", userId: "user-1" });
     }, 10);
 
-    // In unoptimized code this will poll 3 times with 5s delays!
-    const result = await executeWorkflow(mockWorkflow);
+    await executeWorkflow(mockWorkflow);
     clearTimeout(timer);
   }, { time: 50 });
+});
+
+describe("setTimeout benchmark", () => {
+  bench("Promise with setTimeout", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  bench("timers/promises setTimeout", async () => {
+    const { setTimeout: setTimeoutPromise } = await import("timers/promises");
+    await setTimeoutPromise(0);
+  });
 });

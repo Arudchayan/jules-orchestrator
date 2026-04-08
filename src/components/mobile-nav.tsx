@@ -51,7 +51,7 @@ export function MobileNav() {
               className={cn(
                 "flex h-full min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-all",
                 active
-                  ? "bg-accent text-foreground shadow-sm shadow-black/5"
+                  ? "bg-accent text-foreground shadow-token-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -72,7 +72,7 @@ export function MobileNav() {
           aria-expanded={openMobile}
           className={cn(
             "flex h-full min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-muted-foreground transition-all hover:text-foreground",
-            openMobile && "bg-accent text-foreground shadow-sm shadow-black/5",
+            openMobile && "bg-accent text-foreground shadow-token-sm",
           )}
         >
           <Menu className="h-5 w-5 shrink-0" />

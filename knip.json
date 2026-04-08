@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": [
+    "e2e/**",
+    ".agents/**",
+    ".playwright-mcp/**",
+    "**/*.bench.test.{ts,tsx}",
+    "src/test-setup.ts"
+  ],
+  "ignoreDependencies": [
+    "lighthouse",
+    "tailwindcss",
+    "@types/pino",
+    "@vitest/coverage-v8",
+    "pino-pretty",
+    "tailwindcss-animate"
+  ]
+}

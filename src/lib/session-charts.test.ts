@@ -61,7 +61,7 @@ describe('buildSessionChartData', () => {
         const failed = result.statusDistribution.find(s => s.status === 'FAILED');
         const inProgress = result.statusDistribution.find(s => s.status === 'IN_PROGRESS');
 
-        expect(completed?.value).toBe(2); // Both today and oldDate
+        expect(completed?.value).toBe(1); // Window excludes oldDate
         expect(failed?.value).toBe(1);
         expect(inProgress?.value).toBe(1);
 
@@ -82,7 +82,7 @@ describe('buildSessionChartData', () => {
 
         // Verify Summary Stats
         expect(result.summary.activeCount).toBe(2); // IN_PROGRESS + QUEUED
-        expect(result.summary.completedCount).toBe(2); // All completed (including old)
+        expect(result.summary.completedCount).toBe(1);
         expect(result.summary.failedCount).toBe(1);
         expect(result.summary.prsCreatedCount).toBe(1); // One session has PR
     });

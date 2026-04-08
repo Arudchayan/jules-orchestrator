@@ -13,6 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import React from "react"
+import { Button } from "@/components/ui/button"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   sessions: { label: "Sessions", section: "Delivery" },
@@ -28,7 +29,6 @@ const ROUTE_META: Record<string, { label: string; section?: string }> = {
   search: { label: "Search", section: "Operations" },
   sources: { label: "Sources", section: "Configuration" },
   models: { label: "Models", section: "Configuration" },
-  memory: { label: "Memory", section: "Configuration" },
   skills: { label: "Skills", section: "Configuration" },
   new: { label: "New" },
 }
@@ -57,7 +57,7 @@ export function AppHeader() {
 
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 md:hidden">
-              <span className="inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="ui-label-caps inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 tracking-[0.18em] text-muted-foreground">
                 {sectionLabel}
               </span>
             </div>
@@ -103,21 +103,23 @@ export function AppHeader() {
           </div>
         </div>
 
-        <div className="hidden items-center gap-2 md:flex">
-          <button
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => {
               const event = new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
               document.dispatchEvent(event)
             }}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-card/75 px-3 py-1.5 text-xs text-muted-foreground shadow-sm shadow-black/5 transition-colors hover:bg-accent hover:text-foreground"
+            className="h-9 gap-2 rounded-full border-border/70 bg-card/75 px-3 text-xs font-normal text-muted-foreground shadow-token-sm hover:bg-accent hover:text-foreground"
           >
             <Search className="h-3.5 w-3.5" />
             Quick search
             <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2 py-0.5 font-medium text-foreground">
               <Command className="h-3 w-3" />K
             </span>
-          </button>
+          </Button>
         </div>
       </div>
     </header>
