@@ -1,18 +1,11 @@
-// Analytics API
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { env } from "@/env";
+import prisma from "@/lib/db";
+import { getAnalyticsOverview } from "@/lib/analytics";
 import { logger } from "@/lib/logger";
-import { getAnalyticsOverview } from "@/lib/get-analytics-overview";
-import { withErrorHandler } from "@/lib/api-error-handler";
 
-// GET /api/analytics - Get analytics overview
+// GET /api/analytics
 async function GET_HANDLER(request: NextRequest) {
   try {
-    const session = await auth();
-    if (!session && env.E2E_BYPASS_AUTH !== "true") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
     const searchParams = request.nextUrl.searchParams;
     const days = parseInt(searchParams.get("days") || "30", 10);
 
@@ -24,4 +17,4 @@ async function GET_HANDLER(request: NextRequest) {
   }
 }
 
-export const GET = withErrorHandler(GET_HANDLER);
+export const GET = GET_HANDLER;
