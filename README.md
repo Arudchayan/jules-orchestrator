@@ -21,7 +21,7 @@ This project has been redesigned with a modern, enterprise-grade frontend archit
 
 The application uses a cohesive design system defined in `src/app/globals.css`. It features:
 - **Theme-aware colors**: Semantic CSS variables (e.g., `--primary`, `--secondary`, `--destructive`).
-- **Typography**: Inter font family.
+- **Typography**: Plus Jakarta Sans (via `next/font`, `--font-jakarta` in `globals.css`).
 - **Components**: A comprehensive set of accessible UI components located in `src/components/ui/`.
 
 ### Key Features
