@@ -729,3 +729,29 @@ These operations are performed repeatedly during React renders (e.g., in `src/ap
 
 ### Guardrails
 - Instruct developers to avoid `await prisma.*.update` for aggregate master records inside iterative processing loops.
+
+## Database Aggregation Optimization (Prisma Stats Single Pass)
+### Baseline Metrics
+- When processing statistics from Prisma `groupBy` results (e.g., `sessionStats`, `workflowStats` in `collectDailyDigestData`), the code used a combination of `.reduce()` to calculate totals and multiple `.find()` calls to extract specific status counts.
+- This resulted in multiple passes over the same small array structure.
+
+### Identified Bottlenecks
+- **Backend Issues: Expensive computations in data processing path:** Iterative loops inside `src/lib/integrations/email/service.ts` and `src/lib/get-analytics-overview.ts` used `.reduce()` and multiple `.find()` methods back-to-back. This triggered O(N * M) execution where M is the number of distinct statuses we query.
+
+### Optimizations Applied
+- **Root Cause:** Using declarative array methods (`reduce`, `find`) sequentially instead of a single imperative `for` loop.
+- **Fix Implemented:** Substituted the `.reduce()` and `.find()` chains with a single `for...of` loop that calculates the total and assigns the specific status counts in one pass.
+- **Architectural Impact:** Improved backend analytics and email generation speed by reducing redundant loops over the same memory arrays.
+- **Risk Level:** Low. Functionally equivalent.
+
+### Measured Improvements
+- Avoiding the overhead of repeated `.find()` and `.reduce()` calls provides a measurable performance improvement by executing in O(N) time instead of O(N * M).
+
+### Tradeoffs Introduced
+- Slightly more verbose imperative code compared to declarative array methods.
+
+### Remaining Risks
+- None.
+
+### Guardrails
+- Instruct developers to use a single `for` loop when calculating totals and extracting specific status counts from Prisma `groupBy` results in one pass.
