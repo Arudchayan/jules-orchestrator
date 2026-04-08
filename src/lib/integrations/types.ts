@@ -26,7 +26,8 @@ export type IntegrationType =
   | "percy"
   | "chromatic"
   | "logrocket"
-  | "fullstory";
+  | "fullstory"
+  | "mcp";
 
 type EventType =
   // Deployment events

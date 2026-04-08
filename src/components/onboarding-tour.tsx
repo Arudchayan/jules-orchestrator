@@ -144,7 +144,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
         <CardHeader className="space-y-3 pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="ui-label-caps inline-flex items-center gap-1 rounded-full border border-border/70 bg-muted/55 px-2.5 py-1 tracking-[0.18em] text-muted-foreground">
                 <Sparkles className="h-3.5 w-3.5" />
                 Quick tour
               </span>

@@ -44,6 +44,8 @@ export const env = createEnv({
     DATADOG_APP_KEY: z.string().optional(),
     SNYK_TOKEN: z.string().optional(),
     SNYK_ORG_ID: z.string().optional(),
+    /** Optional: pre-seed Jules `x-goog-api-key` in the browser (dev/demo only; avoid in production). */
+    JULES_API_KEY: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
@@ -97,6 +99,7 @@ export const env = createEnv({
     DATADOG_APP_KEY: process.env.DATADOG_APP_KEY,
     SNYK_TOKEN: process.env.SNYK_TOKEN,
     SNYK_ORG_ID: process.env.SNYK_ORG_ID,
+    JULES_API_KEY: process.env.JULES_API_KEY,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

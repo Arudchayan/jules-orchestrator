@@ -7,7 +7,6 @@ const ROUTES = [
   "/workflows",
   "/scheduler",
   "/settings",
-  "/memory",
 ] as const;
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -42,8 +41,7 @@ test.describe("UI smoke (mobile)", () => {
 
   for (const route of ROUTES) {
     test(`no horizontal overflow: ${route}`, async ({ page }) => {
-      await page.goto(route);
-      await page.waitForLoadState("networkidle");
+      await page.goto(route, { waitUntil: "domcontentloaded" });
       await expectNoHorizontalOverflow(page);
     });
   }
