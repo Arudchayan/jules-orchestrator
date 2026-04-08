@@ -11,7 +11,7 @@ async function POST_HANDLER() {
         // For now, strict auth is better than open access
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const result = runScheduledJobs();
+    const result = await runScheduledJobs();
     return NextResponse.json(result);
 }
 

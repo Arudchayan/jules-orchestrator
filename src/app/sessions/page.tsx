@@ -263,13 +263,27 @@ export default function SessionsPage() {
   ]
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
-  const activeSessionsCount = filteredSessions.filter((session) => ACTIVE_STATES.has(session.state)).length
-  const awaitingReviewCount = filteredSessions.filter(
-    (session) =>
-      session.state === "AWAITING_PLAN_APPROVAL" ||
-      session.state === "AWAITING_USER_FEEDBACK",
-  ).length
-  const failedSessionsCount = filteredSessions.filter((session) => session.state === "FAILED").length
+
+  const counts = useMemo(() => {
+    let active = 0;
+    let review = 0;
+    let failed = 0;
+
+    for (const session of filteredSessions) {
+      if (ACTIVE_STATES.has(session.state)) active++;
+      if (session.state === "AWAITING_PLAN_APPROVAL" || session.state === "AWAITING_USER_FEEDBACK") review++;
+      if (session.state === "FAILED") failed++;
+    }
+
+    return {
+      activeSessionsCount: active,
+      awaitingReviewCount: review,
+      failedSessionsCount: failed,
+    };
+  }, [filteredSessions]);
+
+  const { activeSessionsCount, awaitingReviewCount, failedSessionsCount } = counts;
+
   const waitingForFeedbackCount = waitingForFeedbackSessions.length
   const trimmedBulkMessage = bulkMessage.trim()
 

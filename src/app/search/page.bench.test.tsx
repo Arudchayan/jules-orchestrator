@@ -7,13 +7,12 @@ const scheduledJobs = Array.from({ length: 10000 }, (_, i) => ({
   workflowId: `wf-${i % 1000}`,
   cron: "0 0 * * *",
   enabled: true,
-  lastRun: new Date().toISOString()
+  lastRun: new Date(Date.now()).toISOString()
 }));
 
 describe("Search Page: Workflow Lookup", () => {
   bench("current implementation (Array.find)", () => {
     let results = [];
-    const nowIso = new Date().toISOString();
     const nowMs = Date.now();
     scheduledJobs.forEach((job) => {
       const workflowName = workflows.find((w) => w.id === job.workflowId)?.name || "Unknown Workflow";
@@ -27,7 +26,6 @@ describe("Search Page: Workflow Lookup", () => {
 
   bench("optimized implementation (Map lookup)", () => {
     let results = [];
-    const nowIso = new Date().toISOString();
     const nowMs = Date.now();
 
     // Convert to map

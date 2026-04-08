@@ -1,4 +1,5 @@
 import type { Session } from "@/lib/jules-api";
+import { JULES_ACTIVE_SESSION_STATES } from "@/lib/constants";
 
 // Optimization: Shared formatter instance to avoid reallocation in render loops
 const dateFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
@@ -25,13 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
   FAILED: "Failed",
 };
 
-export const ACTIVE_STATES = new Set([
-  "QUEUED",
-  "PLANNING",
-  "IN_PROGRESS",
-  "AWAITING_PLAN_APPROVAL",
-  "AWAITING_USER_FEEDBACK",
-]);
+export const ACTIVE_STATES = JULES_ACTIVE_SESSION_STATES;
 
 export type SessionsOverTimePoint = {
   date: string;
