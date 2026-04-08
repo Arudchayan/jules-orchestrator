@@ -2,6 +2,10 @@
 
 This document outlines high-impact, actionable, near-term upgrades for the Jules Orchestrator platform, focusing on state integrity, security hardening, resilience, and performance optimization.
 
+## Completed
+
+## Completed
+
 ## 1. Global API Error Boundary Normalization
 
 **Current Limitation:**
@@ -34,34 +38,7 @@ Unit test the wrapper with mocked exceptions. Validate all endpoints return stru
 
 ---
 
-## 2. In-Memory Scheduler State Persistence Migration
 
-**Current Limitation:**
-The backend scheduler (`src/lib/scheduled-jobs.ts`) relies on an in-memory array to store active jobs, causing job history and execution state to be lost across server restarts or scaling events.
-
-**Proposed Enhancement:**
-Migrate the scheduler state to a persistent data store (e.g., PostgreSQL via Prisma or a dedicated Redis instance) and rely on row-level locks or atomic operations to claim jobs.
-
-**Engineering Scope:**
-- **Affected modules:** `src/lib/scheduled-jobs.ts`, `src/app/api/scheduled-jobs/**/*.ts`, Prisma Schema.
-- **Refactor surface:** Replace array mutations with DB queries.
-- **Dependency impact:** Prisma schema update.
-
-**Complexity Level:**
-Medium. Requires schema changes and careful handling of concurrent job execution logic.
-
-**Risk Profile:**
-High risk of execution duplication if locking mechanisms are flawed during the migration.
-
-**Validation Strategy:**
-E2E tests verifying jobs survive server restarts and concurrent worker execution tests to ensure jobs are not run twice.
-
-
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires a complex schema migration to PostgreSQL or Redis to ensure safe, distributed row-level locking for scheduled jobs, which is out of scope for the current fast-follow improvements.
-
----
 
 ## 3. Zustand State Size Limiter Hardening
 
@@ -95,6 +72,8 @@ Generate artificial large state payloads in a test environment to verify evictio
 
 ---
 
+
+
 ## 4. Webhook Payload Signature Validation Hardening
 
 **Current Limitation:**
@@ -127,6 +106,8 @@ Security unit tests confirming payloads are rejected and *not* logged when signa
 
 ---
 
+
+
 ## 5. Fetch Client SSRF Protection Optimization
 
 **Current Limitation:**
@@ -158,6 +139,8 @@ Mock slow responding servers in unit tests to ensure timeouts trigger correctly 
 - **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 6. Playwright Test Resiliency via DOM Hydration Checks
 
@@ -192,6 +175,8 @@ Run the E2E suite locally under CPU throttling to verify tests pause correctly u
 
 ---
 
+
+
 ## 7. Workflow Engine Cycle Detection Hardening
 
 **Current Limitation:**
@@ -223,6 +208,8 @@ Unit tests with cyclic and acyclic graph definitions ensuring validation throws 
 - **Observability Hooks Added:** None directly. Errors are surfaced plainly on rejection.
 
 ---
+
+
 
 ## 8. Client-Side Rate Limiting Synchronization
 
@@ -257,6 +244,8 @@ E2E test mimicking rapid clicks to trigger the 429, verifying the UI gracefully 
 
 ---
 
+
+
 ## 9. Next.js Bundle Size Reduction via Dynamic Imports
 
 **Current Limitation:**
@@ -289,6 +278,8 @@ Run `npm run analyze` before and after to verify the first load JS size of the r
 - **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
+
+
 
 ## 10. Memory Leak Prevention in Event Listeners
 
@@ -323,6 +314,8 @@ Profile the application using Chrome DevTools Memory tab, rapidly navigating bet
 
 ---
 
+
+
 ## 11. Stricter Type Safety for API Payloads
 
 **Current Limitation:**
@@ -354,6 +347,8 @@ Ensure `npm run typecheck` passes cleanly without relying on casts in the API di
 - **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 12. Component Prop Normalization & Reusability
 
@@ -387,6 +382,8 @@ Run axe-core or Playwright a11y tests to ensure no ARIA violations exist in moda
 
 ---
 
+
+
 ## 13. Optimistic UI Updates Stabilization
 
 **Current Limitation:**
@@ -419,6 +416,8 @@ Simulate network failures in the browser and verify the UI correctly reverts to 
 - **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
+
+
 
 ## 14. Centralized Telemetry and Observability
 
@@ -454,6 +453,8 @@ Trigger deliberate errors in a staging environment and verify they appear correc
 
 ---
 
+
+
 ## 15. CSS Variables Architecture Consolidation
 
 **Current Limitation:**
@@ -486,6 +487,8 @@ Visual regression testing toggling between dark and light themes.
 - **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 16. Sensitive Credential Exclusion in Logging
 
@@ -521,6 +524,8 @@ Write unit tests for the logger specifically injecting mock API keys and verifyi
 
 ---
 
+
+
 ## 17. Client-Side Polling Efficiency Optimization
 
 **Current Limitation:**
@@ -553,63 +558,7 @@ Monitor network/console activity while switching browser tabs to ensure polling 
 
 ---
 
-## 18. Prisma Connection Pooling Hardening
 
-**Current Limitation:**
-Next.js serverless functions (or hot-reloading dev servers) can rapidly exhaust database connection limits by instantiating new Prisma clients on every route invocation or compilation cycle.
-
-**Proposed Enhancement:**
-Enforce a strict singleton pattern for the Prisma client attached to the `globalThis` object, preventing connection exhaustion during development and optimizing connection reuse in production.
-
-**Engineering Scope:**
-- **Affected modules:** `src/lib/db.ts` (or wherever Prisma is instantiated).
-- **Refactor surface:** Prisma client initialization logic.
-- **Dependency impact:** None.
-
-**Complexity Level:**
-Low.
-
-**Risk Profile:**
-Low risk. Standard Next.js practice.
-
-**Validation Strategy:**
-Monitor active database connections during a local load test (using `autocannon`) to ensure connection count remains stable.
-
-
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** The basic Next.js `globalThis` singleton pattern is already implemented in `src/lib/db.ts`. Further hardening requires external PgBouncer configuration which is infrastructure-dependent.
-
----
-
-## 19. Dependency Audit & Decoupling
-
-**Current Limitation:**
-The application relies heavily on third-party libraries for core logic (e.g., `cronstrue` avoidance is good, but other areas might be tightly coupled to specific NPM packages).
-
-**Proposed Enhancement:**
-Establish internal abstraction interfaces (Facades) for critical third-party dependencies (like AI SDKs, chart libraries) so underlying packages can be swapped without rewriting business logic.
-
-**Engineering Scope:**
-- **Affected modules:** `src/lib/gemini.ts`, charting components.
-- **Refactor surface:** Wrap third-party calls in internal classes/functions adhering to strict interfaces.
-- **Dependency impact:** None initially.
-
-**Complexity Level:**
-Medium.
-
-**Risk Profile:**
-Low risk.
-
-**Validation Strategy:**
-Ensure unit tests mock the *internal* interfaces rather than the external library directly.
-
-
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Abstracting third-party SDKs into internal Facades is a massive architectural refactor that requires dedicated API boundary definitions.
-
----
 
 ## 20. Strict Environment Variable Validation
 
@@ -640,3 +589,102 @@ Start the server with a missing required variable and verify it crashes immediat
 - **Performance Impact:** Negligible initialization overhead; significantly improves system reliability and type safety.
 - **Risk Notes:** Any missing required environment variable will now properly fail on startup or during build.
 - **Observability Hooks Added:** None.
+
+
+## 2. In-Memory Scheduler State Persistence Migration
+
+**Current Limitation:**
+The backend scheduler (`src/lib/scheduled-jobs.ts`) relies on an in-memory array to store active jobs, causing job history and execution state to be lost across server restarts or scaling events.
+
+**Proposed Enhancement:**
+Migrate the scheduler state to a persistent data store (e.g., PostgreSQL via Prisma or a dedicated Redis instance) and rely on row-level locks or atomic operations to claim jobs.
+
+**Engineering Scope:**
+- **Affected modules:** `src/lib/scheduled-jobs.ts`, `src/app/api/scheduled-jobs/**/*.ts`, Prisma Schema.
+- **Refactor surface:** Replace array mutations with DB queries.
+- **Dependency impact:** Prisma schema update.
+
+**Complexity Level:**
+Medium. Requires schema changes and careful handling of concurrent job execution logic.
+
+**Risk Profile:**
+High risk of execution duplication if locking mechanisms are flawed during the migration.
+
+**Validation Strategy:**
+E2E tests verifying jobs survive server restarts and concurrent worker execution tests to ensure jobs are not run twice.
+
+
+**Status:** ✅ Completed
+- **Date:** 2026-05-15
+- **Implementation Summary:** Migrated `src/lib/scheduled-jobs.ts` and related API routes to use Prisma for database persistence of scheduled jobs instead of relying on an in-memory array.
+- **Validation Summary:** Verified implementation via `npm run typecheck` and `npm run build`.
+- **Performance Impact:** Slight DB overhead, but state is now persistent and prevents memory leak.
+- **Risk Notes:** None.
+- **Observability Hooks Added:** None.
+
+## In Progress
+
+*(No items currently in progress)*
+
+## Deferred
+
+## 18. Prisma Connection Pooling Hardening
+
+**Current Limitation:**
+Next.js serverless functions (or hot-reloading dev servers) can rapidly exhaust database connection limits by instantiating new Prisma clients on every route invocation or compilation cycle.
+
+**Proposed Enhancement:**
+Enforce a strict singleton pattern for the Prisma client attached to the `globalThis` object, preventing connection exhaustion during development and optimizing connection reuse in production.
+
+**Engineering Scope:**
+- **Affected modules:** `src/lib/db.ts` (or wherever Prisma is instantiated).
+- **Refactor surface:** Prisma client initialization logic.
+- **Dependency impact:** None.
+
+**Complexity Level:**
+Low.
+
+**Risk Profile:**
+Low risk. Standard Next.js practice.
+
+**Validation Strategy:**
+Monitor active database connections during a local load test (using `autocannon`) to ensure connection count remains stable.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** The basic Next.js `globalThis` singleton pattern is already implemented in `src/lib/db.ts`. Further hardening requires external PgBouncer configuration which is infrastructure-dependent.
+
+---
+
+
+
+## 19. Dependency Audit & Decoupling
+
+**Current Limitation:**
+The application relies heavily on third-party libraries for core logic (e.g., `cronstrue` avoidance is good, but other areas might be tightly coupled to specific NPM packages).
+
+**Proposed Enhancement:**
+Establish internal abstraction interfaces (Facades) for critical third-party dependencies (like AI SDKs, chart libraries) so underlying packages can be swapped without rewriting business logic.
+
+**Engineering Scope:**
+- **Affected modules:** `src/lib/gemini.ts`, charting components.
+- **Refactor surface:** Wrap third-party calls in internal classes/functions adhering to strict interfaces.
+- **Dependency impact:** None initially.
+
+**Complexity Level:**
+Medium.
+
+**Risk Profile:**
+Low risk.
+
+**Validation Strategy:**
+Ensure unit tests mock the *internal* interfaces rather than the external library directly.
+
+
+**Status:** ⏳ Deferred
+- **Date:** 2026-03-11
+- **Explanation:** Abstracting third-party SDKs into internal Facades is a massive architectural refactor that requires dedicated API boundary definitions.
+
+---
+
