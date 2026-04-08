@@ -102,14 +102,13 @@ export function AutopilotDashboard() {
         />
       </div>
 
-      <div className="lg:col-span-5 h-full flex flex-col gap-6 min-h-[500px]">
+      <div className="flex flex-col gap-6 lg:col-span-5 h-full overflow-hidden">
         <AutopilotActivityTabs
           queue={queue}
           history={history}
-          isActive={isActive}
-          onClearQueue={clearQueue}
           onRemoveTask={removeTask}
           onMoveTask={moveTask}
+          onClearQueue={clearQueue}
         />
       </div>
     </div>
