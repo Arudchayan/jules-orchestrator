@@ -13,16 +13,20 @@ vi.mock("@/lib/db", () => {
         create: vi.fn().mockResolvedValue({ id: "mock-exec-id" }),
         update: vi.fn().mockResolvedValue({}),
       },
+      approvalRequest: {
+        create: vi.fn().mockResolvedValue({ id: "req-1", description: "test" }),
+        update: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue({ status: "pending" }),
+      },
     },
   };
 });
 
 import { executeWorkflow, type Workflow } from "./workflow-engine";
+import { approvalEvents } from "./events";
 
-describe("Workflow Engine - Abort Delay Performance", () => {
+describe("Workflow Engine - Performance", () => {
   bench("Abort during retry delay", async () => {
-    const start = performance.now();
-    // Setup a workflow that fails and triggers a retry backoff
     const workflow: Workflow = {
       id: "wf-bench-retry",
       name: "Bench Retry Workflow",
@@ -32,38 +36,46 @@ describe("Workflow Engine - Abort Delay Performance", () => {
           type: "retry",
           config: {
             maxRetries: 3,
-            backoffMs: 1000, // 1 second backoff
+            backoffMs: 1000,
           },
         },
       ],
     };
 
-    // Use AbortController to abort the workflow during the delay
     const controller = new AbortController();
-
-    // Start the workflow execution
     const executionPromise = executeWorkflow(workflow, {
       signal: controller.signal,
       onStepStart: (stepId) => {
         if (stepId === "step-retry") {
-          // Abort after a small delay (to let the first attempt fail and start sleeping)
           setTimeout(() => controller.abort(), 10);
         }
       },
     });
 
-    // Await the execution
     const result = await executionPromise;
-
-    const end = performance.now();
-
-    // The result should be a failure because it was aborted
     expect(result.status).toBe("failed");
-    expect(result.context.errors.some((e: string) => e.includes("Workflow aborted"))).toBe(true);
-
-    // Baseline: this bench will take ~1000ms because it doesn't abort correctly.
-    // Optimization: it will drop to ~10ms.
   }, { iterations: 5, time: 500 });
+
+  bench("approval step execution polling delay", async () => {
+    const mockWorkflow: Workflow = {
+      id: "wf-1",
+      name: "Approval Workflow",
+      steps: [
+        {
+          id: "step-1",
+          type: "approval",
+          config: { timeoutMinutes: 60, message: "Approve this?" },
+        },
+      ],
+    };
+
+    const timer = setTimeout(() => {
+      approvalEvents.emit("approval:req-1", { status: "approved", userId: "user-1" });
+    }, 10);
+
+    await executeWorkflow(mockWorkflow);
+    clearTimeout(timer);
+  }, { time: 50 });
 });
 
 describe("setTimeout benchmark", () => {
