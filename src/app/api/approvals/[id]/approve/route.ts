@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
+import { approvalEvents } from "@/lib/events";
 
 
 interface RouteParams {
@@ -125,6 +126,12 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
         }),
         userId: user.id,
       },
+    });
+
+    // Notify workflow engine
+    approvalEvents.emit(`approval:${id}`, {
+      status: "approved",
+      userId: user.id,
     });
 
     return NextResponse.json({

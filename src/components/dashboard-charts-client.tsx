@@ -36,12 +36,12 @@ const _ChartGradients = React.memo(function ChartGradients() {
 export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
     if (!hasData) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
-                    <CardDescription>Daily session volume and recent execution momentum.</CardDescription>
+                    <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[200px] flex items-center justify-center">
+                <CardContent className="flex h-[200px] min-w-0 items-center justify-center">
                     <p className="text-muted-foreground text-sm">No session data for the last 7 days</p>
                 </CardContent>
             </Card>
@@ -49,13 +49,13 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
-                <CardDescription>Daily session volume and recent execution momentum.</CardDescription>
+                <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
             </CardHeader>
-            <CardContent>
-                <div className="h-[220px]">
+            <CardContent className="min-w-0">
+                <div className="h-[220px] min-h-0 min-w-0">
                     <DynamicAreaChart
                         data={data}
                         dataKey="sessions"
@@ -81,12 +81,12 @@ interface SessionStatusData {
 export const SessionStatusChart = React.memo(function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
     if (!data || data.length === 0) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
-                    <CardDescription>How the current session mix is split across execution states.</CardDescription>
+                    <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
                 </CardHeader>
-                <CardContent className="h-[200px] flex items-center justify-center">
+                <CardContent className="flex h-[200px] min-w-0 items-center justify-center">
                     <p className="text-muted-foreground text-sm">No sessions to display</p>
                 </CardContent>
             </Card>
@@ -94,14 +94,14 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({ data 
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-sm shadow-black/5">
+        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
-                <CardDescription>How the current session mix is split across execution states.</CardDescription>
+                <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
             </CardHeader>
-            <CardContent>
-                <div className="flex h-[220px] items-center gap-4">
-                    <div className="w-1/2 h-full">
+            <CardContent className="min-w-0">
+                <div className="flex h-[220px] min-h-0 min-w-0 items-center gap-4">
+                    <div className="h-full min-w-0 w-1/2">
                         <DynamicPieChart
                             data={data}
                             dataKey="value"
@@ -109,7 +109,7 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({ data 
                             colors={data.map(d => d.color)}
                         />
                     </div>
-                    <div className="w-1/2 space-y-2 rounded-2xl border border-border/70 bg-muted/30 p-3">
+                    <div className="min-w-0 w-1/2 space-y-2 rounded-2xl border border-border/70 bg-muted/30 p-3">
                         {data.slice(0, 5).map((item) => (
                             <div key={item.status} className="flex items-center gap-2">
                                 <div

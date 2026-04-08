@@ -2,6 +2,16 @@
 
 This document outlines groundbreaking, forward-looking initiatives to elevate the Jules Orchestrator platform to an enterprise-grade, highly scalable system capable of orchestrating complex autonomous AI workflows across distributed environments.
 
+## Completed
+
+*(No items currently completed)*
+
+## In Progress
+
+*(No items currently in progress)*
+
+## Deferred
+
 ## 1. Event-Driven Architecture Transformation
 
 **Vision:** Transition from synchronous, request-response workflow execution to a fully asynchronous, event-driven mesh.
@@ -22,6 +32,7 @@ Phase 1: Implement an internal pub/sub mechanism within the Node.js process. Pha
 
 ---
 
+
 ## 2. Distributed Caching & Rate Limit Strategy
 
 **Vision:** Implement a globally distributed, low-latency caching layer to handle high-throughput workflow triggers without overwhelming backend databases.
@@ -40,6 +51,7 @@ Implement the `@upstash/redis` or `ioredis` client, migrating rate limiting logi
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 3. Pluggable Integration Ecosystem Architecture
 
@@ -60,6 +72,7 @@ Abstract the existing Integrations layer into a generic "Connector" interface. B
 
 ---
 
+
 ## 4. Multi-Tenant Expansion & Data Isolation
 
 **Vision:** Transform the Orchestrator from a single-tenant or logically separated system into a robust multi-tenant SaaS platform with strict, verifiable data isolation.
@@ -78,6 +91,7 @@ Migrate to a database engine supporting robust RLS. Inject tenant IDs automatica
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 5. Offline-First Desktop/Edge Client Architecture
 
@@ -98,6 +112,7 @@ Extract the core workflow engine to be fully runnable offline. Implement a synch
 
 ---
 
+
 ## 6. Real-Time Synchronization & Collaborative Workflows
 
 **Vision:** Enable "multiplayer" workflow editing and execution monitoring, allowing multiple developers to collaborate on the same session in real-time.
@@ -116,6 +131,7 @@ Introduce a real-time gateway service. Connect the React flow editor to a Yjs or
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 7. Advanced Observability and Distributed Tracing
 
@@ -136,6 +152,7 @@ Deploy an OTel Collector. Instrument the Next.js API routes, the workflow engine
 
 ---
 
+
 ## 8. Scalable Data Layer Refactor (CQRS)
 
 **Vision:** Separate the application's read models from its write models to optimize performance for high-volume execution logging versus complex analytical querying.
@@ -153,6 +170,7 @@ Phase 1: Dual-write to the operational database and a specialized analytics stor
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 9. Feature Flag & Experimentation Platform
 
@@ -173,6 +191,7 @@ Wrap critical code paths (like model selection or parsing logic) in flag checks.
 
 ---
 
+
 ## 10. AI-Assisted Automated Recovery (Self-Healing Workflows)
 
 **Vision:** Empower the workflow engine to autonomously diagnose and attempt to recover from transient failures or unexpected AI hallucinations without human intervention.
@@ -191,6 +210,7 @@ Define explicit failure states. Train or prompt a supervisor model to analyze st
 
 ---
 
+
 ## 11. Infrastructure-as-Code (IaC) Modernization
 
 **Vision:** Fully define the Orchestrator's deployment architecture using modern, declarative Infrastructure-as-Code to enable reproducible, single-click deployments across cloud providers.
@@ -208,6 +228,7 @@ Reverse-engineer the current deployment state into Terraform modules. Integrate 
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 12. Edge Deployment Evolution for Webhooks
 
@@ -228,6 +249,7 @@ Migrate `src/app/api/webhooks/**/*.ts` to Edge runtime compatibility (removing N
 
 ---
 
+
 ## 13. Policy & Permissions Engine (RBAC/ABAC)
 
 **Vision:** Implement a granular, centralized policy engine to control exactly who can view, edit, or execute specific workflows, secrets, and integrations.
@@ -245,6 +267,7 @@ Define policies as code (Rego language). Intercept all API requests to evaluate 
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 14. API Versioning & Deprecation Strategy
 
@@ -265,6 +288,7 @@ Formalize the current API as `v1`. Build middleware to handle deprecation header
 
 ---
 
+
 ## 15. Background Job Orchestration Overhaul
 
 **Vision:** Replace simple `cron` or `setInterval` schedulers with an enterprise-grade distributed task queue to handle workflow execution, retries, and scheduled triggers.
@@ -282,6 +306,7 @@ Migrate all scheduled jobs (`src/lib/scheduled-jobs.ts`) and background workflow
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 16. Internationalization (i18n) Architecture
 
@@ -301,6 +326,7 @@ Extract all hardcoded text strings into dictionary files. Implement language det
 - **Explanation:** Requires extensive architectural changes and dedicated foundational refactoring (e.g., database schema migrations, infra provisioning) that exceed the scope of the current tactical hardening phase.
 
 ---
+
 
 ## 17. Configuration Management Redesign
 

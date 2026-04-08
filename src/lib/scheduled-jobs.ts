@@ -1,4 +1,5 @@
-import type { ScheduledJob } from "@/lib/store";
+import { prisma } from "@/lib/db";
+import type { ScheduledJob } from "@prisma/client";
 
 type ScheduledJobUpdate = Partial<Omit<ScheduledJob, "id" | "workflowId">> & {
     workflowId?: string;
@@ -10,8 +11,6 @@ const CRON_PRESET_DELAYS: Record<string, { hours?: number; days?: number; weeks?
     "0 9 * * 1": { weeks: 1 },
     "0 9 1 * *": { months: 1 },
 };
-
-let scheduledJobs: ScheduledJob[] = [];
 
 const addDuration = (date: Date, delta: { hours?: number; days?: number; weeks?: number; months?: number }) => {
     const next = new Date(date);
@@ -33,68 +32,80 @@ const addDuration = (date: Date, delta: { hours?: number; days?: number; weeks?:
 const computeNextRun = (cron: string, from = new Date()) => {
     const preset = CRON_PRESET_DELAYS[cron];
     const next = addDuration(from, preset ?? { days: 1 });
-    return next.toISOString();
+    return next;
 };
 
-export const listScheduledJobs = () => scheduledJobs;
+export const listScheduledJobs = async () => {
+    return prisma.scheduledJob.findMany({
+        orderBy: { createdAt: 'desc' }
+    });
+};
 
-export const createScheduledJob = (job: ScheduledJob) => {
+export const createScheduledJob = async (job: Omit<ScheduledJob, "id" | "createdAt" | "updatedAt">) => {
     const nextRun = job.nextRun ?? computeNextRun(job.cron);
-    const newJob: ScheduledJob = {
-        ...job,
-        nextRun,
-    };
-    scheduledJobs = [...scheduledJobs, newJob];
-    return newJob;
+    return prisma.scheduledJob.create({
+        data: {
+            ...job,
+            nextRun,
+        }
+    });
 };
 
-export const updateScheduledJob = (id: string, updates: ScheduledJobUpdate) => {
-    const index = scheduledJobs.findIndex((job) => job.id === id);
-    if (index === -1) return null;
+export const updateScheduledJob = async (id: string, updates: ScheduledJobUpdate) => {
+    const existing = await prisma.scheduledJob.findUnique({ where: { id } });
+    if (!existing) return null;
 
-    const existing = scheduledJobs[index];
     const nextRun = updates.cron
         ? computeNextRun(updates.cron, updates.lastRun ? new Date(updates.lastRun) : new Date())
         : existing.nextRun;
-    const updated: ScheduledJob = {
-        ...existing,
-        ...updates,
-        nextRun,
-    };
 
-    scheduledJobs = [...scheduledJobs.slice(0, index), updated, ...scheduledJobs.slice(index + 1)];
-    return updated;
+    return prisma.scheduledJob.update({
+        where: { id },
+        data: {
+            ...updates,
+            nextRun,
+        }
+    });
 };
 
-export const deleteScheduledJob = (id: string) => {
-    const before = scheduledJobs.length;
-    scheduledJobs = scheduledJobs.filter((job) => job.id !== id);
-    return scheduledJobs.length < before;
+export const deleteScheduledJob = async (id: string) => {
+    try {
+        await prisma.scheduledJob.delete({ where: { id } });
+        return true;
+    } catch (e) {
+        return false;
+    }
 };
 
 const shouldRunJob = (job: ScheduledJob, now: Date) => {
     if (!job.enabled) return false;
     if (!job.nextRun) return true;
-    const nextTime = Date.parse(job.nextRun);
+    const nextTime = job.nextRun.getTime();
     return Number.isNaN(nextTime) ? true : nextTime <= now.getTime();
 };
 
-export const runScheduledJobs = () => {
+export const runScheduledJobs = async () => {
     const now = new Date();
     const runResults: ScheduledJob[] = [];
 
-    scheduledJobs = scheduledJobs.map((job) => {
-        if (!shouldRunJob(job, now)) return job;
-        const lastRun = now.toISOString();
-        const nextRun = computeNextRun(job.cron, now);
-        const updated = {
-            ...job,
-            lastRun,
-            nextRun,
-        };
-        runResults.push(updated);
-        return updated;
+    // Retrieve all active jobs
+    const jobs = await prisma.scheduledJob.findMany({
+        where: { enabled: true }
     });
+
+    for (const job of jobs) {
+        if (!shouldRunJob(job, now)) continue;
+
+        const lastRun = now;
+        const nextRun = computeNextRun(job.cron, now);
+
+        const updated = await prisma.scheduledJob.update({
+            where: { id: job.id },
+            data: { lastRun, nextRun }
+        });
+
+        runResults.push(updated);
+    }
 
     return {
         ran: runResults,

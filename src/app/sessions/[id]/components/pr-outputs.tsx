@@ -91,7 +91,7 @@ export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopy(pullRequest.url)}
-                      className={cn("h-8 text-[11px]", isCopied && "border-primary text-primary")}
+                      className={cn("h-8 text-xs", isCopied && "border-primary text-primary")}
                       aria-label="Copy pull request URL"
                     >
                       {isCopied ? (

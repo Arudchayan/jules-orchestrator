@@ -75,7 +75,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                     <p className="font-semibold text-muted-foreground mb-1">Progress Update</p>
                     <p className="font-medium">{activity.progressUpdated.title}</p>
                     {activity.progressUpdated.description && (
-                        <p className="mt-1 text-muted-foreground text-[11px] leading-relaxed">{activity.progressUpdated.description}</p>
+                        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{activity.progressUpdated.description}</p>
                     )}
                 </div>
             )}
@@ -103,15 +103,15 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                             {artifact.bashOutput && (
                                 <div className="p-4 space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Terminal Command</p>
+                                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Terminal Command</p>
                                         <Badge variant={artifact.bashOutput.exitCode === 0 ? "secondary" : "destructive"}>
                                             EXIT {artifact.bashOutput.exitCode}
                                         </Badge>
                                     </div>
-                                    <pre className="p-3 rounded-lg bg-muted/50 font-mono text-[11px] text-foreground border overflow-x-auto">
+                                    <pre className="p-3 rounded-lg bg-muted/50 font-mono text-xs text-foreground border overflow-x-auto">
                                         {artifact.bashOutput.command}
                                     </pre>
-                                    <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Output Stream</p>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Output Stream</p>
                                     <pre className="p-4 rounded-lg bg-background/90 dark:bg-background/40 font-mono text-[10px] text-foreground/80 overflow-x-auto max-h-[400px] custom-scrollbar border leading-tight">
                                         {artifact.bashOutput.output || "No output generated"}
                                     </pre>
@@ -120,8 +120,8 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                             {artifact.changeSet && (
                                 <div className="p-4 space-y-4">
                                     <div className="flex flex-col gap-1">
-                                        <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Source File Path</p>
-                                        <p className="text-[11px] font-mono text-primary break-all bg-muted/30 p-2 rounded border">{artifact.changeSet.source}</p>
+                                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Source File Path</p>
+                                        <p className="text-xs font-mono text-primary break-all bg-muted/30 p-2 rounded border">{artifact.changeSet.source}</p>
                                     </div>
                                     {artifact.changeSet.gitPatch && (
                                         <div className="space-y-4">
@@ -136,7 +136,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                                                 </div>
                                             </div>
                                             <div className="flex flex-col gap-2">
-                                                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Unidiff Patch</p>
+                                                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Unidiff Patch</p>
                                                 <pre className="p-4 rounded-lg bg-muted/30 font-mono text-[10px] text-foreground overflow-x-auto max-h-[500px] custom-scrollbar border leading-tight">
                                                     {artifact.changeSet.gitPatch.unidiffPatch}
                                                 </pre>
@@ -147,7 +147,7 @@ export function ActivityDetail({ activity }: { activity: Activity }) {
                             )}
                             {artifact.media && (
                                 <div className="p-4 flex flex-col items-center gap-4">
-                                    <p className="text-[11px] font-bold text-muted-foreground uppercase self-start">Media Payload ({artifact.media.mimeType})</p>
+                                    <p className="text-xs font-bold uppercase text-muted-foreground self-start">Media Payload ({artifact.media.mimeType})</p>
                                     {artifact.media.mimeType.startsWith("image/") ? (
                                         /* eslint-disable-next-line @next/next/no-img-element */
                                         <img
