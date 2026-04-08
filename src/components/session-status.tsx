@@ -30,7 +30,7 @@ interface SessionStatusProps {
 
 export function SessionStatus({ state }: SessionStatusProps) {
   let className =
-    "gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-[0.02em] shadow-sm shadow-black/5"
+    "gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-[0.02em] shadow-token-sm"
 
   if (state === "COMPLETED") {
     className += " border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-300"

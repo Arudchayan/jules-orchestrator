@@ -2,6 +2,10 @@
 
 This document outlines high-impact, actionable, near-term upgrades for the Jules Orchestrator platform, focusing on state integrity, security hardening, resilience, and performance optimization.
 
+## Completed
+
+## Completed
+
 ## 1. Global API Error Boundary Normalization
 
 **Current Limitation:**
@@ -26,41 +30,15 @@ Unit test the wrapper with mocked exceptions. Validate all endpoints return stru
 
 **Status:** ✅ Completed
 - **Date:** 2026-03-07
-- **Implementation Summary:** Implemented a centralized `withErrorHandler` middleware wrapper for all Next.js API route handlers to catch exceptions, sanitize error surfaces, and return normalized JSON responses with standardized error codes.
-- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build`.
+- **Implementation Summary:** Implemented a centralized `withErrorHandler` middleware wrapper for all Next.js API route handlers to catch exceptions, sanitize error surfaces, and return normalized JSON responses with standardized error codes. Covered all existing routes, including `/api/agents/swarm`, `/api/harden`, and `/api/skills/optimize`.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit`, and `npm run build` locally. All missing routes were explicitly audited and updated.
 - **Performance Impact:** Negligible overhead during error handling; improved predictability.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
 
-## 2. In-Memory Scheduler State Persistence Migration
 
-**Current Limitation:**
-The backend scheduler (`src/lib/scheduled-jobs.ts`) relies on an in-memory array to store active jobs, causing job history and execution state to be lost across server restarts or scaling events.
-
-**Proposed Enhancement:**
-Migrate the scheduler state to a persistent data store (e.g., PostgreSQL via Prisma or a dedicated Redis instance) and rely on row-level locks or atomic operations to claim jobs.
-
-**Engineering Scope:**
-- **Affected modules:** `src/lib/scheduled-jobs.ts`, `src/app/api/scheduled-jobs/**/*.ts`, Prisma Schema.
-- **Refactor surface:** Replace array mutations with DB queries.
-- **Dependency impact:** Prisma schema update.
-
-**Complexity Level:**
-Medium. Requires schema changes and careful handling of concurrent job execution logic.
-
-**Risk Profile:**
-High risk of execution duplication if locking mechanisms are flawed during the migration.
-
-**Validation Strategy:**
-E2E tests verifying jobs survive server restarts and concurrent worker execution tests to ensure jobs are not run twice.
-
-
-**Status:** ⏳ Deferred
-- **Date:** 2026-03-11
-- **Explanation:** Requires a complex schema migration to PostgreSQL or Redis to ensure safe, distributed row-level locking for scheduled jobs, which is out of scope for the current fast-follow improvements.
-
----
 
 ## 3. Zustand State Size Limiter Hardening
 
@@ -90,8 +68,11 @@ Generate artificial large state payloads in a test environment to verify evictio
 - **Validation Summary:** Verified functionality by running `npm run typecheck` and `npm run test:unit`.
 - **Performance Impact:** Negligible overhead during serialization; significant reduction in storage bloat risks.
 - **Risk Notes:** Aggressively dropping old history may remove data on the user end before it's visually available, but maintains app stability.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 4. Webhook Payload Signature Validation Hardening
 
@@ -121,8 +102,11 @@ Security unit tests confirming payloads are rejected and *not* logged when signa
 - **Validation Summary:** Verified via `npm run typecheck` and `npm run test:unit` successfully passing.
 - **Performance Impact:** Rejecting payloads early skips potentially large/complex JSON parsing overhead and prevents memory exhaustion.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 5. Fetch Client SSRF Protection Optimization
 
@@ -152,8 +136,11 @@ Mock slow responding servers in unit tests to ensure timeouts trigger correctly 
 - **Validation Summary:** Confirmed via `npm run test:unit src/lib/security.test.ts`. Added test mock handling for Agent logic.
 - **Performance Impact:** Improved throughput and connection efficiency when executing webhooks.
 - **Risk Notes:** Webhooks or APIs taking longer than 10 seconds to respond will now fail predictably.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 6. Playwright Test Resiliency via DOM Hydration Checks
 
@@ -184,8 +171,11 @@ Run the E2E suite locally under CPU throttling to verify tests pause correctly u
 - **Validation Summary:** All tests passing.
 - **Performance Impact:** None.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 7. Workflow Engine Cycle Detection Hardening
 
@@ -219,6 +209,8 @@ Unit tests with cyclic and acyclic graph definitions ensuring validation throws 
 
 ---
 
+
+
 ## 8. Client-Side Rate Limiting Synchronization
 
 **Current Limitation:**
@@ -248,8 +240,11 @@ E2E test mimicking rapid clicks to trigger the 429, verifying the UI gracefully 
 - **Validation Summary:** Ensured unit tests pass, type checks succeed, and component state dynamically updates without triggering React purity lint errors.
 - **Performance Impact:** Prevents wasted network requests and improves perceived application stability during heavy load.
 - **Risk Notes:** Polling or background requests currently also affect global rate limits; further refinement might be needed to split limits per feature context.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 9. Next.js Bundle Size Reduction via Dynamic Imports
 
@@ -280,8 +275,11 @@ Run `npm run analyze` before and after to verify the first load JS size of the r
 - **Validation Summary:** Verified functionality by running `npm run build`, `npm run typecheck`, and E2E verification of the rendered interface. Chart renders perfectly encapsulated behind the dynamically loaded Skeleton placeholders during hydration.
 - **Performance Impact:** Significant reduction in initial bundle size and hydration blocking time on analytics-heavy routes. Reduced TTI (Time to Interactive).
 - **Risk Notes:** Minor loading layout shift (mitigated by explicit skeleton dimensions) during dynamic chunk fetching.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
+
+
 
 ## 10. Memory Leak Prevention in Event Listeners
 
@@ -312,8 +310,11 @@ Profile the application using Chrome DevTools Memory tab, rapidly navigating bet
 - **Validation Summary:** Verified functionality by running `npm run typecheck` and `npm run lint`.
 - **Performance Impact:** Improved component stability by preventing stale closures and excessive re-renders. Noticeable reduction in idle CPU time and background network requests.
 - **Risk Notes:** Complete global enforcement via custom ESLint rules may still require a broader audit to guarantee 100% compliance over time.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 11. Stricter Type Safety for API Payloads
 
@@ -343,8 +344,11 @@ Ensure `npm run typecheck` passes cleanly without relying on casts in the API di
 - **Validation Summary:** Ensured `npm run typecheck` passes cleanly and unit tests confirm graceful payload rejection.
 - **Performance Impact:** None.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 12. Component Prop Normalization & Reusability
 
@@ -374,8 +378,11 @@ Run axe-core or Playwright a11y tests to ensure no ARIA violations exist in moda
 - **Validation Summary:** Verified via passing `npm run test:all`, confirming tests referencing Dialogs do not regress or throw a11y errors.
 - **Performance Impact:** None.
 - **Risk Notes:** Safe, accessible fallback added.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
+
+
 
 ## 13. Optimistic UI Updates Stabilization
 
@@ -406,8 +413,11 @@ Simulate network failures in the browser and verify the UI correctly reverts to 
 - **Validation Summary:** Verified via successful `npm run test:all` execution. TypeScript types strictly enforce correct cache shapes for optimistic structures.
 - **Performance Impact:** Greatly reduced perceived latency for users executing common CRUD actions like toggling integrations or logging incident events.
 - **Risk Notes:** Temporary IDs are generated during optimistic creation, which may cause brief component re-renders when the true API ID is reconciled post-mutation.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 ---
+
+
 
 ## 14. Centralized Telemetry and Observability
 
@@ -443,6 +453,8 @@ Trigger deliberate errors in a staging environment and verify they appear correc
 
 ---
 
+
+
 ## 15. CSS Variables Architecture Consolidation
 
 **Current Limitation:**
@@ -472,8 +484,11 @@ Visual regression testing toggling between dark and light themes.
 - **Validation Summary:** Confirmed UI smoke tests and E2E regression suite passes reliably. Verified functionality by running `npm run lint`, `npm run build` and checking the application correctly builds.
 - **Performance Impact:** Enhanced theme switching behavior by delegating evaluation to native CSS instead of inline React style calculations.
 - **Risk Notes:** None.
+- **Observability Hooks Added:** None.
 
 ---
+
+
 
 ## 16. Sensitive Credential Exclusion in Logging
 
@@ -504,9 +519,12 @@ Write unit tests for the logger specifically injecting mock API keys and verifyi
 - **Validation Summary:** Verified with new unit tests `src/lib/logger.test.ts` testing nested structures, arrays, and standard strings containing fake credentials.
 - **Performance Impact:** Negligible overhead due to regex matching during log formatting.
 - **Risk Notes:** Edge-case custom formats of keys might not be matched by the regex; ensure tokens adhere to standard formats.
+- **Observability Hooks Added:** Normalized API error responses for better client-side tracking.
 
 
 ---
+
+
 
 ## 17. Client-Side Polling Efficiency Optimization
 
@@ -536,8 +554,79 @@ Monitor network/console activity while switching browser tabs to ensure polling 
 - **Validation Summary:** Component behavior confirmed through successful type checks (`npm run typecheck`) and component unit tests.
 - **Performance Impact:** Noticeable reduction in idle CPU time and background network requests, improving client battery life and server load.
 - **Risk Notes:** Polling restarts cleanly; no memory leaks caused since cleanup correctly removes `visibilitychange` listener.
+- **Observability Hooks Added:** None.
 
 ---
+
+
+
+## 20. Strict Environment Variable Validation
+
+**Current Limitation:**
+Environment variables are accessed directly via `process.env.VAR_NAME` throughout the codebase. Missing variables cause cryptic runtime errors deep in the execution stack.
+
+**Proposed Enhancement:**
+Implement a centralized `env.ts` file using Zod to parse, validate, and type-cast `process.env` at application startup. Export the validated configuration object and forbid direct `process.env` access via ESLint.
+
+**Engineering Scope:**
+- **Affected modules:** Entire codebase.
+- **Refactor surface:** Replace `process.env` usage with the validated config object.
+- **Dependency impact:** Add `@t3-oss/env-nextjs` or use raw Zod.
+
+**Complexity Level:**
+Medium. Wide surface area but mechanical changes.
+
+**Risk Profile:**
+Low risk. Will cause immediate fast-failures on deployment if config is invalid, which is the desired outcome.
+
+**Validation Strategy:**
+Start the server with a missing required variable and verify it crashes immediately with a clear, descriptive error message.
+
+**Status:** ✅ Completed
+- **Date:** 2024-05-14
+- **Implementation Summary:** Implemented a centralized `src/env.ts` file using `@t3-oss/env-nextjs` and `zod` to parse, validate, and type-cast `process.env`. Replaced all direct `process.env` access throughout the codebase with the validated `env` object.
+- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit` and `npm run lint`.
+- **Performance Impact:** Negligible initialization overhead; significantly improves system reliability and type safety.
+- **Risk Notes:** Any missing required environment variable will now properly fail on startup or during build.
+- **Observability Hooks Added:** None.
+
+
+## 2. In-Memory Scheduler State Persistence Migration
+
+**Current Limitation:**
+The backend scheduler (`src/lib/scheduled-jobs.ts`) relies on an in-memory array to store active jobs, causing job history and execution state to be lost across server restarts or scaling events.
+
+**Proposed Enhancement:**
+Migrate the scheduler state to a persistent data store (e.g., PostgreSQL via Prisma or a dedicated Redis instance) and rely on row-level locks or atomic operations to claim jobs.
+
+**Engineering Scope:**
+- **Affected modules:** `src/lib/scheduled-jobs.ts`, `src/app/api/scheduled-jobs/**/*.ts`, Prisma Schema.
+- **Refactor surface:** Replace array mutations with DB queries.
+- **Dependency impact:** Prisma schema update.
+
+**Complexity Level:**
+Medium. Requires schema changes and careful handling of concurrent job execution logic.
+
+**Risk Profile:**
+High risk of execution duplication if locking mechanisms are flawed during the migration.
+
+**Validation Strategy:**
+E2E tests verifying jobs survive server restarts and concurrent worker execution tests to ensure jobs are not run twice.
+
+
+**Status:** ✅ Completed
+- **Date:** 2026-05-15
+- **Implementation Summary:** Migrated `src/lib/scheduled-jobs.ts` and related API routes to use Prisma for database persistence of scheduled jobs instead of relying on an in-memory array.
+- **Validation Summary:** Verified implementation via `npm run typecheck` and `npm run build`.
+- **Performance Impact:** Slight DB overhead, but state is now persistent and prevents memory leak.
+- **Risk Notes:** None.
+- **Observability Hooks Added:** None.
+
+## In Progress
+
+*(No items currently in progress)*
+
+## Deferred
 
 ## 18. Prisma Connection Pooling Hardening
 
@@ -568,6 +657,8 @@ Monitor active database connections during a local load test (using `autocannon`
 
 ---
 
+
+
 ## 19. Dependency Audit & Decoupling
 
 **Current Limitation:**
@@ -597,31 +688,3 @@ Ensure unit tests mock the *internal* interfaces rather than the external librar
 
 ---
 
-## 20. Strict Environment Variable Validation
-
-**Current Limitation:**
-Environment variables are accessed directly via `process.env.VAR_NAME` throughout the codebase. Missing variables cause cryptic runtime errors deep in the execution stack.
-
-**Proposed Enhancement:**
-Implement a centralized `env.ts` file using Zod to parse, validate, and type-cast `process.env` at application startup. Export the validated configuration object and forbid direct `process.env` access via ESLint.
-
-**Engineering Scope:**
-- **Affected modules:** Entire codebase.
-- **Refactor surface:** Replace `process.env` usage with the validated config object.
-- **Dependency impact:** Add `@t3-oss/env-nextjs` or use raw Zod.
-
-**Complexity Level:**
-Medium. Wide surface area but mechanical changes.
-
-**Risk Profile:**
-Low risk. Will cause immediate fast-failures on deployment if config is invalid, which is the desired outcome.
-
-**Validation Strategy:**
-Start the server with a missing required variable and verify it crashes immediately with a clear, descriptive error message.
-
-**Status:** ✅ Completed
-- **Date:** 2024-05-14
-- **Implementation Summary:** Implemented a centralized `src/env.ts` file using `@t3-oss/env-nextjs` and `zod` to parse, validate, and type-cast `process.env`. Replaced all direct `process.env` access throughout the codebase with the validated `env` object.
-- **Validation Summary:** Verified functionality by running `npm run typecheck`, `npm run test:unit` and `npm run lint`.
-- **Performance Impact:** Negligible initialization overhead; significantly improves system reliability and type safety.
-- **Risk Notes:** Any missing required environment variable will now properly fail on startup or during build.

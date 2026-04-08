@@ -16,16 +16,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { type CustomSkill, useAppStore } from "@/lib/store"
 import { exportSkill, importSkill } from "@/lib/data-management"
 
 // Dynamic import for Monaco Editor to reduce initial bundle size (~2MB)
 const Editor = dynamic(() => import("@monaco-editor/react"), {
   loading: () => (
-    <div className="flex h-full items-center justify-center bg-muted/20">
-      <Spinner className="h-8 w-8" />
-      <span className="ml-3 text-muted-foreground">Loading editor...</span>
+    <div className="flex h-[min(60vh,520px)] w-full flex-col gap-3 bg-muted/20 p-4" aria-busy="true">
+      <Skeleton className="h-6 w-40" />
+      <Skeleton className="min-h-0 flex-1 w-full rounded-md" />
+      <span className="text-xs text-muted-foreground">Loading editor…</span>
     </div>
   ),
   ssr: false,
@@ -45,7 +46,7 @@ export async function execute(args: any) {
 type SearchableSkill = CustomSkill & { _searchIndex: string }
 
 export default function SkillsPage() {
-  const { skills, addSkill, updateSkill, removeSkill } = useAppStore()
+  const { skills, setSkills, addSkill, updateSkill, removeSkill } = useAppStore()
   const [selectedSkillId, setSelectedSkillId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [skillToDelete, setSkillToDelete] = useState<string | null>(null)
@@ -143,6 +144,21 @@ export default function SkillsPage() {
     exportSkill(skill)
   }
 
+  const handleBulkExport = () => {
+    if (!skills.length) return
+    const blob = new Blob([JSON.stringify(skills, null, 2)], {
+      type: "application/json",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "skills.json"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const handleImportClick = () => {
     fileInputRef.current?.click()
   }
@@ -153,6 +169,36 @@ export default function SkillsPage() {
 
     try {
       const text = await file.text()
+
+      try {
+        const parsed = JSON.parse(text)
+        if (Array.isArray(parsed)) {
+          // Validate and regenerate IDs for bulk import
+          const validSkills = parsed.filter((skill) =>
+            typeof skill === "object" &&
+            skill !== null &&
+            typeof skill.name === "string" &&
+            typeof skill.code === "string"
+          ).map((skill) => ({
+            ...skill,
+            id: uuidv4(),
+            name: `${skill.name} (Imported)`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }))
+
+          if (validSkills.length > 0) {
+            setSkills([...skills, ...validSkills])
+            toast.success(`Imported ${validSkills.length} skills`)
+          } else {
+            toast.error("No valid skills found in array.")
+          }
+          return
+        }
+      } catch (err) {
+        // Fallback to single import error handling
+      }
+
       const result = importSkill(text)
 
       if (result.success) {
@@ -198,6 +244,16 @@ export default function SkillsPage() {
             <Button size="icon" variant="ghost" onClick={handleImportClick} title="Import Skill">
               <Upload className="h-4 w-4" />
               <span className="sr-only">Import Skill</span>
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={handleBulkExport}
+              disabled={!skills.length}
+              title="Export Skills"
+            >
+              <Download className="h-4 w-4" />
+              <span className="sr-only">Export Skills</span>
             </Button>
             <Button size="sm" onClick={handleCreate}>
               <Plus className="mr-2 h-4 w-4" />

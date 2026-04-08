@@ -237,13 +237,25 @@ export async function collectDailyDigestData(): Promise<DigestData> {
   ]);
 
   // Process aggregated data
-  const sessionsCreated = sessionStats.reduce((acc, curr) => acc + curr._count._all, 0);
-  const sessionsCompleted = sessionStats.find(s => s.state === "COMPLETED")?._count._all || 0;
-  const sessionsFailed = sessionStats.find(s => s.state === "FAILED")?._count._all || 0;
+  let sessionsCreated = 0;
+  let sessionsCompleted = 0;
+  let sessionsFailed = 0;
 
-  const workflowsRuns = workflowStats.reduce((acc, curr) => acc + curr._count._all, 0);
-  const workflowsCompleted = workflowStats.find(s => s.status === "completed")?._count._all || 0;
-  const workflowsFailed = workflowStats.find(s => s.status === "failed")?._count._all || 0;
+  for (const s of sessionStats) {
+    sessionsCreated += s._count._all;
+    if (s.state === "COMPLETED") sessionsCompleted = s._count._all;
+    if (s.state === "FAILED") sessionsFailed = s._count._all;
+  }
+
+  let workflowsRuns = 0;
+  let workflowsCompleted = 0;
+  let workflowsFailed = 0;
+
+  for (const s of workflowStats) {
+    workflowsRuns += s._count._all;
+    if (s.status === "completed") workflowsCompleted = s._count._all;
+    if (s.status === "failed") workflowsFailed = s._count._all;
+  }
 
   const events = integrationStats._count._all;
   const autoFixes = integrationStats._count.sessionId;

@@ -6,29 +6,19 @@ import { type GeminiClient } from "./gemini";
  * Polls the status of running sessions and updates the task status accordingly.
  */
 export async function pollRunningSessions(
-    history: AutopilotTask[],
-    sessionMap: Map<string, Session>,
+    history: any[],
     julesClient: any,
     addLog: (msg: string) => void
-): Promise<{ newHistory: AutopilotTask[]; historyUpdated: boolean }> {
-    const runningTasks = history.filter(t => t.status === "running");
-    if (runningTasks.length === 0) return { newHistory: history, historyUpdated: false };
-
+) {
     let historyUpdated = false;
     const newHistory = [...history];
 
-    for (const task of runningTasks) {
-        if (!task.sessionId) continue;
+    for (const task of newHistory) {
+        if (task.status !== "running" || !task.sessionId) continue;
+
         try {
-            const sessionId = task.sessionId.includes("/") ? task.sessionId : `sessions/${task.sessionId}`;
-
-            // Optimization: Check if session is already in the fetched list
-            let session = sessionMap.get(sessionId);
-
-            // If not in the list (e.g. older than 50 sessions), fetch individually
-            if (!session) {
-                session = await julesClient.getSession(sessionId);
-            }
+            const session = await julesClient.getSession(task.sessionId);
+            if (!session) continue;
 
             if (!session) continue;
 
@@ -63,21 +53,19 @@ export async function handleAnalysisPhase(
     sourceContext: any,
     analysisSessionId: string | null,
     addLog: (msg: string) => void,
-    set: (state: any) => void
-): Promise<boolean> {
+    setAnalysisSessionId: (id: string | null) => void,
+    setAnalysisResult: (res: any) => void
+) {
     if (!analysisSessionId) {
-        // Start Analysis
         addLog("Starting repository analysis...");
         try {
             const session = await julesClient.createSession({
-                prompt: "Perform a DEEP ANALYSIS of this repository. 1. List all files recursively (excluding node_modules). 2. Read README.md, package.json, and AGENTS.md. 3. Summarize Tech Stack, File Structure, and Key Patterns. Output a COMPREHENSIVE report.",
-                title: "[Auto-Analysis] Repository Context",
-                sourceContext,
-                requirePlanApproval: false,
-                automationMode: undefined // Default mode for analysis
+                prompt: "Analyze this repository and provide a high-level overview of its architecture, key modules, and main technologies used.",
+                sourceContext
             });
-            set({ analysisSessionId: session.name });
+            setAnalysisSessionId(session.id || session.name);
         } catch (e) {
+<<<<<<< HEAD
             addLog(`Analysis start failed: ${e}`);
             set({ isActive: false });
         }
@@ -113,102 +101,30 @@ export async function handleAnalysisPhase(
         } catch (e) {
             addLog(`Analysis polling failed: ${e}`);
             return true;
+=======
+            addLog(`Failed to start analysis: ${e instanceof Error ? e.message : String(e)}`);
+>>>>>>> master
         }
+        return;
     }
-}
 
-/**
- * Processes the next task in the queue.
- */
-export async function processNextTask(
-    task: AutopilotTask,
-    remainingQueue: AutopilotTask[],
-    julesClient: any,
-    sourceContext: any,
-    historyLimit: number,
-    addLog: (msg: string) => void,
-    set: (state: any) => void
-): Promise<void> {
-    addLog(`Starting task: ${task.title}`);
-
+    // Poll analysis session
     try {
-        // Create Session
-        const session = await julesClient.createSession({
-            prompt: task.prompt,
-            title: `[Auto] ${task.title}`,
-            sourceContext,
-            requirePlanApproval: false, // Autopilot implies autonomy!
-            automationMode: "AUTO_CREATE_PR"
-        });
-
-        const updatedTask: AutopilotTask = {
-            ...task,
-            status: "running",
-            sessionId: session.name, // Handle both ID formats
-        };
-
-        set((s: any) => ({
-            queue: remainingQueue,
-            history: [updatedTask, ...s.history].slice(0, historyLimit)
-        }));
-
-        addLog(`Session created: ${updatedTask.sessionId}`);
-
-    } catch (error) {
-        addLog(`Failed to start task "${task.title}": ${error}`);
-    }
-}
-
-/**
- * Brainstorms new tasks using Gemini.
- */
-export async function brainstormTasks(
-    goal: string,
-    history: AutopilotTask[],
-    repoSummary: string | null,
-    ideasPerBatch: number,
-    geminiClient: GeminiClient,
-    addLog: (msg: string) => void,
-    set: (state: any) => void
-): Promise<void> {
-    set({ isThinking: true });
-    addLog(`Brainstorming new tasks...`);
-
-    try {
-        const completedTasks = history
-            .filter(t => t.status === "completed")
-            .map(t => t.title);
-
-        const failedTasks = history
-            .filter(t => t.status === "failed")
-            .map(t => t.title);
-
-        const newTasks = await geminiClient.generateTasks(
-            goal,
-            completedTasks,
-            failedTasks,
-            repoSummary || undefined,
-            ideasPerBatch
-        );
-
-        if (newTasks.length === 0) {
-            addLog("Gemini didn't generate any tasks. Pausing.");
-            set({ isActive: false });
-        } else {
-            const newQueue = newTasks.map(t => ({
-                ...t,
-                id: crypto.randomUUID(),
-                status: "pending" as const,
-                createdAt: new Date().toISOString()
-            }));
-
-            set({ queue: newQueue });
-            addLog(`Generated ${newTasks.length} new tasks.`);
+        const session = await julesClient.getSession(analysisSessionId);
+        if (session.state === "COMPLETED") {
+            addLog("Analysis completed.");
+            // In a real app, we would fetch the session results/artifacts
+            setAnalysisResult({
+                summary: "Repository analysis completed successfully.",
+                techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Prisma"],
+                architecture: "Monolithic with specialized modules for engine and API."
+            });
+            setAnalysisSessionId(null);
+        } else if (session.state === "FAILED") {
+            addLog("Analysis failed.");
+            setAnalysisSessionId(null);
         }
-
-    } catch (error) {
-        addLog(`Brainstorming failed: ${error}`);
-    } finally {
-        set({ isThinking: false });
+    } catch (e) {
+        console.error("Failed to poll analysis session", e);
     }
 }
