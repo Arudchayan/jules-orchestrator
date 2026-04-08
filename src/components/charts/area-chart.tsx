@@ -31,5 +31,9 @@ const DynamicAreaChartComponent = dynamic(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function DynamicAreaChart(props: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
-  return <DynamicAreaChartComponent {...props} />;
+  return (
+    <div className="h-full min-h-0 w-full min-w-0">
+      <DynamicAreaChartComponent {...props} />
+    </div>
+  );
 }

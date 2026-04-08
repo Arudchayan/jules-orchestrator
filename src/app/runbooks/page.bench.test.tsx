@@ -1,66 +1,45 @@
-import { bench, describe } from 'vitest';
-import { renderHook } from '@testing-library/react';
-import { useMemo } from 'react';
-import { Runbook, RunbookStep, ScheduledJob, Workflow } from '@/lib/store';
+import { bench, describe, expect } from "vitest";
+import { renderHook } from "@testing-library/react";
+import React, { useMemo } from "react";
 
-// Helper to generate mock data
-const generateMockData = (count: number) => {
-  const workflows: Workflow[] = Array.from({ length: count }, (_, i) => ({
-    id: `wf-${i}`,
-    name: `Workflow ${i}`,
-    description: `Desc ${i}`,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    nodes: [],
-    edges: [],
-  }));
+// Setup fake data
+const WORKFLOW_COUNT = 1000;
+const JOB_COUNT = 1000;
 
-  const scheduledJobs: ScheduledJob[] = Array.from({ length: count }, (_, i) => ({
-    id: `job-${i}`,
-    name: `Job ${i}`,
-    workflowId: `wf-${i}`,
-    cron: '0 * * * *',
-    enabled: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  }));
+const workflows = Array.from({ length: WORKFLOW_COUNT }, (_, i) => ({
+  id: `wf-${i}`,
+  name: `Workflow ${i}`
+}));
 
-  return { workflows, scheduledJobs };
-};
+const scheduledJobs = Array.from({ length: JOB_COUNT }, (_, i) => ({
+  id: `job-${i}`,
+  workflowId: `wf-${i % WORKFLOW_COUNT}`,
+  cron: "0 * * * *"
+}));
 
-describe('Runbooks scheduleOptions Performance', () => {
-  const { workflows, scheduledJobs } = generateMockData(1000);
-
-  bench('baseline: array find', () => {
-    // Current O(N^2) implementation
-    renderHook(() =>
-      useMemo(() => {
-        return scheduledJobs.map((job) => {
-          const workflowName = workflows.find((workflow) => workflow.id === job.workflowId)?.name;
-          return {
-            id: job.id,
-            label: `${workflowName ?? "Unknown Workflow"} • ${job.cron}`,
-          };
-        });
-      }, [scheduledJobs, workflows])
-    );
+describe("RunbooksPage Benchmark", () => {
+  bench("current mapping logic", () => {
+    // Mimic the current logic
+    const scheduleOptions = scheduledJobs.map((job) => {
+      const workflowName = workflows.find((workflow) => workflow.id === job.workflowId)?.name
+      return {
+        id: job.id,
+        label: `${workflowName ?? "Unknown Workflow"} • ${job.cron}`,
+      }
+    })
+    expect(scheduleOptions.length).toBe(JOB_COUNT);
   });
 
-  bench('optimized: Map lookup', () => {
-    // Proposed O(N) implementation
-    renderHook(() =>
-      useMemo(() => {
-        // Build a map of workflow names for O(1) lookups
-        const workflowNameMap = new Map(workflows.map((wf) => [wf.id, wf.name]));
-
-        return scheduledJobs.map((job) => {
-          const workflowName = workflowNameMap.get(job.workflowId);
-          return {
-            id: job.id,
-            label: `${workflowName ?? "Unknown Workflow"} • ${job.cron}`,
-          };
-        });
-      }, [scheduledJobs, workflows])
-    );
+  bench("optimized mapping logic", () => {
+    // Mimic the optimized logic
+    const workflowsMap = new Map(workflows.map(wf => [wf.id, wf.name]))
+    const scheduleOptions = scheduledJobs.map((job) => {
+      const workflowName = workflowsMap.get(job.workflowId)
+      return {
+        id: job.id,
+        label: `${workflowName ?? "Unknown Workflow"} • ${job.cron}`,
+      }
+    })
+    expect(scheduleOptions.length).toBe(JOB_COUNT);
   });
 });
