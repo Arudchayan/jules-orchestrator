@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Clock,
   AlertTriangle,
+  Users,
 } from "lucide-react"
 import Link from "next/link"
 import { useMemo, useState, type ElementType } from "react"
@@ -23,6 +24,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useAppStore } from "@/lib/store"
 
@@ -77,13 +79,18 @@ const FILTERS = [
     label: "Incidents",
     description: "Tracked issues and timelines",
   },
+  {
+    key: "agentGroups",
+    label: "Agent Groups",
+    description: "Configured groups for Agent-to-Agent communication",
+  },
 ] as const
 
 type FilterKey = (typeof FILTERS)[number]["key"]
 
 type SearchResult = {
   id: string
-  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident"
+  type: "session" | "workflow" | "integration" | "template" | "runbook" | "skill" | "model" | "alertRule" | "scheduledJob" | "incident" | "agentGroup"
   title: string
   summary: string
   status: string
@@ -113,6 +120,7 @@ const TYPE_LABELS: Record<SearchResult["type"], string> = {
   alertRule: "Alert Rule",
   scheduledJob: "Scheduled Job",
   incident: "Incident",
+  agentGroup: "Agent Group",
 }
 
 const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
@@ -126,6 +134,7 @@ const TYPE_ICONS: Record<SearchResult["type"], ElementType> = {
   alertRule: AlertCircle,
   scheduledJob: Clock,
   incident: AlertTriangle,
+  agentGroup: Users,
 }
 
 const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
@@ -139,6 +148,7 @@ const TYPE_KEYS: Record<FilterKey, SearchResult["type"]> = {
   alerts: "alertRule",
   jobs: "scheduledJob",
   incidents: "incident",
+  agentGroups: "agentGroup",
 }
 
 function getResultUrl(type: SearchResult["type"], id: string): string {
@@ -151,6 +161,8 @@ function getResultUrl(type: SearchResult["type"], id: string): string {
       return `/integrations`
     case "incident":
       return `/incidents`
+    case "agentGroup":
+      return `/agents`
     default:
       return "#"
   }
@@ -162,7 +174,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 })
 
 export default function SearchPage() {
-  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows } = useAppStore()
+  const { templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups } = useAppStore()
 
   const [query, setQuery] = useState("")
   const [activeFilters, setActiveFilters] = useState<FilterKey[]>([...FILTERS.map((filter) => filter.key)])
@@ -202,6 +214,22 @@ export default function SearchPage() {
   const localResults = useMemo(() => {
     const results: (SearchResult & { _searchIndex: string, _updatedAtMs: number })[] = [];
     const nowIso = new Date(nowMs).toISOString();
+
+    // Map Agent Groups
+    agentGroups.forEach((group) => {
+      results.push({
+        id: group.id,
+        type: "agentGroup",
+        title: group.name,
+        summary: group.description || "Agent Group",
+        status: "active",
+        owner: "System",
+        tags: [group.framework, ...group.capabilities],
+        updatedAt: group.updatedAt,
+        _updatedAtMs: new Date(group.updatedAt).getTime(),
+        _searchIndex: (group.name + " " + (group.description || "") + " " + group.framework + " " + group.capabilities.join(', ')).toLowerCase()
+      });
+    });
 
     // Map Templates
     templates.forEach((template) => {
@@ -283,9 +311,12 @@ export default function SearchPage() {
       });
     });
 
+    // Pre-compute map of workflows for Scheduled Jobs
+    const workflowMap = new Map<string, string>(workflows.map((w) => [w.id, w.name]));
+
     // Map Scheduled Jobs
     scheduledJobs.forEach((job) => {
-      const workflowName = workflows.find((w) => w.id === job.workflowId)?.name || "Unknown Workflow";
+      const workflowName = workflowMap.get(job.workflowId) || "Unknown Workflow";
       results.push({
         id: job.id,
         type: "scheduledJob",
@@ -300,7 +331,7 @@ export default function SearchPage() {
     });
 
     return results;
-  }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, nowMs]);
+  }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups, nowMs]);
 
   const filteredLocalResults = useMemo(() => {
     const queryLower = query.trim().toLowerCase();
@@ -363,10 +394,7 @@ export default function SearchPage() {
 
   return (
     <div className="flex flex-col gap-6 p-0">
-      <PageHeader
-        title="Search"
-        description="Find sessions, workflows, integrations, templates, and more across your workspace."
-      />
+      <PageHeader title="Search" />
 
       <Card>
         <CardContent className="p-4 md:p-6 space-y-5">
@@ -434,14 +462,30 @@ export default function SearchPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Spinner className="h-8 w-8" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Loading search results">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="h-full">
+              <CardContent className="space-y-4 p-3 md:p-5">
+                <div className="flex gap-4">
+                  <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-5 w-[min(100%,18rem)]" />
+                    <Skeleton className="h-4 w-full" />
+                    <div className="flex flex-wrap gap-2">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       ) : isError ? (
         <EmptyState
           icon={Search}
           title="Search is unavailable"
-          description="We couldn't load results right now. Please refresh and try again."
+          description="Refresh and try again."
         />
       ) : results.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -487,7 +531,7 @@ export default function SearchPage() {
         <EmptyState
           icon={Search}
           title="No matches found"
-          description="Try a different keyword or broaden your filters to see more results."
+          description="Adjust keywords or filters."
         />
       )}
     </div>

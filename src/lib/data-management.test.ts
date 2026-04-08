@@ -94,6 +94,7 @@ describe("Data Management", () => {
             const setSkills = vi.fn();
             const setScheduledJobs = vi.fn();
             const setModels = vi.fn();
+            const setAgentGroups = vi.fn();
             const setTheme = vi.fn();
             const setDebugMode = vi.fn();
 
@@ -104,6 +105,7 @@ describe("Data Management", () => {
                 setSkills,
                 setScheduledJobs,
                 setModels,
+                setAgentGroups,
                 setTheme,
                 setDebugMode,
             });
@@ -125,6 +127,7 @@ describe("Data Management", () => {
 
             expect(result.success).toBe(true);
             expect(setWorkflows).toHaveBeenCalledWith([{ id: "w1", name: "Test Workflow" }]);
+            expect(setAgentGroups).toHaveBeenCalledWith([]);
             expect(setTheme).toHaveBeenCalledWith("light");
             expect(setDebugMode).toHaveBeenCalledWith(true);
         });

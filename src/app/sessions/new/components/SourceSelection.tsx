@@ -4,7 +4,7 @@ import { Layers } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface SourceSelectionProps {
   sourceFilter: string
@@ -64,9 +64,13 @@ export function SourceSelection({
         {sourceFilter.length} characters
       </p>
       {sourcesLoading ? (
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Spinner className="h-4 w-4" />
-          {sourcesFetching ? "Searching repositories..." : "Loading repositories..."}
+        <div className="space-y-2" aria-busy="true" aria-label={sourcesFetching ? "Searching repositories" : "Loading repositories"}>
+          <p className="text-xs text-muted-foreground">
+            {sourcesFetching ? "Searching repositories…" : "Loading repositories…"}
+          </p>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-lg" />
+          ))}
         </div>
       ) : sources.length > 0 ? (
         <div className="grid max-h-[200px] grid-cols-1 gap-2 overflow-y-auto">

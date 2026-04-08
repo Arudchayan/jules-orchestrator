@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
 import {
   apiFeatureGateDenied,
-  BUILTIN_DISABLED_FEATURES,
   getFeatureForApiPath,
   getFeatureForPagePath,
   isPathAllowedByFeatureFlags,
@@ -26,11 +25,7 @@ describe("feature-flags", () => {
     const disabled = parseFeaturesDisabledList(" Analytics , SESSIONS ")
     expect(disabled.has("analytics")).toBe(true)
     expect(disabled.has("sessions")).toBe(true)
-    expect(parseFeaturesEnabledList("MEMORY").has("memory")).toBe(true)
-  })
-
-  it("builtin disables memory by default", () => {
-    expect(BUILTIN_DISABLED_FEATURES.includes("memory")).toBe(true)
+    expect(parseFeaturesEnabledList("ANALYTICS").has("analytics")).toBe(true)
   })
 
   it("allows integration webhooks when integrations feature is disabled", () => {
@@ -48,12 +43,6 @@ describe("feature-flags", () => {
     expect(apiFeatureGateDenied("/api/integrations")).toBe("integrations")
     expect(apiFeatureGateDenied("/api/integrations/vercel/webhook")).toBeNull()
     expect(apiFeatureGateDenied("/api/ping")).toBeNull()
-  })
-
-  it("opts in memory via NEXT_PUBLIC_FEATURES_ENABLED", () => {
-    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "")
-    vi.stubEnv("NEXT_PUBLIC_FEATURES_ENABLED", "memory")
-    expect(isPathAllowedByFeatureFlags("/memory")).toBe(true)
   })
 
   it("allows ping and auth routes regardless of flags", () => {

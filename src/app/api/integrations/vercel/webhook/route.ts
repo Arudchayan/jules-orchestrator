@@ -31,32 +31,30 @@ async function POST_HANDLER(request: NextRequest) {
       return NextResponse.json({ error: "No active Vercel integration" }, { status: 404 });
     }
 
-    const integrationWithSecret = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => typeof candidate.config.webhookSecret === "string" && candidate.config.webhookSecret.length > 0);
-
-    if (!integrationWithSecret?.config.webhookSecret) {
-      return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
-    }
-
     if (!signature) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
 
-    const matchedIntegration = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => {
-        const secret = candidate.config.webhookSecret;
-        return typeof secret === "string" && secret.length > 0
-          ? vercelHandler.verifySignature(payload, signature, secret)
-          : false;
-      });
+    let matchedIntegration = null;
+    let hasConfiguredSecret = false;
+
+    // Single pass to decrypt configs and find the matching integration to avoid redundant decryption mappings
+    for (const integration of integrations) {
+      const config = decryptConfig<{ webhookSecret?: string }>(integration.config);
+      const secret = config.webhookSecret;
+
+      if (typeof secret === "string" && secret.length > 0) {
+        hasConfiguredSecret = true;
+        if (vercelHandler.verifySignature(payload, signature, secret)) {
+          matchedIntegration = { integration, config };
+          break; // Stop decrypting once we find a match
+        }
+      }
+    }
+
+    if (!hasConfiguredSecret) {
+      return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
+    }
 
     if (!matchedIntegration) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
@@ -128,31 +126,31 @@ async function POST_HANDLER(request: NextRequest) {
             },
           });
 
-          // Update the integration event
-          await prisma.integrationEvent.update({
-            where: { id: integrationEvent.id },
-            data: {
-              status: "processed",
-              processedAt: new Date(),
-              sessionId: session.id,
-            },
-          });
-
-          // Log the deployment
-          await prisma.deployment.create({
-            data: {
-              watchId: watch.id,
-              externalId: event.id,
-              platform: "vercel",
-              status: "error",
-              url: event.metadata?.url,
-              branch: event.metadata?.branch,
-              commit: event.metadata?.commit,
-              errorMessage: (event.payload as { payload?: { error?: { message?: string } } })?.payload?.error?.message,
-              autoFixAttempted: true,
-              autoFixSessionId: session.id,
-            },
-          });
+          // Execute independent database updates concurrently to reduce latency
+          await Promise.all([
+            prisma.integrationEvent.update({
+              where: { id: integrationEvent.id },
+              data: {
+                status: "processed",
+                processedAt: new Date(),
+                sessionId: session.id,
+              },
+            }),
+            prisma.deployment.create({
+              data: {
+                watchId: watch.id,
+                externalId: event.id,
+                platform: "vercel",
+                status: "error",
+                url: event.metadata?.url,
+                branch: event.metadata?.branch,
+                commit: event.metadata?.commit,
+                errorMessage: (event.payload as { payload?: { error?: { message?: string } } })?.payload?.error?.message,
+                autoFixAttempted: true,
+                autoFixSessionId: session.id,
+              },
+            })
+          ]);
 
           return NextResponse.json({
             success: true,

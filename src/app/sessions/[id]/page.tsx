@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getJulesClient, type Activity } from "@/lib/jules-api"
 
 const AssistantPanel = dynamic(
@@ -66,6 +66,7 @@ export default function SessionDetailPage() {
     queryFn: () => client?.getSession(`sessions/${sessionId}`),
     enabled: !!client && !!sessionId,
     refetchInterval: 5000,
+    refetchIntervalInBackground: false,
   })
 
   // Fetch activities
@@ -76,6 +77,7 @@ export default function SessionDetailPage() {
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
     enabled: !!client && !!sessionId,
     refetchInterval: 5000,
+    refetchIntervalInBackground: false,
   })
 
   useEffect(() => {
@@ -182,9 +184,28 @@ export default function SessionDetailPage() {
 
   if (sessionLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 space-y-4">
-        <Spinner className="h-8 w-8 text-primary" />
-        <p className="text-sm text-muted-foreground animate-pulse">Initializing session context...</p>
+      <div
+        className="mx-auto max-w-6xl space-y-6 px-4 py-8"
+        aria-busy="true"
+        aria-label="Loading session"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-56" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-24 rounded-xl" />
+            <Skeleton className="h-10 w-24 rounded-xl" />
+          </div>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
+          <div className="space-y-4">
+            <Skeleton className="min-h-[280px] w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+          </div>
+          <Skeleton className="hidden min-h-[320px] w-full rounded-xl lg:block" />
+        </div>
       </div>
     )
   }
@@ -250,8 +271,8 @@ export default function SessionDetailPage() {
       <div className="flex-1 flex flex-col min-h-0 relative">
         <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
           <AssistantPanel
-            title="Session Assistant"
-            description="Ask Jules to summarize, explain, or suggest next actions."
+            title="Assistant"
+            description="Summarize, explain, or suggest next steps."
             contextLabel="Session"
             sessionId={sessionId}
             sessionTitle={session.title}
@@ -295,8 +316,11 @@ export default function SessionDetailPage() {
             </DialogHeader>
             <div className="flex-1 overflow-auto">
                 {activityLoading ? (
-                    <div className="flex justify-center py-20">
-                        <Spinner className="h-6 w-6" />
+                    <div className="space-y-3 py-8" aria-busy="true" aria-label="Loading activity">
+                        <Skeleton className="h-5 w-[75%]" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-32 w-full rounded-lg" />
                     </div>
                 ) : activityDetail ? (
                     <ActivityDetail activity={activityDetail} />
