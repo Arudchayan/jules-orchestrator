@@ -65,3 +65,14 @@ describe("Workflow Engine - Abort Delay Performance", () => {
     // Optimization: it will drop to ~10ms.
   }, { iterations: 5, time: 500 });
 });
+
+describe("setTimeout benchmark", () => {
+  bench("Promise with setTimeout", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  bench("timers/promises setTimeout", async () => {
+    const { setTimeout: setTimeoutPromise } = await import("timers/promises");
+    await setTimeoutPromise(0);
+  });
+});

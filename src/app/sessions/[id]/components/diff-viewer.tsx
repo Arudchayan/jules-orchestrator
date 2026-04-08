@@ -49,7 +49,7 @@ export function DiffViewer({ diff, className }: DiffViewerProps) {
 
                             return (
                                 <tr key={idx} className={cn(
-                                    "font-mono text-[11px] leading-[1.5]",
+                                    "font-mono text-xs leading-[1.5]",
                                     isAdd && "bg-primary/10 hover:bg-primary/500/20",
                                     isDel && "bg-destructive/10 hover:bg-destructive/10",
                                     isHunk && "bg-primary/10 text-primary"

@@ -9,7 +9,7 @@ export interface SessionSummary {
   prUrl: string | null;
 }
 
-interface AnalyticsResult {
+export interface AnalyticsResult {
   sessions: {
     total: number;
     active: number;

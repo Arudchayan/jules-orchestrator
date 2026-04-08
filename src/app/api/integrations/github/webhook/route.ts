@@ -33,32 +33,30 @@ async function POST_HANDLER(request: NextRequest) {
       return NextResponse.json({ error: "No active GitHub integration" }, { status: 404 });
     }
 
-    const integrationWithSecret = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => typeof candidate.config.webhookSecret === "string" && candidate.config.webhookSecret.length > 0);
+    let matchedIntegration = null;
+    let hasConfiguredSecret = false;
 
-    if (!integrationWithSecret?.config.webhookSecret) {
+    // Single pass to decrypt configs and find the matching integration to avoid redundant decryption mappings
+    for (const integration of integrations) {
+      const config = decryptConfig<{ webhookSecret?: string }>(integration.config);
+      const secret = config.webhookSecret;
+
+      if (typeof secret === "string" && secret.length > 0) {
+        hasConfiguredSecret = true;
+        if (signature && githubActionsHandler.verifySignature(payload, signature, secret)) {
+          matchedIntegration = { integration, config };
+          break; // Stop decrypting once we find a match
+        }
+      }
+    }
+
+    if (!hasConfiguredSecret) {
       return NextResponse.json({ error: "Webhook secret not configured" }, { status: 401 });
     }
 
     if (!signature) {
       return NextResponse.json({ error: "Missing signature" }, { status: 401 });
     }
-
-    const matchedIntegration = integrations
-      .map((integration) => ({
-        integration,
-        config: decryptConfig<{ webhookSecret?: string }>(integration.config),
-      }))
-      .find((candidate) => {
-        const secret = candidate.config.webhookSecret;
-        return typeof secret === "string" && secret.length > 0
-          ? githubActionsHandler.verifySignature(payload, signature, secret)
-          : false;
-      });
 
     if (!matchedIntegration) {
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
@@ -102,7 +100,7 @@ async function POST_HANDLER(request: NextRequest) {
     }
 
     if (event.type === "issue.created" || event.type === "issue.assigned") {
-      return handleIssue(event, integrationEvent.id, integration.id);
+      return handleIssues([{ event, eventId: integrationEvent.id, integrationId: integration.id }]);
     }
 
     if (event.type === "vulnerability.detected") {
@@ -211,88 +209,105 @@ async function handleCIFailure(
   return NextResponse.json({ success: true, message: "No auto-fix needed" });
 }
 
-async function handleIssue(
-  event: { type: string; payload: Record<string, unknown>; metadata?: { repoOwner?: string; repoName?: string } },
-  eventId: string,
-  integrationId: string
+async function handleIssues(
+  events: Array<{ event: { type: string; payload: Record<string, unknown>; metadata?: { repoOwner?: string; repoName?: string } }; eventId: string; integrationId: string }>
 ) {
-  void integrationId;
-  const meta = event.metadata || {};
-  const issuePayload = event.payload as { issue?: { id?: number; number?: number; title?: string; body?: string; labels?: Array<{ name: string }> } };
-  const issue = issuePayload.issue;
+  if (events.length === 0) return NextResponse.json({ success: true });
 
-  if (!issue) return NextResponse.json({ success: true });
+  const projectIds = [...new Set(events.map((e) => `${e.event.metadata?.repoOwner}/${e.event.metadata?.repoName}`))];
 
-  // Check if there's an issue watch for this repo
-  const watch = await prisma.issueWatch.findFirst({
+  const watches = await prisma.issueWatch.findMany({
     where: {
       platform: "github_issues",
-      projectId: `${meta.repoOwner}/${meta.repoName}`,
+      projectId: { in: projectIds },
       isActive: true,
     },
   });
 
-  if (!watch) {
-    await prisma.integrationEvent.update({
-      where: { id: eventId },
-      data: { status: "ignored", processedAt: new Date() },
-    });
-    return NextResponse.json({ message: "No matching issue watch found" });
-  }
+  const watchMap = new Map(watches.map((w) => [w.projectId, w]));
 
-  // Track the issue
-  await prisma.trackedIssue.create({
-    data: {
-      watchId: watch.id,
-      externalId: String(issue.id),
-      title: issue.title || "",
-      body: issue.body || null,
-      labels: JSON.stringify(issue.labels?.map((l) => l.name) || []),
-      status: "open",
-    },
-  });
+  const results = [];
+  const now = new Date();
 
-  // Check if should auto-assign to Jules
-  if (watch.autoAssignJules) {
-    const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as never);
+  // Process all events sequentially after bulk fetching
+  for (const { event, eventId, integrationId } of events) {
+    void integrationId;
+    const meta = event.metadata || {};
+    const projectId = `${meta.repoOwner}/${meta.repoName}`;
+    const issuePayload = event.payload as { issue?: { id?: number; number?: number; title?: string; body?: string; labels?: Array<{ name: string }> } };
+    const issue = issuePayload.issue;
 
-    if (autoFixRequest) {
-      const session = await prisma.session.create({
-        data: {
-          julesSessionId: `pending-issue-${Date.now()}`,
-          title: autoFixRequest.title,
-          prompt: autoFixRequest.prompt,
-          state: "PENDING",
-          sourceId: autoFixRequest.sourceId,
-          triggeredBy: "integration",
-          triggerSource: `github_issues:${issue.number}`,
-          triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
-        },
-      });
+    if (!issue) {
+      results.push({ success: true, eventId });
+      continue;
+    }
 
+    const watch = watchMap.get(projectId);
+
+    if (!watch) {
       await prisma.integrationEvent.update({
         where: { id: eventId },
-        data: {
-          status: "processed",
-          processedAt: new Date(),
-          sessionId: session.id,
-        },
+        data: { status: "ignored", processedAt: now },
       });
-
-      return NextResponse.json({
-        success: true,
-        message: "Issue assigned to Jules",
-        sessionId: session.id,
-      });
+      results.push({ message: "No matching issue watch found", eventId });
+      continue;
     }
+
+    // Track the issue
+    await prisma.trackedIssue.create({
+      data: {
+        watchId: watch.id,
+        externalId: String(issue.id),
+        title: issue.title || "",
+        body: issue.body || null,
+        labels: JSON.stringify(issue.labels?.map((l) => l.name) || []),
+        status: "open",
+      },
+    });
+
+    let assigned = false;
+    let sessionId = undefined;
+    // Check if should auto-assign to Jules
+    if (watch.autoAssignJules) {
+      const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as never);
+
+      if (autoFixRequest) {
+        const session = await prisma.session.create({
+          data: {
+            julesSessionId: `pending-issue-${Date.now()}`,
+            title: autoFixRequest.title,
+            prompt: autoFixRequest.prompt,
+            state: "PENDING",
+            sourceId: autoFixRequest.sourceId,
+            triggeredBy: "integration",
+            triggerSource: `github_issues:${issue.number}`,
+            triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
+          },
+        });
+        sessionId = session.id;
+        assigned = true;
+      }
+    }
+
+    await prisma.integrationEvent.update({
+      where: { id: eventId },
+      data: {
+        status: "processed",
+        processedAt: now,
+        ...(sessionId ? { sessionId } : {})
+      },
+    });
+
+    results.push({
+      success: true,
+      message: assigned ? "Issue assigned to Jules" : "Issue tracked",
+      eventId,
+      ...(sessionId ? { sessionId } : {})
+    });
   }
 
-  await prisma.integrationEvent.update({
-    where: { id: eventId },
-    data: { status: "processed", processedAt: new Date() },
-  });
-
-  return NextResponse.json({ success: true, message: "Issue tracked" });
+  // Return the result of the first event (to maintain compatibility)
+  return NextResponse.json(results[0] || { success: true });
 }
 
 async function handleVulnerability(

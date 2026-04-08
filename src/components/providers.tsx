@@ -1,12 +1,13 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { SessionProvider } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 import { ToastProvider, useToast } from "@/components/toast";
 import { getSchedulerRunner, stopSchedulerRunner, type SchedulerCallbacks } from "@/lib/scheduler-runner";
 import { CommandMenu } from "@/components/command-menu";
+import { WebVitalsReporter } from "@/components/web-vitals-reporter";
 import { toast } from "sonner";
 
 function ThemeController() {
@@ -43,11 +44,12 @@ function ThemeController() {
 
 function SchedulerController() {
     const toast = useToast();
-    const _scheduledJobs = useAppStore((state) => state.scheduledJobs);
-    const _workflows = useAppStore((state) => state.workflows);
-    const _runWorkflow = useAppStore((state) => state.runWorkflow);
-    const _updateScheduledJob = useAppStore((state) => state.updateScheduledJob);
+    const workflows = useAppStore((state) => state.workflows);
     const initialized = useRef(false);
+
+    const workflowMap = useMemo(() => new Map(workflows.map(w => [w.id, w])), [workflows]);
+    const workflowMapRef = useRef(workflowMap);
+    workflowMapRef.current = workflowMap;
 
     useEffect(() => {
         if (initialized.current) return;
@@ -55,15 +57,15 @@ function SchedulerController() {
 
         const callbacks: SchedulerCallbacks = {
             getJobs: () => useAppStore.getState().scheduledJobs,
-            getWorkflow: (id) => useAppStore.getState().workflows.find((w) => w.id === id),
+            getWorkflow: (id) => workflowMapRef.current.get(id),
             runWorkflow: (id) => useAppStore.getState().runWorkflow(id),
             updateJob: (id, updates) => useAppStore.getState().updateScheduledJob(id, updates),
             onJobStart: (job) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = workflowMapRef.current.get(job.workflowId);
                 toast.info("Scheduled Job Started", `Running workflow: ${workflow?.name || job.workflowId}`);
             },
             onJobComplete: (job, result) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = workflowMapRef.current.get(job.workflowId);
                 const typedResult = result as { sessionIds?: string[] } | null;
                 const sessionCount = typedResult?.sessionIds?.length ?? 0;
                 toast.success(
@@ -72,7 +74,7 @@ function SchedulerController() {
                 );
             },
             onJobError: (job, error) => {
-                const workflow = useAppStore.getState().workflows.find((w) => w.id === job.workflowId);
+                const workflow = workflowMapRef.current.get(job.workflowId);
                 toast.error(
                     "Scheduled Job Failed",
                     `${workflow?.name || "Workflow"} failed: ${error.message}`
@@ -124,7 +126,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 defaultOptions: {
                     queries: {
                         staleTime: 30 * 1000, // 30 seconds
-                        refetchInterval: 30 * 1000, // Poll every 30 seconds
+                        refetchInterval: false,
+                        refetchIntervalInBackground: false,
                         retry: (failureCount, error: unknown) => {
                             const err = error as { status?: number, message?: string };
                             if (err?.status === 429 || err?.message?.includes("429")) return false;
@@ -140,6 +143,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <SessionProvider>
             <QueryClientProvider client={queryClient}>
                 <ToastProvider>
+                    <WebVitalsReporter />
                     <ThemeController />
                     <SchedulerController />
                     <CommandMenu />

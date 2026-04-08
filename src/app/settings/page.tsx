@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Key, Check, AlertCircle, Trash2, Moon, Sun, Monitor, User, Download, Upload } from "lucide-react"
+import { Key, Check, AlertCircle, Trash2, User, Download, Upload } from "lucide-react"
 import { useSession, signIn, signOut } from "next-auth/react"
 import Image from "next/image"
 import { toast } from "sonner"
@@ -27,6 +27,10 @@ import {
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
 import { exportData, importData } from "@/lib/data-management"
+import {
+  SettingsAppearanceCard,
+  type ThemeChoice,
+} from "./components/settings-appearance-card"
 
 // Optimization: Shared formatters to prevent parsing locale on render
 const timeFormatter = new Intl.DateTimeFormat(undefined, {
@@ -72,35 +76,31 @@ export default function SettingsPage() {
         applyThemeToRoot(nextTheme)
     }
 
-    const themeOptions: Array<{ value: "dark" | "light" | "system"; icon: typeof Moon; label: string }> = [
-      { value: "dark", icon: Moon, label: "Dark" },
-      { value: "light", icon: Sun, label: "Light" },
-      { value: "system", icon: Monitor, label: "System" },
-    ]
+    const themeOrder: ThemeChoice[] = ["dark", "light", "system"]
 
     const handleThemePickerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const currentIndex = themeOptions.findIndex((option) => option.value === theme)
+      const currentIndex = themeOrder.indexOf(theme)
 
       if (event.key === "ArrowRight" || event.key === "ArrowDown") {
         event.preventDefault()
-        const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % themeOptions.length : 0
-        handleThemeChange(themeOptions[nextIndex].value)
+        const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % themeOrder.length : 0
+        handleThemeChange(themeOrder[nextIndex])
       }
 
       if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
         event.preventDefault()
-        const prevIndex = currentIndex >= 0 ? (currentIndex - 1 + themeOptions.length) % themeOptions.length : 0
-        handleThemeChange(themeOptions[prevIndex].value)
+        const prevIndex = currentIndex >= 0 ? (currentIndex - 1 + themeOrder.length) % themeOrder.length : 0
+        handleThemeChange(themeOrder[prevIndex])
       }
 
       if (event.key === "Home") {
         event.preventDefault()
-        handleThemeChange(themeOptions[0].value)
+        handleThemeChange(themeOrder[0])
       }
 
       if (event.key === "End") {
         event.preventDefault()
-        handleThemeChange(themeOptions[themeOptions.length - 1].value)
+        handleThemeChange(themeOrder[themeOrder.length - 1])
       }
     }
 
@@ -195,10 +195,7 @@ export default function SettingsPage() {
 
     return (
         <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
-            <PageHeader
-                title="Settings"
-                description="Configure authentication, API access, data backups, and visual preferences."
-            />
+            <PageHeader title="Settings" />
 
             {/* Account */}
             <Card>
@@ -377,70 +374,11 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
-            {/* Theme */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                            <Sun className="h-5 w-5 text-primary" />
-                        </div>
-                        Appearance
-                    </CardTitle>
-                    <CardDescription>Customize the look and feel</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div
-                      className="grid gap-3 sm:grid-cols-3"
-                      role="radiogroup"
-                      aria-label="Select a theme"
-                      onKeyDown={handleThemePickerKeyDown}
-                    >
-                        {themeOptions.map(({ value, icon: Icon, label }) => {
-                            const selected = theme === value
-
-                            return (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={selected}
-                                    tabIndex={selected ? 0 : -1}
-                                    onClick={() => handleThemeChange(value as "dark" | "light" | "system")}
-                                    className={`group flex flex-1 flex-col items-center gap-2 rounded-xl border p-4 transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                                        selected
-                                            ? "border-primary bg-primary/5 ring-1 ring-primary"
-                                            : "border-border"
-                                    }`}
-                                >
-                                    <div className="relative">
-                                        <Icon
-                                            className={`h-5 w-5 transition-colors ${
-                                                selected
-                                                    ? "text-primary"
-                                                    : "text-muted-foreground group-hover:text-foreground"
-                                            }`}
-                                        />
-                                        {selected ? (
-                                            <div className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary animate-in zoom-in duration-200">
-                                                <Check className="h-2 w-2 text-primary-foreground" />
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                    <span
-                                        className={`text-sm transition-colors ${
-                                            selected
-                                                ? "font-medium text-primary"
-                                                : "text-muted-foreground group-hover:text-foreground"
-                                        }`}
-                                    >
-                                        {label}
-                                    </span>
-                                </button>
-                            )
-                        })}
-                    </div>
-                </CardContent>
-            </Card>
+            <SettingsAppearanceCard
+              theme={theme}
+              onThemeChange={handleThemeChange}
+              onThemePickerKeyDown={handleThemePickerKeyDown}
+            />
 
             {/* Danger Zone */}
             <Card className="border-destructive/50">

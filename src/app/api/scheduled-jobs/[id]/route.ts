@@ -28,7 +28,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
 
     // Find the job to verify ownership
-    const allJobs = listScheduledJobs();
+    const allJobs = await listScheduledJobs();
     const existingJob = allJobs.find(job => job.id === id);
 
     if (!existingJob) {
@@ -74,7 +74,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
         }
     }
 
-    const updated = updateScheduledJob(id, body);
+    const updated = await updateScheduledJob(id, body);
 
     if (!updated) {
         return NextResponse.json({ error: "Scheduled job not found." }, { status: 404 });
@@ -101,7 +101,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
 
     // Find the job to verify ownership
-    const allJobs = listScheduledJobs();
+    const allJobs = await listScheduledJobs();
     const existingJob = allJobs.find(job => job.id === id);
 
     if (!existingJob) {
@@ -121,7 +121,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
         return NextResponse.json({ error: "Forbidden: You do not own this scheduled job" }, { status: 403 });
     }
 
-    const deleted = deleteScheduledJob(id);
+    const deleted = await deleteScheduledJob(id);
 
     if (!deleted) {
         return NextResponse.json({ error: "Scheduled job not found." }, { status: 404 });
