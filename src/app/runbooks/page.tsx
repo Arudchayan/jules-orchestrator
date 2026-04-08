@@ -1,74 +1,7 @@
-"use client"
-
-import {
-  AlertTriangle,
-  CalendarClock,
-  ClipboardList,
-  CopyPlus,
-  Plus,
-  Search,
-  Trash2,
-  Download,
-  Upload,
-} from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
-import { useSearchParams } from "next/navigation"
-
-import { EmptyState } from "@/components/empty-state"
-import { PageHeader } from "@/components/page-header"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Runbook, RunbookStep, useAppStore } from "@/lib/store"
-import { duplicateRunbook, exportRunbook, importRunbook } from "@/lib/data-management"
-import { toast } from "sonner"
-
-type AlertOption = {
-  id: string
-  name: string
-  description: string
-  severity: "critical" | "high" | "medium" | "low"
-}
-
-const ALERT_OPTIONS: AlertOption[] = [
-  {
-    id: "dependabot-critical",
-    name: "Critical dependency vulnerability",
-    description: "Triggered when Dependabot flags a critical security advisory.",
-    severity: "critical",
-  },
-  {
-    id: "service-degradation",
-    name: "Service degradation warning",
-    description: "Fires when latency or error rate thresholds are exceeded.",
-    severity: "high",
-  },
-  {
-    id: "oncall-handoff",
-    name: "On-call handoff",
-    description: "Alerts when primary coverage changes or escalations occur.",
-    severity: "medium",
-  },
-]
-
-const SEVERITY_STYLES: Record<AlertOption["severity"], string> = {
-  critical: "border-destructive/30 bg-destructive/10 text-destructive",
-  high: "border-accent/30 bg-accent/10 text-accent",
-  medium: "border-primary/30 bg-primary/10 text-primary",
-  low: "border-primary/30 bg-primary/10 text-primary",
-}
-
-const createEmptyStep = (): RunbookStep => ({
-  id: crypto.randomUUID(),
-  title: "",
-  detail: "",
-})
-
-type SearchableRunbook = Runbook & { _searchIndex: string }
+import { RunbooksPageClient } from "./runbooks-page-client";
 
 export default function RunbooksPage() {
+<<<<<<< HEAD
   const { runbooks, addRunbook, removeRunbook, scheduledJobs, workflows } = useAppStore()
   const searchParams = useSearchParams()
   const initialQuery = searchParams.get("q") ?? ""
@@ -535,4 +468,7 @@ export default function RunbooksPage() {
       )}
     </div>
   )
+=======
+  return <RunbooksPageClient />;
+>>>>>>> master
 }
