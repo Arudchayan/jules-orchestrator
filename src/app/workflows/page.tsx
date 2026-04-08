@@ -24,6 +24,7 @@ import { getApiErrorMessage, workflowsTimeFormatter } from "./workflows-page-uti
 export default function WorkflowsPage() {
   const workflows = useAppStore((state) => state.workflows)
   const addWorkflow = useAppStore((state) => state.addWorkflow)
+  const setWorkflows = useAppStore((state) => state.setWorkflows)
   const updateWorkflow = useAppStore((state) => state.updateWorkflow)
   const removeWorkflow = useAppStore((state) => state.removeWorkflow)
   const runWorkflow = useAppStore((state) => state.runWorkflow)
@@ -53,12 +54,82 @@ export default function WorkflowsPage() {
     fileInputRef.current?.click()
   }
 
+  const handleBulkExport = () => {
+    if (!workflows.length) return
+    const blob = new Blob([JSON.stringify(workflows, null, 2)], {
+      type: "application/json",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "workflows.json"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
     try {
       const text = await file.text()
+
+      try {
+        const parsed = JSON.parse(text)
+        if (Array.isArray(parsed)) {
+          const validWorkflows = parsed
+            .filter(
+              (w) =>
+                typeof w === "object" &&
+                w !== null &&
+                typeof w.name === "string" &&
+                Array.isArray(w.steps)
+            )
+            .map((workflow) => {
+              const newWorkflowId = crypto.randomUUID()
+              const stepIdMap = new Map<string, string>(
+                workflow.steps.map((step: WorkflowStep) => [step.id, crypto.randomUUID()])
+              )
+
+              const newSteps = workflow.steps.map((step: WorkflowStep) => ({
+                ...step,
+                id: stepIdMap.get(step.id)!,
+                nextStepId: step.nextStepId
+                  ? stepIdMap.get(step.nextStepId) || step.nextStepId
+                  : undefined,
+                conditionTrueStepId: step.conditionTrueStepId
+                  ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId
+                  : undefined,
+                conditionFalseStepId: step.conditionFalseStepId
+                  ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId
+                  : undefined,
+              }))
+
+              return {
+                ...workflow,
+                id: newWorkflowId,
+                name: `${workflow.name} (Imported)`,
+                steps: newSteps,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              }
+            })
+
+          if (validWorkflows.length > 0) {
+            setWorkflows([...workflows, ...validWorkflows])
+            toast.success(`Imported ${validWorkflows.length} workflows`)
+          } else {
+            toast.error("No valid workflows found in array.")
+          }
+          if (e.target) e.target.value = ""
+          return
+        }
+      } catch (err) {
+        // Fallback to single import error handling
+      }
+
       const result = importWorkflow(text)
 
       if (result.success) {
@@ -339,6 +410,8 @@ export default function WorkflowsPage() {
           onImportClick={handleImportClick}
           onFileChange={handleFileChange}
           onNewWorkflow={() => setIsCreating(true)}
+          onExportAll={handleBulkExport}
+          hasWorkflows={workflows.length > 0}
         />
       </PageHeader>
 
