@@ -93,18 +93,25 @@ export const runScheduledJobs = async () => {
         where: { enabled: true }
     });
 
+    const updates = [];
+
     for (const job of jobs) {
         if (!shouldRunJob(job, now)) continue;
 
         const lastRun = now;
         const nextRun = computeNextRun(job.cron, now);
 
-        const updated = await prisma.scheduledJob.update({
-            where: { id: job.id },
-            data: { lastRun, nextRun }
-        });
+        updates.push(
+            prisma.scheduledJob.update({
+                where: { id: job.id },
+                data: { lastRun, nextRun }
+            })
+        );
+    }
 
-        runResults.push(updated);
+    if (updates.length > 0) {
+        const results = await prisma.$transaction(updates);
+        runResults.push(...results);
     }
 
     return {
