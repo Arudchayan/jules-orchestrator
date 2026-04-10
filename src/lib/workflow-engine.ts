@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 // Enhanced Workflow Engine with parallel execution, context passing, approvals, and retry
 import prisma from "@/lib/db";
 import { getJulesClient, getSessionId, type Session } from "./jules-api";
@@ -768,7 +767,3 @@ export async function triggerWorkflow(
 
   return executeWorkflow(workflow, { ...options, triggerData });
 }
-=======
-export type { StepConfig, Workflow, WorkflowStep } from "./workflow-engine/types";
-export { executeWorkflow, triggerWorkflow } from "./workflow-engine/run-workflow";
->>>>>>> master

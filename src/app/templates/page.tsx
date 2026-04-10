@@ -1,6 +1,6 @@
 "use client"
 
-import { Copy, CopyPlus, Download, Layers, Plus, Search, Trash2, Upload } from "lucide-react"
+import { Copy, CopyPlus, Download, Layers, Plus, Search, Trash2, Upload, Edit } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
@@ -8,15 +8,21 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useAppStore, type Template } from "@/lib/store"
 import { exportTemplate, importTemplate } from "@/lib/data-management"
 
 export default function TemplatesPage() {
-  const { templates, addTemplate, removeTemplate, setTemplates } = useAppStore()
+  const { templates, addTemplate, removeTemplate, setTemplates, updateTemplate } = useAppStore()
   const [isCreating, setIsCreating] = useState(false)
   const [name, setName] = useState("")
   const [prompt, setPrompt] = useState("")
   const [category, setCategory] = useState("Uncategorized")
+
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null)
+  const [editName, setEditName] = useState("")
+  const [editPrompt, setEditPrompt] = useState("")
+  const [editCategory, setEditCategory] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("All")
   const [searchQuery, setSearchQuery] = useState("")
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -140,6 +146,23 @@ export default function TemplatesPage() {
 
   const handleExportSingle = (template: Template) => {
     exportTemplate(template)
+  }
+
+  const startEditing = (template: Template) => {
+    setEditingTemplate(template)
+    setEditName(template.name)
+    setEditPrompt(template.prompt)
+    setEditCategory(template.category ?? "Uncategorized")
+  }
+
+  const handleEdit = () => {
+    if (!editingTemplate || !editName || !editPrompt) return
+    updateTemplate(editingTemplate.id, {
+      name: editName,
+      prompt: editPrompt,
+      category: editCategory.trim() || "Uncategorized",
+    })
+    setEditingTemplate(null)
   }
 
   return (
@@ -304,6 +327,14 @@ export default function TemplatesPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
+                                  aria-label={`Edit template: ${template.name}`}
+                                  onClick={() => startEditing(template)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   aria-label={`Export template: ${template.name}`}
                                   onClick={() => handleExportSingle(template)}
                                 >
@@ -369,6 +400,14 @@ export default function TemplatesPage() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label={`Edit template: ${template.name}`}
+                          onClick={() => startEditing(template)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           aria-label={`Export template: ${template.name}`}
                           onClick={() => handleExportSingle(template)}
                         >
@@ -425,6 +464,45 @@ export default function TemplatesPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingTemplate} onOpenChange={(open) => !open && setEditingTemplate(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Template</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <Input
+              placeholder="Template name..."
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+            />
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Category</label>
+              <Input
+                list="template-categories"
+                placeholder="e.g., Debugging"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+              />
+            </div>
+            <Textarea
+              placeholder="Prompt template..."
+              value={editPrompt}
+              onChange={(e) => setEditPrompt(e.target.value)}
+              className="min-h-[150px]"
+            />
+            <div className="flex gap-2 justify-end pt-2">
+              <Button variant="outline" onClick={() => setEditingTemplate(null)}>
+                Cancel
+              </Button>
+              <Button onClick={handleEdit} disabled={!editName || !editPrompt}>
+                Save Changes
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
