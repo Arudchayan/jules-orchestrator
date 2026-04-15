@@ -102,7 +102,7 @@ async function POST_HANDLER(request: NextRequest) {
       headers[key] = value;
     });
 
-    const event = await githubActionsHandler.parseEvent(eventType, parsedPayload, headers);
+    const event = await githubActionsHandler.parseWebhook(parsedPayload, headers);
 
     if (!event) {
       return NextResponse.json({ message: "Event ignored" });
@@ -112,18 +112,16 @@ async function POST_HANDLER(request: NextRequest) {
     const dbEvent = await prisma.integrationEvent.create({
       data: {
         integrationId: integration.id,
-        externalId: deliveryId,
-        type: event.type,
-        payload: JSON.stringify(event.payload),
-        metadata: event.metadata ? JSON.stringify(event.metadata) : null,
+        eventType: event.type,
+        payload: JSON.stringify({ ...event.payload, metadata: event.metadata, deliveryId }),
         status: "pending",
       },
     });
 
     // Handle the event
-    if (event.type === "workflow_run") {
+    if (event.type === "ci.failed") {
       return handleWorkflowRun(event as any, dbEvent.id, integration.id);
-    } else if (event.type === "issue_opened" || event.type === "issue_reopened") {
+    } else if (event.type === "issue.created" || event.type === "issue.updated") {
       // In a real app, we would process this asynchronously or in a background job
       // For this demo, we'll process it inline for a few events if they are small
       return handleIssues([{ event: event as any, eventId: dbEvent.id, integrationId: integration.id }]);
@@ -131,7 +129,7 @@ async function POST_HANDLER(request: NextRequest) {
 
     return NextResponse.json({ success: true, eventId: dbEvent.id });
   } catch (error) {
-    logger.error("GitHub webhook processing failed", error);
+    logger.error({ err: error }, "GitHub webhook processing failed");
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -152,13 +150,14 @@ async function handleWorkflowRun(
       prisma.cIWatch.findFirst({
         where: {
           platform: "github_actions",
-          projectId: `${meta.repoOwner}/${meta.repoName}`,
+          repoOwner: meta.repoOwner,
+          repoName: meta.repoName,
           isActive: true,
         },
       })
     );
 
-    if (!watch || !watch.autoFixEnabled) {
+    if (!watch || !watch.autoFixOnFail) {
       await prisma.integrationEvent.update({
         where: { id: eventId },
         data: { status: "ignored", processedAt: new Date() },
@@ -173,6 +172,9 @@ async function handleWorkflowRun(
     }
 
     const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as any);
+    if (!autoFixRequest) {
+      return NextResponse.json({ message: "No auto-fix request generated" });
+    }
     const session = await julesClient.createSession({
       prompt: autoFixRequest.prompt,
       title: `Auto-fix: ${workflowRun.name} failure`,

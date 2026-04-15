@@ -49,7 +49,7 @@ async function POST_HANDLER(request: NextRequest) {
     const integration = matchedIntegration.integration;
     const parsedPayload = JSON.parse(payload);
 
-    const event = await vercelHandler.parseEvent(parsedPayload);
+    const event = await vercelHandler.parseWebhook(parsedPayload, {});
 
     if (!event) {
       return NextResponse.json({ message: "Event ignored" });
@@ -59,23 +59,19 @@ async function POST_HANDLER(request: NextRequest) {
     const integrationEvent = await prisma.integrationEvent.create({
       data: {
         integrationId: integration.id,
-        externalId: event.id,
-        type: event.type,
-        payload: JSON.stringify(event.payload),
+        eventType: event.type,
+        payload: JSON.stringify({ ...event.payload, eventId: event.id }),
         status: "pending",
       },
     });
 
     // Handle the event
-    if (event.type === "deployment_failed") {
+    if (event.type === "deployment.error") {
         const autoFixRequest = await vercelHandler.createAutoFixRequest(event);
         if (autoFixRequest) {
           const sessionId = crypto.randomUUID();
 
-          // ⚡ PERFORMANCE OPTIMIZATION: Use Prisma $transaction to batch sequential updates
-          // and eliminate waterfall roundtrips.
           await prisma.$transaction([
-            // Create a pending session for the auto-fix
             prisma.session.create({
               data: {
                 id: sessionId,
@@ -91,7 +87,6 @@ async function POST_HANDLER(request: NextRequest) {
               },
             }),
 
-            // Update the integration event
             prisma.integrationEvent.update({
               where: { id: integrationEvent.id },
               data: {
@@ -101,8 +96,7 @@ async function POST_HANDLER(request: NextRequest) {
               },
             }),
 
-            // Log the deployment
-            prisma.vercelDeployment.update({
+            prisma.deployment.updateMany({
               where: { externalId: event.id },
               data: {
                 autoFixAttempted: true,
@@ -121,7 +115,7 @@ async function POST_HANDLER(request: NextRequest) {
 
     return NextResponse.json({ success: true, eventId: integrationEvent.id });
   } catch (error) {
-    logger.error("Vercel webhook processing failed", error);
+    logger.error({ err: error }, "Vercel webhook processing failed");
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
