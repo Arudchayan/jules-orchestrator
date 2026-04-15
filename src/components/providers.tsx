@@ -1,17 +1,30 @@
 "use client";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ToastProvider } from "@/components/toast";
 import { useAppStore } from "@/lib/store";
 import { toast } from "sonner";
-import { useEffect, useRef } from "react";
+import { useRef, useEffect, useState } from "react";
 import type { SchedulerCallbacks } from "@/lib/scheduler-runner";
 import type { ScheduledJob, Workflow } from "@/lib/store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
+    const [queryClient] = useState(() => new QueryClient({
+        defaultOptions: {
+            queries: {
+                staleTime: 60 * 1000,
+                retry: 1,
+            },
+        },
+    }));
+
     return (
-        <>
-            {children}
-            <SchedulerController />
-        </>
+        <QueryClientProvider client={queryClient}>
+            <ToastProvider>
+                {children}
+                <SchedulerController />
+            </ToastProvider>
+        </QueryClientProvider>
     );
 }
 
