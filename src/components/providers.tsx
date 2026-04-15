@@ -3,7 +3,8 @@
 import { useAppStore } from "@/lib/store";
 import { toast } from "sonner";
 import { useEffect, useRef } from "react";
-import { SchedulerCallbacks } from "@/lib/scheduler-engine";
+import type { SchedulerCallbacks } from "@/lib/scheduler-runner";
+import type { ScheduledJob, Workflow } from "@/lib/store";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
@@ -16,7 +17,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 function SchedulerController() {
     const workflows = useAppStore((state) => state.workflows);
-    const workflowMapRef = useRef<Map<string, any>>(new Map());
+    const workflowMapRef = useRef<Map<string, Workflow>>(new Map());
 
     // ⚡ PERFORMANCE OPTIMIZATION: maintain O(1) lookup Map
     // synchronized with the workflows array.
@@ -38,13 +39,14 @@ function SchedulerController() {
             },
             onJobComplete: (job, result) => {
                 const workflow = workflowMapRef.current.get(job.workflowId);
-                if (result.success) {
+                const r = result as { success?: boolean; error?: string };
+                if (r.success) {
                     toast.success("Scheduled Job Completed", {
                         description: `Workflow "${workflow?.name || job.workflowId}" finished successfully.`
                     });
                 } else {
                     toast.error("Scheduled Job Failed", {
-                        description: `Workflow "${workflow?.name || job.workflowId}" failed: ${result.error}`
+                        description: `Workflow "${workflow?.name || job.workflowId}" failed: ${r.error}`
                     });
                 }
             },
