@@ -4,14 +4,8 @@ import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
-import { JobRunner } from "@/components/job-runner";
-import { ErrorBoundary } from "@/components/error-boundary";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/app-sidebar";
-import { AppHeader } from "@/components/app-header";
-import { MobileNav } from "@/components/mobile-nav";
 import { EnvInit } from "@/components/env-init";
-import { GlobalDropzone } from "@/components/global-dropzone";
+import { AppShell } from "@/components/app-shell";
 import { env } from "@/env";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -49,24 +43,9 @@ export default function RootLayout({
         </a>
         <EnvInit julesApi={env.JULES_API_KEY} />
         <Providers>
-          <GlobalDropzone />
-          <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset
-              id="main-content"
-              tabIndex={-1}
-              className="min-w-0 overflow-x-hidden overflow-y-auto border border-border/60 bg-[linear-gradient(180deg,hsl(var(--background))_0%,hsl(var(--background))_45%,hsl(var(--accent)/0.16)_100%)]"
-            >
-              <AppHeader />
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-4 md:gap-6 md:px-5 md:pb-6 md:pt-5 lg:px-7 lg:pt-6">
-                <JobRunner />
-                <ErrorBoundary>
-                  <div className="mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
-                </ErrorBoundary>
-              </div>
-            </SidebarInset>
-            <MobileNav />
-          </SidebarProvider>
+          <AppShell>
+            {children}
+          </AppShell>
           <Toaster theme="system" position="bottom-center" richColors className="mb-16 md:mb-0" />
         </Providers>
       </body>
