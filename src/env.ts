@@ -6,9 +6,6 @@ export const env = createEnv({
   server: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     E2E_BYPASS_AUTH: z.string().optional(),
-    AUTH_SECRET: z.string().optional(),
-    AUTH_GOOGLE_ID: z.string().optional(),
-    AUTH_GOOGLE_SECRET: z.string().optional(),
     AUTH_TRUST_HOST: z.string().optional(),
     INTEGRATION_CONFIG_ENCRYPTION_KEY: z.string().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
@@ -44,24 +41,18 @@ export const env = createEnv({
     DATADOG_APP_KEY: z.string().optional(),
     SNYK_TOKEN: z.string().optional(),
     SNYK_ORG_ID: z.string().optional(),
-    /** Optional: pre-seed Jules `x-goog-api-key` in the browser (dev/demo only; avoid in production). */
     JULES_API_KEY: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
-    /** Comma-separated feature keys to hide UI and block routes (see `src/lib/feature-flags.ts`). */
     NEXT_PUBLIC_FEATURES_DISABLED: z.string().optional(),
-    /** Comma-separated keys to opt in (removes from built-in + env disabled set). */
     NEXT_PUBLIC_FEATURES_ENABLED: z.string().optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     E2E_BYPASS_AUTH: process.env.E2E_BYPASS_AUTH,
-    AUTH_SECRET: process.env.AUTH_SECRET,
-    AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
-    AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,
     AUTH_TRUST_HOST: process.env.AUTH_TRUST_HOST,
     INTEGRATION_CONFIG_ENCRYPTION_KEY: process.env.INTEGRATION_CONFIG_ENCRYPTION_KEY,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,

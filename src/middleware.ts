@@ -1,5 +1,5 @@
-import { auth } from "@/auth"
-import { NextResponse } from "next/server"
+import { createServerClient } from "@supabase/ssr"
+import { NextRequest, NextResponse } from "next/server"
 import { env } from "@/env"
 import {
     apiFeatureGateDenied,
@@ -7,25 +7,32 @@ import {
     pathSkipsFeatureGate,
 } from "@/lib/feature-flags"
 
-const authMiddleware = auth((req) => {
-    const isLoggedIn = !!req.auth
-    const isOnLoginPage = req.nextUrl.pathname.startsWith('/login')
+async function isAuthenticated(req: NextRequest): Promise<boolean> {
+    const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL
+    const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!supabaseUrl || !supabaseAnonKey) return false
 
-    // If logged in and on login page, redirect to dashboard
-    if (isLoggedIn && isOnLoginPage) {
-        return NextResponse.redirect(new URL('/', req.nextUrl))
-    }
+    const response = NextResponse.next({ request: req })
 
-    // If not logged in and not on login page, redirect to login
-    if (!isLoggedIn && !isOnLoginPage) {
-        return NextResponse.redirect(new URL('/login', req.nextUrl))
-    }
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        cookies: {
+            getAll() {
+                return req.cookies.getAll()
+            },
+            setAll(cookiesToSet) {
+                cookiesToSet.forEach(({ name, value }) => req.cookies.set(name, value))
+                cookiesToSet.forEach(({ name, value, options }) =>
+                    response.cookies.set(name, value, options),
+                )
+            },
+        },
+    })
 
-    return NextResponse.next()
-})
+    const { data: { user } } = await supabase.auth.getUser()
+    return !!user
+}
 
-export default function middleware(...args: Parameters<typeof authMiddleware>) {
-    const [req] = args
+export default async function middleware(req: NextRequest) {
     const pathname = req.nextUrl.pathname
 
     if (pathname.startsWith("/api/")) {
@@ -46,14 +53,23 @@ export default function middleware(...args: Parameters<typeof authMiddleware>) {
         return NextResponse.redirect(new URL("/", req.nextUrl))
     }
 
-    // Allow deterministic local E2E/perf runs without external OAuth.
-    // Guarded by hostname to reduce the risk of accidental use in real deployments.
     const isLocalhost = req.nextUrl.hostname === "localhost" || req.nextUrl.hostname === "127.0.0.1"
     if (env.E2E_BYPASS_AUTH === "true" && isLocalhost) {
         return NextResponse.next()
     }
 
-    return authMiddleware(...args)
+    const isOnLoginPage = pathname.startsWith("/login")
+    const loggedIn = await isAuthenticated(req)
+
+    if (loggedIn && isOnLoginPage) {
+        return NextResponse.redirect(new URL("/", req.nextUrl))
+    }
+
+    if (!loggedIn && !isOnLoginPage) {
+        return NextResponse.redirect(new URL("/login", req.nextUrl))
+    }
+
+    return NextResponse.next()
 }
 
 export const config = {

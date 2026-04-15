@@ -1,7 +1,6 @@
 "use client"
 
-import { Bot, User, Mail, Lock, Loader2 } from "lucide-react"
-import { signIn } from "next-auth/react"
+import { Bot, Mail, Lock, Loader2 } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -23,48 +22,47 @@ export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [googleEnabled, setGoogleEnabled] = useState(false)
   const [notice, setNotice] = useState<string | null>(
     searchParams.get("verified") === "1" ? "Email verified. You can sign in now." : null
   )
-  const [noticeType, setNoticeType] = useState<'success' | 'error' | 'info'>('info')
+  const [noticeType, setNoticeType] = useState<"success" | "error" | "info">("info")
 
-  const { signIn: supabaseSignIn, loading: signInLoading, error: signInError } = useSignIn()
+  const { signIn, loading: signInLoading, error: signInError } = useSignIn()
   const { signUp, loading: signUpLoading, error: signUpError } = useSignUp()
 
   const loading = signInLoading || signUpLoading
   const error = signInError || signUpError
 
   useEffect(() => {
-    fetch("/api/auth/providers")
-      .then((r) => r.json())
-      .then((providers) => setGoogleEnabled("google" in (providers || {})))
-      .catch(() => {})
-  }, [])
+    if (searchParams.get("error") === "verification_failed") {
+      setNoticeType("error")
+      setNotice("Email verification failed. Please try again or request a new link.")
+    }
+  }, [searchParams])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setNoticeType('info')
+    setNoticeType("info")
     setNotice(null)
-    
+
     if (isSignUp) {
       if (password !== confirmPassword) {
-        setNoticeType('error')
+        setNoticeType("error")
         setNotice("Passwords do not match")
         return
       }
       if (password.length < 6) {
-        setNoticeType('error')
+        setNoticeType("error")
         setNotice("Password must be at least 6 characters")
         return
       }
       const result = await signUp({ email, password })
       if (result.success) {
-        setNoticeType('success')
+        setNoticeType("success")
         setNotice(result.message ?? "Check your email for a verification link.")
       }
     } else {
-      await supabaseSignIn({ email, password })
+      await signIn({ email, password })
     }
   }
 
@@ -84,7 +82,6 @@ export default function LoginPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4 pt-6">
-          {/* Email/Password Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
@@ -139,9 +136,11 @@ export default function LoginPage() {
 
             {notice && (
               <div className={`text-sm p-3 rounded-md border ${
-                noticeType === 'error' 
-                  ? 'text-destructive bg-destructive/10 border-destructive/20'
-                  : 'text-primary bg-primary/50 border-primary/20 dark:text-primary dark:bg-primary/30 dark:border-primary/80'
+                noticeType === "error"
+                  ? "text-destructive bg-destructive/10 border-destructive/20"
+                  : noticeType === "success"
+                  ? "text-primary bg-primary/10 border-primary/20"
+                  : "text-primary bg-primary/50 border-primary/20 dark:bg-primary/30 dark:border-primary/80"
               }`}>
                 {notice}
               </div>
@@ -158,27 +157,6 @@ export default function LoginPage() {
               {isSignUp ? "Sign Up" : "Sign In"}
             </Button>
           </form>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-            </div>
-          </div>
-
-          {googleEnabled && (
-            <Button
-              onClick={() => signIn("google", { callbackUrl: "/" })}
-              className="w-full h-12 text-base"
-              size="lg"
-              variant="outline"
-            >
-              <User className="mr-2 h-5 w-5" />
-              Google
-            </Button>
-          )}
 
           <div className="text-center text-sm">
             {isSignUp ? (

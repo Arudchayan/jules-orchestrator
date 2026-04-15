@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { Key, Check, AlertCircle, Trash2, User, Download, Upload } from "lucide-react"
-import { useSession, signIn, signOut } from "next-auth/react"
+import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import Image from "next/image"
 import { toast } from "sonner"
 
@@ -49,7 +49,8 @@ export default function SettingsPage() {
     const [errorDetails, setErrorDetails] = useState<string | null>(null)
     const [errorLog, setErrorLog] = useState<string[]>([])
     const { theme, setTheme } = useAppStore()
-    const { data: session } = useSession()
+    const { user } = useUser()
+    const { signOut } = useSignOut()
 
     // Import state
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -207,17 +208,17 @@ export default function SettingsPage() {
                         Account
                     </CardTitle>
                     <CardDescription>
-                        {session ? "You are signed in" : "Sign in to sync your preferences"}
+                        {user ? "You are signed in" : "Not signed in"}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {session ? (
+                    {user ? (
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                {session.user?.image ? (
+                                {user.image ? (
                                     <Image
-                                        src={session.user.image}
-                                        alt={session.user.name || "User"}
+                                        src={user.image}
+                                        alt={user.name ?? "User"}
                                         width={40}
                                         height={40}
                                         className="h-10 w-10 rounded-full border"
@@ -228,19 +229,15 @@ export default function SettingsPage() {
                                     </div>
                                 )}
                                 <div>
-                                    <p className="font-medium">{session.user?.name}</p>
-                                    <p className="text-sm text-muted-foreground">{session.user?.email}</p>
+                                    <p className="font-medium">{user.name}</p>
+                                    <p className="text-sm text-muted-foreground">{user.email}</p>
                                 </div>
                             </div>
-                            <Button variant="outline" onClick={() => signOut()}>
+                            <Button variant="outline" onClick={() => void signOut()}>
                                 Sign Out
                             </Button>
                         </div>
-                    ) : (
-                        <Button onClick={() => signIn("google")}>
-                            Sign in with Google
-                        </Button>
-                    )}
+                    ) : null}
                 </CardContent>
             </Card>
 
