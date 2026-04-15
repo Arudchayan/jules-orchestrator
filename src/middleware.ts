@@ -59,13 +59,17 @@ export default async function middleware(req: NextRequest) {
     }
 
     const isOnLoginPage = pathname.startsWith("/login")
+    const isOnAuthPage = isOnLoginPage
+        || pathname.startsWith("/forgot-password")
+        || pathname.startsWith("/update-password")
+        || pathname.startsWith("/reset-password")
     const loggedIn = await isAuthenticated(req)
 
     if (loggedIn && isOnLoginPage) {
         return NextResponse.redirect(new URL("/", req.nextUrl))
     }
 
-    if (!loggedIn && !isOnLoginPage) {
+    if (!loggedIn && !isOnAuthPage) {
         return NextResponse.redirect(new URL("/login", req.nextUrl))
     }
 
