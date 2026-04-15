@@ -1,6 +1,7 @@
 "use client"
 
 import { Bot, Mail, Lock, Loader2 } from "lucide-react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -23,9 +24,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [notice, setNotice] = useState<string | null>(
-    searchParams.get("verified") === "1" ? "Email verified. You can sign in now." : null
+    searchParams.get("verified") === "1"
+      ? "Email verified. You can sign in now."
+      : searchParams.get("password_updated") === "1"
+      ? "Password updated successfully. Sign in with your new password."
+      : null
   )
-  const [noticeType, setNoticeType] = useState<"success" | "error" | "info">("info")
+  const [noticeType, setNoticeType] = useState<"success" | "error" | "info">(
+    searchParams.get("verified") === "1" || searchParams.get("password_updated") === "1"
+      ? "success"
+      : "info"
+  )
 
   const { signIn, loading: signInLoading, error: signInError } = useSignIn()
   const { signUp, loading: signUpLoading, error: signUpError } = useSignUp()
@@ -99,7 +108,17 @@ export default function LoginPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                {!isSignUp && (
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs text-primary hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                )}
+              </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input

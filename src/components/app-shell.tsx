@@ -9,11 +9,11 @@ import { GlobalDropzone } from "@/components/global-dropzone"
 import { JobRunner } from "@/components/job-runner"
 import { ErrorBoundary } from "@/components/error-boundary"
 
-const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"]
+const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/update-password"]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const isAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + "?"))
+  const isAuthPage = AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/") || pathname.startsWith(p + "?"))
 
   if (isAuthPage) {
     return <>{children}</>

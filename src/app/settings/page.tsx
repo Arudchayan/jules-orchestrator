@@ -1,10 +1,12 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Key, Check, AlertCircle, Trash2, User, Download, Upload } from "lucide-react"
+import { Key, Check, AlertCircle, Trash2, User, Download, Upload, Lock, Loader2 } from "lucide-react"
 import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import Image from "next/image"
 import { toast } from "sonner"
+import { createBrowserClient } from "@supabase/ssr"
+import { env } from "@/env"
 
 import { PageHeader } from "@/components/page-header"
 import {
@@ -51,6 +53,10 @@ export default function SettingsPage() {
     const { theme, setTheme } = useAppStore()
     const { user } = useUser()
     const { signOut } = useSignOut()
+
+    const [newPassword, setNewPassword] = useState("")
+    const [confirmNewPassword, setConfirmNewPassword] = useState("")
+    const [isChangingPassword, setIsChangingPassword] = useState(false)
 
     // Import state
     const fileInputRef = useRef<HTMLInputElement>(null)
@@ -194,6 +200,31 @@ export default function SettingsPage() {
         }
     }
 
+    const handleChangePassword = async () => {
+        if (newPassword !== confirmNewPassword) {
+            toast.error("Passwords do not match.")
+            return
+        }
+        if (newPassword.length < 6) {
+            toast.error("Password must be at least 6 characters.")
+            return
+        }
+        setIsChangingPassword(true)
+        const supabase = createBrowserClient(
+            env.NEXT_PUBLIC_SUPABASE_URL!,
+            env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        )
+        const { error } = await supabase.auth.updateUser({ password: newPassword })
+        setIsChangingPassword(false)
+        if (error) {
+            toast.error(error.message)
+        } else {
+            toast.success("Password updated successfully.")
+            setNewPassword("")
+            setConfirmNewPassword("")
+        }
+    }
+
     return (
         <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
             <PageHeader title="Settings" />
@@ -240,6 +271,64 @@ export default function SettingsPage() {
                     ) : null}
                 </CardContent>
             </Card>
+
+            {/* Change Password */}
+            {user && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                                <Lock className="h-5 w-5 text-primary" />
+                            </div>
+                            Change Password
+                        </CardTitle>
+                        <CardDescription>Update your account password</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <label htmlFor="newPassword" className="text-sm font-medium leading-none">
+                                New Password
+                            </label>
+                            <div className="relative">
+                                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                                <input
+                                    id="newPassword"
+                                    type="password"
+                                    placeholder="••••••••"
+                                    value={newPassword}
+                                    onChange={(e) => setNewPassword(e.target.value)}
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pl-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    minLength={6}
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label htmlFor="confirmNewPassword" className="text-sm font-medium leading-none">
+                                Confirm New Password
+                            </label>
+                            <div className="relative">
+                                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                                <input
+                                    id="confirmNewPassword"
+                                    type="password"
+                                    placeholder="••••••••"
+                                    value={confirmNewPassword}
+                                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 pl-10 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    minLength={6}
+                                />
+                            </div>
+                        </div>
+                        <Button
+                            onClick={handleChangePassword}
+                            disabled={isChangingPassword || !newPassword || !confirmNewPassword}
+                        >
+                            {isChangingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Update Password
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
 
             {/* API Key */}
             <Card>
