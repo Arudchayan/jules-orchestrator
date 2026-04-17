@@ -333,19 +333,26 @@ export default function SearchPage() {
     return results;
   }, [templates, runbooks, skills, models, alertRules, scheduledJobs, workflows, agentGroups, nowMs]);
 
-  const filteredLocalResults = useMemo(() => {
+  const { filteredLocalResults, counts } = useMemo(() => {
     const queryLower = query.trim().toLowerCase();
-
-    // First apply text search filter
-    const textFiltered = queryLower
-      ? localResults.filter((result) => result._searchIndex.includes(queryLower))
-      : localResults;
-
-    // Then apply active types filter
     const activeTypes = new Set(activeFilters.map(filterKey => TYPE_KEYS[filterKey]));
+    const apiCounts = data?.meta.counts ?? {};
 
-    return textFiltered.filter(result => activeTypes.has(result.type));
-  }, [localResults, query, activeFilters]);
+    const filtered: typeof localResults = [];
+    const mergedCounts = { ...apiCounts };
+
+    for (const result of localResults) {
+      if (!queryLower || result._searchIndex.includes(queryLower)) {
+        mergedCounts[result.type] = (mergedCounts[result.type] || 0) + 1;
+
+        if (activeTypes.has(result.type)) {
+          filtered.push(result);
+        }
+      }
+    }
+
+    return { filteredLocalResults: filtered, counts: mergedCounts };
+  }, [localResults, query, activeFilters, data?.meta.counts]);
 
   const results = useMemo(() => {
     const apiResults = data?.results ?? [];
@@ -355,29 +362,6 @@ export default function SearchPage() {
       return b.updatedAt > a.updatedAt ? 1 : b.updatedAt < a.updatedAt ? -1 : 0;
     });
   }, [data?.results, filteredLocalResults]);
-
-  const counts = useMemo(() => {
-    const apiCounts = data?.meta.counts ?? {};
-
-    // Calculate local counts BEFORE filtering by activeTypes, but AFTER text search
-    const queryLower = query.trim().toLowerCase();
-    const textFilteredLocal = queryLower
-      ? localResults.filter((result) => result._searchIndex.includes(queryLower))
-      : localResults;
-
-    const localCounts = textFilteredLocal.reduce<Record<string, number>>((acc, result) => {
-      acc[result.type] = (acc[result.type] || 0) + 1;
-      return acc;
-    }, {});
-
-    // Merge counts
-    const mergedCounts = { ...apiCounts };
-    for (const [type, count] of Object.entries(localCounts)) {
-      mergedCounts[type] = (mergedCounts[type] || 0) + count;
-    }
-
-    return mergedCounts;
-  }, [data?.meta.counts, localResults, query]);
 
 
   const toggleFilter = (filter: FilterKey) => {
