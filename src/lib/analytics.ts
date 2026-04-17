@@ -1,3 +1,5 @@
+import prisma from "@/lib/db";
+
 export interface SessionSummary {
   id: string;
   state: string;
@@ -215,4 +217,25 @@ export function calculateSessionMetrics(
     byTrigger,
     dailyBreakdown,
   };
+}
+
+export async function getAnalyticsOverview(days: number): Promise<AnalyticsResult> {
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+
+  const sessions = await prisma.session.findMany({
+    where: { createdAt: { gte: since } },
+    select: {
+      id: true,
+      state: true,
+      createdAt: true,
+      completedAt: true,
+      triggeredBy: true,
+      tokensUsed: true,
+      estimatedCost: true,
+      prUrl: true,
+    },
+  });
+
+  return calculateSessionMetrics(sessions, days);
 }
