@@ -8,6 +8,32 @@ import { logger } from "@/lib/logger";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import crypto from "crypto";
 
+
+// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods
+const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
+const CACHE_TTL = 60000 * 5; // 5 minutes
+const MAX_CACHE_SIZE = 1000;
+
+function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
+  const cached = configCache.get(integration.id);
+  const now = Date.now();
+  const integrationUpdatedAt = integration.updatedAt.getTime();
+
+  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
+    return cached.config as T;
+  }
+
+  const decrypted = decryptConfig<T>(integration.config);
+
+  if (configCache.size >= MAX_CACHE_SIZE) {
+    // Simple eviction to prevent memory leaks in unbounded Maps
+    configCache.clear();
+  }
+
+  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
+  return decrypted;
+}
+
 // POST /api/integrations/vercel/webhook
 async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:vercel:${getClientIp(request)}`, RATE_LIMITS.webhook);
@@ -33,7 +59,7 @@ async function POST_HANDLER(request: NextRequest) {
     let matchedIntegration = null;
 
     for (const integration of integrations) {
-      const config = decryptConfig<{ webhookSecret?: string }>(integration.config);
+      const config = getCachedConfig<{ webhookSecret?: string }>(integration);
       const secret = config.webhookSecret;
 
       if (secret && signature && vercelHandler.verifySignature(payload, signature, secret)) {
@@ -49,7 +75,7 @@ async function POST_HANDLER(request: NextRequest) {
     const integration = matchedIntegration.integration;
     const parsedPayload = JSON.parse(payload);
 
-    const event = await vercelHandler.parseEvent(parsedPayload);
+    const event = await vercelHandler.parseWebhook(parsedPayload, {});
 
     if (!event) {
       return NextResponse.json({ message: "Event ignored" });
@@ -59,23 +85,19 @@ async function POST_HANDLER(request: NextRequest) {
     const integrationEvent = await prisma.integrationEvent.create({
       data: {
         integrationId: integration.id,
-        externalId: event.id,
-        type: event.type,
-        payload: JSON.stringify(event.payload),
+        eventType: event.type,
+        payload: JSON.stringify({ ...event.payload, eventId: event.id }),
         status: "pending",
       },
     });
 
     // Handle the event
-    if (event.type === "deployment_failed") {
+    if (event.type === "deployment.error") {
         const autoFixRequest = await vercelHandler.createAutoFixRequest(event);
         if (autoFixRequest) {
           const sessionId = crypto.randomUUID();
 
-          // ⚡ PERFORMANCE OPTIMIZATION: Use Prisma $transaction to batch sequential updates
-          // and eliminate waterfall roundtrips.
           await prisma.$transaction([
-            // Create a pending session for the auto-fix
             prisma.session.create({
               data: {
                 id: sessionId,
@@ -91,7 +113,6 @@ async function POST_HANDLER(request: NextRequest) {
               },
             }),
 
-            // Update the integration event
             prisma.integrationEvent.update({
               where: { id: integrationEvent.id },
               data: {
@@ -101,8 +122,7 @@ async function POST_HANDLER(request: NextRequest) {
               },
             }),
 
-            // Log the deployment
-            prisma.vercelDeployment.update({
+            prisma.deployment.updateMany({
               where: { externalId: event.id },
               data: {
                 autoFixAttempted: true,
@@ -121,7 +141,7 @@ async function POST_HANDLER(request: NextRequest) {
 
     return NextResponse.json({ success: true, eventId: integrationEvent.id });
   } catch (error) {
-    logger.error("Vercel webhook processing failed", error);
+    logger.error({ err: error }, "Vercel webhook processing failed");
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

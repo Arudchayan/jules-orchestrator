@@ -1,17 +1,15 @@
 "use client"
 
+import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
-import { signIn, signOut, useSession } from "next-auth/react"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
+import { env } from "@/env"
 
-interface SignUpParams {
-    email: string
-    password: string
-}
-
-interface SignInParams {
-    email: string
-    password: string
+function getBrowserClient() {
+    return createBrowserClient(
+        env.NEXT_PUBLIC_SUPABASE_URL!,
+        env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    )
 }
 
 interface AuthState {
@@ -22,7 +20,7 @@ interface AuthState {
 export function useSignUp() {
     const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-    const signUpWithEmail = useCallback(async ({ email, password }: SignUpParams) => {
+    const signUp = useCallback(async ({ email, password }: { email: string; password: string }) => {
         setState({ loading: true, error: null })
 
         const response = await fetch("/api/auth/register", {
@@ -33,7 +31,7 @@ export function useSignUp() {
 
         const result = (await response.json()) as { success?: boolean; error?: string }
         if (!response.ok || !result.success) {
-            const message = result.error || "Unable to create account"
+            const message = result.error ?? "Unable to create account"
             setState({ loading: false, error: message })
             return { success: false, error: message }
         }
@@ -42,62 +40,100 @@ export function useSignUp() {
         return { success: true, message: "Check your email for a verification link." }
     }, [])
 
-    return { signUp: signUpWithEmail, ...state }
+    return { signUp, ...state }
 }
 
 export function useSignIn() {
     const router = useRouter()
     const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-    const signInWithEmail = useCallback(async ({ email, password }: SignInParams) => {
+    const signIn = useCallback(async ({ email, password }: { email: string; password: string }) => {
         setState({ loading: true, error: null })
 
-        const result = await signIn("credentials", {
-            email,
-            password,
-            redirect: false,
-            callbackUrl: "/",
-        })
+        const supabase = getBrowserClient()
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
 
-        if (!result || result.error) {
-            const raw = result?.error ?? "Unknown"
-            // Map NextAuth internal error codes to human-readable messages
+        if (error) {
             const message =
-                raw === "CredentialsSignin" ? "Invalid email or password. Make sure your email is verified."
-                : raw === "CallbackRouteError" ? "Sign in failed due to a server error. Please try again."
-                : raw === "AccessDenied" ? "Access denied. Please contact support."
-                : raw
+                error.message.toLowerCase().includes("email not confirmed")
+                    ? "Email not verified. Check your inbox for a verification link."
+                    : error.message.toLowerCase().includes("invalid")
+                    ? "Invalid email or password."
+                    : error.message
             setState({ loading: false, error: message })
             return { success: false, error: message }
         }
 
         setState({ loading: false, error: null })
-        router.push(result.url || "/")
+        router.push("/")
         router.refresh()
         return { success: true }
     }, [router])
 
-    return { signIn: signInWithEmail, ...state }
+    return { signIn, ...state }
 }
 
 export function useSignOut() {
+    const router = useRouter()
     const [state, setState] = useState<AuthState>({ loading: false, error: null })
 
-    const signOutUser = useCallback(async () => {
+    const signOut = useCallback(async () => {
         setState({ loading: true, error: null })
-        await signOut({ callbackUrl: "/login" })
+        const supabase = getBrowserClient()
+        await supabase.auth.signOut()
         setState({ loading: false, error: null })
+        router.push("/login")
+        router.refresh()
         return { success: true }
-    }, [])
+    }, [router])
 
-    return { signOut: signOutUser, ...state }
+    return { signOut, ...state }
+}
+
+interface SupabaseUser {
+    id: string
+    email: string
+    name: string | null
+    image: string | null
 }
 
 export function useUser() {
-    const { data, status } = useSession()
-    return {
-        user: data?.user || null,
-        loading: status === "loading",
-        fetchUser: async () => undefined,
-    }
+    const [user, setUser] = useState<SupabaseUser | null>(null)
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        const supabase = getBrowserClient()
+
+        supabase.auth.getUser().then(({ data: { user: u } }) => {
+            if (u?.email) {
+                setUser({
+                    id: u.id,
+                    email: u.email,
+                    name: typeof u.user_metadata?.name === "string" ? u.user_metadata.name : u.email,
+                    image: typeof u.user_metadata?.avatar_url === "string" ? u.user_metadata.avatar_url : null,
+                })
+            } else {
+                setUser(null)
+            }
+            setLoading(false)
+        })
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            const u = session?.user
+            if (u?.email) {
+                setUser({
+                    id: u.id,
+                    email: u.email,
+                    name: typeof u.user_metadata?.name === "string" ? u.user_metadata.name : u.email,
+                    image: typeof u.user_metadata?.avatar_url === "string" ? u.user_metadata.avatar_url : null,
+                })
+            } else {
+                setUser(null)
+            }
+        })
+
+        return () => subscription.unsubscribe()
+    }, [])
+
+    return { user, loading }
 }

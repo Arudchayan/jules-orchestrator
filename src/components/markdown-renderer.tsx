@@ -1,29 +1,59 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import RemarkGfm from 'remark-gfm';
 import RemarkBreaks from 'remark-breaks';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
 import { Check, Copy } from '@/components/icons';
+import type { Prism as PrismType } from 'react-syntax-highlighter';
 
 interface MarkdownRendererProps {
     children: string;
     className?: string;
 }
 
-// Optimization: Define plugins outside component to ensure referential stability
 const REMARK_PLUGINS = [RemarkGfm, RemarkBreaks];
+
+type SyntaxHighlighterModule = {
+    Prism: typeof PrismType;
+    vscDarkPlus: Record<string, React.CSSProperties>;
+};
+
+let highlighterPromise: Promise<SyntaxHighlighterModule> | null = null;
+
+function loadHighlighter(): Promise<SyntaxHighlighterModule> {
+    if (!highlighterPromise) {
+        highlighterPromise = Promise.all([
+            import('react-syntax-highlighter'),
+            import('react-syntax-highlighter/dist/esm/styles/prism'),
+        ]).then(([syntaxMod, stylesMod]) => ({
+            Prism: syntaxMod.Prism,
+            vscDarkPlus: stylesMod.vscDarkPlus,
+        }));
+    }
+    return highlighterPromise;
+}
 
 const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
     const match = /language-(\w+)/.exec(className || '');
-    // Extract node to avoid passing it to DOM elements
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
     const [isCopied, setIsCopied] = useState(false);
+    const [highlighter, setHighlighter] = useState<SyntaxHighlighterModule | null>(null);
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        if (!inline && match) {
+            loadHighlighter().then((mod) => {
+                if (mountedRef.current) setHighlighter(mod);
+            });
+        }
+        return () => { mountedRef.current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleCopy = async () => {
         const textToCopy = String(children).replace(/\n$/, '');
@@ -36,33 +66,43 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
         }
     };
 
-    return !inline && match ? (
-        <div className="relative group rounded-lg overflow-hidden my-3 border border-border bg-card">
-            <button
-                onClick={handleCopy}
-                className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={isCopied ? "Copied" : "Copy code"}
-            >
-                {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-            </button>
-            <SyntaxHighlighter
-                {...rest}
-                style={vscDarkPlus}
-                language={match[1]}
-                PreTag="div"
-                customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
-            >
-                {String(children).replace(/\n$/, '')}
-            </SyntaxHighlighter>
-        </div>
-    ) : (
+    if (!inline && match) {
+        const { Prism: SyntaxHighlighter, vscDarkPlus } = highlighter ?? {};
+        return (
+            <div className="relative group rounded-lg overflow-hidden my-3 border border-border bg-card">
+                <button
+                    onClick={handleCopy}
+                    className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={isCopied ? "Copied" : "Copy code"}
+                >
+                    {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                </button>
+                {SyntaxHighlighter && vscDarkPlus ? (
+                    <SyntaxHighlighter
+                        {...rest}
+                        style={vscDarkPlus}
+                        language={match[1]}
+                        PreTag="div"
+                        customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
+                    >
+                        {String(children).replace(/\n$/, '')}
+                    </SyntaxHighlighter>
+                ) : (
+                    <pre className="p-4 overflow-x-auto">
+                        <code className="font-mono text-sm">{String(children).replace(/\n$/, '')}</code>
+                    </pre>
+                )}
+            </div>
+        );
+    }
+
+    return (
         <code className={cn("px-1.5 py-0.5 rounded bg-muted font-mono text-[0.9em]", className)} {...rest}>
             {children}
         </code>
     );
 };
 
-// Optimization: Define components map outside to prevent re-creation on every render
 const MARKDOWN_COMPONENTS: Components = {
     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
     a: ({ href, children }) => (
