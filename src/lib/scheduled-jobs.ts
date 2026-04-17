@@ -72,7 +72,7 @@ export const deleteScheduledJob = async (id: string) => {
     try {
         await prisma.scheduledJob.delete({ where: { id } });
         return true;
-    } catch (e) {
+    } catch (_e) {
         return false;
     }
 };
@@ -86,14 +86,12 @@ const shouldRunJob = (job: ScheduledJob, now: Date) => {
 
 export const runScheduledJobs = async () => {
     const now = new Date();
-    const runResults: ScheduledJob[] = [];
+    const updatePromises = [];
 
     // Retrieve all active jobs
     const jobs = await prisma.scheduledJob.findMany({
         where: { enabled: true }
     });
-
-    const updates = [];
 
     for (const job of jobs) {
         if (!shouldRunJob(job, now)) continue;
@@ -101,7 +99,7 @@ export const runScheduledJobs = async () => {
         const lastRun = now;
         const nextRun = computeNextRun(job.cron, now);
 
-        updates.push(
+        updatePromises.push(
             prisma.scheduledJob.update({
                 where: { id: job.id },
                 data: { lastRun, nextRun }
@@ -109,10 +107,9 @@ export const runScheduledJobs = async () => {
         );
     }
 
-    if (updates.length > 0) {
-        const results = await prisma.$transaction(updates);
-        runResults.push(...results);
-    }
+    const runResults: ScheduledJob[] = updatePromises.length > 0
+        ? await prisma.$transaction(updatePromises)
+        : [];
 
     return {
         ran: runResults,

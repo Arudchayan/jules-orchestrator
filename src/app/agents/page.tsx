@@ -20,7 +20,7 @@ import { type AgentGroup, useAppStore } from "@/lib/store"
 import { exportAgentGroup, duplicateAgentGroup, importAgentGroup } from "@/lib/data-management"
 
 export default function AgentGroupsPage() {
-  const { agentGroups, addAgentGroup, updateAgentGroup, removeAgentGroup } = useAppStore()
+  const { agentGroups, addAgentGroup, updateAgentGroup, removeAgentGroup, setAgentGroups } = useAppStore()
   const [selectedAgentGroupId, setSelectedAgentGroupId] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [agentGroupToDelete, setAgentGroupToDelete] = useState<string | null>(null)
@@ -128,6 +128,21 @@ export default function AgentGroupsPage() {
     fileInputRef.current?.click()
   }
 
+  const handleBulkExport = () => {
+    if (!agentGroups.length) return
+    const blob = new Blob([JSON.stringify(agentGroups, null, 2)], {
+      type: "application/json",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "agent-groups.json"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -135,8 +150,33 @@ export default function AgentGroupsPage() {
     try {
       const text = await file.text()
       const parsed = JSON.parse(text)
-      importAgentGroup(parsed)
-      toast.success("Agent Group imported successfully")
+
+      if (Array.isArray(parsed)) {
+        const validGroups = parsed
+          .filter(
+            (w) =>
+              typeof w === "object" &&
+              w !== null &&
+              typeof w.name === "string"
+          )
+          .map((group) => ({
+            ...group,
+            id: crypto.randomUUID(),
+            name: `${group.name} (Imported)`,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          })) as AgentGroup[]
+
+        if (validGroups.length > 0) {
+          setAgentGroups([...agentGroups, ...validGroups])
+          toast.success(`Imported ${validGroups.length} agent groups successfully`)
+        } else {
+          toast.error("No valid agent groups found in array.")
+        }
+      } else {
+        importAgentGroup(parsed)
+        toast.success("Agent Group imported successfully")
+      }
     } catch (error) {
       console.error(error)
       toast.error("Failed to read agent group file")
@@ -177,6 +217,10 @@ export default function AgentGroupsPage() {
             <Button size="icon" variant="ghost" onClick={handleImportClick} title="Import Agent Group">
               <Upload className="h-4 w-4" />
               <span className="sr-only">Import Agent Group</span>
+            </Button>
+            <Button size="icon" variant="ghost" onClick={handleBulkExport} title="Export Agent Groups" disabled={agentGroups.length === 0}>
+              <Download className="h-4 w-4" />
+              <span className="sr-only">Export Agent Groups</span>
             </Button>
             <Button size="sm" onClick={handleCreate}>
               <Plus className="mr-2 h-4 w-4" />
