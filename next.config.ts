@@ -1,4 +1,3 @@
-import path from "path";
 import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
 
@@ -7,8 +6,6 @@ const withBundleAnalyzer = bundleAnalyzer({
 });
 
 const nextConfig: NextConfig = {
-    outputFileTracingRoot: path.join(__dirname, "../../"),
-
     compress: true,
 
     eslint: {
