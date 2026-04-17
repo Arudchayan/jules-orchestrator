@@ -30,16 +30,19 @@ describe('sendAlert Performance Benchmark', () => {
     const channelCount = 50;
     const latency = 50; // 50ms simulated latency per email
 
+    const now = new Date();
     // Mock channels
     const channels = Array.from({ length: channelCount }, (_, i) => ({
       id: `channel-${i}`,
       type: 'email',
+      name: `Channel ${i}`,
       config: JSON.stringify({ alertsEnabled: true, toEmails: ['test@example.com'] }),
       isActive: true,
+      createdAt: now,
+      updatedAt: now,
     }));
 
-    // Fix: Use unknown cast to bypass type checking for mock return value
-    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(channels as unknown as []);
+    vi.mocked(prisma.notificationChannel.findMany).mockResolvedValue(channels);
 
     // Mock sendEmail with delay
     vi.mocked(transport.sendEmail).mockImplementation(async () => {

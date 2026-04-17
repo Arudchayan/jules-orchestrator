@@ -8,6 +8,7 @@ import { MobileNav } from "@/components/mobile-nav"
 import { GlobalDropzone } from "@/components/global-dropzone"
 import { JobRunner } from "@/components/job-runner"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { CommandMenu } from "@/components/command-menu"
 
 const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/update-password"]
 
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <CommandMenu />
       <GlobalDropzone />
       <SidebarProvider>
         <AppSidebar />

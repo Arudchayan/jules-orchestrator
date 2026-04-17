@@ -246,7 +246,11 @@ async function handleIssues(
   const results = [];
   const now = new Date();
 
-  // Process all events sequentially after bulk fetching
+  // Process all events in a single batch to avoid N+1 queries
+  const issuesToCreate: any[] = [];
+  const ignoredEventIds: string[] = [];
+  const processedEventIds: string[] = [];
+
   for (const { event, eventId, integrationId } of events) {
     void integrationId;
     const meta = event.metadata || {};
@@ -262,32 +266,47 @@ async function handleIssues(
     const watch = watchMap.get(projectId);
 
     if (!watch) {
-      await prisma.integrationEvent.update({
-        where: { id: eventId },
-        data: { status: "ignored", processedAt: now },
-      });
+      ignoredEventIds.push(eventId);
       results.push({ message: "No matching issue watch found", eventId });
       continue;
     }
 
     // Track the issue
-    await prisma.trackedIssue.create({
-      data: {
-        watchId: watch.id,
-        externalId: String(issue.id),
-        title: issue.title || "",
-        body: issue.body || null,
-        labels: JSON.stringify(issue.labels?.map((l) => l.name) || []),
-        status: "open",
-      },
+    issuesToCreate.push({
+      watchId: watch.id,
+      externalId: String(issue.id),
+      title: issue.title || "",
+      body: issue.body || null,
+      labels: JSON.stringify(issue.labels?.map((l) => l.name) || []),
+      status: "open",
     });
 
-    await prisma.integrationEvent.update({
-      where: { id: eventId },
-      data: { status: "processed", processedAt: now },
-    });
-
+    processedEventIds.push(eventId);
     results.push({ success: true, eventId });
+  }
+
+  const transactions = [];
+
+  if (issuesToCreate.length > 0) {
+    transactions.push(prisma.trackedIssue.createMany({ data: issuesToCreate }));
+  }
+
+  if (ignoredEventIds.length > 0) {
+    transactions.push(prisma.integrationEvent.updateMany({
+      where: { id: { in: ignoredEventIds } },
+      data: { status: "ignored", processedAt: now },
+    }));
+  }
+
+  if (processedEventIds.length > 0) {
+    transactions.push(prisma.integrationEvent.updateMany({
+      where: { id: { in: processedEventIds } },
+      data: { status: "processed", processedAt: now },
+    }));
+  }
+
+  if (transactions.length > 0) {
+    await prisma.$transaction(transactions);
   }
 
   return NextResponse.json({ results });
