@@ -204,8 +204,8 @@ export default function SchedulerPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-xs text-muted-foreground">
-                  Last run: {job.runHistory.length > 0 
-                    ? format(new Date(job.runHistory[0].timestamp), "PPP p")
+                  Last run: {(job.runHistory ?? []).length > 0 
+                    ? format(new Date((job.runHistory ?? [])[0].timestamp), "PPP p")
                     : "Never"}
                 </div>
               </CardContent>
@@ -299,32 +299,27 @@ export default function SchedulerPage() {
             ) : (
               <div className="space-y-4 pr-4">
                 {selectedJobHistory.map((run, i) => (
-                  <div key={i} className="flex items-start gap-4 rounded-lg border p-3">
-                    {run.success ? (
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 text-primary" />
-                    ) : (
-                      <AlertCircle className="mt-0.5 h-5 w-5 text-destructive" />
-                    )}
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold">
-                          {run.success ? "Success" : "Failed"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(run.timestamp), "PPP p")}
-                        </span>
-                      </div>
-                      {!run.success && (
-                        <p className="text-xs text-destructive">{run.error}</p>
-                      )}
-                      {run.result && (
-                        <pre className="mt-2 rounded bg-muted p-2 text-[10px]">
-                          {JSON.stringify(run.result, null, 2)}
-                        </pre>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                   <div key={i} className="flex items-start gap-4 rounded-lg border p-3">
+                     {run.status === "success" ? (
+                       <CheckCircle2 className="mt-0.5 h-5 w-5 text-primary" />
+                     ) : (
+                       <AlertCircle className="mt-0.5 h-5 w-5 text-destructive" />
+                     )}
+                     <div className="flex-1 space-y-1">
+                       <div className="flex items-center justify-between">
+                         <span className="text-sm font-semibold">
+                           {run.status === "success" ? "Success" : "Failed"}
+                         </span>
+                         <span className="text-xs text-muted-foreground">
+                           {format(new Date(run.timestamp), "PPP p")}
+                         </span>
+                       </div>
+                       {run.status === "failure" && (
+                         <p className="text-xs text-destructive">{run.message}</p>
+                       )}
+                     </div>
+                   </div>
+                 ))}
               </div>
             )}
           </ScrollArea>

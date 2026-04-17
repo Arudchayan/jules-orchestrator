@@ -5,7 +5,6 @@ import {
     type Edge,
     addEdge,
     type Connection,
-    MarkerType,
     applyNodeChanges,
     applyEdgeChanges,
     type NodeChange,
@@ -113,7 +112,7 @@ export default function WorkflowEditorPage() {
         (params: Connection) => {
             setEdges((eds) => {
                 const newEdges = addEdge(
-                    { ...params, type: "smoothstep", markerEnd: { type: MarkerType.ArrowClosed } },
+                    { ...params, type: "smoothstep", markerEnd: { type: "arrowclosed" as const } },
                     eds,
                 );
                 takeSnapshot(nodes, newEdges);
