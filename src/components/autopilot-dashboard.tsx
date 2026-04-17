@@ -106,6 +106,7 @@ export function AutopilotDashboard() {
         <AutopilotActivityTabs
           queue={queue}
           history={history}
+          isActive={isActive}
           onRemoveTask={removeTask}
           onMoveTask={moveTask}
           onClearQueue={clearQueue}

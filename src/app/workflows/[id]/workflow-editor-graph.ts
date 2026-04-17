@@ -1,4 +1,4 @@
-import { MarkerType, type Edge, type Node as FlowNode } from "@xyflow/react";
+import type { Edge, Node as FlowNode } from "@xyflow/react";
 import type { Workflow } from "@/lib/store";
 import { WORKFLOW_START_NODE_ID } from "./workflow-editor-constants";
 import { WORKFLOW_START_NODE_STYLE, WORKFLOW_STEP_NODE_STYLE } from "./workflow-editor-node-styles";
@@ -33,7 +33,7 @@ export function buildInitialNodesAndEdges(workflow: Workflow): { nodes: FlowNode
                 source: step.id,
                 target: step.nextStepId,
                 type: "smoothstep",
-                markerEnd: { type: MarkerType.ArrowClosed },
+                markerEnd: { type: "arrowclosed" as const },
             });
         }
         if (step.conditionTrueStepId) {
@@ -43,7 +43,7 @@ export function buildInitialNodesAndEdges(workflow: Workflow): { nodes: FlowNode
                 target: step.conditionTrueStepId,
                 label: "True",
                 type: "smoothstep",
-                markerEnd: { type: MarkerType.ArrowClosed },
+                markerEnd: { type: "arrowclosed" as const },
                 style: { stroke: "hsl(var(--primary))" },
             });
         }
@@ -54,7 +54,7 @@ export function buildInitialNodesAndEdges(workflow: Workflow): { nodes: FlowNode
                 target: step.conditionFalseStepId,
                 label: "False",
                 type: "smoothstep",
-                markerEnd: { type: MarkerType.ArrowClosed },
+                markerEnd: { type: "arrowclosed" as const },
                 style: { stroke: "hsl(var(--destructive))" },
             });
         }

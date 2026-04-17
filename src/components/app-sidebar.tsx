@@ -11,7 +11,7 @@ import {
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
-import { useSession } from "next-auth/react"
+import { useUser } from "@/lib/supabase/auth-hooks"
 import {
   Sidebar,
   SidebarContent,
@@ -102,11 +102,11 @@ function filterNavForFeatures(
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: session } = useSession()
+  const { user } = useUser()
   const userData = {
-    name: session?.user?.name ?? session?.user?.email ?? "Account",
-    email: session?.user?.email ?? "",
-    avatar: session?.user?.image ?? "",
+    name: user?.name ?? user?.email ?? "Account",
+    email: user?.email ?? "",
+    avatar: user?.image ?? "",
   }
 
   const disabled = React.useMemo(() => getDisabledFeatures(), [])
