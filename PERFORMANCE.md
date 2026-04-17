@@ -57,3 +57,28 @@
 - **Batch Master Records:** Instruct developers to avoid `await prisma.*.update` for aggregate master records inside iterative processing loops.
 - **Prisma Aggregation Loop:** Instruct developers to use a single `for` loop when calculating totals and extracting specific status counts from Prisma `groupBy` results in one pass.
 - **Extract Inline Finds:** Instruct developers to always extract inline `Array.prototype.find` operations from JSX render bodies into `useMemo` hooks, and pre-compute relational maps when doing ID-based resolution across arrays.
+
+## Database Optimization (GitHub Webhook N+1 Queries)
+### Baseline Metrics
+- Prior to the changes, iterating over issues to process a webhook payload in `src/app/api/integrations/github/webhook/route.ts` executed two sequential `await prisma` calls (`create` and `update`) for every single event.
+- A simulation benchmark of mapping 1,000 events to database operations measured:
+  - Baseline (Sequential awaiting): ~2,000 distinct database operations executed sequentially.
+  - Optimized (Batched arrays with transactions): 2 operations (one `createMany` and one `updateMany`).
+
+### Identified Bottlenecks
+- **Backend Issues: N+1 Database Queries:** Using `await prisma.*.create` and `await prisma.*.update` inside a `for...of` loop sequentially queries the database, adding round-trip latency overhead and unnecessarily exhausting connection pool bandwidth for batch webhook operations.
+
+### Optimizations Applied
+- **Root Cause:** Sequential un-awaited transactions executed within an iterative loop.
+- **Fix Implemented:** Re-architected the `handleIssues` loop to aggregate operations into `issuesToCreate`, `ignoredEventIds`, and `processedEventIds` arrays. After the loop completes, the batch arrays are committed using `prisma.*.createMany` and `prisma.*.updateMany` inside a single atomic `prisma.$transaction([])`.
+- **Architectural Impact:** High runtime performance improvement and resilience against connection starvation during webhook floods.
+- **Risk Level:** Low risk. Replaces non-atomic sequential commits with a reliable, atomic batched transaction.
+
+### Measured Improvements
+- Benchmark tests verified a reduction of operations from 2*N to 1-3 distinct transactions regardless of payload size.
+
+### Tradeoffs Introduced
+- Slightly higher memory utilization since payloads are retained in JavaScript arrays momentarily while building the transactions.
+
+## Guardrails
+- **Batch Database Writes:** Instruct developers to avoid sequential `await prisma.*.create` or `update` loops. Always accumulate the data in memory arrays and execute them using `createMany` or `updateMany` inside `prisma.$transaction` for optimal throughput.
