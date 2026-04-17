@@ -8,6 +8,32 @@ import { logger } from "@/lib/logger";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import crypto from "crypto";
 
+
+// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods
+const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
+const CACHE_TTL = 60000 * 5; // 5 minutes
+const MAX_CACHE_SIZE = 1000;
+
+function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
+  const cached = configCache.get(integration.id);
+  const now = Date.now();
+  const integrationUpdatedAt = integration.updatedAt.getTime();
+
+  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
+    return cached.config as T;
+  }
+
+  const decrypted = decryptConfig<T>(integration.config);
+
+  if (configCache.size >= MAX_CACHE_SIZE) {
+    // Simple eviction to prevent memory leaks in unbounded Maps
+    configCache.clear();
+  }
+
+  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
+  return decrypted;
+}
+
 // POST /api/integrations/vercel/webhook
 async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:vercel:${getClientIp(request)}`, RATE_LIMITS.webhook);
@@ -33,7 +59,7 @@ async function POST_HANDLER(request: NextRequest) {
     let matchedIntegration = null;
 
     for (const integration of integrations) {
-      const config = decryptConfig<{ webhookSecret?: string }>(integration.config);
+      const config = getCachedConfig<{ webhookSecret?: string }>(integration);
       const secret = config.webhookSecret;
 
       if (secret && signature && vercelHandler.verifySignature(payload, signature, secret)) {

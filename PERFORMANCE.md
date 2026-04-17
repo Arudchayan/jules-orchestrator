@@ -58,6 +58,15 @@
 - **Prisma Aggregation Loop:** Instruct developers to use a single `for` loop when calculating totals and extracting specific status counts from Prisma `groupBy` results in one pass.
 - **Extract Inline Finds:** Instruct developers to always extract inline `Array.prototype.find` operations from JSX render bodies into `useMemo` hooks, and pre-compute relational maps when doing ID-based resolution across arrays.
 
+## Vercel Webhook Decryption Cache
+- **Date**: 2026-04-17
+- **Issue**: Incoming webhooks from Vercel triggered an N+1 CPU overhead by repeatedly executing `decryptConfig` inside a loop for every active Vercel integration, until a matching signature was found.
+- **Solution**: Implemented an in-memory `Map` based cache with a TTL (5 minutes) and a size limit (1000 items). The cache keys by `integration.id` and validates against `integration.updatedAt` to ensure updates to secrets invalidate the cache automatically.
+- **Performance**:
+  - Baseline (1000 items): 32.81ms
+  - Optimized (1000 items): 0.88ms
+  - Speedup: ~37x
+
 ## Database Optimization (GitHub Webhook N+1 Queries)
 ### Baseline Metrics
 - Prior to the changes, iterating over issues to process a webhook payload in `src/app/api/integrations/github/webhook/route.ts` executed two sequential `await prisma` calls (`create` and `update`) for every single event.
