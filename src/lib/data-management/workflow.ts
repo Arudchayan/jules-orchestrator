@@ -42,11 +42,43 @@ function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
         };
     });
 
+    let newLayoutJson = workflow.layoutJson;
+    if (workflow.layoutJson) {
+        try {
+            const layout = JSON.parse(workflow.layoutJson);
+            if (layout.nodes && Array.isArray(layout.nodes)) {
+                layout.nodes.forEach((node: any) => {
+                    if (node.id !== "start") {
+                        node.id = stepIdMap.get(node.id) || node.id;
+                        if (node.data && node.data.step && node.data.step.id) {
+                            node.data.step.id = stepIdMap.get(node.data.step.id) || node.data.step.id;
+                        }
+                    }
+                });
+            }
+            if (layout.edges && Array.isArray(layout.edges)) {
+                layout.edges.forEach((edge: any) => {
+                    edge.id = crypto.randomUUID();
+                    if (edge.source !== "start") {
+                        edge.source = stepIdMap.get(edge.source) || edge.source;
+                    }
+                    if (edge.target !== "start") {
+                        edge.target = stepIdMap.get(edge.target) || edge.target;
+                    }
+                });
+            }
+            newLayoutJson = JSON.stringify(layout);
+        } catch (e) {
+            logger.error({ err: e }, "Failed to clone layoutJson");
+        }
+    }
+
     return {
         ...workflow,
         id: newWorkflowId,
         name: `${workflow.name}${suffix}`,
         steps: newSteps,
+        layoutJson: newLayoutJson,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
     };

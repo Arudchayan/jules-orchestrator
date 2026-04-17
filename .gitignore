@@ -52,3 +52,4 @@ prisma/dev.db-journal
 # local tooling outputs
 /output/
 .tmp-nextjs-source/
+.env*.local
