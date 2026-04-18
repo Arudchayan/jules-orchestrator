@@ -12,17 +12,8 @@ const PRIMARY_ROUTES = [
   "/sessions",
   "/sessions/new",
   "/workflows",
-  "/scheduler",
   "/settings",
-  "/templates",
   "/integrations",
-  "/activity",
-  "/audit",
-  "/search",
-  "/runbooks",
-  "/skills",
-  "/health",
-  "/analytics",
 ] as const;
 
 test.describe("User flows + web vitals (desktop)", () => {

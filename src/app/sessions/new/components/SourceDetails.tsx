@@ -1,7 +1,5 @@
 "use client"
 
-import Link from "next/link"
-
 interface SourceDetailsProps {
   selectedSourceObj: any
   sourceLoading: boolean
@@ -30,12 +28,7 @@ export function SourceDetails({
             {sourceLoading ? "Loading repository data..." : "Fetched from Jules"}
           </p>
         </div>
-        <Link
-          href={`/sources/${selectedSourceId}`}
-          className="text-xs text-primary hover:underline"
-        >
-          View full details
-        </Link>
+        <span className="text-xs text-muted-foreground">ID: {selectedSourceId}</span>
       </div>
       <div className="grid gap-3 rounded-lg border bg-muted/20 p-4 text-sm">
         <div className="flex items-center justify-between">

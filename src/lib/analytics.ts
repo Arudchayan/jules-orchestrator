@@ -1,5 +1,3 @@
-import prisma from "@/lib/db";
-
 export interface SessionSummary {
   id: string;
   state: string;
@@ -220,6 +218,7 @@ export function calculateSessionMetrics(
 }
 
 export async function getAnalyticsOverview(days: number): Promise<AnalyticsResult> {
+  const { default: prisma } = await import("@/lib/db");
   const since = new Date();
   since.setDate(since.getDate() - days);
 

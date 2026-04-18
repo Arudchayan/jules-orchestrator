@@ -2,8 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { GET } from "./route";
 import { NextRequest } from "next/server";
 import * as rateLimit from "@/lib/rate-limit";
-import * as auth from "@/auth";
+import { auth } from "@/auth";
 import prisma from "@/lib/db";
+
+const envMock = {
+  NODE_ENV: "test" as const,
+  E2E_BYPASS_AUTH: undefined as string | undefined,
+};
+vi.mock("@/env", () => ({
+  get env() {
+    return envMock;
+  },
+}));
 
 // Mock dependencies
 vi.mock("@/lib/db", () => ({
@@ -34,6 +44,7 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => {
 describe("Integrations API Security", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    envMock.E2E_BYPASS_AUTH = undefined;
     vi.mocked(prisma.integration.findMany).mockResolvedValue([] as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       id: "user-123",
@@ -44,10 +55,10 @@ describe("Integrations API Security", () => {
 
   it("should verify user-based rate limiting is applied", async () => {
     // Mock authenticated session
-    vi.mocked(auth.auth).mockResolvedValue({
+    vi.mocked(auth).mockResolvedValue({
       user: { email: "test@example.com", id: "session-subject" },
       expires: "2025-01-01",
-    });
+    } as never);
 
     const req = new NextRequest("http://localhost/api/integrations");
 
@@ -76,10 +87,10 @@ describe("Integrations API Security", () => {
     } as never);
 
     // Mock authenticated session
-    vi.mocked(auth.auth).mockResolvedValue({
+    vi.mocked(auth).mockResolvedValue({
       user: { email: "spammer@example.com", id: "session-subject" },
       expires: "2025-01-01",
-    });
+    } as never);
 
     // Mock checkRateLimit to fail for this user
     vi.mocked(rateLimit.checkRateLimit).mockImplementation((identifier) => {

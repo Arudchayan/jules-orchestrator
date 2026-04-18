@@ -1,6 +1,5 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
 import {
   AlertCircle,
   CheckCircle2,
@@ -30,17 +29,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  DASHBOARD_REFETCH_MS_ACTIVE,
-  DASHBOARD_REFETCH_MS_IDLE,
-  DEFAULT_LOCALE,
-  JULES_ACTIVE_SESSION_STATES,
-} from "@/lib/constants"
+import { DEFAULT_LOCALE, JULES_ACTIVE_SESSION_STATES } from "@/lib/constants"
+import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
-import { fetchSessionsForDashboardChart } from "@/lib/fetch-sessions-for-dashboard-chart"
 import { buildSessionChartData } from "@/lib/session-charts"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AutopilotDashboard } from "@/components/autopilot-dashboard"
 
 const SessionsOverTimeChart = dynamic(
   () => import("@/components/dashboard-charts-client").then((mod) => mod.SessionsOverTimeChart),
@@ -112,6 +104,7 @@ function NoApiKeyState() {
 function DashboardContent() {
     const client = getJulesClient()
     const router = useRouter()
+    const catalogQuery = useJulesSessionsCatalog(client)
     const dateFormatter = useMemo(
       () =>
         new Intl.DateTimeFormat(
@@ -125,20 +118,7 @@ function DashboardContent() {
         ),
       [],
     )
-    const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ["sessions", "dashboard"],
-        queryFn: () =>
-          client
-            ? fetchSessionsForDashboardChart(client).then((sessions) => ({ sessions }))
-            : Promise.resolve({ sessions: [] }),
-        enabled: !!client,
-        refetchInterval: (query) => {
-          const list = query.state.data?.sessions ?? []
-          const hasActive = list.some((s) => JULES_ACTIVE_SESSION_STATES.has(s.state))
-          return hasActive ? DASHBOARD_REFETCH_MS_ACTIVE : DASHBOARD_REFETCH_MS_IDLE
-        },
-        refetchIntervalInBackground: false,
-    })
+    const { data, isLoading, isError, error, refetch } = catalogQuery
 
     const sessions = useMemo(() => data?.sessions || [], [data?.sessions])
     const errorMessage = error instanceof Error ? error.message : "Unknown error"
@@ -177,8 +157,10 @@ function DashboardContent() {
         prevSessionsRef.current = newSessionMap
     }, [data?.sessions, router])
 
-    // Optimization: Calculate stats and chart data in one pass inside buildSessionChartData
-    const sessionChartData = useMemo(() => buildSessionChartData(sessions), [sessions])
+    const sessionChartData = useMemo(
+        () => buildSessionChartData([...sessions]),
+        [sessions],
+    )
     const { activeCount, completedCount, failedCount, prsCreatedCount } = sessionChartData.summary
 
     return (
@@ -196,7 +178,9 @@ function DashboardContent() {
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
                 <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
-                    <p className="text-sm text-muted-foreground">Live totals; charts below.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Session totals match the Sessions page — same catalog fetch. Trend charts use the last 7 days.
+                    </p>
 
                     <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <MetricCard
@@ -355,18 +339,7 @@ export default function DashboardPage() {
         </Button>
       </PageHeader>
 
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid h-11 w-full max-w-md grid-cols-2 rounded-full border border-border/70 bg-card/75 p-1 shadow-token-sm">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="autopilot">Autopilot</TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview">
-            <DashboardContent />
-        </TabsContent>
-        <TabsContent value="autopilot">
-            <AutopilotDashboard />
-        </TabsContent>
-      </Tabs>
+      <DashboardContent />
     </div>
   )
 }

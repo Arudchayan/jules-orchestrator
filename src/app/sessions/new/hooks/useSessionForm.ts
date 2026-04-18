@@ -1,10 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { useAppStore } from "@/lib/store"
+import type { Template } from "@/lib/store/types"
 
 export function useSessionForm() {
-  const { templates } = useAppStore()
+  const templates: Template[] = []
   const [prompt, setPrompt] = useState("")
   const [title, setTitle] = useState("")
   const [sourceFilter, setSourceFilter] = useState("")

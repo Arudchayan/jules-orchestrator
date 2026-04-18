@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PAGES = ["/", "/settings", "/templates", "/workflows", "/scheduler"] as const;
+const PAGES = ["/", "/settings", "/workflows", "/integrations", "/sessions"] as const;
 
 for (const path of PAGES) {
   test(`a11y: ${path} has no serious/critical violations (chromium only)`, async ({
