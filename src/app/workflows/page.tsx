@@ -393,7 +393,14 @@ export default function WorkflowsPage() {
   const runningWorkflowCount = Object.values(runStatuses).filter(
     (status) => status.state === "running",
   ).length
-  const automatedWorkflowCount = workflows.filter((workflow) => workflow.steps.length > 0).length
+
+  const automatedWorkflowCount = useMemo(() => {
+    let count = 0;
+    for (const workflow of workflows) {
+      if (workflow.steps.length > 0) count++;
+    }
+    return count;
+  }, [workflows]);
 
   const handleConfirmDelete = () => {
     if (deletingWorkflowId) {

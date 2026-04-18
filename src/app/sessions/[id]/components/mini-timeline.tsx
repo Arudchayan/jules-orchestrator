@@ -47,17 +47,19 @@ interface MiniTimelineProps {
 }
 
 export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
-  const events = useMemo(() => {
+  const { events, counts } = useMemo(() => {
     const collected: TimelineEvent[] = [];
-    activities.forEach((activity) => {
+    const collectedCounts = { diff: 0, terminal: 0, media: 0 };
+    for (const activity of activities) {
       const artifacts = activity.artifacts ?? [];
-      artifacts.forEach((artifact) => {
+      for (const artifact of artifacts) {
         if (artifact.changeSet) {
           collected.push({
             activityId: activity.id,
             type: "diff",
             time: activity.createTime,
           });
+          collectedCounts.diff++;
         }
         if (artifact.bashOutput) {
           collected.push({
@@ -65,6 +67,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             type: "terminal",
             time: activity.createTime,
           });
+          collectedCounts.terminal++;
         }
         if (artifact.media) {
           collected.push({
@@ -72,12 +75,14 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             type: "media",
             time: activity.createTime,
           });
+          collectedCounts.media++;
         }
-      });
-    });
-    return collected.sort(
+      }
+    }
+    const sorted = collected.sort(
       (a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0)
     );
+    return { events: sorted, counts: collectedCounts };
   }, [activities]);
 
   if (events.length === 0) return null;
@@ -95,13 +100,11 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{events.filter((event) => event.type === "diff").length} diffs</span>
+            <span>{counts.diff} diffs</span>
             <span>•</span>
-            <span>
-              {events.filter((event) => event.type === "terminal").length} terminals
-            </span>
+            <span>{counts.terminal} terminals</span>
             <span>•</span>
-            <span>{events.filter((event) => event.type === "media").length} media</span>
+            <span>{counts.media} media</span>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
