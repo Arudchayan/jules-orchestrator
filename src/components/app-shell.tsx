@@ -6,7 +6,6 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { AppHeader } from "@/components/app-header"
 import { MobileNav } from "@/components/mobile-nav"
 import { GlobalDropzone } from "@/components/global-dropzone"
-import { JobRunner } from "@/components/job-runner"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { CommandMenu } from "@/components/command-menu"
 
@@ -33,7 +32,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <AppHeader />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-4 md:gap-6 md:px-5 md:pb-6 md:pt-5 lg:px-7 lg:pt-6">
-            <JobRunner />
             <ErrorBoundary>
               <div className="mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
             </ErrorBoundary>

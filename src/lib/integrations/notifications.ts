@@ -113,72 +113,59 @@ class NotificationService {
       logger.error({ err: error }, "Failed to log pending notification:");
     }
 
-    // Process sends in the background without blocking
-    const backgroundSend = async () => {
-      const results: Array<{ channel: string; success: boolean; error?: string; retries?: number }> = [];
+    const results: Array<{ channel: string; success: boolean; error?: string; retries?: number }> = [];
 
-      const promises = targetChannels.map(async (channel) => {
-        let retries = 0;
-        try {
-          await withRetry(async () => {
-            retries++;
-            switch (channel.type) {
-              case "slack":
-                await this.sendSlack(channel, notification);
-                break;
-              case "discord":
-                await this.sendDiscord(channel, notification);
-                break;
-              case "email":
-                await this.sendEmail(channel, notification);
-                break;
-              case "teams":
-                await this.sendTeams(channel, notification);
-                break;
-              case "webhook":
-                await this.sendWebhook(channel, notification);
-                break;
-            }
-          });
-          return { channel: channel.type, success: true, retries: retries - 1 };
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : "Unknown error";
-          return { channel: channel.type, success: false, error: errorMessage, retries: retries - 1 };
-        }
-      });
-
-      results.push(...(await Promise.all(promises)));
-
-      if (notificationRecord) {
-        try {
-          await prisma.notification.update({
-            where: { id: notificationRecord.id },
-            data: {
-              status: results.every((r) => r.success) ? "sent" : "failed",
-              sentAt: new Date(),
-              error: results
-                .filter((r) => !r.success)
-                .map((r) => `${r.channel}: ${r.error} (retries: ${r.retries})`)
-                .join("; ") || null,
-            },
-          });
-        } catch (error) {
-          logger.error({ err: error }, "Failed to update notification status:");
-        }
+    const promises = targetChannels.map(async (channel) => {
+      let retries = 0;
+      try {
+        await withRetry(async () => {
+          retries++;
+          switch (channel.type) {
+            case "slack":
+              await this.sendSlack(channel, notification);
+              break;
+            case "discord":
+              await this.sendDiscord(channel, notification);
+              break;
+            case "email":
+              await this.sendEmail(channel, notification);
+              break;
+            case "teams":
+              await this.sendTeams(channel, notification);
+              break;
+            case "webhook":
+              await this.sendWebhook(channel, notification);
+              break;
+          }
+        });
+        return { channel: channel.type, success: true, retries: retries - 1 };
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        return { channel: channel.type, success: false, error: errorMessage, retries: retries - 1 };
       }
-    };
-
-    // Execute in the background
-    backgroundSend().catch((error) => {
-      logger.error({ err: error }, "Background notification failed:");
     });
 
-    // Return pending results immediately
-    return targetChannels.map((channel) => ({
-      channel: channel.type,
-      success: true, // Optimistically true
-      retries: 0,
-    }));
+    results.push(...(await Promise.all(promises)));
+
+    if (notificationRecord) {
+      try {
+        await prisma.notification.update({
+          where: { id: notificationRecord.id },
+          data: {
+            status: results.every((r) => r.success) ? "sent" : "failed",
+            sentAt: new Date(),
+            error: results
+              .filter((r) => !r.success)
+              .map((r) => `${r.channel}: ${r.error} (retries: ${r.retries})`)
+              .join("; ") || null,
+          },
+        });
+      } catch (error) {
+        logger.error({ err: error }, "Failed to update notification status:");
+      }
+    }
+
+    return results;
   }
 
   private async sendSlack(channel: NotificationChannel, notification: NotificationPayload) {

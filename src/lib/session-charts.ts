@@ -42,16 +42,20 @@ type SessionStatusPoint = {
   color: string;
 };
 
+/** Headline counts: every session in the loaded catalog (same rules as Sessions toolbar). */
+export type JulesCatalogSummary = {
+  activeCount: number;
+  completedCount: number;
+  failedCount: number;
+  awaitingReviewCount: number;
+  prsCreatedCount: number;
+};
+
 type SessionChartData = {
   overTime: SessionsOverTimePoint[];
   statusDistribution: SessionStatusPoint[];
   hasOverTimeData: boolean;
-  summary: {
-    activeCount: number;
-    completedCount: number;
-    failedCount: number;
-    prsCreatedCount: number;
-  };
+  summary: JulesCatalogSummary;
 };
 
 type MutableBucket = {
@@ -61,6 +65,47 @@ type MutableBucket = {
   completed: number;
   failed: number;
 };
+
+type MutableCatalogSummary = {
+  activeCount: number;
+  completedCount: number;
+  failedCount: number;
+  awaitingReviewCount: number;
+  prsCreatedCount: number;
+};
+
+function sessionHasPullRequest(session: Session): boolean {
+  return Boolean(session.outputs?.[0]?.pullRequest);
+}
+
+/** Shared rules for Overview metric cards and Sessions toolbar (full loaded list, not chart window). */
+function bumpCatalogSummary(session: Session, into: MutableCatalogSummary) {
+  if (ACTIVE_STATES.has(session.state)) into.activeCount++;
+  if (session.state === "AWAITING_PLAN_APPROVAL" || session.state === "AWAITING_USER_FEEDBACK") {
+    into.awaitingReviewCount++;
+  }
+  if (session.state === "COMPLETED") into.completedCount++;
+  if (session.state === "FAILED") into.failedCount++;
+  if (sessionHasPullRequest(session)) into.prsCreatedCount++;
+}
+
+/**
+ * Headline session counts for a loaded Jules session list.
+ * Uses the same rules as {@link buildSessionChartData} summary (single source of truth via shared bumpers).
+ */
+export function summarizeJulesSessionsForCatalog(sessions: Session[]): JulesCatalogSummary {
+  const summary: MutableCatalogSummary = {
+    activeCount: 0,
+    completedCount: 0,
+    failedCount: 0,
+    awaitingReviewCount: 0,
+    prsCreatedCount: 0,
+  };
+  for (const session of sessions) {
+    bumpCatalogSummary(session, summary);
+  }
+  return summary;
+}
 
 /**
  * Seven local-calendar days: from six days before "today" at local midnight through
@@ -102,19 +147,24 @@ export function buildSessionChartData(
     getSessionChartWindowBounds(now);
 
   const buckets = bucketsTemplate.map((b) => ({ ...b }));
-  const statusCounts: Record<string, number> = {};
-  let prsCreatedCount = 0;
+  const windowStatusCounts: Record<string, number> = {};
 
-  const windowSessions = sessions.filter(
-    (s) => s.createTime >= windowStartIso && s.createTime < windowEndExclusiveIso
-  );
+  const summary: MutableCatalogSummary = {
+    activeCount: 0,
+    completedCount: 0,
+    failedCount: 0,
+    awaitingReviewCount: 0,
+    prsCreatedCount: 0,
+  };
 
-  windowSessions.forEach((session) => {
-    statusCounts[session.state] = (statusCounts[session.state] || 0) + 1;
+  for (const session of sessions) {
+    bumpCatalogSummary(session, summary);
 
-    if (session.outputs?.[0]?.pullRequest) {
-      prsCreatedCount++;
-    }
+    const inWindow =
+      session.createTime >= windowStartIso && session.createTime < windowEndExclusiveIso;
+    if (!inWindow) continue;
+
+    windowStatusCounts[session.state] = (windowStatusCounts[session.state] || 0) + 1;
 
     for (let i = 6; i >= 0; i--) {
       if (session.createTime >= buckets[i].start) {
@@ -124,25 +174,16 @@ export function buildSessionChartData(
         break;
       }
     }
-  });
+  }
 
-  // Calculate summary stats after loop
-  const completedCount = statusCounts["COMPLETED"] || 0;
-  const failedCount = statusCounts["FAILED"] || 0;
-  let activeCount = 0;
-  ACTIVE_STATES.forEach((state) => {
-    activeCount += statusCounts[state] || 0;
-  });
-
-  // Optimization: Direct mapping from pre-filled buckets array
-  const overTime = buckets.map(bucket => ({
+  const overTime = buckets.map((bucket) => ({
     date: bucket.dateLabel,
     sessions: bucket.sessions,
     completed: bucket.completed,
-    failed: bucket.failed
+    failed: bucket.failed,
   }));
 
-  const statusDistribution = Object.entries(statusCounts)
+  const statusDistribution = Object.entries(windowStatusCounts)
     .map(([status, count]) => ({
       status,
       name: STATUS_LABELS[status] || status,
@@ -157,11 +198,6 @@ export function buildSessionChartData(
     overTime,
     statusDistribution,
     hasOverTimeData,
-    summary: {
-      activeCount,
-      completedCount,
-      failedCount,
-      prsCreatedCount,
-    },
+    summary,
   };
 }

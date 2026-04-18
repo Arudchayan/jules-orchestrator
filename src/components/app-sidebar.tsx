@@ -1,13 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  Bot,
-  LifeBuoy,
-  Settings2,
-  SquareTerminal,
-  Workflow,
-} from "lucide-react"
+import { Bot, Settings2, SquareTerminal, Workflow } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -40,48 +34,23 @@ const navSections: NavSection[] = [
     title: "Dashboard",
     url: "/",
     icon: SquareTerminal,
-    items: [
-      { title: "Overview", url: "/" },
-      { title: "Live Activity", url: "/activity", feature: "activity" },
-      { title: "Analytics", url: "/analytics", feature: "analytics" },
-      { title: "System Health", url: "/health", feature: "health" },
-    ],
+    items: [{ title: "Overview", url: "/" }],
   },
   {
-    title: "Delivery",
+    title: "Jules",
     url: "/sessions",
     icon: Workflow,
     items: [
       { title: "Sessions", url: "/sessions", feature: "sessions" },
       { title: "Running", url: "/sessions?status=running", feature: "sessions" },
       { title: "Workflows", url: "/workflows", feature: "workflows" },
-      { title: "Runbooks", url: "/runbooks", feature: "runbooks" },
-      { title: "Scheduler", url: "/scheduler", feature: "scheduler" },
     ],
   },
   {
-    title: "Operations",
-    url: "/incidents",
-    icon: LifeBuoy,
-    items: [
-      { title: "Incidents", url: "/incidents", feature: "incidents" },
-      { title: "Audit Log", url: "/audit", feature: "audit" },
-      { title: "Search", url: "/search", feature: "search" },
-      { title: "Templates", url: "/templates", feature: "templates" },
-    ],
-  },
-  {
-    title: "Configuration",
-    url: "/settings",
+    title: "Automation",
+    url: "/integrations",
     icon: Settings2,
-    items: [
-      { title: "Integrations", url: "/integrations", feature: "integrations" },
-      { title: "Alerts", url: "/alerts", feature: "alerts" },
-      { title: "Sources", url: "/sources", feature: "sources" },
-      { title: "Models", url: "/models", feature: "models" },
-      { title: "Agent Groups", url: "/agents", feature: "agents" },
-      { title: "Skills", url: "/skills", feature: "skills" },
-    ],
+    items: [{ title: "Integrations", url: "/integrations", feature: "integrations" }],
   },
 ]
 

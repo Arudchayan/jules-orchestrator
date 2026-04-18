@@ -5,7 +5,7 @@ const ROUTES = [
   "/sessions",
   "/sessions/new",
   "/workflows",
-  "/scheduler",
+  "/integrations",
   "/settings",
 ] as const;
 

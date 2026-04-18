@@ -56,7 +56,7 @@ const PORT = await findFreePort(Number(process.env.LH_PORT || 3006));
 const BASE_URL = `http://localhost:${PORT}`;
 const OUT_DIR = path.resolve("output/lighthouse");
 const TMP_DIR = path.join(OUT_DIR, "tmp");
-const PAGES = ["/", "/settings", "/templates", "/workflows"];
+const PAGES = ["/", "/settings", "/workflows", "/integrations", "/sessions"];
 
 await mkdir(TMP_DIR, { recursive: true });
 

@@ -88,11 +88,9 @@ test.describe("Jules Orchestrator", () => {
 
             await Promise.all([page.waitForURL("**/sessions"), nav.getByRole("link", { name: "Sessions" }).click()]);
 
-            await Promise.all([page.waitForURL("**/sources"), nav.getByRole("link", { name: "Sources" }).click()]);
+            await Promise.all([page.waitForURL("**/workflows"), nav.getByRole("link", { name: "Workflows" }).click()]);
 
-            await Promise.all([page.waitForURL("**/templates"), nav.getByRole("link", { name: "Templates" }).click()]);
-
-            await Promise.all([page.waitForURL("**/scheduler"), nav.getByRole("link", { name: "Scheduler" }).click()]);
+            await Promise.all([page.waitForURL("**/integrations"), nav.getByRole("link", { name: "Integrations" }).click()]);
 
             await Promise.all([page.waitForURL("**/"), nav.getByRole("link", { name: "Overview" }).click()]);
         });
@@ -107,50 +105,6 @@ test.describe("Jules Orchestrator", () => {
             await page.getByRole("button", { name: "More navigation" }).click();
 
             await expect(mobileSidebar).toBeVisible();
-        });
-    });
-
-    test.describe("Templates", () => {
-        test("shows empty state when no templates", async ({ page }) => {
-            await page.goto("/templates");
-
-            await expect(page.getByText("No templates yet")).toBeVisible();
-        });
-
-        test("can create a template", async ({ page }) => {
-            await page.goto("/templates");
-
-            // Click New Template
-            await page.getByText("New Template").click();
-
-            // Fill in template details
-            await page.getByPlaceholder("Template name...").fill("Test Template");
-            await page.getByPlaceholder("Prompt template...").fill("This is a test prompt");
-
-            // Create the template
-            await page.getByRole("button", { name: "Create" }).click();
-
-            // Verify template was created
-            await expect(page.getByText("Test Template")).toBeVisible();
-            await expect(page.getByText("This is a test prompt")).toBeVisible();
-        });
-
-        test("can delete a template", async ({ page }) => {
-            // First create a template
-            await page.goto("/templates");
-            await page.getByText("New Template").click();
-            await page.getByPlaceholder("Template name...").fill("Delete Me");
-            await page.getByPlaceholder("Prompt template...").fill("To be deleted");
-            await page.getByRole("button", { name: "Create" }).click();
-
-            // Now delete it
-            const templateHeading = page.getByRole("heading", { name: "Delete Me" });
-            const templateCard = templateHeading.locator("..").locator("..");
-            await templateCard.hover();
-            await page.getByRole("button", { name: "Delete template: Delete Me" }).click();
-
-            // Verify it's gone
-            await expect(templateHeading).toHaveCount(0);
         });
     });
 
@@ -195,42 +149,6 @@ test.describe("Jules Orchestrator", () => {
 
             // Verify step was added
             await expect(page.getByText("1 steps")).toBeVisible();
-        });
-    });
-
-    test.describe("Scheduler", () => {
-        test("shows empty state when no jobs exist", async ({ page }) => {
-            await page.goto("/scheduler");
-
-            await expect(page.getByText("No scheduled jobs")).toBeVisible();
-            await expect(
-                page.getByText("Add a job to run a workflow automatically on a schedule.")
-            ).toBeVisible();
-        });
-
-        test("can open job creation and see workflows in selector", async ({ page }) => {
-            // First create a workflow
-            await page.goto("/workflows");
-            await page.getByText("New Workflow").click();
-            await page.getByPlaceholder("Workflow name...").fill("Schedulable Workflow");
-            await page.getByRole("button", { name: "Create" }).click();
-
-            // Now go to scheduler
-            await page.goto("/scheduler");
-
-            await page.getByRole("button", { name: "New Job" }).click();
-            const workflowSelect = page.locator("select").first();
-            await expect(workflowSelect).toBeVisible();
-            await expect(workflowSelect.locator("option", { hasText: "Schedulable Workflow" })).toHaveCount(1);
-        });
-    });
-
-    test.describe("Sources", () => {
-        test("shows configure API key message when no key", async ({ page }) => {
-            await page.goto("/sources");
-
-            await expect(page.getByText("Configure your API key to view sources")).toBeVisible();
-            await expect(page.getByText("Go to Settings")).toBeVisible();
         });
     });
 
