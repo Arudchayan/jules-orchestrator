@@ -3,13 +3,13 @@
 ## Cursor Cloud specific instructions
 
 ### Project overview
-Jules Orchestrator is a Next.js 15 (App Router) application for managing Jules AI coding sessions, workflows, and integrations. Single-repo, single-app architecture. Uses PostgreSQL via Prisma, NextAuth.js for auth, and Tailwind CSS 4 for styling.
+Jules Orchestrator is a Next.js 15 (App Router) application for managing Jules AI coding sessions, workflows, and integrations. Single-repo, single-app architecture. Uses PostgreSQL via Prisma, **Supabase Auth** for authentication, and Tailwind CSS 4 for styling.
 
 ### Running the dev server
 ```bash
 E2E_BYPASS_AUTH=true AUTH_TRUST_HOST=true npm run dev
 ```
-The `E2E_BYPASS_AUTH=true` flag bypasses Google OAuth on localhost (guarded in middleware). Without it, all pages redirect to `/login` which requires Google OAuth credentials.
+The `E2E_BYPASS_AUTH=true` flag skips the authenticated-user check on **localhost** only (see `src/middleware.ts`). Use it for Playwright and local UI work without signing in. Without it, unauthenticated visitors are redirected to `/login` (Supabase email/password and related flows).
 
 ### Key commands
 | Task | Command |
@@ -38,7 +38,7 @@ Use a small scale for consistency: **xs** `h-3 w-3`, **sm** `h-4 w-4` (inline wi
 - **Prisma / PostgreSQL**: users, teams, integrations, sessions, activity logs, webhooks, and other models in `prisma/schema.prisma` are server-side. Prefer APIs + Prisma when adding multi-user or durable server truth.
 
 ### E2E auth and integrations API
-- With `E2E_BYPASS_AUTH=true` and **no** NextAuth session, **`GET /api/integrations`** returns `{ "integrations": [] }` and does not resolve a database user by `findFirst` (avoids leaking another user’s data). Use a real session or test cookies when E2E needs non-empty integration lists.
+- With `E2E_BYPASS_AUTH=true` and **no** authenticated user session, **`GET /api/integrations`** returns `{ "integrations": [] }` and does not resolve a database user by `findFirst` (avoids leaking another user’s data). Use a real session or test cookies when E2E needs non-empty integration lists.
 
 ### Release browser QA
 - Before shipping, manually hit each **enabled** feature (sidebar + direct URLs): confirm primary flow works. If something is still broken, add its key to `BUILTIN_DISABLED_FEATURES` or `NEXT_PUBLIC_FEATURES_DISABLED`, then confirm nav/command menu hide it and routes/APIs are blocked. See `docs/FEATURES_AND_MOCKS.md`.

@@ -12,6 +12,10 @@ The following were removed from the codebase:
 
 Integration webhooks may still create `Session` rows with temporary `julesSessionId` values until Jules creates a real session.
 
+## Auth (not demo data)
+
+Sign-in, sessions, and password recovery use **Supabase** (`src/lib/supabase/`, `src/middleware.ts`, `src/auth.ts`). See [`AGENTS.md`](../AGENTS.md) for local dev and E2E bypass behavior.
+
 ## Feature flags
 
 Set **`NEXT_PUBLIC_FEATURES_DISABLED`** (comma-separated keys) to turn off more areas.
