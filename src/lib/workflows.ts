@@ -86,6 +86,7 @@ const delay = (ms: number, signal?: AbortSignal) =>
         }
 
         const timer = setTimeout(resolve, ms);
+        timer.unref?.();
 
         if (!signal) return;
 
