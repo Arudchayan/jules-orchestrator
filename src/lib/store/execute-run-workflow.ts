@@ -50,10 +50,11 @@ export async function executeRunWorkflow(
     lastStepType: undefined as string | undefined,
   };
 
-  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
+  const stepIndexMap = new Map(workflow.steps.map((step, index) => [step.id, index]));
   const MAX_EXECUTION_STEPS = 100;
   let executionCount = 0;
-  let currentStep: WorkflowStep | undefined = workflow.steps[0];
+  let currentStepIndex = 0;
+  let currentStep: WorkflowStep | undefined = workflow.steps[currentStepIndex];
   let wasJumped = false;
 
   while (currentStep && executionCount < MAX_EXECUTION_STEPS) {
@@ -155,16 +156,17 @@ export async function executeRunWorkflow(
     context.lastStepType = currentStep.type;
 
     if (nextStepId) {
-      currentStep = stepMap.get(nextStepId);
-      wasJumped = true;
-    } else if (!wasJumped) {
-      const currentIndex = workflow.steps.findIndex((s) => s.id === currentStep?.id);
-      if (currentIndex >= 0 && currentIndex < workflow.steps.length - 1) {
-        currentStep = workflow.steps[currentIndex + 1];
-        wasJumped = false;
+      const nextStepIndex = stepIndexMap.get(nextStepId);
+      if (nextStepIndex !== undefined) {
+        currentStepIndex = nextStepIndex;
+        currentStep = workflow.steps[currentStepIndex];
       } else {
         currentStep = undefined;
       }
+      wasJumped = true;
+    } else if (!wasJumped) {
+      currentStepIndex += 1;
+      currentStep = workflow.steps[currentStepIndex];
     } else {
       currentStep = undefined;
     }

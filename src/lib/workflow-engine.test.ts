@@ -76,6 +76,41 @@ describe("Workflow Engine", () => {
     expect(result.notifications).toContain("Hello World");
   });
 
+  it("should continue through multiple sequential steps", async () => {
+    const workflow: Workflow = {
+      id: "wf-long-linear",
+      name: "Long Linear Workflow",
+      steps: [
+        {
+          id: "step-1",
+          type: "notification",
+          config: { message: "Step 1" },
+          nextStepId: "step-2",
+        },
+        {
+          id: "step-2",
+          type: "notification",
+          config: { message: "Step 2" },
+          nextStepId: "step-3",
+        },
+        {
+          id: "step-3",
+          type: "notification",
+          config: { message: "Step 3" },
+        },
+      ],
+      createdAt: "",
+      updatedAt: "",
+    };
+
+    useAppStore.getState().addWorkflow(workflow);
+
+    const result = await useAppStore.getState().runWorkflow("wf-long-linear");
+
+    expect(result.notifications).toEqual(["Step 1", "Step 2", "Step 3"]);
+    expect(toast.info).toHaveBeenCalledTimes(3);
+  });
+
   it("should branch correctly on condition (True)", async () => {
     const workflow: Workflow = {
       id: "wf-branch-true",
