@@ -56,7 +56,7 @@ describe("Integrations API Security", () => {
   it("should verify user-based rate limiting is applied", async () => {
     // Mock authenticated session
     vi.mocked(auth).mockResolvedValue({
-      user: { email: "test@example.com", id: "session-subject" },
+      user: { email: "test@example.com", id: "user-123" },
       expires: "2025-01-01",
     } as never);
 
@@ -72,7 +72,7 @@ describe("Integrations API Security", () => {
       expect.any(Object)
     );
 
-    // User-based check uses Prisma user id
+    // User-based check uses session user id
     expect(rateLimit.checkRateLimit).toHaveBeenCalledWith(
       expect.stringContaining("integrations:get:user:user-123"),
       expect.any(Object)
@@ -88,7 +88,7 @@ describe("Integrations API Security", () => {
 
     // Mock authenticated session
     vi.mocked(auth).mockResolvedValue({
-      user: { email: "spammer@example.com", id: "session-subject" },
+      user: { email: "spammer@example.com", id: "user-spammer" },
       expires: "2025-01-01",
     } as never);
 
