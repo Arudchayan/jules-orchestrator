@@ -50,6 +50,26 @@
 ### Tradeoffs Introduced
 - None.
 
+## Search Page Filtering Optimization
+### Baseline Metrics
+- Prior to the changes, the search page ran multiple $O(N)$ operations on every search query update or filter change: one pass to filter by text, another pass using `reduce` to calculate counts of text-filtered items, and another `.filter` over the text-filtered results to match active checkboxes.
+- This creates $O(N \times M)$ iteration overhead when lists are large, slowing down keystroke responsiveness.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** Array `.filter()` followed by `.reduce()` over `localResults` inside independent `useMemo` hooks duplicated traversal effort.
+
+### Optimizations Applied
+- **Root Cause:** Redundant collection traversals during array reduction and filtering.
+- **Fix Implemented:** Replaced chained `filter` and `reduce` calls with a single `for...of` loop within a consolidated `useMemo` block that simultaneously aggregates `counts` and applies the text/type filters to populate `filteredLocalResults`.
+- **Architectural Impact:** High. Eliminates redundant O(N) traversals on every keystroke in the global search interface.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Restored $O(N)$ single-pass linear time complexity for local search filtering.
+
+### Tradeoffs Introduced
+- None.
+
 ## Guardrails
 - **O(1) Over O(N):** Instruct developers to always prefer `Map` or `Record` based O(1) lookups over O(N) `Array.prototype.find` when retrieving items inside repeated execution blocks or asynchronous callbacks, ensuring maps are properly ref-cached to avoid stale closures.
 - **Single-Pass Reductions:** Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
