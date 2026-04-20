@@ -9,6 +9,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  ShortcutHint,
 } from "@/components/ui/tooltip"
 
 import { useSidebar } from "./sidebar-context"
@@ -38,7 +39,10 @@ const SidebarTrigger = React.forwardRef<
           <span className="sr-only">Toggle Sidebar</span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Toggle Sidebar (⌘B)</TooltipContent>
+      <TooltipContent className="flex items-center gap-1">
+        Toggle Sidebar
+        <ShortcutHint shortcut="CMD+B" className="ml-1" />
+      </TooltipContent>
     </Tooltip>
   )
 })
