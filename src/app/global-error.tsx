@@ -1,6 +1,30 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect } from "react"
+
+import { env } from "@/env"
+
+function GoHomeLink() {
+  return (
+    <Link
+      href="/"
+      style={{
+        padding: "0.5rem 1.25rem",
+        borderRadius: "8px",
+        border: "1px solid rgba(250,250,250,0.2)",
+        background: "transparent",
+        color: "#fafafa",
+        fontSize: "0.875rem",
+        fontWeight: 500,
+        textDecoration: "none",
+        display: "inline-block",
+      }}
+    >
+      Go home
+    </Link>
+  )
+}
 
 export default function GlobalError({
   error,
@@ -59,7 +83,7 @@ export default function GlobalError({
                 : "A critical error occurred loading the application. Try refreshing the page."}
             </p>
 
-            {process.env.NODE_ENV !== "production" && (
+            {env.NODE_ENV !== "production" && (
               <pre style={{
                 fontSize: "0.75rem",
                 textAlign: "left",
@@ -92,22 +116,7 @@ export default function GlobalError({
               >
                 Try again
               </button>
-              <a
-                href="/"
-                style={{
-                  padding: "0.5rem 1.25rem",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(250,250,250,0.2)",
-                  background: "transparent",
-                  color: "#fafafa",
-                  fontSize: "0.875rem",
-                  fontWeight: 500,
-                  textDecoration: "none",
-                  display: "inline-block",
-                }}
-              >
-                Go home
-              </a>
+              <GoHomeLink />
             </div>
 
             {error.digest && (

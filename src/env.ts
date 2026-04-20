@@ -3,8 +3,10 @@ import { z } from "zod";
 
 export const env = createEnv({
   isServer: typeof window === "undefined",
-  server: {
+  shared: {
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  },
+  server: {
     E2E_BYPASS_AUTH: z.string().optional(),
     AUTH_TRUST_HOST: z.string().optional(),
     INTEGRATION_CONFIG_ENCRYPTION_KEY: z.string().optional(),

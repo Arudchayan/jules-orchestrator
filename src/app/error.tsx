@@ -2,6 +2,8 @@
 
 import Link from "next/link"
 
+import { env } from "@/env"
+
 import { AlertCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -28,7 +30,7 @@ export default function GlobalError({
           <Link href="/">Go to dashboard</Link>
         </Button>
       </div>
-      {process.env.NODE_ENV !== "production" ? (
+      {env.NODE_ENV !== "production" ? (
         <p className="max-w-md text-left text-xs text-muted-foreground">{error.message}</p>
       ) : null}
     </div>
