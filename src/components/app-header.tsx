@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import React from "react"
 import { Button } from "@/components/ui/button"
+import { ShortcutHint } from "@/components/ui/tooltip"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   sessions: { label: "Sessions", section: "Delivery" },
@@ -115,9 +116,7 @@ export function AppHeader() {
           >
             <Search className="h-3.5 w-3.5" />
             Quick search
-            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2 py-0.5 font-medium text-foreground">
-              <Command className="h-3 w-3" />K
-            </span>
+            <ShortcutHint shortcut="CMD+K" className="ml-0 opacity-100 border-none bg-transparent shadow-none" />
           </Button>
         </div>
       </div>

@@ -27,4 +27,28 @@ const TooltipContent = React.forwardRef<
 ))
 TooltipContent.displayName = TooltipPrimitive.Content.displayName
 
+export function ShortcutHint({ shortcut, className }: { shortcut: string; className?: string }) {
+  const [isMac, setIsMac] = React.useState(false)
+
+  React.useEffect(() => {
+    setIsMac(
+      typeof navigator !== "undefined" &&
+        (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ||
+          /Mac OS X/.test(navigator.userAgent))
+    )
+  }, [])
+
+  const parts = shortcut.split("+")
+  return (
+    <span className={cn("ml-2 inline-flex items-center gap-1 rounded border border-border/70 bg-background/50 px-1 py-0.5 font-mono text-[10px] font-medium text-muted-foreground shadow-sm", className)}>
+      {parts.map((p, i) => (
+        <span key={i}>
+          {p.toUpperCase() === "CMD" || p.toUpperCase() === "CTRL" ? (isMac ? "⌘" : "Ctrl") : p.toUpperCase()}
+          {i < parts.length - 1 && <span className="opacity-50">+</span>}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
