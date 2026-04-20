@@ -81,8 +81,6 @@ export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/ping")) return true;
   if (pathname.startsWith("/login")) return true;
   if (pathname.includes("/integrations/") && pathname.includes("/webhook")) return true;
-  // Workflow approvals are server callbacks (Slack etc.), not a gated UI route.
-  if (pathname.startsWith("/api/approvals")) return true;
   return false;
 }
 

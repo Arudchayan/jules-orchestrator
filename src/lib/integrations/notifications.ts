@@ -59,27 +59,42 @@ class NotificationService {
   async initialize() {
     if (this.initialized) return;
 
-    try {
-      const channels = await prisma.notificationChannel.findMany({
-        where: { isActive: true },
+    this.channels = new Map();
+
+    if (process.env.SLACK_BOT_TOKEN) {
+      const id = "slack-default";
+      this.channels.set(id, {
+        id,
+        type: "slack",
+        config: {
+          botToken: process.env.SLACK_BOT_TOKEN,
+          defaultChannel: process.env.SLACK_DEFAULT_CHANNEL ?? "#general",
+        },
+        isActive: true,
       });
-
-      this.channels = new Map(
-        channels.map((channel) => [
-          channel.id,
-          {
-            id: channel.id,
-            type: channel.type as NotificationChannel["type"],
-            config: JSON.parse(channel.config),
-            isActive: channel.isActive,
-          },
-        ])
-      );
-
-      this.initialized = true;
-    } catch (error) {
-      logger.error({ err: error }, "Failed to initialize notification service:");
     }
+
+    if (process.env.DISCORD_WEBHOOK_URL) {
+      const id = "discord-default";
+      this.channels.set(id, {
+        id,
+        type: "discord",
+        config: { webhookUrl: process.env.DISCORD_WEBHOOK_URL },
+        isActive: true,
+      });
+    }
+
+    if (process.env.TEAMS_WEBHOOK_URL) {
+      const id = "teams-default";
+      this.channels.set(id, {
+        id,
+        type: "teams",
+        config: { webhookUrl: process.env.TEAMS_WEBHOOK_URL },
+        isActive: true,
+      });
+    }
+
+    this.initialized = true;
   }
 
   async refreshChannels() {

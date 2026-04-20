@@ -19,7 +19,7 @@ import { type SearchableWorkflow } from "./components/workflows-search-types"
 import { WorkflowsStatsSection } from "./components/workflows-stats-section"
 import { WorkflowsStepEditorDialog } from "./components/workflows-step-editor-dialog"
 import type { WorkflowRunState } from "./workflow-card"
-import { getApiErrorMessage, workflowsTimeFormatter } from "./workflows-page-utils"
+import { workflowsTimeFormatter } from "./workflows-page-utils"
 
 export default function WorkflowsPage() {
   const workflows = useAppStore((state) => state.workflows)
@@ -34,7 +34,6 @@ export default function WorkflowsPage() {
   const [sortBy, setSortBy] = useState<WorkflowsSortKey>("name")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
-  const [isGenerating, setIsGenerating] = useState(false)
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const [editingWorkflowId, setEditingWorkflowId] = useState<string | null>(null)
@@ -142,53 +141,6 @@ export default function WorkflowsPage() {
       toast.error("Failed to read workflow file")
     } finally {
       if (e.target) e.target.value = ""
-    }
-  }
-
-  const handleGenerate = async () => {
-    if (!description.trim()) return
-
-    setIsGenerating(true)
-    try {
-      const response = await fetch("/api/workflows/nlp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          description: description.trim(),
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error(await getApiErrorMessage(response, "Failed to generate workflow"))
-      }
-
-      const data = await response.json()
-
-      if (data.success && data.workflow) {
-        const generatedWorkflow = data.workflow
-        const finalName = name.trim() || generatedWorkflow.name
-
-        const newWorkflow: Workflow = {
-          id: crypto.randomUUID(),
-          name: finalName,
-          description: description.trim(),
-          steps: generatedWorkflow.steps,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }
-
-        addWorkflow(newWorkflow)
-        setName("")
-        setDescription("")
-        setIsCreating(false)
-        toast.success("Workflow generated successfully!")
-      }
-    } catch (error) {
-      console.error(error)
-      toast.error(error instanceof Error ? error.message : "Failed to generate workflow")
-    } finally {
-      setIsGenerating(false)
     }
   }
 
@@ -425,10 +377,8 @@ export default function WorkflowsPage() {
         <WorkflowsCreateCard
           name={name}
           description={description}
-          isGenerating={isGenerating}
           onNameChange={setName}
           onDescriptionChange={setDescription}
-          onGenerate={handleGenerate}
           onCancel={() => setIsCreating(false)}
           onCreate={handleCreate}
         />
