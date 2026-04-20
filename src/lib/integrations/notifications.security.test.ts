@@ -2,22 +2,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { notificationService } from "./notifications";
 
-// Mock Prisma
-const mockFindMany = vi.fn();
+// Mock Prisma — notification.create returns undefined so notificationRecord is falsy,
+// skipping the update branch entirely. No DB calls needed for these SSRF tests.
 const mockCreate = vi.fn();
+const mockUpdate = vi.fn();
 
 vi.mock("@/lib/db", () => ({
   default: {
-    notificationChannel: {
-      findMany: (...args: unknown[]) => mockFindMany(...args),
-    },
     notification: {
       create: (...args: unknown[]) => mockCreate(...args),
+      update: (...args: unknown[]) => mockUpdate(...args),
     },
   },
 }));
 
-// Mock fetch
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
@@ -35,21 +33,26 @@ describe("NotificationService SSRF Vulnerability", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.resetAllMocks();
+    // Reset singleton service state between tests so injected channels don't bleed over
+    (notificationService as any).initialized = false;
+    (notificationService as any).channels = new Map();
   });
 
   it("should prevent SSRF by blocking requests to localhost", async () => {
-    mockFindMany.mockResolvedValue([
-      {
-        id: "unsafe-channel",
-        type: "webhook",
-        config: JSON.stringify({
-          url: "http://localhost:3000/internal-admin",
-        }),
-        isActive: true,
-      },
+    // Initialize() now reads from env vars, not the DB. Inject the unsafe channel
+    // directly into the service's internal Map so the SSRF check in safeFetch fires.
+    (notificationService as any).channels = new Map([
+      [
+        "unsafe-channel",
+        {
+          id: "unsafe-channel",
+          type: "webhook",
+          config: { url: "http://localhost:3000/internal-admin" },
+          isActive: true,
+        },
+      ],
     ]);
-
-    await notificationService.refreshChannels();
+    (notificationService as any).initialized = true;
 
     const sendPromise = notificationService.send({
       type: "info",
@@ -58,7 +61,7 @@ describe("NotificationService SSRF Vulnerability", () => {
       channels: ["webhook"],
     });
 
-    // Advance timers to skip backoff delays
+    // Advance timers to exhaust withRetry backoff delays
     await vi.runAllTimersAsync();
 
     const results = await sendPromise;
@@ -69,18 +72,18 @@ describe("NotificationService SSRF Vulnerability", () => {
   });
 
   it("should prevent SSRF by blocking requests to private IPs (Teams)", async () => {
-     mockFindMany.mockResolvedValue([
-      {
-        id: "unsafe-teams",
-        type: "teams",
-        config: JSON.stringify({
-          webhookUrl: "http://169.254.169.254/latest/meta-data",
-        }),
-        isActive: true,
-      },
+    (notificationService as any).channels = new Map([
+      [
+        "unsafe-teams",
+        {
+          id: "unsafe-teams",
+          type: "teams",
+          config: { webhookUrl: "http://169.254.169.254/latest/meta-data" },
+          isActive: true,
+        },
+      ],
     ]);
-
-    await notificationService.refreshChannels();
+    (notificationService as any).initialized = true;
 
     const sendPromise = notificationService.send({
       type: "info",

@@ -1,5 +1,4 @@
 // Jules Orchestrator Database Schema
-// Supports all 25 features including integrations, workflows, analytics, and more
 
 generator client {
   provider = "prisma-client-js"
@@ -29,10 +28,8 @@ model User {
   integrations    Integration[]
   webhooks        Webhook[]
   notifications   Notification[]
-  approvalActions ApprovalAction[]
   activityLogs    ActivityLog[]
   teamMemberships TeamMember[]
-  incidentTimelineEvents IncidentTimelineEvent[]
 }
 
 model Team {
@@ -165,7 +162,6 @@ model WorkflowRun {
   workflow       Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
   steps          StepExecution[]
   sessions       Session[]
-  approvals      ApprovalRequest[]
 }
 
 model StepExecution {
@@ -296,136 +292,6 @@ model IntegrationEvent {
 }
 
 // ============================================
-// DEPLOYMENT PLATFORMS (Vercel, Railway, etc.)
-// ============================================
-
-model DeploymentWatch {
-  id              String   @id @default(cuid())
-  platform        String   // vercel, railway, render, flyio, netlify
-  projectId       String   // External project ID
-  projectName     String
-  isActive        Boolean  @default(true)
-  autoFixOnFail   Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Configuration
-  config          String?  // JSON config (branches to watch, etc.)
-
-  // Relations
-  integrationId   String
-  deployments     Deployment[]
-}
-
-model Deployment {
-  id              String   @id @default(cuid())
-  externalId      String   // Deployment ID from platform
-  platform        String
-  status          String   // building, ready, error, cancelled
-  url             String?  // Deployment URL
-  branch          String?
-  commit          String?
-  commitMessage   String?
-  buildLogs       String?  // Captured error logs
-  errorMessage    String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Auto-fix tracking
-  autoFixAttempted Boolean  @default(false)
-  autoFixSessionId String?
-
-  // Relations
-  watchId         String
-  watch           DeploymentWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
-}
-
-// ============================================
-// CI/CD (GitHub Actions, etc.)
-// ============================================
-
-model CIWatch {
-  id              String   @id @default(cuid())
-  platform        String   // github_actions, gitlab_ci, circleci
-  repoOwner       String
-  repoName        String
-  isActive        Boolean  @default(true)
-  autoFixOnFail   Boolean  @default(true)
-  workflowFilter  String?  // JSON array of workflow names to watch
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Relations
-  integrationId   String
-  runs            CIRun[]
-}
-
-model CIRun {
-  id              String   @id @default(cuid())
-  externalId      String   // Run ID from platform
-  workflowName    String
-  status          String   // queued, in_progress, completed, failed
-  conclusion      String?  // success, failure, cancelled, skipped
-  branch          String?
-  commit          String?
-  errorLogs       String?  // Captured failure logs
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Auto-fix tracking
-  autoFixAttempted Boolean  @default(false)
-  autoFixSessionId String?
-
-  // Relations
-  watchId         String
-  watch           CIWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
-}
-
-// ============================================
-// ERROR MONITORING (Sentry, etc.)
-// ============================================
-
-model ErrorWatch {
-  id              String   @id @default(cuid())
-  platform        String   // sentry, datadog, newrelic, logrocket
-  projectId       String
-  projectName     String
-  isActive        Boolean  @default(true)
-  autoFixEnabled  Boolean  @default(false)
-  minOccurrences  Int      @default(5)  // Min occurrences before auto-fix
-  severityFilter  String?  // JSON array of severities to watch
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Relations
-  integrationId   String
-  errors          ErrorEvent[]
-}
-
-model ErrorEvent {
-  id              String   @id @default(cuid())
-  externalId      String   // Issue ID from platform
-  title           String
-  message         String?
-  stackTrace      String?
-  occurrences     Int      @default(1)
-  severity        String?  // error, warning, info
-  firstSeen       DateTime
-  lastSeen        DateTime
-  status          String   // new, processing, fixed, ignored
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Auto-fix tracking
-  autoFixAttempted Boolean  @default(false)
-  autoFixSessionId String?
-
-  // Relations
-  watchId         String
-  watch           ErrorWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
-}
-
-// ============================================
 // NOTIFICATIONS
 // ============================================
 
@@ -444,137 +310,6 @@ model Notification {
   // Relations
   userId      String?
   user        User?    @relation(fields: [userId], references: [id])
-}
-
-model NotificationChannel {
-  id          String   @id @default(cuid())
-  type        String   // slack, discord, email, teams, webhook
-  name        String
-  config      String   // JSON: webhook URL, channel ID, email address, etc.
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-// ============================================
-// APPROVAL SYSTEM
-// ============================================
-
-model ApprovalRequest {
-  id          String   @id @default(cuid())
-  type        String   // workflow_step, session_start, pr_merge, deployment
-  title       String
-  description String?
-  status      String   @default("pending") // pending, approved, rejected, expired
-  expiresAt   DateTime?
-  createdAt   DateTime @default(now())
-  resolvedAt  DateTime?
-
-  // Context
-  contextType String?  // workflow_run, session, deployment
-  contextId   String?
-
-  // Relations
-  workflowRunId String?
-  workflowRun   WorkflowRun?     @relation(fields: [workflowRunId], references: [id])
-  actions       ApprovalAction[]
-}
-
-model ApprovalAction {
-  id          String   @id @default(cuid())
-  action      String   // approved, rejected
-  comment     String?
-  createdAt   DateTime @default(now())
-
-  // Relations
-  requestId   String
-  request     ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User            @relation(fields: [userId], references: [id])
-}
-
-// ============================================
-// ISSUE TRACKING
-// ============================================
-
-model IssueWatch {
-  id              String   @id @default(cuid())
-  platform        String   // github_issues, jira, linear
-  projectId       String
-  projectName     String
-  isActive        Boolean  @default(true)
-  autoAssignJules Boolean  @default(false)
-  labelFilter     String?  // JSON array of labels to watch
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Relations
-  integrationId   String
-  issues          TrackedIssue[]
-}
-
-model TrackedIssue {
-  id              String   @id @default(cuid())
-  externalId      String
-  title           String
-  body            String?
-  labels          String?  // JSON array
-  status          String   // open, in_progress, fixed, closed, ignored
-  priority        String?
-  assignedToJules Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Jules session tracking
-  sessionId       String?
-  prUrl           String?
-
-  // Relations
-  watchId         String
-  watch           IssueWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
-}
-
-// ============================================
-// SECURITY & DEPENDENCIES
-// ============================================
-
-model VulnerabilityWatch {
-  id              String   @id @default(cuid())
-  platform        String   // dependabot, snyk, npm_audit
-  repoOwner       String
-  repoName        String
-  isActive        Boolean  @default(true)
-  autoFixEnabled  Boolean  @default(false)
-  severityFilter  String?  // JSON: ["critical", "high"]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Relations
-  integrationId   String
-  vulnerabilities Vulnerability[]
-}
-
-model Vulnerability {
-  id              String   @id @default(cuid())
-  externalId      String
-  package         String
-  currentVersion  String?
-  fixedVersion    String?
-  severity        String   // critical, high, medium, low
-  title           String
-  description     String?
-  status          String   // open, fixing, fixed, ignored
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  // Auto-fix tracking
-  autoFixAttempted Boolean  @default(false)
-  autoFixSessionId String?
-  prUrl           String?
-
-  // Relations
-  watchId         String
-  watch           VulnerabilityWatch @relation(fields: [watchId], references: [id], onDelete: Cascade)
 }
 
 // ============================================
@@ -609,87 +344,9 @@ model SessionAnalytics {
   updatedAt       DateTime @updatedAt
 }
 
-model DailyAnalytics {
-  id              String   @id @default(cuid())
-  date            DateTime @unique
-  
-  // Session counts
-  sessionsCreated Int      @default(0)
-  sessionsCompleted Int    @default(0)
-  sessionsFailed  Int      @default(0)
-
-  // PR metrics
-  prsCreated      Int      @default(0)
-  prsMerged       Int      @default(0)
-
-  // Cost
-  totalTokens     Int      @default(0)
-  estimatedCost   Float    @default(0)
-
-  // By trigger type
-  triggerBreakdown String? // JSON: { "manual": 5, "webhook": 10, "scheduler": 3 }
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-}
-
-model CodebaseHealth {
-  id              String   @id @default(cuid())
-  repoOwner       String
-  repoName        String
-  branch          String   @default("main")
-  
-  // Metrics
-  healthScore     Float?   // 0-100
-  techDebtScore   Float?
-  testCoverage    Float?
-  lintErrors      Int?
-  typeErrors      Int?
-  todoCount       Int?
-  complexityScore Float?
-
-  // Trends
-  previousScore   Float?
-  scoreTrend      String?  // up, down, stable
-
-  measuredAt      DateTime @default(now())
-  createdAt       DateTime @default(now())
-
-  @@unique([repoOwner, repoName, branch, measuredAt])
-}
-
 // ============================================
 // ACTIVITY & AUDIT
 // ============================================
-
-model Incident {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  status      String   // open, investigating, monitoring, resolved
-  severity    String   // sev1, sev2, sev3, sev4
-  startedAt   DateTime @default(now())
-  resolvedAt  DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  timelineEvents IncidentTimelineEvent[]
-}
-
-model IncidentTimelineEvent {
-  id          String   @id @default(cuid())
-  type        String   // detection, impact, mitigation, update, resolution
-  summary     String
-  details     String?
-  occurredAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-
-  incidentId  String
-  incident    Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
-
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id])
-}
 
 model ActivityLog {
   id          String   @id @default(cuid())

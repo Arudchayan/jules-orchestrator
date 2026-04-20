@@ -19,7 +19,7 @@ describe("feature-flags", () => {
     expect(getFeatureForPagePath("/")).toBeNull()
     expect(getFeatureForApiPath("/api/analytics")).toBeNull()
     expect(getFeatureForApiPath("/api/integrations/vercel/webhook")).toBe("integrations")
-    expect(getFeatureForApiPath("/api/workflows/nlp")).toBe("workflows")
+    expect(getFeatureForApiPath("/api/workflows/runs")).toBe("workflows")
   })
 
   it("parses disabled and enabled lists case-insensitively", () => {
@@ -46,10 +46,9 @@ describe("feature-flags", () => {
     expect(apiFeatureGateDenied("/api/ping")).toBeNull()
   })
 
-  it("allows ping, auth, and approvals routes regardless of flags", () => {
+  it("allows ping and auth routes regardless of flags", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "workflows,integrations")
     expect(isPathAllowedByFeatureFlags("/api/ping")).toBe(true)
     expect(isPathAllowedByFeatureFlags("/api/auth/signin")).toBe(true)
-    expect(isPathAllowedByFeatureFlags("/api/approvals/x/approve")).toBe(true)
   })
 })
