@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppStore } from "@/lib/store";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import { useEffect, useRef } from "react";
 import { SchedulerCallbacks } from "@/lib/scheduler-engine";
 
@@ -9,9 +9,50 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <>
             {children}
+            <ThemeController />
             <SchedulerController />
         </>
     );
+}
+
+function ThemeController() {
+    const theme = useAppStore((state) => state.theme);
+
+    useEffect(() => {
+        const root = document.documentElement;
+
+        const applyTheme = (currentTheme: "dark" | "light" | "system") => {
+            root.classList.remove("dark", "light", "system");
+
+            if (currentTheme === "system") {
+                const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+                root.classList.add("system", systemPrefersDark ? "dark" : "light");
+            } else {
+                root.classList.add(currentTheme);
+            }
+        };
+
+        applyTheme(theme);
+
+        // Listen for system theme changes if we're in system mode
+        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        const handleSystemThemeChange = () => {
+            if (useAppStore.getState().theme === "system") {
+                applyTheme("system");
+            }
+        };
+
+        mediaQuery.addEventListener("change", handleSystemThemeChange);
+        return () => mediaQuery.removeEventListener("change", handleSystemThemeChange);
+    }, [theme]);
+
+    return null;
+}
+
+export function ThemeToaster(props: React.ComponentProps<typeof Toaster>) {
+    const theme = useAppStore((state) => state.theme);
+    // sonner uses 'system', 'light', 'dark' strings directly
+    return <Toaster theme={theme} {...props} />;
 }
 
 function SchedulerController() {
