@@ -54,32 +54,6 @@ export const createActivitySchema = z.object({
   sessionId: z.string().optional(),
 });
 
-// Incident schemas
-export const createIncidentSchema = z.object({
-  title: z.string().min(1, "Title is required").max(200, "Title too long"),
-  description: z.string().max(2000, "Description too long").optional(),
-  status: z.string().min(1, "Status is required"),
-  severity: z.string().min(1, "Severity is required"),
-  startedAt: z.string().datetime().optional(),
-});
-
-export const createIncidentTimelineEventSchema = z.object({
-  type: z.string().min(1, "Type is required"),
-  summary: z.string().min(1, "Summary is required").max(300, "Summary too long"),
-  details: z.string().max(4000, "Details too long").optional(),
-  occurredAt: z.string().datetime().optional(),
-});
-
-// Approval schemas
-const approvalActionSchema = z.object({
-  comment: z.string().max(1000).optional(),
-});
-
-// Workflow NLP schema
-const workflowNlpSchema = z.object({
-  prompt: z.string().min(1, "Prompt is required").max(5000, "Prompt too long"),
-});
-
 // Scheduled job schemas
 export const createScheduledJobSchema = z.object({
   workflowId: z.string().min(1, "Workflow ID is required"),
@@ -101,40 +75,15 @@ export const paginationSchema = z.object({
   offset: z.coerce.number().min(0).default(0),
 });
 
-// Health check schema
-const healthQuerySchema = z.object({
-  repo: z.string().optional(),
-  owner: z.string().optional(),
-});
-
-const createHealthSchema = z.object({
-  repoOwner: z.string().min(1),
-  repoName: z.string().min(1),
-  branch: z.string().default("main"),
-  healthScore: z.number().min(0).max(100).optional(),
-  techDebtScore: z.number().optional(),
-  testCoverage: z.number().min(0).max(100).optional(),
-  lintErrors: z.number().min(0).optional(),
-  typeErrors: z.number().min(0).optional(),
-  todoCount: z.number().min(0).optional(),
-  complexityScore: z.number().optional(),
-});
-
 // Type exports
 type CreateIntegrationInput = z.infer<typeof createIntegrationSchema>;
 type UpdateIntegrationInput = z.infer<typeof updateIntegrationSchema>;
 type CreateWebhookInput = z.infer<typeof createWebhookSchema>;
 type UpdateWebhookInput = z.infer<typeof updateWebhookSchema>;
 type CreateActivityInput = z.infer<typeof createActivitySchema>;
-type CreateIncidentInput = z.infer<typeof createIncidentSchema>;
-type CreateIncidentTimelineEventInput = z.infer<typeof createIncidentTimelineEventSchema>;
-type ApprovalActionInput = z.infer<typeof approvalActionSchema>;
-type WorkflowNlpInput = z.infer<typeof workflowNlpSchema>;
 type CreateScheduledJobInput = z.infer<typeof createScheduledJobSchema>;
 type UpdateScheduledJobInput = z.infer<typeof updateScheduledJobSchema>;
 type PaginationInput = z.infer<typeof paginationSchema>;
-type HealthQueryInput = z.infer<typeof healthQuerySchema>;
-type CreateHealthInput = z.infer<typeof createHealthSchema>;
 
 // Validation helper
 export function validateBody<T>(schema: z.ZodSchema<T>, data: unknown): { success: true; data: T } | { success: false; error: string } {

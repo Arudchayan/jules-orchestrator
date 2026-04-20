@@ -53,3 +53,14 @@ prisma/dev.db-journal
 /output/
 .tmp-nextjs-source/
 .env*.local
+
+# one-off scripts and generated reports
+ai_slop_analysis_report.md
+ai_slop_remediation_tickets.md
+import_tickets.mjs
+
+# local log files
+*.log
+
+# playwright mcp snapshots
+.playwright-mcp/

@@ -293,55 +293,22 @@ export async function collectDailyDigestData(): Promise<DigestData> {
 }
 
 // Scheduled digest sender
-export async function sendDailyDigests(): Promise<void> {
+export async function sendDailyDigests(toEmails: string[] = []): Promise<void> {
   const data = await collectDailyDigestData();
   const template = buildDailyDigestEmail(data);
-
-  // Get users with email notifications enabled
-  const channels = await prisma.notificationChannel.findMany({
-    where: {
-      type: "email",
-      isActive: true,
-    },
-  });
-
-  await Promise.all(channels.map(async (channel) => {
-    let config: { digestEnabled?: boolean; toEmails?: string[] };
-    try {
-      config = JSON.parse(channel.config) as { digestEnabled?: boolean; toEmails?: string[] };
-    } catch {
-      return;
-    }
-    if (config.digestEnabled && config.toEmails) {
-      await sendEmail(config.toEmails, template);
-    }
-  }));
+  if (toEmails.length > 0) {
+    await sendEmail(toEmails, template);
+  }
 }
 
 // Alert sender
 export async function sendAlert(
   type: Parameters<typeof buildAlertEmail>[0],
-  data: Parameters<typeof buildAlertEmail>[1]
+  data: Parameters<typeof buildAlertEmail>[1],
+  toEmails: string[] = []
 ): Promise<void> {
   const template = buildAlertEmail(type, data);
-
-  // Get users with alert notifications enabled
-  const channels = await prisma.notificationChannel.findMany({
-    where: {
-      type: "email",
-      isActive: true,
-    },
-  });
-
-  await Promise.all(channels.map(async (channel) => {
-    let config: { alertsEnabled?: boolean; toEmails?: string[] };
-    try {
-      config = JSON.parse(channel.config) as { alertsEnabled?: boolean; toEmails?: string[] };
-    } catch {
-      return;
-    }
-    if (config.alertsEnabled && config.toEmails) {
-      await sendEmail(config.toEmails, template);
-    }
-  }));
+  if (toEmails.length > 0) {
+    await sendEmail(toEmails, template);
+  }
 }

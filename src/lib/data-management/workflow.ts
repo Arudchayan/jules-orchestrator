@@ -1,12 +1,12 @@
 import { useAppStore, type Workflow } from "../store";
 import { logger } from "@/lib/logger";
-import { BACKUP_VERSION, type WorkflowExportData } from "./types";
+import { WORKFLOW_EXPORT_VERSION, type WorkflowExportData } from "./types";
 import { validateWorkflowImport } from "./validation";
 import { downloadJson } from "./download-json";
 
 export function exportWorkflow(workflow: Workflow): void {
     const exportPayload: WorkflowExportData = {
-        version: BACKUP_VERSION,
+        version: WORKFLOW_EXPORT_VERSION,
         type: "workflow",
         timestamp: new Date().toISOString(),
         data: workflow,

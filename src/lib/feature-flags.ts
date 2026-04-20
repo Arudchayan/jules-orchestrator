@@ -1,40 +1,14 @@
 /**
- * Feature flags: disable UI entry points and block matching page/API routes.
- *
- * **Built-in defaults:** `BUILTIN_DISABLED_FEATURES` is merged with env so unfinished
- * areas stay off until you opt in via `NEXT_PUBLIC_FEATURES_ENABLED` (comma-separated
- * keys to force on).
- *
+ * Feature flags for the **core** product surface only (sessions, workflows, integrations).
  * Optional env:
- * - `NEXT_PUBLIC_FEATURES_DISABLED` — extra keys to disable
- * - `NEXT_PUBLIC_FEATURES_ENABLED` — subtract from the effective disabled set (opt-in)
+ * - `NEXT_PUBLIC_FEATURES_DISABLED` — comma-separated keys to disable further
+ * - `NEXT_PUBLIC_FEATURES_ENABLED` — subtract from the disabled set (opt-in)
  */
 
-export const FEATURE_KEYS = [
-  "activity",
-  "analytics",
-  "health",
-  "sessions",
-  "workflows",
-  "runbooks",
-  "scheduler",
-  "incidents",
-  "audit",
-  "search",
-  "templates",
-  "integrations",
-  "alerts",
-  "sources",
-  "models",
-  "skills",
-  "agents",
-  "webhooks",
-  "approvals",
-] as const;
+export const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
 
 /**
- * Disabled by default until wired to real data or product-ready.
- * Remove a key from this list or set `NEXT_PUBLIC_FEATURES_ENABLED=thatkey` to expose it.
+ * Built-in disabled list (empty = all core features on). Use env to narrow in prod if needed.
  */
 export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
 
@@ -58,10 +32,6 @@ export function parseFeaturesEnabledList(raw: string | undefined): Set<FeatureKe
   return parseFeaturesDisabledList(raw);
 }
 
-/**
- * Effective disabled set: built-in + env disabled − env enabled.
- * Server / middleware / client: Edge-safe (reads `process.env` at call time).
- */
 export function getDisabledFeatures(): Set<FeatureKey> {
   const out = new Set<FeatureKey>(BUILTIN_DISABLED_FEATURES);
   for (const k of parseFeaturesDisabledList(process.env.NEXT_PUBLIC_FEATURES_DISABLED)) {
@@ -87,25 +57,10 @@ export function isFeatureEnabled(
 
 type PageRule = { prefix: string; feature: FeatureKey };
 
-/** Longest prefix wins. Root `/` is not gated (always reachable). */
 const PAGE_RULES_RAW: PageRule[] = [
-  { prefix: "/activity", feature: "activity" },
-  { prefix: "/analytics", feature: "analytics" },
-  { prefix: "/health", feature: "health" },
   { prefix: "/sessions", feature: "sessions" },
   { prefix: "/workflows", feature: "workflows" },
-  { prefix: "/runbooks", feature: "runbooks" },
-  { prefix: "/scheduler", feature: "scheduler" },
-  { prefix: "/incidents", feature: "incidents" },
-  { prefix: "/audit", feature: "audit" },
-  { prefix: "/search", feature: "search" },
-  { prefix: "/templates", feature: "templates" },
   { prefix: "/integrations", feature: "integrations" },
-  { prefix: "/alerts", feature: "alerts" },
-  { prefix: "/sources", feature: "sources" },
-  { prefix: "/models", feature: "models" },
-  { prefix: "/skills", feature: "skills" },
-  { prefix: "/agents", feature: "agents" },
 ];
 const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
   (a, b) => b.prefix.length - a.prefix.length,
@@ -114,14 +69,6 @@ const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
 type ApiRule = { prefix: string; feature: FeatureKey };
 
 const API_RULES_RAW: ApiRule[] = [
-  { prefix: "/api/analytics", feature: "analytics" },
-  { prefix: "/api/activity", feature: "activity" },
-  { prefix: "/api/health", feature: "health" },
-  { prefix: "/api/search", feature: "search" },
-  { prefix: "/api/incidents", feature: "incidents" },
-  { prefix: "/api/approvals", feature: "approvals" },
-  { prefix: "/api/webhooks", feature: "webhooks" },
-  { prefix: "/api/scheduled-jobs", feature: "scheduler" },
   { prefix: "/api/workflows", feature: "workflows" },
   { prefix: "/api/integrations", feature: "integrations" },
 ];
@@ -133,7 +80,6 @@ export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/ping")) return true;
   if (pathname.startsWith("/login")) return true;
-  // Inbound provider webhooks (signature-verified); must stay reachable.
   if (pathname.includes("/integrations/") && pathname.includes("/webhook")) return true;
   return false;
 }
@@ -168,7 +114,6 @@ export function isPathAllowedByFeatureFlags(
   return isFeatureEnabled(f, disabled);
 }
 
-/** If this API path is blocked by feature flags, returns the feature key (for 403 responses). */
 export function apiFeatureGateDenied(
   pathname: string,
   disabled: Set<FeatureKey> = getDisabledFeatures(),

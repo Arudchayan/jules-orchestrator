@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fetchSessionsForDashboardChart } from "./fetch-sessions-for-dashboard-chart";
+import { fetchSessionsForDashboardCatalog } from "./fetch-sessions-for-dashboard-chart";
 import type { Session } from "./jules-api";
 
 function sessionAt(iso: string): Session {
@@ -13,7 +13,7 @@ function sessionAt(iso: string): Session {
   };
 }
 
-describe("fetchSessionsForDashboardChart", () => {
+describe("fetchSessionsForDashboardCatalog", () => {
   it("stops paging when the oldest session on a page is before the chart window", async () => {
     const now = new Date("2030-06-15T12:00:00.000Z");
 
@@ -30,10 +30,11 @@ describe("fetchSessionsForDashboardChart", () => {
 
     const client = { listSessions } as unknown as import("./jules-api").JulesClient;
 
-    const acc = await fetchSessionsForDashboardChart(client, now);
+    const { sessions: acc, nextPageToken } = await fetchSessionsForDashboardCatalog(client, now);
 
     expect(listSessions).toHaveBeenCalledTimes(2);
     expect(acc).toHaveLength(3);
+    expect(nextPageToken).toBe("t2");
   });
 
   it("fetches a single page when there is no nextPageToken", async () => {
@@ -43,7 +44,7 @@ describe("fetchSessionsForDashboardChart", () => {
     });
     const client = { listSessions } as unknown as import("./jules-api").JulesClient;
 
-    await fetchSessionsForDashboardChart(client, new Date("2030-06-10T15:00:00.000Z"));
+    await fetchSessionsForDashboardCatalog(client, new Date("2030-06-10T15:00:00.000Z"));
 
     expect(listSessions).toHaveBeenCalledTimes(1);
   });

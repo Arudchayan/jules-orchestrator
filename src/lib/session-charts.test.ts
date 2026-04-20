@@ -56,7 +56,7 @@ describe('buildSessionChartData', () => {
     it('should generate correct chart data and summary stats', () => {
         const result = buildSessionChartData(mockSessions, now);
 
-        // Verify status distribution (counts all sessions)
+        // Status distribution: last 7-day chart window only
         const completed = result.statusDistribution.find(s => s.status === 'COMPLETED');
         const failed = result.statusDistribution.find(s => s.status === 'FAILED');
         const inProgress = result.statusDistribution.find(s => s.status === 'IN_PROGRESS');
@@ -80,9 +80,9 @@ describe('buildSessionChartData', () => {
         const totalChartSessions = result.overTime.reduce((acc, curr) => acc + curr.sessions, 0);
         expect(totalChartSessions).toBe(4); // 5 total - 1 old
 
-        // Verify Summary Stats
+        // Summary stats: full loaded catalog (includes session outside chart window)
         expect(result.summary.activeCount).toBe(2); // IN_PROGRESS + QUEUED
-        expect(result.summary.completedCount).toBe(1);
+        expect(result.summary.completedCount).toBe(2);
         expect(result.summary.failedCount).toBe(1);
         expect(result.summary.prsCreatedCount).toBe(1); // One session has PR
     });

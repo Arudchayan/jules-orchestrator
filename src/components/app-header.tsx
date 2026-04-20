@@ -24,7 +24,6 @@ const ROUTE_META: Record<string, { label: string; section?: string }> = {
   analytics: { label: "Analytics", section: "Dashboard" },
   activity: { label: "Activity", section: "Dashboard" },
   audit: { label: "Audit Log", section: "Operations" },
-  incidents: { label: "Incidents", section: "Operations" },
   templates: { label: "Templates", section: "Operations" },
   search: { label: "Search", section: "Operations" },
   sources: { label: "Sources", section: "Configuration" },

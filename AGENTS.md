@@ -43,6 +43,9 @@ Use a small scale for consistency: **xs** `h-3 w-3`, **sm** `h-4 w-4` (inline wi
 ### Release browser QA
 - Before shipping, manually hit each **enabled** feature (sidebar + direct URLs): confirm primary flow works. If something is still broken, add its key to `BUILTIN_DISABLED_FEATURES` or `NEXT_PUBLIC_FEATURES_DISABLED`, then confirm nav/command menu hide it and routes/APIs are blocked. See `docs/FEATURES_AND_MOCKS.md`.
 
+### Product quality scorecard
+- Independent rubric (delivery, tests, **code quality**, **code completion**, **performance**, **usability**, security, observability, docs): [`docs/PM_SCORECARD.md`](docs/PM_SCORECARD.md).
+
 ### Gotchas
 - **`DATABASE_URL` in production builds**: `npm run build` runs with `NODE_ENV=production`, so a valid `DATABASE_URL` must be present in the environment (or use `SKIP_ENV_VALIDATION` only where appropriate). `/api/ping` includes a `db` field: `"ok"`, `"unconfigured"`, or `"error"` for deploy checks.
 - **CSS hot-reload**: If you see MIME type errors for CSS files after modifying layout or globals.css, delete `.next` and restart the dev server (`rm -rf .next && E2E_BYPASS_AUTH=true npm run dev`).
