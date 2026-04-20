@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/breadcrumb"
 import React from "react"
 import { Button } from "@/components/ui/button"
-import { ShortcutHint } from "@/components/ui/tooltip"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   sessions: { label: "Sessions", section: "Delivery" },
@@ -34,6 +33,16 @@ const ROUTE_META: Record<string, { label: string; section?: string }> = {
 }
 
 export function AppHeader() {
+  const [modKey, setModKey] = React.useState("Ctrl")
+
+  React.useEffect(() => {
+    const isApple =
+      typeof navigator !== "undefined" &&
+      (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ||
+        /Mac OS X/.test(navigator.userAgent))
+    setModKey(isApple ? "⌘" : "Ctrl")
+  }, [])
+
   const pathname = usePathname()
   const segments = pathname.split("/").filter(Boolean)
   const firstSegment = segments[0]
@@ -116,7 +125,9 @@ export function AppHeader() {
           >
             <Search className="h-3.5 w-3.5" />
             Quick search
-            <ShortcutHint shortcut="CMD+K" className="ml-0 opacity-100 border-none bg-transparent shadow-none" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background px-2 py-0.5 font-medium text-foreground">
+              {modKey === "⌘" ? <Command className="h-3 w-3" /> : <span className="text-[10px] font-bold">Ctrl</span>} K
+            </span>
           </Button>
         </div>
       </div>
