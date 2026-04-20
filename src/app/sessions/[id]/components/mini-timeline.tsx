@@ -80,6 +80,18 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
     );
   }, [activities]);
 
+  const { diffCount, terminalCount, mediaCount } = useMemo(() => {
+    let diffs = 0;
+    let terminals = 0;
+    let medias = 0;
+    for (const event of events) {
+      if (event.type === "diff") diffs++;
+      else if (event.type === "terminal") terminals++;
+      else if (event.type === "media") medias++;
+    }
+    return { diffCount: diffs, terminalCount: terminals, mediaCount: medias };
+  }, [events]);
+
   if (events.length === 0) return null;
 
   return (
@@ -95,13 +107,13 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{events.filter((event) => event.type === "diff").length} diffs</span>
+            <span>{diffCount} diffs</span>
             <span>•</span>
             <span>
-              {events.filter((event) => event.type === "terminal").length} terminals
+              {terminalCount} terminals
             </span>
             <span>•</span>
-            <span>{events.filter((event) => event.type === "media").length} media</span>
+            <span>{mediaCount} media</span>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
