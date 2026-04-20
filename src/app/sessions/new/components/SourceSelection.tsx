@@ -1,6 +1,6 @@
 "use client"
 
-import { Layers } from "lucide-react"
+import { Github } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,6 +25,12 @@ interface SourceSelectionProps {
   fetchNextPage: () => void
 }
 
+function getRepoDisplayName(source: any): string {
+  if (source.githubRepo?.repo) return source.githubRepo.repo
+  const parts = (source.name as string).split("/").filter(Boolean)
+  return parts[parts.length - 1] ?? source.name
+}
+
 export function SourceSelection({
   sourceFilter,
   setSourceFilter,
@@ -45,7 +51,6 @@ export function SourceSelection({
 }: SourceSelectionProps) {
   const sourceFilterInputId = "session-source-filter"
   const sourceErrorId = "session-source-error"
-  const sourceFilterCountId = "session-source-filter-count"
 
   return (
     <div className="space-y-2">
@@ -57,14 +62,11 @@ export function SourceSelection({
         placeholder="Search repositories..."
         value={sourceFilter}
         onChange={(e) => setSourceFilter(e.target.value)}
-        aria-describedby={showErrors && validationErrors.source ? `${sourceFilterCountId} ${sourceErrorId}` : sourceFilterCountId}
+        aria-describedby={showErrors && validationErrors.source ? sourceErrorId : undefined}
         className={showErrors && validationErrors.source ? "border-destructive" : ""}
       />
-      <p id={sourceFilterCountId} className="text-xs text-muted-foreground text-right">
-        {sourceFilter.length} characters
-      </p>
       {sourcesLoading ? (
-        <div className="space-y-2" aria-busy="true" aria-label={sourcesFetching ? "Searching repositories" : "Loading repositories"}>
+        <div className="space-y-2 pt-1" aria-busy="true" aria-label={sourcesFetching ? "Searching repositories" : "Loading repositories"}>
           <p className="text-xs text-muted-foreground">
             {sourcesFetching ? "Searching repositories…" : "Loading repositories…"}
           </p>
@@ -73,47 +75,57 @@ export function SourceSelection({
           ))}
         </div>
       ) : sources.length > 0 ? (
-        <div className="grid max-h-[200px] grid-cols-1 gap-2 overflow-y-auto">
-          {sources.map((source) => (
-            <button
-              key={source.name}
-              type="button"
-              onClick={() => {
-                setSelectedSource(source.name)
-                setBranch(source.githubRepo?.defaultBranch?.displayName || "main")
-                setBranchMode("existing")
-                setNewBranchName("")
-                setShowErrors(true)
-              }}
-              title={`Source: ${source.id || source.name}`}
-              className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-all ${
-                selectedSource === source.name
-                  ? "border-primary bg-primary/10"
-                  : "hover:bg-accent/50"
-              }`}
-            >
-              <Layers className="h-5 w-5 text-muted-foreground" />
-              <div className="flex-1 truncate">
-                <div className="font-medium">{source.name}</div>
-                {source.githubRepo?.owner && (
-                  <div className="text-xs text-muted-foreground">
-                    {source.githubRepo.owner}
-                  </div>
+        <div className="grid max-h-[220px] grid-cols-1 gap-1.5 overflow-y-auto pt-1">
+          {sources.map((source) => {
+            const repoName = getRepoDisplayName(source)
+            const owner = source.githubRepo?.owner
+            const isSelected = selectedSource === source.name
+            return (
+              <button
+                key={source.name}
+                type="button"
+                onClick={() => {
+                  setSelectedSource(source.name)
+                  setBranch(source.githubRepo?.defaultBranch?.displayName || "main")
+                  setBranchMode("existing")
+                  setNewBranchName("")
+                  setShowErrors(true)
+                }}
+                title={source.name}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${
+                  isSelected
+                    ? "border-primary bg-primary/10 ring-1 ring-primary/30"
+                    : "border-border hover:border-muted-foreground/40 hover:bg-accent/40"
+                }`}
+              >
+                <Github className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
+                <div className="min-w-0 flex-1">
+                  <span className={`block truncate text-sm font-medium leading-tight ${isSelected ? "text-primary" : ""}`}>
+                    {repoName}
+                  </span>
+                  {owner && (
+                    <span className="block truncate text-xs text-muted-foreground leading-snug">
+                      {owner}
+                    </span>
+                  )}
+                </div>
+                {isSelected && (
+                  <span className="ml-auto shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-medium text-primary">
+                    selected
+                  </span>
                 )}
-              </div>
-            </button>
-          ))}
+              </button>
+            )
+          })}
           {(hasNextPage || isFetchingNextPage) && (
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2 w-full text-muted-foreground"
+              className="mt-1 w-full text-muted-foreground"
               onClick={() => fetchNextPage()}
               disabled={isFetchingNextPage}
             >
-              {isFetchingNextPage
-                ? "Loading more..."
-                : "Load more repositories"}
+              {isFetchingNextPage ? "Loading more..." : "Load more repositories"}
             </Button>
           )}
         </div>
@@ -121,9 +133,7 @@ export function SourceSelection({
         <div className="space-y-3 rounded-lg border border-dashed bg-muted/20 p-4">
           <div>
             <p className="text-sm font-medium">
-              {sourceFilter
-                ? "No repositories match your search."
-                : "No repositories connected yet."}
+              {sourceFilter ? "No repositories match your search." : "No repositories connected yet."}
             </p>
             <p className="text-sm text-muted-foreground">
               {sourceFilter

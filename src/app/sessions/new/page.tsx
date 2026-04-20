@@ -64,8 +64,6 @@ export default function NewSessionPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <TaskDetails
-            title={form.title}
-            setTitle={form.setTitle}
             prompt={form.prompt}
             setPrompt={form.setPrompt}
             showErrors={form.showErrors}
@@ -76,8 +74,6 @@ export default function NewSessionPage() {
           <QuickStartTemplates
             templates={form.templates}
             setPrompt={form.setPrompt}
-            setTitle={form.setTitle}
-            currentTitle={form.title}
           />
 
           <SourceSelection

@@ -1,4 +1,4 @@
-import { describe, it } from 'vitest';
+import { describe } from 'vitest';
 import { buildSessionChartData } from './session-charts';
 import type { Session } from '@/lib/jules-api';
 

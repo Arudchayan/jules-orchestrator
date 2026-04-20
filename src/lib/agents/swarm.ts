@@ -1,5 +1,4 @@
 import { getJulesClient } from "../jules-api";
-import { useAppStore } from "../store";
 
 export interface Agent {
     id: string;
