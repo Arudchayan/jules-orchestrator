@@ -11,15 +11,11 @@ interface Template {
 interface QuickStartTemplatesProps {
   templates: Template[]
   setPrompt: (value: string) => void
-  setTitle: (value: string) => void
-  currentTitle: string
 }
 
 export function QuickStartTemplates({
   templates,
   setPrompt,
-  setTitle,
-  currentTitle,
 }: QuickStartTemplatesProps) {
   if (templates.length === 0) return null
 
@@ -34,10 +30,7 @@ export function QuickStartTemplates({
           <button
             key={t.id}
             type="button"
-            onClick={() => {
-              setPrompt(t.prompt)
-              if (!currentTitle) setTitle(t.name)
-            }}
+            onClick={() => setPrompt(t.prompt)}
             className="group rounded-xl border bg-card p-4 text-left transition-all hover:bg-accent hover:shadow-md"
           >
             <h3 className="text-sm font-semibold transition-colors group-hover:text-primary">
