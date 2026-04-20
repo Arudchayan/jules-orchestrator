@@ -43,6 +43,7 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
     const [isCopied, setIsCopied] = useState(false);
     const [highlighter, setHighlighter] = useState<SyntaxHighlighterModule | null>(null);
     const mountedRef = useRef(true);
+    const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -51,7 +52,13 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
                 if (mountedRef.current) setHighlighter(mod);
             });
         }
-        return () => { mountedRef.current = false; };
+        return () => {
+            mountedRef.current = false;
+            if (copyResetTimeoutRef.current) {
+                clearTimeout(copyResetTimeoutRef.current);
+                copyResetTimeoutRef.current = null;
+            }
+        };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -59,8 +66,12 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
         const textToCopy = String(children).replace(/\n$/, '');
         try {
             await navigator.clipboard.writeText(textToCopy);
+            if (copyResetTimeoutRef.current) clearTimeout(copyResetTimeoutRef.current);
             setIsCopied(true);
-            setTimeout(() => setIsCopied(false), 2000);
+            copyResetTimeoutRef.current = setTimeout(() => {
+                copyResetTimeoutRef.current = null;
+                if (mountedRef.current) setIsCopied(false);
+            }, 2000);
         } catch (err) {
             console.error('Failed to copy text: ', err);
         }

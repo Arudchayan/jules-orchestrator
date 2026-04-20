@@ -17,7 +17,6 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -29,6 +28,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useSignOut } from "@/lib/supabase/auth-hooks"
 
 export function NavUser({
   user,
@@ -43,7 +43,7 @@ export function NavUser({
   const { signOut } = useSignOut()
 
   const initials = user.name
-    ? user.name.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase()
+    ? user.name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase()
     : user.email.substring(0, 2).toUpperCase()
 
   return (

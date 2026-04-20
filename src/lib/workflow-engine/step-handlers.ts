@@ -5,7 +5,6 @@ import { notify } from "../integrations/notifications";
 import { safeFetch } from "@/lib/security";
 import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
-import { createA2ARequest, normalizeA2APayload } from "./a2a-protocol";
 import { useAppStore } from "../store";
 
 // eslint-disable-next-line complexity
@@ -110,12 +109,11 @@ export async function executeNotificationStep(
   return { sent: true };
 }
 
-// eslint-disable-next-line complexity
 export async function executeApprovalStep(
   step: WorkflowStep,
-  context: WorkflowContext,
-  runId: string,
-  options: WorkflowRunOptions
+  _context: WorkflowContext,
+  _runId: string,
+  _options: WorkflowRunOptions
 ): Promise<{ approved: boolean; approvedBy?: string }> {
   const config = step.config;
 
@@ -123,76 +121,9 @@ export async function executeApprovalStep(
     return { approved: true, approvedBy: "auto" };
   }
 
-  const request = await prisma.approvalRequest.create({
-    data: {
-      type: "workflow_step",
-      title: step.name || "Workflow Approval Required",
-      description: interpolate(config.message ?? "Please approve this workflow step.", context),
-      status: "pending",
-      expiresAt: config.timeoutMinutes
-        ? new Date(Date.now() + config.timeoutMinutes * 60 * 1000)
-        : null,
-      workflowRunId: runId,
-      contextType: "workflow_run",
-      contextId: runId,
-    },
-  });
-
-  options.onApprovalRequired?.(step.id, request.id);
-
-  await notify({
-    type: "warning",
-    title: "Approval Required",
-    message: request.description || "A workflow step requires your approval.",
-    channels: ["slack", "discord"],
-    data: {
-      buttons: [
-        { text: "Approve", url: `/api/approvals/${request.id}/approve`, style: "primary" },
-        { text: "Reject", url: `/api/approvals/${request.id}/reject`, style: "danger" },
-      ],
-    },
-  });
-
-  const timeoutMs = (config.timeoutMinutes ?? 60) * 60 * 1000;
-  const startTime = Date.now();
-
-  while (Date.now() - startTime < timeoutMs) {
-    if (options.signal?.aborted) {
-      throw new Error("Workflow aborted");
-    }
-
-    const updatedRequest = await prisma.approvalRequest.findUnique({
-      where: { id: request.id },
-      include: { actions: { take: 1, orderBy: { createdAt: "desc" } } },
-    });
-
-    if (updatedRequest?.status === "approved") {
-      return {
-        approved: true,
-        approvedBy: updatedRequest.actions[0]?.userId,
-      };
-    }
-
-    if (updatedRequest?.status === "rejected") {
-      throw new Error("Approval rejected");
-    }
-
-    try {
-      await delayTimer(5000, undefined, { signal: options.signal });
-    } catch (error: unknown) {
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new Error("Workflow aborted");
-      }
-      throw error;
-    }
-  }
-
-  await prisma.approvalRequest.update({
-    where: { id: request.id },
-    data: { status: "expired", resolvedAt: new Date() },
-  });
-
-  throw new Error("Approval timed out");
+  throw new Error(
+    "Manual approval steps are not supported. Set autoApprove: true on the step config to proceed automatically."
+  );
 }
 
 export async function executeWebhookStep(
@@ -264,7 +195,7 @@ export async function executeAgentGroupStep(
     throw new Error(`Agent Group not found: ${agentGroupId}`);
   }
 
-  const requestPayload = createA2ARequest(rpcMethod, rpcParams);
+  const requestPayload = { method: rpcMethod, params: rpcParams };
 
   const response = await safeFetch(agentGroup.endpoint, {
     method: "POST",
@@ -285,5 +216,5 @@ export async function executeAgentGroupStep(
     throw new Error(`Agent Group RPC failed with status ${response.status}: ${JSON.stringify(responseBody)}`);
   }
 
-  return normalizeA2APayload(responseBody, agentGroup.framework);
+  return responseBody;
 }

@@ -2,14 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { hasApiKey, setApiKey } from "@/lib/jules-api";
-import { useAutopilotStore } from "@/lib/autopilot";
 
 interface EnvInitProps {
   julesApi?: string;
-  geminiApi?: string;
 }
 
-export function EnvInit({ julesApi, geminiApi }: EnvInitProps) {
+export function EnvInit({ julesApi }: EnvInitProps) {
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -19,12 +17,7 @@ export function EnvInit({ julesApi, geminiApi }: EnvInitProps) {
     if (julesApi && !hasApiKey()) {
       setApiKey(julesApi);
     }
-
-    const currentGeminiKey = useAutopilotStore.getState().geminiKey;
-    if (geminiApi && !currentGeminiKey) {
-      useAutopilotStore.getState().setGeminiKey(geminiApi);
-    }
-  }, [julesApi, geminiApi]);
+  }, [julesApi]);
 
   return null;
 }

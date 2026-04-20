@@ -123,7 +123,7 @@ describe("SessionsPage pagination", () => {
         expect(await screen.findByText("Second Session")).toBeInTheDocument();
 
         await waitFor(() => {
-            expect(listSessionsMock).toHaveBeenCalledWith(50);
+            expect(listSessionsMock).toHaveBeenCalledWith(100, undefined);
             expect(listSessionsMock).toHaveBeenCalledWith(50, "next-token");
         });
     });

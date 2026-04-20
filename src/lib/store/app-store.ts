@@ -2,9 +2,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AppState } from "./app-state-types";
 import {
-  MAX_RUNBOOKS,
-  MAX_SKILLS,
-  MAX_TEMPLATES,
   MAX_WORKFLOWS,
   enqueueDebouncedStorageSizeCheck,
 } from "./storage-limits";
@@ -28,24 +25,24 @@ export const useAppStore = create<AppState>()(
           theme: state.theme,
           debugMode: state.debugMode,
           workflows: state.workflows.slice(0, MAX_WORKFLOWS),
-          templates: state.templates.slice(0, MAX_TEMPLATES),
-          scheduledJobs: state.scheduledJobs.map((job) => ({
-            ...job,
-            runHistory: job.runHistory ? job.runHistory.slice(-20) : undefined,
-          })),
-          models: state.models,
-          skills: state.skills.slice(0, MAX_SKILLS),
-          runbooks: state.runbooks.slice(0, MAX_RUNBOOKS),
-          agentGroups: state.agentGroups,
         };
         enqueueDebouncedStorageSizeCheck(limitedState);
         return limitedState;
       },
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
         const state = persistedState as Record<string, unknown>;
-        if (version < 2) {
-          return { ...state };
+        if (version < 3) {
+          return {
+            ...state,
+            templates: [],
+            scheduledJobs: [],
+            models: [],
+            skills: [],
+            runbooks: [],
+            agentGroups: [],
+            alertRules: [],
+          };
         }
         return state;
       },

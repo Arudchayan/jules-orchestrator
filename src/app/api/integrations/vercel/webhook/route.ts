@@ -121,14 +121,6 @@ async function POST_HANDLER(request: NextRequest) {
                 sessionId: sessionId,
               },
             }),
-
-            prisma.deployment.updateMany({
-              where: { externalId: event.id },
-              data: {
-                autoFixAttempted: true,
-                autoFixSessionId: sessionId,
-              },
-            }),
           ]);
 
           return NextResponse.json({

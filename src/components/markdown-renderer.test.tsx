@@ -31,10 +31,7 @@ ${code}
 \`\`\``}
             </MarkdownRenderer>
         );
-        // SyntaxHighlighter splits text into spans, so we check for tokens
-        expect(screen.getByText('console')).toBeInTheDocument();
-        expect(screen.getByText('log')).toBeInTheDocument();
-        expect(screen.getByText('"hello"')).toBeInTheDocument();
+        expect(screen.getByText('console.log("hello")')).toBeInTheDocument();
     });
 
     it('renders copy button in code blocks and copies text', async () => {

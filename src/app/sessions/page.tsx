@@ -1,9 +1,9 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, Bot, Plus, Search, Send } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
 import { useToast } from "@/components/toast"
 import { PageHeader } from "@/components/page-header"
@@ -12,13 +12,15 @@ import { OnboardingTour } from "@/components/onboarding-tour"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  SESSIONS_LIST_REFETCH_MS_ACTIVE,
-  SESSIONS_LIST_REFETCH_MS_IDLE,
-  SESSIONS_PAGE_SIZE,
-} from "@/lib/constants"
-import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
 import { useIsMobile } from "@/hooks/use-mobile"
+import {
+  JULES_SESSIONS_CATALOG_QUERY_KEY,
+  useJulesSessionsCatalog,
+} from "@/hooks/use-jules-sessions-catalog"
+import { SESSIONS_PAGE_SIZE } from "@/lib/constants"
+import type { JulesSessionsCatalogResult } from "@/lib/fetch-sessions-for-dashboard-chart"
+import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
+import { summarizeJulesSessionsForCatalog } from "@/lib/session-charts"
 
 import { SessionsBulkMessageDialog } from "./components/sessions-bulk-message-dialog"
 import { SessionsDeleteDialog } from "./components/sessions-delete-dialog"
@@ -50,21 +52,24 @@ export default function SessionsPage() {
   const [filter, setFilter] = useState<string>("all")
   const [search, setSearch] = useState("")
   const [groupByRepo, setGroupByRepo] = useState(false)
-  const [sessions, setSessions] = useState<Session[]>([])
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
   const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
   const [bulkMessage, setBulkMessage] = useState("")
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: SESSIONS_PAGE_SIZE,
-    nextPageToken: undefined as string | undefined,
-  })
+  const [extraSessions, setExtraSessions] = useState<Session[]>([])
+  const [pagerToken, setPagerToken] = useState<string | undefined>(undefined)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const isMobile = useIsMobile()
   const [mounted, setMounted] = useState(false)
   const toast = useToast()
+
+  const extraRef = useRef(extraSessions)
+  const pagerRef = useRef(pagerToken)
+  extraRef.current = extraSessions
+  pagerRef.current = pagerToken
+
+  const { data, isLoading, isError, error, refetch } = useJulesSessionsCatalog(client)
 
   useEffect(() => {
     setMounted(true)
@@ -76,17 +81,16 @@ export default function SessionsPage() {
     }
   }, [isMobile, groupByRepo])
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["sessions"],
-    queryFn: () => client?.listSessions(pagination.limit) || Promise.resolve({ sessions: [] }),
-    enabled: !!client,
-    refetchInterval: (query) => {
-      const list = query.state.data?.sessions ?? []
-      const hasActive = list.some((s) => ACTIVE_STATES.has(s.state))
-      return hasActive ? SESSIONS_LIST_REFETCH_MS_ACTIVE : SESSIONS_LIST_REFETCH_MS_IDLE
-    },
-    refetchIntervalInBackground: false,
-  })
+  useEffect(() => {
+    if (!data) return
+    setPagerToken((t) => (t === undefined ? data.nextPageToken : t))
+  }, [data])
+
+  const mergedSessions = useMemo(() => {
+    const base = data?.sessions ?? []
+    const ids = new Set(base.map((s) => getSessionId(s)))
+    return [...base, ...extraSessions.filter((s) => !ids.has(getSessionId(s)))]
+  }, [data?.sessions, extraSessions])
 
   const deleteSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
@@ -96,46 +100,46 @@ export default function SessionsPage() {
       return client.deleteSession(`sessions/${sessionId}`)
     },
     onMutate: async (sessionId) => {
-      await queryClient.cancelQueries({ queryKey: ["sessions"] })
-      const previousSessions = queryClient.getQueryData<{ sessions: Session[] }>([
-        "sessions",
-      ])
-      const previousLocalSessions = sessions
-      queryClient.setQueryData<{ sessions: Session[] }>(["sessions"], (old) => {
-        if (!old) return old
-        return {
-          ...old,
-          sessions: old.sessions.filter(
-            (session) => getSessionId(session) !== sessionId
-          ),
-        }
-      })
-      setSessions((current) =>
-        current.filter((session) => getSessionId(session) !== sessionId)
+      await queryClient.cancelQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
+      const previousCatalog = queryClient.getQueryData<JulesSessionsCatalogResult>(
+        JULES_SESSIONS_CATALOG_QUERY_KEY,
       )
-      return { previousSessions, previousLocalSessions }
+      const previousExtra = [...extraRef.current]
+      const previousPager = pagerRef.current
+
+      queryClient.setQueryData<JulesSessionsCatalogResult>(
+        JULES_SESSIONS_CATALOG_QUERY_KEY,
+        (old) => {
+          if (!old) return old
+          return {
+            ...old,
+            sessions: old.sessions.filter((s) => getSessionId(s) !== sessionId),
+          }
+        },
+      )
+      setExtraSessions((prev) => prev.filter((s) => getSessionId(s) !== sessionId))
+      return { previousCatalog, previousExtra, previousPager }
     },
     onError: (_error, _sessionId, context) => {
-      if (context?.previousSessions) {
-        queryClient.setQueryData(["sessions"], context.previousSessions)
+      if (context?.previousCatalog) {
+        queryClient.setQueryData(JULES_SESSIONS_CATALOG_QUERY_KEY, context.previousCatalog)
       }
-      if (context?.previousLocalSessions) {
-        setSessions(context.previousLocalSessions)
-      }
+      setExtraSessions(context?.previousExtra ?? [])
+      setPagerToken(context?.previousPager)
     },
     onSettled: () => {
       setSessionToDelete(null)
-      queryClient.invalidateQueries({ queryKey: ["sessions"] })
+      queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
     },
   })
 
   const waitingForFeedbackSessions = useMemo(
-    () => sessions.filter((session) => session.state === "AWAITING_USER_FEEDBACK"),
-    [sessions],
+    () => mergedSessions.filter((session) => session.state === "AWAITING_USER_FEEDBACK"),
+    [mergedSessions],
   )
 
   const bulkMessageMutation = useMutation({
-    mutationFn: async ({ message, sessionIds }: { message: string, sessionIds: string[] }) => {
+    mutationFn: async ({ message, sessionIds }: { message: string; sessionIds: string[] }) => {
       if (!client) {
         throw new Error("Jules client is not available")
       }
@@ -144,7 +148,12 @@ export default function SessionsPage() {
         sessionIds.map((sessionId) => client.sendMessage(`sessions/${sessionId}`, message)),
       )
 
-      const successCount = results.filter((result) => result.status === "fulfilled").length
+      let successCount = 0;
+      for (const result of results) {
+        if (result.status === "fulfilled") {
+          successCount++;
+        }
+      }
 
       return {
         successCount,
@@ -181,35 +190,12 @@ export default function SessionsPage() {
       toast.error("Messages not sent", "Unable to reach Jules right now.")
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["sessions"] })
+      queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
     },
   })
 
-  useEffect(() => {
-    const latestSessions = data?.sessions || []
-
-    setSessions((previousSessions) => {
-      if (previousSessions.length === 0) {
-        return latestSessions
-      }
-
-      const latestIds = new Set(latestSessions.map((session) => getSessionId(session)))
-      const appendedSessions = previousSessions.filter(
-        (session) => !latestIds.has(getSessionId(session))
-      )
-
-      return [...latestSessions, ...appendedSessions]
-    })
-    setPagination((prev) => ({
-      ...prev,
-      page: prev.page === 1 ? 1 : prev.page,
-      nextPageToken: prev.page === 1 ? data?.nextPageToken : prev.nextPageToken,
-    }))
-    setLoadMoreError(null)
-  }, [data])
-
   const searchableSessions: SearchableSession[] = useMemo(() => {
-    return sessions.map((session) => ({
+    return mergedSessions.map((session) => ({
       ...session,
       _searchIndex: (
         (session.title || "") +
@@ -218,9 +204,9 @@ export default function SessionsPage() {
         " " +
         getRepoLabelForSession(session)
       ).toLowerCase(),
-      _createTimeMs: Date.parse(session.createTime)
+      _createTimeMs: Date.parse(session.createTime),
     }))
-  }, [sessions])
+  }, [mergedSessions])
 
   const filteredSessions = useMemo(() => {
     const searchLower = search.toLowerCase()
@@ -264,25 +250,14 @@ export default function SessionsPage() {
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
 
-  const counts = useMemo(() => {
-    let active = 0;
-    let review = 0;
-    let failed = 0;
+  const catalogSummary = useMemo(
+    () => summarizeJulesSessionsForCatalog(mergedSessions),
+    [mergedSessions],
+  )
 
-    for (const session of filteredSessions) {
-      if (ACTIVE_STATES.has(session.state)) active++;
-      if (session.state === "AWAITING_PLAN_APPROVAL" || session.state === "AWAITING_USER_FEEDBACK") review++;
-      if (session.state === "FAILED") failed++;
-    }
-
-    return {
-      activeSessionsCount: active,
-      awaitingReviewCount: review,
-      failedSessionsCount: failed,
-    };
-  }, [filteredSessions]);
-
-  const { activeSessionsCount, awaitingReviewCount, failedSessionsCount } = counts;
+  const activeSessionsCount = catalogSummary.activeCount
+  const awaitingReviewCount = catalogSummary.awaitingReviewCount
+  const failedSessionsCount = catalogSummary.failedCount
 
   const waitingForFeedbackCount = waitingForFeedbackSessions.length
   const trimmedBulkMessage = bulkMessage.trim()
@@ -305,23 +280,21 @@ export default function SessionsPage() {
   }
 
   const handleLoadMore = async () => {
-    if (!client || !pagination.nextPageToken) return
+    if (!client || !pagerToken) return
     setIsLoadingMore(true)
     setLoadMoreError(null)
     try {
-      const nextPage = await client.listSessions(pagination.limit, pagination.nextPageToken)
-      setSessions((prev) => {
-        const existingIds = new Set(prev.map((session) => getSessionId(session)))
+      const nextPage = await client.listSessions(SESSIONS_PAGE_SIZE, pagerToken)
+      setExtraSessions((prev) => {
+        const existingIds = new Set(
+          [...(data?.sessions ?? []), ...prev].map((session) => getSessionId(session)),
+        )
         const dedupedNewSessions = (nextPage.sessions || []).filter(
-          (session) => !existingIds.has(getSessionId(session))
+          (session) => !existingIds.has(getSessionId(session)),
         )
         return [...prev, ...dedupedNewSessions]
       })
-      setPagination((prev) => ({
-        ...prev,
-        page: prev.page + 1,
-        nextPageToken: nextPage.nextPageToken,
-      }))
+      setPagerToken(nextPage.nextPageToken)
     } catch (err) {
       setLoadMoreError(err instanceof Error ? err.message : "Unable to load more sessions.")
     } finally {
@@ -421,7 +394,7 @@ export default function SessionsPage() {
       </section>
 
       <SessionsLoadMoreSection
-        visible={filteredSessions.length > 0 && Boolean(pagination.nextPageToken)}
+        visible={mergedSessions.length > 0 && Boolean(pagerToken)}
         isLoadingMore={isLoadingMore}
         loadMoreError={loadMoreError}
         onLoadMore={handleLoadMore}

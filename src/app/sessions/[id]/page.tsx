@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
 import { getJulesClient, type Activity } from "@/lib/jules-api"
 
 const AssistantPanel = dynamic(
@@ -177,7 +178,7 @@ export default function SessionDetailPage() {
       await client.deleteSession(`sessions/${sessionId}`)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sessions"] })
+      queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
       router.push("/sessions")
     },
   })

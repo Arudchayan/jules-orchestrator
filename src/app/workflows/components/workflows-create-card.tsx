@@ -1,9 +1,6 @@
 "use client"
 
-import { Sparkles } from "lucide-react"
-
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -11,10 +8,8 @@ import { Textarea } from "@/components/ui/textarea"
 type WorkflowsCreateCardProps = {
   name: string
   description: string
-  isGenerating: boolean
   onNameChange: (value: string) => void
   onDescriptionChange: (value: string) => void
-  onGenerate: () => void
   onCancel: () => void
   onCreate: () => void
 }
@@ -22,10 +17,8 @@ type WorkflowsCreateCardProps = {
 export function WorkflowsCreateCard({
   name,
   description,
-  isGenerating,
   onNameChange,
   onDescriptionChange,
-  onGenerate,
   onCancel,
   onCreate,
 }: WorkflowsCreateCardProps) {
@@ -34,7 +27,7 @@ export function WorkflowsCreateCard({
       <CardHeader className="space-y-2 border-b border-border/70">
         <CardTitle className="text-xl tracking-tight">Create workflow</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Name and describe the workflow, then create or use AI below.
+          Name and describe the workflow, then create it below.
         </p>
       </CardHeader>
       <CardContent className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_240px] md:p-6">
@@ -55,27 +48,7 @@ export function WorkflowsCreateCard({
           />
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-token-sm">
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Creation mode
-            </h3>
-            <p className="text-sm text-muted-foreground">AI draft from description, or blank workflow.</p>
-          </div>
-
-          <Button
-            variant="secondary"
-            onClick={onGenerate}
-            disabled={!description.trim() || isGenerating}
-            className="h-11 w-full rounded-xl"
-          >
-            {isGenerating ? (
-              <Spinner className="mr-2 h-4 w-4" />
-            ) : (
-              <Sparkles className="mr-2 h-4 w-4" />
-            )}
-            Generate with AI
-          </Button>
+        <div className="flex flex-col justify-end gap-2 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-token-sm">
           <div className="flex gap-2 justify-end">
             <Button variant="outline" className="rounded-xl" onClick={onCancel}>
               Cancel
