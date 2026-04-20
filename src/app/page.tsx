@@ -29,7 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
-import { DEFAULT_LOCALE, JULES_ACTIVE_SESSION_STATES } from "@/lib/constants"
+import { DEFAULT_LOCALE } from "@/lib/constants";
 import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog"
 import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
 import { buildSessionChartData } from "@/lib/session-charts"
