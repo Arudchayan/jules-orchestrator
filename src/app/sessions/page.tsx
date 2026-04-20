@@ -148,7 +148,12 @@ export default function SessionsPage() {
         sessionIds.map((sessionId) => client.sendMessage(`sessions/${sessionId}`, message)),
       )
 
-      const successCount = results.filter((result) => result.status === "fulfilled").length
+      let successCount = 0;
+      for (const result of results) {
+        if (result.status === "fulfilled") {
+          successCount++;
+        }
+      }
 
       return {
         successCount,
