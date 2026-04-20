@@ -88,6 +88,7 @@ export async function executeDelayStep(
       }
       throw error;
     }
+    currentDelay = Math.min(currentDelay * 1.5, 60000);
   }
 
   return { delaySeconds };
@@ -155,6 +156,7 @@ export async function executeApprovalStep(
 
   const timeoutMs = (config.timeoutMinutes ?? 60) * 60 * 1000;
   const startTime = Date.now();
+  let currentDelay = 5000;
 
   while (Date.now() - startTime < timeoutMs) {
     if (options.signal?.aborted) {
@@ -178,13 +180,14 @@ export async function executeApprovalStep(
     }
 
     try {
-      await delayTimer(5000, undefined, { signal: options.signal });
+      await delayTimer(currentDelay, undefined, { signal: options.signal });
     } catch (error: unknown) {
       if (error instanceof Error && error.name === "AbortError") {
         throw new Error("Workflow aborted");
       }
       throw error;
     }
+    currentDelay = Math.min(currentDelay * 1.5, 60000);
   }
 
   await prisma.approvalRequest.update({
