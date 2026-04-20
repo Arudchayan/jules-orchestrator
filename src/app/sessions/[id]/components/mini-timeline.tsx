@@ -47,12 +47,17 @@ interface MiniTimelineProps {
 }
 
 export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
-  const events = useMemo(() => {
+  const { events, diffsCount, terminalsCount, mediaCount } = useMemo(() => {
     const collected: TimelineEvent[] = [];
+    let diffsCount = 0;
+    let terminalsCount = 0;
+    let mediaCount = 0;
+
     activities.forEach((activity) => {
       const artifacts = activity.artifacts ?? [];
       artifacts.forEach((artifact) => {
         if (artifact.changeSet) {
+          diffsCount++;
           collected.push({
             activityId: activity.id,
             type: "diff",
@@ -60,6 +65,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
           });
         }
         if (artifact.bashOutput) {
+          terminalsCount++;
           collected.push({
             activityId: activity.id,
             type: "terminal",
@@ -67,6 +73,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
           });
         }
         if (artifact.media) {
+          mediaCount++;
           collected.push({
             activityId: activity.id,
             type: "media",
@@ -75,22 +82,14 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
         }
       });
     });
-    return collected.sort(
-      (a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0)
-    );
-  }, [activities]);
 
-  const { diffCount, terminalCount, mediaCount } = useMemo(() => {
-    let diffs = 0;
-    let terminals = 0;
-    let medias = 0;
-    for (const event of events) {
-      if (event.type === "diff") diffs++;
-      else if (event.type === "terminal") terminals++;
-      else if (event.type === "media") medias++;
-    }
-    return { diffCount: diffs, terminalCount: terminals, mediaCount: medias };
-  }, [events]);
+    return {
+      events: collected.sort((a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0)),
+      diffsCount,
+      terminalsCount,
+      mediaCount,
+    };
+  }, [activities]);
 
   if (events.length === 0) return null;
 
@@ -107,11 +106,9 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{diffCount} diffs</span>
+            <span>{diffsCount} diffs</span>
             <span>•</span>
-            <span>
-              {terminalCount} terminals
-            </span>
+            <span>{terminalsCount} terminals</span>
             <span>•</span>
             <span>{mediaCount} media</span>
           </div>

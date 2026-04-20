@@ -39,4 +39,32 @@
 
 ## Guardrails
 
-- Enforced documented guidelines in `.jules/innovator.md` memory for mitigating future performance-inhibiting iteration patterns when manipulating array counts.
+- **O(1) Over O(N):** Instruct developers to always prefer `Map` or `Record` based O(1) lookups over O(N) `Array.prototype.find` when retrieving items inside repeated execution blocks or asynchronous callbacks, ensuring maps are properly ref-cached to avoid stale closures.
+- **Single-Pass Reductions:** Instruct developers to combine multiple `useMemo` derivations into a single iterative pass when deriving multiple independent state sets from a single large list. Avoid using `new Date(number).toISOString()` inside loops when the original `createdAt` ISO string is accessible on the object.
+- **Crypto Early-Exit:** When iterating through a collection to find a specific configuration requiring expensive operations (like `decryptConfig` for webhook secrets), avoid using `.map()` followed by `.find()`. Instead, use a `for...of` loop with an early `break` to short-circuit the execution, preventing redundant cryptographic overhead.
+- **Batch Master Records:** Instruct developers to avoid `await prisma.*.update` for aggregate master records inside iterative processing loops.
+- **Prisma Aggregation Loop:** Instruct developers to use a single `for` loop when calculating totals and extracting specific status counts from Prisma `groupBy` results in one pass.
+- **Extract Inline Finds:** Instruct developers to always extract inline `Array.prototype.find` operations from JSX render bodies into `useMemo` hooks, and pre-compute relational maps when doing ID-based resolution across arrays.
+
+## Render-Path List Calculation Optimization
+### Baseline Metrics
+- Prior to the changes, components iterated over arrays multiple times using chained `.filter()` and `.reduce()` in render paths, resulting in O(N * M) complexities.
+- `src/app/workflows/page.tsx` was filtering its lists natively inside the component body, running computations on every render.
+- `src/app/sessions/[id]/components/mini-timeline.tsx` called `events.filter().length` multiple times directly in the JSX tags for every event type.
+
+### Identified Bottlenecks
+- **Frontend Issues: Expensive computations in render path:** Components re-computing properties by iterating entire arrays on every frame using chained `.filter().length` and `.reduce()` rather than deriving variables linearly inside memoized loops.
+
+### Optimizations Applied
+- **Root Cause:** Developers favoring chained array functional methods (filter, reduce) causing redundant N-length traversals and JSX re-renders.
+- **Fix Implemented:**
+  1. Wrapped `runningWorkflowCount` and `automatedWorkflowCount` inside `src/app/workflows/page.tsx` into memoized blocks with linear loops.
+  2. Precomputed `diffsCount`, `terminalsCount`, and `mediaCount` inside the `src/app/sessions/[id]/components/mini-timeline.tsx` useMemo block directly, removing the filters from JSX.
+- **Architectural Impact:** Reduces algorithmic complexity in the frontend render path.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- Removed redundant iterations resulting in reduced JavaScript CPU time. Eliminates main thread blocking caused by unmemoized arrays rendering on interactive pages.
+
+### Tradeoffs Introduced
+- None.

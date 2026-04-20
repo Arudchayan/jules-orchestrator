@@ -342,19 +342,25 @@ export default function WorkflowsPage() {
     setDeletingWorkflowId(workflowId)
   }, [])
 
-  let runningWorkflowCount = 0;
-  for (const status of Object.values(runStatuses)) {
-    if (status.state === "running") {
-      runningWorkflowCount++;
+  const runningWorkflowCount = useMemo(() => {
+    let count = 0
+    for (const status of Object.values(runStatuses)) {
+      if (status.state === "running") {
+        count++
+      }
     }
-  }
+    return count
+  }, [runStatuses])
 
-  let automatedWorkflowCount = 0;
-  for (const workflow of workflows) {
-    if (workflow.steps.length > 0) {
-      automatedWorkflowCount++;
+  const automatedWorkflowCount = useMemo(() => {
+    let count = 0
+    for (const workflow of workflows) {
+      if (workflow.steps.length > 0) {
+        count++
+      }
     }
-  }
+    return count
+  }, [workflows])
 
   const handleConfirmDelete = () => {
     if (deletingWorkflowId) {
