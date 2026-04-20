@@ -58,5 +58,9 @@ prisma/dev.db-journal
 ai_slop_analysis_report.md
 ai_slop_remediation_tickets.md
 import_tickets.mjs
-parse_tasks.py
-parse_tasks2.py
+
+# local log files
+*.log
+
+# playwright mcp snapshots
+.playwright-mcp/
