@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
-import { Providers } from "@/components/providers";
-import { Toaster } from "sonner";
+import { Providers, ThemeToaster } from "@/components/providers";
 import { EnvInit } from "@/components/env-init";
 import { AppShell } from "@/components/app-shell";
 import { env } from "@/env";
@@ -46,7 +45,7 @@ export default function RootLayout({
           <AppShell>
             {children}
           </AppShell>
-          <Toaster theme="system" position="bottom-center" richColors className="mb-16 md:mb-0" />
+          <ThemeToaster position="bottom-center" richColors className="mb-16 md:mb-0" />
         </Providers>
       </body>
     </html>
