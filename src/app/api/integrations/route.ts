@@ -52,12 +52,8 @@ async function GET_HANDLER(request: NextRequest) {
         })
       : null;
 
-    if (!user) {
-      return errorResponse("Unauthorized", 401);
-    }
-
     // Rate limiting by user (prevent IP rotation bypass)
-    const userId = user.id;
+    const userId = session?.user?.id || session?.user?.email;
     if (userId) {
       const userRateLimit = checkRateLimit(`integrations:get:user:${userId}`, RATE_LIMITS.api);
       activeRateLimit = combineRateLimits(activeRateLimit, userRateLimit);
@@ -65,6 +61,10 @@ async function GET_HANDLER(request: NextRequest) {
       if (!activeRateLimit.success) {
         return errorResponse("Too many requests", 429, rateLimitHeaders(activeRateLimit));
       }
+    }
+
+    if (!user) {
+      return errorResponse("Unauthorized", 401);
     }
 
     const teamIds = user.teamMemberships.map((m) => m.teamId);
