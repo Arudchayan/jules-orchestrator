@@ -8,7 +8,7 @@ function nextCliPath() {
 
 async function findFreePort(preferredPort) {
   for (let port = preferredPort; port < preferredPort + 20; port++) {
-    // eslint-disable-next-line no-await-in-loop
+     
     const ok = await new Promise((resolve) => {
       const server = net
         .createServer()
@@ -23,7 +23,7 @@ async function findFreePort(preferredPort) {
 
 async function waitForReady(url, timeoutMs = 30_000) {
   const start = Date.now();
-  // eslint-disable-next-line no-constant-condition
+   
   while (true) {
     try {
       const res = await fetch(url, { redirect: "error" });

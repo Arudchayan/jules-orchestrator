@@ -59,8 +59,18 @@ ai_slop_analysis_report.md
 ai_slop_remediation_tickets.md
 import_tickets.mjs
 
+# AI assistant working directories
+.desloppify/
+.sisyphus/
+.Jules/
+.jules/
+
 # local log files
 *.log
 
 # playwright mcp snapshots
 .playwright-mcp/
+
+# editor personal settings
+.vscode/settings.json
+.idea/

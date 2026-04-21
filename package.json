@@ -2,6 +2,20 @@
   "name": "jules-orchestrator",
   "version": "0.1.0",
   "private": true,
+  "description": "Self-hosted dashboard to manage Jules AI coding sessions, workflows, and integrations",
+  "keywords": [
+    "jules",
+    "ai",
+    "coding-assistant",
+    "workflow",
+    "dashboard",
+    "nextjs"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Arudchayan/jules-orchestrator"
+  },
   "packageManager": "npm@11.6.2",
   "scripts": {
     "dev": "next dev --turbopack",
@@ -29,19 +43,15 @@
     "inventory:loc": "node scripts/loc-inventory.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "@monaco-editor/react": "^4.6.0",
     "@prisma/client": "^5.22.0",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-label": "^2.1.8",
-    "@radix-ui/react-scroll-area": "^1.2.10",
     "@radix-ui/react-select": "^2.2.6",
     "@radix-ui/react-separator": "^1.1.8",
     "@radix-ui/react-slot": "^1.2.4",
-    "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.98.0",
@@ -52,7 +62,6 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "dagre": "^0.8.5",
-    "date-fns": "^4.1.0",
     "js-cookie": "^3.0.5",
     "lucide-react": "^0.562.0",
     "next": "15.5.9",
@@ -70,7 +79,6 @@
     "sonner": "^1.7.1",
     "tailwind-merge": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",
-    "uuid": "^11.0.3",
     "zod": "^4.3.6",
     "zustand": "^5.0.9"
   },
@@ -89,7 +97,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^4.7.0",
     "autocannon": "^8.0.0",
     "eslint": "^9.39.4",

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-## Cursor Cloud specific instructions
+## Development Notes
 
 ### Project overview
 Jules Orchestrator is a Next.js 15 (App Router) application for managing Jules AI coding sessions, workflows, and integrations. Single-repo, single-app architecture. Uses PostgreSQL via Prisma, NextAuth.js for auth, and Tailwind CSS 4 for styling.
