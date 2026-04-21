@@ -50,6 +50,7 @@ export function SourceSelection({
   fetchNextPage,
 }: SourceSelectionProps) {
   const sourceFilterInputId = "session-source-filter"
+  const sourceFilterCountId = "session-source-filter-count"
   const sourceErrorId = "session-source-error"
 
   return (
@@ -62,9 +63,12 @@ export function SourceSelection({
         placeholder="Search repositories..."
         value={sourceFilter}
         onChange={(e) => setSourceFilter(e.target.value)}
-        aria-describedby={showErrors && validationErrors.source ? sourceErrorId : undefined}
+        aria-describedby={showErrors && validationErrors.source ? `${sourceFilterCountId} ${sourceErrorId}` : sourceFilterCountId}
         className={showErrors && validationErrors.source ? "border-destructive" : ""}
       />
+      <p id={sourceFilterCountId} className="text-xs text-muted-foreground text-right">
+        {sourceFilter.length} characters
+      </p>
       {sourcesLoading ? (
         <div className="space-y-2 pt-1" aria-busy="true" aria-label={sourcesFetching ? "Searching repositories" : "Loading repositories"}>
           <p className="text-xs text-muted-foreground">

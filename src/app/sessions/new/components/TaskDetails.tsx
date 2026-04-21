@@ -23,6 +23,7 @@ export function TaskDetails({
   setShowErrors,
 }: TaskDetailsProps) {
   const titleInputId = "session-title"
+  const titleCountId = "session-title-count"
   const titleErrorId = "session-title-error"
   const promptInputId = "session-prompt"
   const promptErrorId = "session-prompt-error"
@@ -36,16 +37,19 @@ export function TaskDetails({
         </label>
         <Input
           id={titleInputId}
-          placeholder="Short description of the task (e.g. Fix login bug)"
+          placeholder="e.g., Add unit tests for auth module"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => setShowErrors(true)}
           className={showErrors && validationErrors.title ? "border-destructive" : ""}
-          aria-describedby={showErrors && validationErrors.title ? titleErrorId : undefined}
+          aria-describedby={showErrors && validationErrors.title ? `${titleCountId} ${titleErrorId}` : titleCountId}
         />
         {showErrors && validationErrors.title && (
           <p id={titleErrorId} className="text-xs text-destructive">{validationErrors.title}</p>
         )}
+        <p id={titleCountId} className="text-xs text-muted-foreground text-right">
+          {title.length} characters
+        </p>
       </div>
 
       <div className="space-y-2">
