@@ -6,21 +6,33 @@ import { decryptConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
+import type { Logger } from "pino";
 
-
+function createGithubWebhookLogger(request: NextRequest): { deliveryId: string; log: Logger } {
+  const deliveryId = request.headers.get("x-github-delivery")?.trim() ?? "";
+  const requestId =
+    deliveryId ||
+    request.headers.get("x-request-id")?.trim() ||
+    crypto.randomUUID();
+  return {
+    deliveryId,
+    log: logger.child({ requestId, route: "integrations/github/webhook" }),
+  };
+}
 
 // POST /api/integrations/github/webhook
+// eslint-disable-next-line complexity, max-lines-per-function -- verified webhook flow; narrow refactor tracked separately
 async function POST_HANDLER(request: NextRequest) {
   const rateLimit = checkRateLimit(`integrations:webhook:github:${getClientIp(request)}`, RATE_LIMITS.webhook);
   if (!rateLimit.success) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: rateLimitHeaders(rateLimit) });
   }
 
+  const { deliveryId, log } = createGithubWebhookLogger(request);
+
   try {
     const payload = await request.text();
     const signature = request.headers.get("x-hub-signature-256") || "";
-    const eventType = request.headers.get("x-github-event") || "";
-    const deliveryId = request.headers.get("x-github-delivery") || "";
 
     const integrations = await prisma.integration.findMany({
       where: {
@@ -30,7 +42,7 @@ async function POST_HANDLER(request: NextRequest) {
     });
 
     if (integrations.length === 0) {
-      logger.warn("Received GitHub webhook but no active integration found");
+      log.warn("Received GitHub webhook but no active integration found");
       return NextResponse.json({ error: "No active GitHub integration" }, { status: 404 });
     }
 
@@ -90,7 +102,11 @@ async function POST_HANDLER(request: NextRequest) {
       data: {
         integrationId: integration.id,
         eventType: event.type,
-        payload: JSON.stringify({ ...event.payload, metadata: event.metadata, deliveryId }),
+        payload: JSON.stringify({
+          ...event.payload,
+          metadata: event.metadata,
+          deliveryId: deliveryId || undefined,
+        }),
         status: "pending",
       },
     });
@@ -104,7 +120,7 @@ async function POST_HANDLER(request: NextRequest) {
 
     return NextResponse.json({ success: true, eventId: dbEvent.id });
   } catch (error) {
-    logger.error({ err: error }, "GitHub webhook processing failed");
+    log.error({ err: error }, "GitHub webhook processing failed");
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
