@@ -3,13 +3,13 @@
 ## Development Notes
 
 ### Project overview
-Jules Orchestrator is a Next.js 15 (App Router) application for managing Jules AI coding sessions, workflows, and integrations. Single-repo, single-app architecture. Uses PostgreSQL via Prisma, NextAuth.js for auth, and Tailwind CSS 4 for styling.
+Jules Orchestrator is a Next.js 15 (App Router) application for managing Jules AI coding sessions, workflows, and integrations. Single-repo, single-app architecture. Uses PostgreSQL via Prisma, Supabase for auth (`@supabase/ssr`), and Tailwind CSS 4 for styling.
 
 ### Running the dev server
 ```bash
 E2E_BYPASS_AUTH=true AUTH_TRUST_HOST=true npm run dev
 ```
-The `E2E_BYPASS_AUTH=true` flag bypasses Google OAuth on localhost (guarded in middleware). Without it, all pages redirect to `/login` which requires Google OAuth credentials.
+The `E2E_BYPASS_AUTH=true` flag bypasses Supabase auth on localhost (guarded in middleware). Without it, all pages redirect to `/login` which requires Supabase credentials.
 
 ### Key commands
 | Task | Command |
@@ -28,7 +28,7 @@ The `E2E_BYPASS_AUTH=true` flag bypasses Google OAuth on localhost (guarded in m
 ### Feature flags
 - **`NEXT_PUBLIC_FEATURES_DISABLED`**: comma-separated keys to hide nav/command items and block matching pages (redirect to `/`) and APIs (**403** JSON `{ "error": "feature_disabled", "feature": "<key>" }`).
 - **`NEXT_PUBLIC_FEATURES_ENABLED`**: comma-separated keys to opt in (removes from the built-in disabled set).
-- Built-in defaults: see `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`. Inbound webhooks under `/api/integrations/*/webhook` are never blocked. See `docs/FEATURES_AND_MOCKS.md`.
+- Built-in defaults: see `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`. Inbound webhooks under `/api/integrations/*/webhook` are never blocked.
 
 ### Icon sizes (Lucide)
 Use a small scale for consistency: **xs** `h-3 w-3`, **sm** `h-4 w-4` (inline with text), **md** `h-5 w-5`, **lg** `h-6 w-6`, **xl** `h-8 w-8` (hero / empty states).
@@ -38,10 +38,10 @@ Use a small scale for consistency: **xs** `h-3 w-3`, **sm** `h-4 w-4` (inline wi
 - **Prisma / PostgreSQL**: users, teams, integrations, sessions, activity logs, webhooks, and other models in `prisma/schema.prisma` are server-side. Prefer APIs + Prisma when adding multi-user or durable server truth.
 
 ### E2E auth and integrations API
-- With `E2E_BYPASS_AUTH=true` and **no** NextAuth session, **`GET /api/integrations`** returns `{ "integrations": [] }` and does not resolve a database user by `findFirst` (avoids leaking another user’s data). Use a real session or test cookies when E2E needs non-empty integration lists.
+- With `E2E_BYPASS_AUTH=true` and **no** Supabase session, **`GET /api/integrations`** returns `{ "integrations": [] }` and does not resolve a database user by `findFirst` (avoids leaking another user’s data). Use a real session or test cookies when E2E needs non-empty integration lists.
 
 ### Release browser QA
-- Before shipping, manually hit each **enabled** feature (sidebar + direct URLs): confirm primary flow works. If something is still broken, add its key to `BUILTIN_DISABLED_FEATURES` or `NEXT_PUBLIC_FEATURES_DISABLED`, then confirm nav/command menu hide it and routes/APIs are blocked. See `docs/FEATURES_AND_MOCKS.md`.
+- Before shipping, manually hit each **enabled** feature (sidebar + direct URLs): confirm primary flow works. If something is still broken, add its key to `BUILTIN_DISABLED_FEATURES` or `NEXT_PUBLIC_FEATURES_DISABLED`, then confirm nav/command menu hide it and routes/APIs are blocked.
 
 ### Product quality scorecard
 - Independent rubric (delivery, tests, **code quality**, **code completion**, **performance**, **usability**, security, observability, docs): [`docs/PM_SCORECARD.md`](docs/PM_SCORECARD.md).
