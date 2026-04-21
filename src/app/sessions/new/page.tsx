@@ -64,6 +64,8 @@ export default function NewSessionPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <TaskDetails
+            title={form.title}
+            setTitle={form.setTitle}
             prompt={form.prompt}
             setPrompt={form.setPrompt}
             showErrors={form.showErrors}

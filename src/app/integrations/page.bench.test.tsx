@@ -10,7 +10,7 @@ const integrations = Array.from({ length: 1000 }, (_, i) => ({
 
 describe("Integrations Page: Search Index Computation", () => {
   bench("current implementation (Array.find)", () => {
-    let results = [];
+    const results = [];
     integrations.forEach((integration) => {
       const typeInfo = INTEGRATION_TYPES.find((t) => t.type === integration.type)
       const typeName = typeInfo?.name || integration.type
@@ -22,7 +22,7 @@ describe("Integrations Page: Search Index Computation", () => {
   });
 
   bench("optimized implementation (Map lookup)", () => {
-    let results = [];
+    const results = [];
 
     const typesMap = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
     integrations.forEach((integration) => {
