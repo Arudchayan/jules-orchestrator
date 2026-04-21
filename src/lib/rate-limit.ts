@@ -35,6 +35,7 @@ function startCleanup() {
       }
     }
   }, CLEANUP_INTERVAL);
+  cleanupTimer.unref?.();
 }
 
 // Note: Timer cleanup handled in startCleanup function

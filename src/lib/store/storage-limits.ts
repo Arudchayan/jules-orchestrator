@@ -40,4 +40,5 @@ export function enqueueDebouncedStorageSizeCheck(state: unknown): void {
         checkStorageSize(state);
         checkStorageTimeout = null;
     }, 2000);
+    checkStorageTimeout.unref?.();
 }
