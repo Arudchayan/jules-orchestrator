@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useAppStore, type WorkflowStep } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getJulesClient, getSourceId } from "@/lib/jules-api"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
 import { Loader2 } from "lucide-react"
 
 interface WorkflowStepEditorProps {
@@ -48,6 +48,22 @@ export function WorkflowStepEditor({
       }
     }
   }, [sources.length, setSources])
+
+  const sourcesById = useMemo(() => {
+    const map = new Map<string, typeof sources[0]>();
+    for (const source of sources) {
+      map.set(getSourceId(source), source);
+    }
+    return map;
+  }, [sources]);
+
+  const sourcesByName = useMemo(() => {
+    const map = new Map<string, typeof sources[0]>();
+    for (const source of sources) {
+      map.set(source.name, source);
+    }
+    return map;
+  }, [sources]);
 
   return (
     <div className="space-y-4 py-4">
@@ -91,11 +107,11 @@ export function WorkflowStepEditor({
             <Select
               value={
                 (step.config?.source as string) ??
-                sources.find((s) => getSourceId(s) === step.config?.sourceId)?.name ??
+                (step.config?.sourceId ? sourcesById.get(step.config.sourceId as string)?.name : undefined) ??
                 ""
               }
               onValueChange={(value) => {
-                const selectedSource = sources.find((s) => s.name === value)
+                const selectedSource = sourcesByName.get(value)
                 const id = selectedSource ? getSourceId(selectedSource) : ""
                 onChange({
                   ...step,
