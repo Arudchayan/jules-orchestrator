@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
+import { useMemo } from "react"
 import { getIntegrationIcon, INTEGRATION_TYPES } from "../integration-catalog"
 import type { Integration, IntegrationTypeDefinition } from "../types"
 
@@ -24,9 +25,10 @@ export function ActiveIntegrationCard({
   onToggleActive,
   onRequestDelete,
 }: ActiveIntegrationCardProps) {
-  const typeInfo: IntegrationTypeDefinition | undefined = INTEGRATION_TYPES.find(
-    (t) => t.type === integration.type
-  )
+  const typeInfo = useMemo(() => {
+    return INTEGRATION_TYPES.find((t) => t.type === integration.type)
+  }, [integration.type])
+
   const lastSyncLabel = integration.lastSyncAt
     ? dateFormatter.format(Date.parse(integration.lastSyncAt))
     : "Never"

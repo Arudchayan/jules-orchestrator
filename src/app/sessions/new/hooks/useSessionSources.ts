@@ -1,7 +1,7 @@
 "use client"
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { getJulesClient, getSourceId } from "@/lib/jules-api"
 
 export function useSessionSources(sourceFilter: string) {
@@ -21,7 +21,12 @@ export function useSessionSources(sourceFilter: string) {
   const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? []
   const sourcesLoading = sourcesQuery.isLoading
   const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
-  const selectedSourceObj = sources.find((s) => s.name === selectedSource)
+
+  const selectedSourceObj = useMemo(
+    () => sources.find((s) => s.name === selectedSource),
+    [sources, selectedSource]
+  )
+
   const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : ""
 
   const { data: sourceDetails, isLoading: sourceLoading } = useQuery({
