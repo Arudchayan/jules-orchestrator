@@ -12,6 +12,9 @@ import { getIntegrationIcon, INTEGRATION_TYPES } from "../integration-catalog"
 import type { Integration, IntegrationTypeDefinition } from "../types"
 
 const dateFormatter = new Intl.DateTimeFormat()
+const INTEGRATION_TYPES_MAP = new Map<string, IntegrationTypeDefinition>(
+  INTEGRATION_TYPES.map((t) => [t.type, t])
+)
 
 type ActiveIntegrationCardProps = {
   integration: Integration & { _searchIndex?: string }
@@ -26,7 +29,7 @@ export function ActiveIntegrationCard({
   onRequestDelete,
 }: ActiveIntegrationCardProps) {
   const typeInfo = useMemo(() => {
-    return INTEGRATION_TYPES.find((t) => t.type === integration.type)
+    return INTEGRATION_TYPES_MAP.get(integration.type)
   }, [integration.type])
 
   const lastSyncLabel = integration.lastSyncAt

@@ -7,8 +7,14 @@ export function graphToWorkflowSteps(nodes: FlowNode[], edges: Edge[]): Workflow
         string,
         { nextStepId?: string; conditionTrueStepId?: string; conditionFalseStepId?: string }
     >();
+    let startEdge: Edge | undefined;
+
     for (let i = 0; i < edges.length; i++) {
         const e = edges[i];
+        if (e.source === WORKFLOW_START_NODE_ID) {
+            startEdge = e;
+        }
+
         let current = edgeMap.get(e.source);
         if (!current) {
             current = {};
@@ -36,7 +42,6 @@ export function graphToWorkflowSteps(nodes: FlowNode[], edges: Edge[]): Workflow
             };
         });
 
-    const startEdge = edges.find((e) => e.source === WORKFLOW_START_NODE_ID);
     if (startEdge) {
         const firstNodeId = startEdge.target;
         const firstStepIndex = newSteps.findIndex((s) => s.id === firstNodeId);

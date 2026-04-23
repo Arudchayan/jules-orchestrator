@@ -20,6 +20,8 @@ import { SelectIntegrationTypeDialog } from "./components/select-integration-typ
 import { INTEGRATION_TYPES, WEBHOOK_PATHS } from "./integration-catalog"
 import type { FormValue, Integration, IntegrationTypeDefinition } from "./types"
 
+const INTEGRATION_TYPES_MAP = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
+
 async function getApiErrorMessage(response: Response, fallback: string) {
   try {
     const payload = (await response.json()) as { error?: string; message?: string }
@@ -197,15 +199,14 @@ export default function IntegrationsPage() {
     })
   }
 
-  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
+  const selectedTypeInfo = selectedType ? INTEGRATION_TYPES_MAP.get(selectedType) : undefined
   const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
 
   const searchableIntegrations = useMemo(() => {
-    const typesMap = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
     return integrations.map((integration) => {
-      const typeInfo = typesMap.get(integration.type)
+      const typeInfo = INTEGRATION_TYPES_MAP.get(integration.type)
       const typeName = typeInfo?.name || integration.type
       return {
         ...integration,

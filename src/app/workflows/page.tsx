@@ -170,6 +170,14 @@ export default function WorkflowsPage() {
       })
   }, [searchableWorkflows, searchQuery, sortBy])
 
+  const workflowsMap = useMemo(() => {
+    const map = new Map<string, Workflow>()
+    for (const w of workflows) {
+      map.set(w.id, w)
+    }
+    return map
+  }, [workflows])
+
   const handleCreate = () => {
     if (!name) return
     const newWorkflow: Workflow = {
@@ -198,7 +206,7 @@ export default function WorkflowsPage() {
 
   const handleSaveStep = () => {
     if (!editingWorkflowId || !editingStep || !editingStep.id) return
-    const workflow = workflows.find((w) => w.id === editingWorkflowId)
+    const workflow = workflowsMap.get(editingWorkflowId)
     if (!workflow) return
 
     if (editingStep.type === "condition") {

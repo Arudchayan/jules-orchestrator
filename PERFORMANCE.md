@@ -90,8 +90,9 @@
 - **Risk Level:** Low.
 
 ### Measured Improvements
-- **Component Array Traversals:** Map object lookup derivations provide an approximate 46x execution performance increase over `Array.prototype.find()`.
+- **Component Array Traversals:** Map object lookup derivations provide an approximate 46x execution performance increase over `Array.prototype.find()`. Loop modifications applied across `active-integration-card.tsx`, `integrations/page.tsx`, `useSessionSources.ts`, `workflows/page.tsx`, `workflows/[id]/workflow-editor-persist.ts`, and `workflows/[id]/page.tsx` eliminate unmemoized N-traversals.
 - **Clock Execution Paths:** Transitioning to a single publisher-subscriber timer loop reduces the timing registration allocations over localized `setInterval` setups by roughly 8.5x.
 
 ### Tradeoffs Introduced
 - Using `useMemo` blocks slightly increases memory usage by caching derived arrays and map structures internally in React instead of instantly destroying them.
+- Replaces readable functional one-liners with manually unrolled `for...of` loops, decreasing legibility.
