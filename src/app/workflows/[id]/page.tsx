@@ -160,10 +160,6 @@ export default function WorkflowEditorPage() {
         [workflowId, updateWorkflow],
     );
 
-    const handleSave = () => {
-        saveWorkflowData(nodes, edges, false);
-    };
-
     const handleSaveLayout = () => {
         saveWorkflowData(nodes, edges, false);
     };
@@ -217,7 +213,11 @@ export default function WorkflowEditorPage() {
         }
     }, [redo]);
 
-    useWorkflowEditorShortcuts({ onUndo: handleUndo, onRedo: handleRedo });
+    const handleSave = useCallback(() => {
+        saveWorkflowData(nodes, edges, false);
+    }, [saveWorkflowData, nodes, edges]);
+
+    useWorkflowEditorShortcuts({ onUndo: handleUndo, onRedo: handleRedo, onSave: handleSave });
 
     if (!workflow) {
         return <WorkflowNotFound onBack={() => router.push("/workflows")} />;

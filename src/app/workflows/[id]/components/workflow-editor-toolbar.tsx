@@ -118,11 +118,18 @@ export function WorkflowEditorToolbar({
                     <LayoutGrid className="h-4 w-4 mr-2" />
                     <span className="hidden lg:inline">Save Layout</span>
                 </Button>
-                <Button size="sm" onClick={onSave} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0">
-                    <Save className="h-4 w-4 mr-2" />
-                    <span className="hidden lg:inline">Save Now</span>
-                    <span className="lg:hidden">Save</span>
-                </Button>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button size="sm" onClick={onSave} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0">
+                                <Save className="h-4 w-4 mr-2" />
+                                <span className="hidden lg:inline">Save Now</span>
+                                <span className="lg:hidden">Save</span>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Save Workflow (Cmd/Ctrl+S)</TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
             </div>
         </div>
     );
