@@ -95,3 +95,4 @@
 
 ### Tradeoffs Introduced
 - Using `useMemo` blocks slightly increases memory usage by caching derived arrays and map structures internally in React instead of instantly destroying them.
+- **Hook Optimization Memory Tradeoff:** Generating a completely new Map from an array of tuples (e.g. `new Map(arr.map(x => [x.id, x]))`) within a `useMemo` creates an intermediate array and allocates a new Map in memory whenever the underlying array dependency changes. This incurs an allocation overhead that may exceed the O(N) traversal cost of `.find()` for small, highly dynamic lists, despite offering O(1) runtime lookups for the duration of the render cycle.

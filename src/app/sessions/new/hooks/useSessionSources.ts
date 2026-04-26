@@ -22,9 +22,14 @@ export function useSessionSources(sourceFilter: string) {
   const sourcesLoading = sourcesQuery.isLoading
   const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
 
+  const sourcesByName = useMemo(
+    () => new Map(sources.map((s) => [s.name, s])),
+    [sources]
+  )
+
   const selectedSourceObj = useMemo(
-    () => sources.find((s) => s.name === selectedSource),
-    [sources, selectedSource]
+    () => sourcesByName.get(selectedSource),
+    [sourcesByName, selectedSource]
   )
 
   const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : ""
