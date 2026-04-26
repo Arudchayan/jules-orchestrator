@@ -83,7 +83,7 @@
 ### Optimizations Applied
 - **Root Cause:** Inefficient Array iterative lookups in render ticks, disjointed internal timing systems, and lack of memory caching for deterministic crypto.
 - **Fix Implemented:**
-  1. Implemented memoized `Map` object caches for O(1) relational lookups instead of `.find()` iteration arrays.
+  1. Implemented memoized `Map` object caches for O(1) relational lookups instead of `.find()` iteration arrays in components (`src/app/integrations/components/active-integration-card.tsx`, `src/app/integrations/page.tsx`, `src/app/sessions/new/hooks/useSessionSources.ts`, `src/app/workflows/[id]/page.tsx`, `src/app/workflows/page.tsx`).
   2. Implemented the Singleton `useGlobalNow` via `useSyncExternalStore` for shared UI clock timing (`RateLimitCooldown.tsx`), eliminating localized uncoordinated intervals and background memory overhead.
   3. Applied the `configCache` memory map invalidation caching system inside the GitHub webhook API route to match the `vercel` webhook performance improvements.
 - **Architectural Impact:** Centralized time flow, reduced algorithmic rendering complexities and protected cryptographic API logic from N+1 floods.

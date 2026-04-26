@@ -32,9 +32,15 @@ export default function WorkflowEditorPage() {
     const { workflows, updateWorkflow } = useAppStore();
     const workflowId = params.id as string;
 
-    const workflow = useMemo(() => {
-        return workflows.find((w) => w.id === workflowId);
-    }, [workflows, workflowId]);
+    const workflowsById = useMemo(() => {
+        const map = new Map<string, typeof workflows[0]>();
+        for (const w of workflows) {
+            map.set(w.id, w);
+        }
+        return map;
+    }, [workflows]);
+
+    const workflow = workflowsById.get(workflowId);
 
     const [nodes, setNodes] = useState<FlowNode[]>([]);
     const [edges, setEdges] = useState<Edge[]>([]);

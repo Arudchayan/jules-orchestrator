@@ -71,6 +71,8 @@ export const CATEGORY_ICONS: Record<string, ElementType> = {
   security: Shield,
 }
 
+export const INTEGRATION_TYPES_MAP = new Map<string, IntegrationTypeDefinition>();
+
 export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
   {
     type: "vercel",
@@ -185,6 +187,10 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
     ],
   },
 ]
+
+for (const typeDef of INTEGRATION_TYPES) {
+  INTEGRATION_TYPES_MAP.set(typeDef.type, typeDef);
+}
 
 export const WEBHOOK_PATHS: Record<string, string> = {
   vercel: "vercel",

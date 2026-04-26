@@ -198,7 +198,13 @@ export default function WorkflowsPage() {
 
   const handleSaveStep = () => {
     if (!editingWorkflowId || !editingStep || !editingStep.id) return
-    const workflow = workflows.find((w) => w.id === editingWorkflowId)
+    let workflow: Workflow | undefined;
+    for (const w of workflows) {
+      if (w.id === editingWorkflowId) {
+        workflow = w;
+        break;
+      }
+    }
     if (!workflow) return
 
     if (editingStep.type === "condition") {
