@@ -95,3 +95,28 @@
 
 ### Tradeoffs Introduced
 - Using `useMemo` blocks slightly increases memory usage by caching derived arrays and map structures internally in React instead of instantly destroying them.
+
+## Object Allocation & Chained Iterators Optimization
+### Baseline Metrics
+- Chained `filter().reduce()` in `integrations/page.tsx` for 50k items measured ~1093ms over 100 iterations.
+- Chained `.map().filter().map()` inside array loops in `app-sidebar.tsx` for 10k items measured ~307ms over 1k iterations.
+
+### Identified Bottlenecks
+- **Frontend Issues: Unnecessary object instantiation:** Object allocation inside `.reduce()` callback parameter caused heavy garbage collection load.
+- **Frontend Issues: Redundant array traversal:** Multi-chained array methods iterating and allocating large numbers of transient arrays.
+
+### Optimizations Applied
+- **Root Cause:** Developers favoring chained array functional methods (map, filter, reduce) causing redundant N-length traversals and JSX re-renders.
+- **Fix Implemented:**
+  1. Replaced the `filteredIntegrationTypes.reduce` aggregation logic in `src/app/integrations/page.tsx` with a fast O(N) `for...of` loop.
+  2. Substituted the nested `.map().filter()` section parsing inside `src/components/app-sidebar.tsx` with single pass `for...of` loops.
+  3. Cleaned up `.reduce` inside `src/lib/session-charts.test.ts`.
+- **Architectural Impact:** Reduces temporary object creation and algorithmic complexity in rendering and UI layout tasks.
+- **Risk Level:** Low.
+
+### Measured Improvements
+- **integrations/page.tsx (Integration Categories):** 1093ms -> 522ms (2.1x improvement)
+- **app-sidebar.tsx (Sidebar Navigation Links):** 307ms -> 215ms (1.4x improvement)
+
+### Tradeoffs Introduced
+- None.

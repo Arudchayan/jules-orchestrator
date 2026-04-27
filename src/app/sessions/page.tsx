@@ -133,10 +133,15 @@ export default function SessionsPage() {
     },
   })
 
-  const waitingForFeedbackSessions = useMemo(
-    () => mergedSessions.filter((session) => session.state === "AWAITING_USER_FEEDBACK"),
-    [mergedSessions],
-  )
+  const waitingForFeedbackSessions = useMemo(() => {
+    const results = []
+    for (const session of mergedSessions) {
+      if (session.state === "AWAITING_USER_FEEDBACK") {
+        results.push(session)
+      }
+    }
+    return results
+  }, [mergedSessions])
 
   const bulkMessageMutation = useMutation({
     mutationFn: async ({ message, sessionIds }: { message: string; sessionIds: string[] }) => {
@@ -210,16 +215,21 @@ export default function SessionsPage() {
 
   const filteredSessions = useMemo(() => {
     const searchLower = search.toLowerCase()
-    return searchableSessions.filter((session) => {
+    const results = []
+    for (const session of searchableSessions) {
       const matchesFilter =
         filter === "all" ||
         (filter === "active" && ACTIVE_STATES.has(session.state)) ||
         session.state === filter
 
-      const matchesSearch = !searchLower || session._searchIndex.includes(searchLower)
+      if (!matchesFilter) continue
 
-      return matchesFilter && matchesSearch
-    })
+      const matchesSearch = !searchLower || session._searchIndex.includes(searchLower)
+      if (matchesSearch) {
+        results.push(session)
+      }
+    }
+    return results
   }, [searchableSessions, filter, search])
 
   const groupedSessions = useMemo(() => {
@@ -289,9 +299,12 @@ export default function SessionsPage() {
         const existingIds = new Set(
           [...(data?.sessions ?? []), ...prev].map((session) => getSessionId(session)),
         )
-        const dedupedNewSessions = (nextPage.sessions || []).filter(
-          (session) => !existingIds.has(getSessionId(session)),
-        )
+        const dedupedNewSessions: typeof prev = []
+        for (const session of nextPage.sessions || []) {
+          if (!existingIds.has(getSessionId(session))) {
+            dedupedNewSessions.push(session)
+          }
+        }
         return [...prev, ...dedupedNewSessions]
       })
       setPagerToken(nextPage.nextPageToken)

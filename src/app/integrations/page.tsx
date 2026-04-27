@@ -231,14 +231,11 @@ export default function IntegrationsPage() {
     return searchableIntegrationTypes.filter((type) => type._searchIndex.includes(query))
   }, [searchableIntegrationTypes, searchQuery])
 
-  const groupedByCategory = filteredIntegrationTypes.reduce(
-    (acc, type) => {
-      if (!acc[type.category]) acc[type.category] = []
-      acc[type.category].push(type)
-      return acc
-    },
-    {} as Record<string, IntegrationTypeDefinition[]>
-  )
+  const groupedByCategory: Record<string, IntegrationTypeDefinition[]> = {}
+  for (const type of filteredIntegrationTypes) {
+    if (!groupedByCategory[type.category]) groupedByCategory[type.category] = []
+    groupedByCategory[type.category].push(type)
+  }
 
   return (
     <div className="flex flex-col gap-6 p-0">
