@@ -77,7 +77,10 @@ describe('buildSessionChartData', () => {
         const threeDaysBucket = result.overTime[result.overTime.length - 4];
         expect(threeDaysBucket.sessions).toBe(1);
 
-        const totalChartSessions = result.overTime.reduce((acc, curr) => acc + curr.sessions, 0);
+        let totalChartSessions = 0;
+        for (const curr of result.overTime) {
+            totalChartSessions += curr.sessions;
+        }
         expect(totalChartSessions).toBe(4); // 5 total - 1 old
 
         // Summary stats: full loaded catalog (includes session outside chart window)

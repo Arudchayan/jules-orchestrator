@@ -58,16 +58,24 @@ function filterNavForFeatures(
   sections: NavSection[],
   disabled: Set<FeatureKey>,
 ): { title: string; url: string; icon: React.ElementType; items: { title: string; url: string }[] }[] {
-  return sections
-    .map((section) => ({
-      title: section.title,
-      url: section.url,
-      icon: section.icon,
-      items: section.items
-        .filter((sub) => !sub.feature || isFeatureEnabled(sub.feature, disabled))
-        .map(({ title, url }) => ({ title, url })),
-    }))
-    .filter((section) => section.items.length > 0)
+  const result: { title: string; url: string; icon: React.ElementType; items: { title: string; url: string }[] }[] = []
+  for (const section of sections) {
+    const items: { title: string; url: string }[] = []
+    for (const sub of section.items) {
+      if (!sub.feature || isFeatureEnabled(sub.feature, disabled)) {
+        items.push({ title: sub.title, url: sub.url })
+      }
+    }
+    if (items.length > 0) {
+      result.push({
+        title: section.title,
+        url: section.url,
+        icon: section.icon,
+        items,
+      })
+    }
+  }
+  return result
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
