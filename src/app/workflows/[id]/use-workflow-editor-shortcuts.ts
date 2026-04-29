@@ -3,12 +3,18 @@ import { useEffect } from "react";
 type Args = {
     onUndo: () => void;
     onRedo: () => void;
+    onSave: () => void;
 };
 
-export function useWorkflowEditorShortcuts({ onUndo, onRedo }: Args) {
+export function useWorkflowEditorShortcuts({ onUndo, onRedo, onSave }: Args) {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "z") {
+            // High Value Feature: Implement standard productivity shortcuts
+            // Command/Ctrl + S to save the workflow, preventing accidental data loss
+            if ((e.metaKey || e.ctrlKey) && e.key === "s") {
+                e.preventDefault();
+                onSave();
+            } else if ((e.metaKey || e.ctrlKey) && e.key === "z") {
                 if (e.shiftKey) {
                     onRedo();
                 } else {
@@ -16,12 +22,12 @@ export function useWorkflowEditorShortcuts({ onUndo, onRedo }: Args) {
                 }
                 e.preventDefault();
             } else if ((e.metaKey || e.ctrlKey) && e.key === "y") {
-                onRedo();
                 e.preventDefault();
+                onRedo();
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [onUndo, onRedo]);
+    }, [onUndo, onRedo, onSave]);
 }
