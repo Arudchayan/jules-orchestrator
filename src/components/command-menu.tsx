@@ -178,6 +178,19 @@ export function CommandMenu() {
 
         <CommandSeparator />
 
+        <CommandGroup heading="Help">
+          <CommandItem onSelect={() => runCommand(() => {
+            const event = new KeyboardEvent("keydown", { key: "?", bubbles: true })
+            document.dispatchEvent(event)
+          })}>
+            <Monitor className="mr-2 h-4 w-4" />
+            <span>Keyboard Shortcuts</span>
+            <CommandShortcut>?</CommandShortcut>
+          </CommandItem>
+        </CommandGroup>
+
+        <CommandSeparator />
+
         <CommandGroup heading="Settings">
           <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
             <Settings className="mr-2 h-4 w-4" />
