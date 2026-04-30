@@ -3,7 +3,7 @@
 import * as React from "react"
 
 import { useIsMobile } from "@/hooks/use-mobile"
-import { cn } from "@/lib/utils"
+import { cn, isTypingInInput } from "@/lib/utils"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 import {
@@ -77,6 +77,7 @@ const SidebarProvider = React.forwardRef<
           event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
           (event.metaKey || event.ctrlKey)
         ) {
+          if (isTypingInInput(event)) return
           event.preventDefault()
           toggleSidebar()
         }
