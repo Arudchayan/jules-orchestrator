@@ -17,7 +17,7 @@ import { ConnectIntegrationDialog } from "./components/connect-integration-dialo
 import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
 import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
-import { INTEGRATION_TYPES, WEBHOOK_PATHS } from "./integration-catalog"
+import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP, WEBHOOK_PATHS } from "./integration-catalog"
 import type { FormValue, Integration, IntegrationTypeDefinition } from "./types"
 
 async function getApiErrorMessage(response: Response, fallback: string) {
@@ -197,15 +197,14 @@ export default function IntegrationsPage() {
     })
   }
 
-  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
+  const selectedTypeInfo = INTEGRATION_TYPES_MAP.get(selectedType ?? "")
   const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
 
   const searchableIntegrations = useMemo(() => {
-    const typesMap = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
     return integrations.map((integration) => {
-      const typeInfo = typesMap.get(integration.type)
+      const typeInfo = INTEGRATION_TYPES_MAP.get(integration.type)
       const typeName = typeInfo?.name || integration.type
       return {
         ...integration,

@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
 import { useMemo } from "react"
-import { getIntegrationIcon, INTEGRATION_TYPES } from "../integration-catalog"
-import type { Integration, IntegrationTypeDefinition } from "../types"
+import { getIntegrationIcon, INTEGRATION_TYPES_MAP } from "../integration-catalog"
+import type { Integration } from "../types"
 
 const dateFormatter = new Intl.DateTimeFormat()
 
@@ -26,7 +26,7 @@ export function ActiveIntegrationCard({
   onRequestDelete,
 }: ActiveIntegrationCardProps) {
   const typeInfo = useMemo(() => {
-    return INTEGRATION_TYPES.find((t) => t.type === integration.type)
+    return INTEGRATION_TYPES_MAP.get(integration.type)
   }, [integration.type])
 
   const lastSyncLabel = integration.lastSyncAt
