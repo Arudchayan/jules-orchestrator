@@ -197,7 +197,10 @@ export default function IntegrationsPage() {
     })
   }
 
-  const selectedTypeInfo = INTEGRATION_TYPES.find((t) => t.type === selectedType)
+  const selectedTypeInfo = useMemo(
+    () => INTEGRATION_TYPES.find((t) => t.type === selectedType),
+    [selectedType]
+  )
   const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])

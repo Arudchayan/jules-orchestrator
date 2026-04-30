@@ -76,14 +76,14 @@
 - Spinning up 1,000 localized `setInterval` callbacks measured ~6.95ms CPU time whereas one singleton interval triggering a subscriber loop measured ~0.81ms.
 
 ### Identified Bottlenecks
-- **Frontend Issues: Expensive computations in render path:** Components running O(N) `find()` inline on arrays on every React render iteration (`workflow-step-editor.tsx`, `active-integration-card.tsx`, `useSessionSources.ts`, `workflows/[id]/page.tsx`).
+- **Frontend Issues: Expensive computations in render path:** Components running O(N) `find()` inline on arrays on every React render iteration (`workflow-step-editor.tsx`, `active-integration-card.tsx`, `useSessionSources.ts`, `workflows/[id]/page.tsx`, `integrations/page.tsx`).
 - **Frontend Issues: Localized Timers:** O(N) localized component `setInterval` rendering logic duplicating React rerenders.
 - **Infrastructure Bottlenecks: N+1 Decryption Queries:** GitHub webhook iterative endpoint loops over array payloads, individually decrypting configs causing cryptographic CPU pressure.
 
 ### Optimizations Applied
 - **Root Cause:** Inefficient Array iterative lookups in render ticks, disjointed internal timing systems, and lack of memory caching for deterministic crypto.
 - **Fix Implemented:**
-  1. Implemented memoized `Map` object caches for O(1) relational lookups instead of `.find()` iteration arrays.
+  1. Implemented memoized `Map` object caches for O(1) relational lookups instead of `.find()` iteration arrays. Also wrapped specific necessary `.find()` iterations in `useMemo` hooks (e.g. `integrations/page.tsx`) to avoid triggering on every UI render frame.
   2. Implemented the Singleton `useGlobalNow` via `useSyncExternalStore` for shared UI clock timing (`RateLimitCooldown.tsx`), eliminating localized uncoordinated intervals and background memory overhead.
   3. Applied the `configCache` memory map invalidation caching system inside the GitHub webhook API route to match the `vercel` webhook performance improvements.
 - **Architectural Impact:** Centralized time flow, reduced algorithmic rendering complexities and protected cryptographic API logic from N+1 floods.
