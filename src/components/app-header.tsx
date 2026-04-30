@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import React from "react"
 import { Button } from "@/components/ui/button"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   sessions: { label: "Sessions", section: "Delivery" },
@@ -113,6 +114,7 @@ export function AppHeader() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <ThemeToggle />
           <Button
             type="button"
             variant="outline"
