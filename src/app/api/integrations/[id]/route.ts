@@ -129,33 +129,6 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    // Check ownership before update
-    const existing = await prisma.integration.findUnique({
-      where: { id },
-    });
-
-    if (!existing) {
-      return errorResponse("Integration not found", 404);
-    }
-
-    // Check authorization
-    let isAuthorized = false;
-
-    // 1. Owner
-    if (existing.userId === user.id) {
-      isAuthorized = true;
-    }
-    // 2. Team Member (if teamId is present)
-    else if (existing.teamId && user.teamMemberships.some((m) => m.teamId === existing.teamId)) {
-      isAuthorized = true;
-    }
-
-    // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
-
-    if (!isAuthorized) {
-      return errorResponse("Forbidden", 403);
-    }
-
     const body = await request.json();
     const validation = validateBody(updateIntegrationSchema, body);
     if (!validation.success) {
@@ -169,10 +142,41 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     if (config !== undefined) updateData.config = encryptConfig(config);
     if (isActive !== undefined) updateData.isActive = isActive;
 
-    const integration = await prisma.integration.update({
-      where: { id },
+    // Update with ownership check in a single query
+    const updateResult = await prisma.integration.updateMany({
+      where: {
+        id,
+        OR: [
+          { userId: user.id },
+          {
+            teamId: {
+              in: user.teamMemberships.map((m) => m.teamId),
+            },
+          },
+        ],
+      },
       data: updateData,
     });
+
+    if (updateResult.count === 0) {
+      // Distinguish between 404 and 403
+      const existing = await prisma.integration.findUnique({
+        where: { id },
+      });
+
+      if (!existing) {
+        return errorResponse("Integration not found", 404);
+      }
+      return errorResponse("Forbidden", 403);
+    }
+
+    const integration = await prisma.integration.findUnique({
+      where: { id },
+    });
+
+    if (!integration) {
+      return errorResponse("Integration not found", 404);
+    }
 
     return NextResponse.json(
       {
@@ -234,36 +238,32 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
 
     const { id } = await params;
 
-    // Check ownership before delete
-    const existing = await prisma.integration.findUnique({
-      where: { id },
+    // Delete with ownership check in a single query
+    const deleteResult = await prisma.integration.deleteMany({
+      where: {
+        id,
+        OR: [
+          { userId: user.id },
+          {
+            teamId: {
+              in: user.teamMemberships.map((m) => m.teamId),
+            },
+          },
+        ],
+      },
     });
 
-    if (!existing) {
-      return errorResponse("Integration not found", 404);
-    }
+    if (deleteResult.count === 0) {
+      // Distinguish between 404 and 403
+      const existing = await prisma.integration.findUnique({
+        where: { id },
+      });
 
-    // Check authorization
-    let isAuthorized = false;
-
-    // 1. Owner
-    if (existing.userId === user.id) {
-      isAuthorized = true;
-    }
-    // 2. Team Member (if teamId is present)
-    else if (existing.teamId && user.teamMemberships.some((m) => m.teamId === existing.teamId)) {
-      isAuthorized = true;
-    }
-
-    // Note: Public/System integrations (no user, no team) are READ-ONLY via API.
-
-    if (!isAuthorized) {
+      if (!existing) {
+        return errorResponse("Integration not found", 404);
+      }
       return errorResponse("Forbidden", 403);
     }
-
-    await prisma.integration.delete({
-      where: { id },
-    });
 
     return NextResponse.json({ success: true }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
