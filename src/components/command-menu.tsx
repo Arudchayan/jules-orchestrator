@@ -32,6 +32,7 @@ import {
   getDisabledFeatures,
   isFeatureEnabled,
 } from "@/lib/feature-flags"
+import { isTypingInInput } from "@/lib/utils"
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
@@ -62,6 +63,7 @@ export function CommandMenu() {
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        if (isTypingInInput(e)) return
         e.preventDefault()
         setOpen((o) => !o)
       }
