@@ -271,6 +271,10 @@ model Integration {
 
   // Logs
   events      IntegrationEvent[]
+
+  @@index([userId])
+  @@index([teamId])
+  @@index([createdAt])
 }
 
 model IntegrationEvent {
@@ -289,6 +293,9 @@ model IntegrationEvent {
   // Relations
   integrationId String
   integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId, createdAt(sort: Desc)])
+  @@index([status])
 }
 
 // ============================================

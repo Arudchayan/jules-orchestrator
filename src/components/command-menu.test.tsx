@@ -8,14 +8,18 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-vi.mock("@/lib/store", () => ({
-  useAppStore: () => ({
+vi.mock("@/lib/store", () => {
+  const storeState = {
     setTheme: vi.fn(),
     workflows: [
       { id: "wf-1", name: "Test Workflow" }
-    ]
-  }),
-}))
+    ],
+  }
+  return {
+    useAppStore: (selector?: (s: typeof storeState) => unknown) =>
+      typeof selector === "function" ? selector(storeState) : storeState,
+  }
+})
 
 vi.mock("@/lib/jules-api", () => ({
   getJulesClient: () => ({

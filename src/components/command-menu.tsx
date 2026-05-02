@@ -38,7 +38,8 @@ export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
   const [modKey, setModKey] = React.useState("Ctrl")
   const router = useRouter()
-  const { setTheme, workflows = [] } = useAppStore()
+  const setTheme = useAppStore((s) => s.setTheme)
+  const workflows = useAppStore((s) => s.workflows ?? [])
   const disabled = React.useMemo(() => getDisabledFeatures(), [])
   const on = React.useCallback(
     (key: FeatureKey) => isFeatureEnabled(key, disabled),

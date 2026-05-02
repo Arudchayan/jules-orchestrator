@@ -25,7 +25,8 @@ export function WorkflowStepEditor({
   validationError,
 }: WorkflowStepEditorProps) {
   const idPrefix = useId()
-  const { sources, setSources } = useAppStore()
+  const sources = useAppStore((s) => s.sources)
+  const setSources = useAppStore((s) => s.setSources)
   const [isLoadingSources, setIsLoadingSources] = useState(false)
 
   useEffect(() => {

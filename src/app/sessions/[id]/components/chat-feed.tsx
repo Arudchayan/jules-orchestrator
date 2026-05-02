@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useMemo } from "react";
+import type { CSSProperties } from "react";
 import { type Activity } from "@/lib/jules-api";
 import { ActivityItem } from "./activity-item";
 import { Spinner } from "@/components/ui";
@@ -87,14 +88,18 @@ export function ChatFeed({
                 {/* Activity List */}
                 <div className="flex flex-col">
                     {sortedActivities.map((activity) => (
-                        <ActivityItem
+                        <div
                             key={activity.id}
-                            activity={activity}
-                            onApprovePlan={onApprovePlan}
-                            approvePending={approvePending}
-                            canApprove={canApprove}
-                            onActivityClick={onActivityClick}
-                        />
+                            style={{ contentVisibility: "auto", containIntrinsicSize: "0 200px" } as CSSProperties}
+                        >
+                            <ActivityItem
+                                activity={activity}
+                                onApprovePlan={onApprovePlan}
+                                approvePending={approvePending}
+                                canApprove={canApprove}
+                                onActivityClick={onActivityClick}
+                            />
+                        </div>
                     ))}
                 </div>
 

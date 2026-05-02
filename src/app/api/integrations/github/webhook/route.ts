@@ -7,6 +7,7 @@ import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/li
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import type { Logger } from "pino";
+import type { IntegrationEvent } from "@/lib/integrations/types";
 
 function createGithubWebhookLogger(request: NextRequest): { deliveryId: string; log: Logger } {
   const deliveryId = request.headers.get("x-github-delivery")?.trim() ?? "";
@@ -113,7 +114,8 @@ async function POST_HANDLER(request: NextRequest) {
 
     // Handle the event
     if (event.type === "ci.failed") {
-      return handleWorkflowRun(event as any, dbEvent.id, integration.id);
+      void handleWorkflowRun(event, dbEvent.id, integration.id).catch((err) => log.error({ err }, "handleWorkflowRun failed"));
+      return NextResponse.json({ success: true, message: "CI auto-fix queued", eventId: dbEvent.id });
     } else if (event.type === "issue.created" || event.type === "issue.updated") {
       return NextResponse.json({ message: "Event ignored" });
     }
@@ -125,13 +127,20 @@ async function POST_HANDLER(request: NextRequest) {
   }
 }
 
+interface WorkflowRunData {
+  status?: string;
+  conclusion?: string;
+  name?: string;
+  id?: string | number;
+}
+
 async function handleWorkflowRun(
-  event: { type: string; payload: Record<string, unknown>; metadata?: { branch?: string; repoOwner?: string; repoName?: string } },
+  event: IntegrationEvent,
   eventId: string,
   integrationId: string
 ) {
   void integrationId;
-  const workflowRun = event.payload.workflow_run as any;
+  const workflowRun = event.payload.workflow_run as WorkflowRunData | undefined;
   const meta = event.metadata || {};
 
   if (workflowRun?.status === "completed" && workflowRun?.conclusion === "failure") {
@@ -141,7 +150,7 @@ async function handleWorkflowRun(
       throw new Error("Jules API client not configured");
     }
 
-    const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as any);
+    const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event);
     if (!autoFixRequest) {
       return NextResponse.json({ message: "No auto-fix request generated" });
     }
@@ -187,7 +196,14 @@ export const POST = withErrorHandler(POST_HANDLER);
 function getJulesClient() {
   // Mock function - in a real app, this would return a configured Jules API client
   return {
-    createSession: async (params: any) => {
+    createSession: async (params: {
+      prompt: string;
+      title: string;
+      sourceContext?: { source?: string; githubRepoContext?: { startingBranch?: string } };
+      requirePlanApproval?: boolean;
+      automationMode?: string;
+      metadata?: Record<string, string>;
+    }) => {
       return { id: `session-${Date.now()}`, name: `sessions/session-${Date.now()}`, ...params };
     },
   };

@@ -71,36 +71,41 @@ async function POST_HANDLER(request: NextRequest) {
         if (autoFixRequest) {
           const sessionId = crypto.randomUUID();
 
-          await prisma.$transaction([
-            prisma.session.create({
-              data: {
-                id: sessionId,
-                julesSessionId: `pending-vercel-${Date.now()}`,
-                title: autoFixRequest.title,
-                prompt: autoFixRequest.prompt,
-                state: "PENDING",
-                sourceId: autoFixRequest.sourceId,
-                branch: autoFixRequest.branch,
-                triggeredBy: "integration",
-                triggerSource: `vercel:deployment:${event.id}`,
-                triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
-              },
-            }),
+          void (async () => {
+            try {
+              await prisma.$transaction([
+                prisma.session.create({
+                  data: {
+                    id: sessionId,
+                    julesSessionId: `pending-vercel-${Date.now()}`,
+                    title: autoFixRequest.title,
+                    prompt: autoFixRequest.prompt,
+                    state: "PENDING",
+                    sourceId: autoFixRequest.sourceId,
+                    branch: autoFixRequest.branch,
+                    triggeredBy: "integration",
+                    triggerSource: `vercel:deployment:${event.id}`,
+                    triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
+                  },
+                }),
 
-            prisma.integrationEvent.update({
-              where: { id: integrationEvent.id },
-              data: {
-                status: "processed",
-                processedAt: new Date(),
-                sessionId: sessionId,
-              },
-            }),
-          ]);
-
+                prisma.integrationEvent.update({
+                  where: { id: integrationEvent.id },
+                  data: {
+                    status: "processed",
+                    processedAt: new Date(),
+                    sessionId: sessionId,
+                  },
+                }),
+              ]);
+            } catch (err) {
+              logger.error({ err }, "Auto-fix session transaction failed");
+            }
+          })();
           return NextResponse.json({
             success: true,
-            message: "Auto-fix session created",
-            sessionId: sessionId,
+            message: "Auto-fix session queued",
+            sessionId,
           });
         }
     }

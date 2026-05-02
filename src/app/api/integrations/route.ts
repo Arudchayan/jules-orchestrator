@@ -107,7 +107,7 @@ async function GET_HANDLER(request: NextRequest) {
 
     return NextResponse.json(
       { integrations: sanitized },
-      { headers: rateLimitHeaders(activeRateLimit) }
+      { headers: { ...rateLimitHeaders(activeRateLimit), "Cache-Control": "private, no-store" } }
     );
   } catch (error) {
     logger.error({ err: error }, "Failed to fetch integrations:");
