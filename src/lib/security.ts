@@ -66,6 +66,37 @@ export function decryptConfig<T = unknown>(storedConfig: string): T {
   return JSON.parse(plaintext) as T;
 }
 
+// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods and catalog loops
+const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
+const CACHE_TTL = 60000 * 5; // 5 minutes
+const MAX_CACHE_SIZE = 1000;
+
+export function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
+  const cached = configCache.get(integration.id);
+  const now = Date.now();
+  const integrationUpdatedAt = integration.updatedAt.getTime();
+
+  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
+    return cached.config as T;
+  }
+
+  let decrypted: unknown;
+  try {
+    decrypted = decryptConfig<T>(integration.config);
+  } catch {
+    decrypted = integration.config;
+  }
+
+  if (configCache.size >= MAX_CACHE_SIZE) {
+    // Simple eviction to prevent memory leaks in unbounded Maps
+    configCache.clear();
+  }
+
+  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
+
+  return decrypted as T;
+}
+
 /**
  * Validates if an IP address is safe (not private/loopback)
  */

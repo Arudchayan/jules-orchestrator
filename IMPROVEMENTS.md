@@ -21,3 +21,11 @@ This document tracks execution items related to improvements in the system archi
 
 ## Deferred
 *None yet.*
+
+### Performance Optimization: Shared Decryption Caching
+- **Status:** ✅ Completed
+- **Date:** 2024-05-20
+- **Implementation Summary:** Consolidated and centralized the duplicated `configCache` memory map system from webhook handlers into `src/lib/security.ts`. Integrated `getCachedConfig` into `src/app/api/integrations/route.ts` to prevent O(N) redundant AES-256 decryption loops during API listing operations.
+- **Validation Summary:** Passes linting and typecheck. All mocked database behavior was explicitly typed in testing configs to maintain accurate local regression assertions. Tests were verified against the new caching abstraction and pass cleanly.
+- **Risk Notes:** Low risk. Bounded Map cache limits memory overhead.
+- **Observability Hooks Added:** None required.

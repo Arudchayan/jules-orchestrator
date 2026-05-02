@@ -2,36 +2,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { githubActionsHandler } from "@/lib/integrations/github/handler";
-import { decryptConfig } from "@/lib/security";
+import { getCachedConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import type { Logger } from "pino";
-
-// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods
-const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
-const CACHE_TTL = 60000 * 5; // 5 minutes
-const MAX_CACHE_SIZE = 1000;
-
-function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
-  const cached = configCache.get(integration.id);
-  const now = Date.now();
-  const integrationUpdatedAt = integration.updatedAt.getTime();
-
-  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
-    return cached.config as T;
-  }
-
-  const decrypted = decryptConfig<T>(integration.config);
-
-  if (configCache.size >= MAX_CACHE_SIZE) {
-    // Simple eviction to prevent memory leaks in unbounded Maps
-    configCache.clear();
-  }
-
-  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
-  return decrypted;
-}
 
 function createGithubWebhookLogger(request: NextRequest): { deliveryId: string; log: Logger } {
   const deliveryId = request.headers.get("x-github-delivery")?.trim() ?? "";
