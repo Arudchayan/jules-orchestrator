@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useAppStore, type WorkflowStep } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getJulesClient, getSourceId } from "@/lib/jules-api"
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, useId } from "react"
 import { Loader2 } from "lucide-react"
 
 interface WorkflowStepEditorProps {
@@ -24,6 +24,7 @@ export function WorkflowStepEditor({
   onCancel,
   validationError,
 }: WorkflowStepEditorProps) {
+  const idPrefix = useId()
   const { sources, setSources } = useAppStore()
   const [isLoadingSources, setIsLoadingSources] = useState(false)
 
@@ -68,7 +69,7 @@ export function WorkflowStepEditor({
   return (
     <div className="space-y-4 py-4">
       <div className="space-y-2">
-        <label className="text-sm font-medium">Step Type</label>
+        <label htmlFor={`${idPrefix}-step-type`} className="text-sm font-medium">Step Type</label>
         <Select
           value={step.type}
           onValueChange={(value) =>
@@ -78,7 +79,7 @@ export function WorkflowStepEditor({
             })
           }
         >
-          <SelectTrigger>
+          <SelectTrigger id={`${idPrefix}-step-type`}>
             <SelectValue placeholder="Select step type" />
           </SelectTrigger>
           <SelectContent>
@@ -92,8 +93,9 @@ export function WorkflowStepEditor({
 
       {step.type === "session" && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Prompt Template</label>
+          <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
           <Textarea
+            id={`${idPrefix}-prompt`}
             placeholder="Describe the task for this step..."
             value={(step.config?.prompt as string) || ""}
             onChange={(e) =>
@@ -124,7 +126,7 @@ export function WorkflowStepEditor({
               }}
               disabled={isLoadingSources}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Select a source">
                 {isLoadingSources ? (
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -156,24 +158,29 @@ export function WorkflowStepEditor({
               }
             />
           )}
-          <Input
-            placeholder="Starting branch (optional)"
-            value={(step.config?.branch as string) || ""}
-            onChange={(e) =>
-              onChange({
-                ...step,
-                config: { ...step.config, branch: e.target.value },
-              })
-            }
-          />
+          <div className="space-y-2 pt-2">
+            <label htmlFor={`${idPrefix}-branch`} className="text-sm font-medium">Starting branch (optional)</label>
+            <Input
+              id={`${idPrefix}-branch`}
+              placeholder="Starting branch (optional)"
+              value={(step.config?.branch as string) || ""}
+              onChange={(e) =>
+                onChange({
+                  ...step,
+                  config: { ...step.config, branch: e.target.value },
+                })
+              }
+            />
+          </div>
         </div>
       )}
 
       {step.type === "condition" && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Left Value</label>
+            <label htmlFor={`${idPrefix}-left`} className="text-sm font-medium">Left Value</label>
             <Input
+              id={`${idPrefix}-left`}
               placeholder='Use "$lastSessionState", "$lastStepType", or a literal value'
               value={(step.config?.left as string) || ""}
               onChange={(e) =>
@@ -188,7 +195,7 @@ export function WorkflowStepEditor({
             </p>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium">Operator</label>
+            <label htmlFor={`${idPrefix}-operator`} className="text-sm font-medium">Operator</label>
             <Select
               value={(step.config?.operator as string) || "truthy"}
               onValueChange={(value) =>
@@ -198,7 +205,7 @@ export function WorkflowStepEditor({
                 })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${idPrefix}-operator`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -213,8 +220,9 @@ export function WorkflowStepEditor({
           </div>
           {(step.config?.operator as string) !== "truthy" && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Right Value</label>
+              <label htmlFor={`${idPrefix}-right`} className="text-sm font-medium">Right Value</label>
               <Input
+                id={`${idPrefix}-right`}
                 placeholder="Value to compare against"
                 value={(step.config?.right as string) || ""}
                 onChange={(e) =>
@@ -228,8 +236,9 @@ export function WorkflowStepEditor({
           )}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">If True → Step ID</label>
+              <label htmlFor={`${idPrefix}-if-true`} className="text-sm font-medium">If True → Step ID</label>
               <Input
+                id={`${idPrefix}-if-true`}
                 placeholder="Step ID to jump to if true"
                 value={(step.conditionTrueStepId as string) || ""}
                 onChange={(e) =>
@@ -241,8 +250,9 @@ export function WorkflowStepEditor({
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium">If False → Step ID</label>
+              <label htmlFor={`${idPrefix}-if-false`} className="text-sm font-medium">If False → Step ID</label>
               <Input
+                id={`${idPrefix}-if-false`}
                 placeholder="Step ID to jump to if false"
                 value={(step.conditionFalseStepId as string) || ""}
                 onChange={(e) =>
@@ -259,8 +269,9 @@ export function WorkflowStepEditor({
 
       {step.type === "delay" && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Delay (seconds)</label>
+          <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Delay (seconds)</label>
           <Input
+            id={`${idPrefix}-delay`}
             type="number"
             min="0"
             value={(step.config?.delay as number) || 0}
@@ -279,8 +290,9 @@ export function WorkflowStepEditor({
 
       {step.type === "notification" && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Notification Message</label>
+          <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium">Notification Message</label>
           <Textarea
+            id={`${idPrefix}-message`}
             placeholder="What should the notification say?"
             value={(step.config?.message as string) || ""}
             onChange={(e) =>
