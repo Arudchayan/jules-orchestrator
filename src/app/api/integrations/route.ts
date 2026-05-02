@@ -4,7 +4,7 @@ import prisma from "@/lib/db";
 import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
-import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
+import { encryptConfig, sanitizeConfig, getCachedConfig } from "@/lib/security";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import { env } from "@/env";
@@ -96,11 +96,7 @@ async function GET_HANDLER(request: NextRequest) {
       let parsedConfig: unknown = integration.config;
 
       if (typeof integration.config === "string") {
-        try {
-          parsedConfig = decryptConfig(integration.config);
-        } catch {
-          parsedConfig = integration.config;
-        }
+        parsedConfig = getCachedConfig(integration);
       }
 
       return {

@@ -15,7 +15,9 @@ vi.mock("@/lib/db", () => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
+      deleteMany: vi.fn(),
       create: vi.fn(),
     },
   },
@@ -95,6 +97,8 @@ describe("Integration API Security", () => {
   describe("PATCH /api/integrations/[id]", () => {
     it("should deny updating public integration (VULNERABILITY CHECK)", async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (prisma.integration.updateMany as any).mockResolvedValue({ count: 0 });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (prisma.integration.findUnique as any).mockResolvedValue(publicIntegration);
 
       const req = new NextRequest("http://localhost/api/integrations/integration-public", {
@@ -112,6 +116,8 @@ describe("Integration API Security", () => {
 
   describe("DELETE /api/integrations/[id]", () => {
     it("should deny deleting public integration (VULNERABILITY CHECK)", async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (prisma.integration.deleteMany as any).mockResolvedValue({ count: 0 });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (prisma.integration.findUnique as any).mockResolvedValue(publicIntegration);
 
