@@ -180,11 +180,9 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
   },
 ]
 
+export const INTEGRATION_TYPES_MAP = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
+
 export const WEBHOOK_PATHS: Record<string, string> = {
   vercel: "vercel",
   github_actions: "github",
 }
-
-export const INTEGRATION_TYPES_MAP = new Map(
-  INTEGRATION_TYPES.map((t) => [t.type, t])
-)

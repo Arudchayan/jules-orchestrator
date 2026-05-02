@@ -16,7 +16,14 @@ export async function executeRunWorkflow(
   snapshot: RunWorkflowSnapshot,
   workflowId: string,
 ): Promise<WorkflowRunResult> {
-  const workflow = snapshot.workflows.find((item) => item.id === workflowId);
+  let workflow;
+  for (const item of snapshot.workflows) {
+    if (item.id === workflowId) {
+      workflow = item;
+      break;
+    }
+  }
+
   if (!workflow) {
     throw new Error("Workflow not found.");
   }

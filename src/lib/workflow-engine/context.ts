@@ -93,7 +93,14 @@ export function getNextStepId(
     return step.nextStepId;
   }
 
-  const currentIndex = workflow.steps.findIndex((s) => s.id === step.id);
+  let currentIndex = -1;
+  for (let i = 0; i < workflow.steps.length; i++) {
+    if (workflow.steps[i].id === step.id) {
+      currentIndex = i;
+      break;
+    }
+  }
+
   if (currentIndex >= 0 && currentIndex < workflow.steps.length - 1) {
     return workflow.steps[currentIndex + 1].id;
   }

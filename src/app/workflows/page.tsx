@@ -198,7 +198,14 @@ export default function WorkflowsPage() {
 
   const handleSaveStep = () => {
     if (!editingWorkflowId || !editingStep || !editingStep.id) return
-    const workflow = workflows.find((w) => w.id === editingWorkflowId)
+
+    let workflow;
+    for (const w of workflows) {
+      if (w.id === editingWorkflowId) {
+        workflow = w;
+        break;
+      }
+    }
     if (!workflow) return
 
     if (editingStep.type === "condition") {
@@ -211,7 +218,14 @@ export default function WorkflowsPage() {
 
     setValidationError(null)
     const steps = [...workflow.steps]
-    const existingIndex = steps.findIndex((s) => s.id === editingStep.id)
+
+    let existingIndex = -1;
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i].id === editingStep.id) {
+        existingIndex = i;
+        break;
+      }
+    }
 
     if (existingIndex >= 0) {
       steps[existingIndex] = editingStep as WorkflowStep
