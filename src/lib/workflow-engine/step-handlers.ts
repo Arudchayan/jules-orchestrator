@@ -189,7 +189,13 @@ export async function executeAgentGroupStep(
   }
 
   const store = useAppStore.getState();
-  const agentGroup = store.agentGroups.find(g => g.id === agentGroupId);
+  let agentGroup;
+  for (const g of store.agentGroups) {
+    if (g.id === agentGroupId) {
+      agentGroup = g;
+      break;
+    }
+  }
 
   if (!agentGroup) {
     throw new Error(`Agent Group not found: ${agentGroupId}`);

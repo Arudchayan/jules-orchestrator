@@ -2,36 +2,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { githubActionsHandler } from "@/lib/integrations/github/handler";
-import { decryptConfig } from "@/lib/security";
+import { getCachedConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import type { Logger } from "pino";
-
-// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods
-const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
-const CACHE_TTL = 60000 * 5; // 5 minutes
-const MAX_CACHE_SIZE = 1000;
-
-function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
-  const cached = configCache.get(integration.id);
-  const now = Date.now();
-  const integrationUpdatedAt = integration.updatedAt.getTime();
-
-  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
-    return cached.config as T;
-  }
-
-  const decrypted = decryptConfig<T>(integration.config);
-
-  if (configCache.size >= MAX_CACHE_SIZE) {
-    // Simple eviction to prevent memory leaks in unbounded Maps
-    configCache.clear();
-  }
-
-  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
-  return decrypted;
-}
+import type { IntegrationEvent } from "@/lib/integrations/types";
 
 function createGithubWebhookLogger(request: NextRequest): { deliveryId: string; log: Logger } {
   const deliveryId = request.headers.get("x-github-delivery")?.trim() ?? "";
@@ -138,7 +114,8 @@ async function POST_HANDLER(request: NextRequest) {
 
     // Handle the event
     if (event.type === "ci.failed") {
-      return handleWorkflowRun(event as any, dbEvent.id, integration.id);
+      void handleWorkflowRun(event, dbEvent.id, integration.id).catch((err) => log.error({ err }, "handleWorkflowRun failed"));
+      return NextResponse.json({ success: true, message: "CI auto-fix queued", eventId: dbEvent.id });
     } else if (event.type === "issue.created" || event.type === "issue.updated") {
       return NextResponse.json({ message: "Event ignored" });
     }
@@ -150,13 +127,20 @@ async function POST_HANDLER(request: NextRequest) {
   }
 }
 
+interface WorkflowRunData {
+  status?: string;
+  conclusion?: string;
+  name?: string;
+  id?: string | number;
+}
+
 async function handleWorkflowRun(
-  event: { type: string; payload: Record<string, unknown>; metadata?: { branch?: string; repoOwner?: string; repoName?: string } },
+  event: IntegrationEvent,
   eventId: string,
   integrationId: string
 ) {
   void integrationId;
-  const workflowRun = event.payload.workflow_run as any;
+  const workflowRun = event.payload.workflow_run as WorkflowRunData | undefined;
   const meta = event.metadata || {};
 
   if (workflowRun?.status === "completed" && workflowRun?.conclusion === "failure") {
@@ -166,7 +150,7 @@ async function handleWorkflowRun(
       throw new Error("Jules API client not configured");
     }
 
-    const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event as any);
+    const autoFixRequest = await githubActionsHandler.createAutoFixRequest(event);
     if (!autoFixRequest) {
       return NextResponse.json({ message: "No auto-fix request generated" });
     }
@@ -212,7 +196,14 @@ export const POST = withErrorHandler(POST_HANDLER);
 function getJulesClient() {
   // Mock function - in a real app, this would return a configured Jules API client
   return {
-    createSession: async (params: any) => {
+    createSession: async (params: {
+      prompt: string;
+      title: string;
+      sourceContext?: { source?: string; githubRepoContext?: { startingBranch?: string } };
+      requirePlanApproval?: boolean;
+      automationMode?: string;
+      metadata?: Record<string, string>;
+    }) => {
       return { id: `session-${Date.now()}`, name: `sessions/session-${Date.now()}`, ...params };
     },
   };

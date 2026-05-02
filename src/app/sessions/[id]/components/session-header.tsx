@@ -45,7 +45,8 @@ export function SessionHeader({
     resumePending,
     pausePending,
 }: SessionHeaderProps) {
-    const { debugMode, setDebugMode } = useAppStore();
+    const debugMode = useAppStore((s) => s.debugMode);
+    const setDebugMode = useAppStore((s) => s.setDebugMode);
     const toast = useToast();
 
     const handleExportJson = () => {

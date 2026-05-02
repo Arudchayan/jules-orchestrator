@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 
 import { ChatFeed } from "./components/chat-feed"
 import { MiniTimeline } from "./components/mini-timeline"
@@ -55,6 +55,7 @@ export default function SessionDetailPage() {
   const [hasLoadedMore, setHasLoadedMore] = useState(false)
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+  const seenActivityIdsRef = useRef<Set<string>>(new Set())
 
   // Fetch session
   const {
@@ -66,7 +67,7 @@ export default function SessionDetailPage() {
     queryKey: ["session", sessionId],
     queryFn: () => client?.getSession(`sessions/${sessionId}`),
     enabled: !!client && !!sessionId,
-    refetchInterval: 5000,
+    refetchInterval: 10000,
     refetchIntervalInBackground: false,
   })
 
@@ -77,7 +78,7 @@ export default function SessionDetailPage() {
     queryKey: ["activities", sessionId],
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
     enabled: !!client && !!sessionId,
-    refetchInterval: 5000,
+    refetchInterval: 10000,
     refetchIntervalInBackground: false,
   })
 
@@ -85,18 +86,20 @@ export default function SessionDetailPage() {
     setActivities([])
     setNextPageToken(undefined)
     setHasLoadedMore(false)
+    seenActivityIdsRef.current.clear()
   }, [sessionId])
 
   useEffect(() => {
     if (!activitiesData) return
     setActivities((prev) => {
       if (!hasLoadedMore) {
-        return activitiesData.activities || []
+        seenActivityIdsRef.current = new Set((activitiesData.activities ?? []).map((a) => a.id))
+        return activitiesData.activities ?? []
       }
-      const existingIds = new Set(prev.map((activity) => activity.id))
       const newActivities = activitiesData.activities.filter(
-        (activity) => !existingIds.has(activity.id)
+        (activity) => !seenActivityIdsRef.current.has(activity.id)
       )
+      for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
       return [...prev, ...newActivities]
     })
     if (!hasLoadedMore) {

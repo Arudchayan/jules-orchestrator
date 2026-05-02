@@ -83,7 +83,7 @@ export const ActivityItem = memo(function ActivityItem({
     const artifacts = activity.artifacts ?? [];
 
     // Time Travel / Debugging
-    const { debugMode } = useAppStore();
+    const debugMode = useAppStore((s) => s.debugMode);
     const router = useRouter();
     const client = getJulesClient();
     const [forking, setForking] = useState(false);

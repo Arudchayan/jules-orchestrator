@@ -109,7 +109,14 @@ const getNextStepId = (
     }
     if (step.nextStepId) return step.nextStepId;
 
-    const currentIndex = orderedSteps.findIndex((s) => s.id === step.id);
+    let currentIndex = -1;
+    for (let i = 0; i < orderedSteps.length; i++) {
+        if (orderedSteps[i].id === step.id) {
+            currentIndex = i;
+            break;
+        }
+    }
+
     if (currentIndex === -1) return undefined;
     return orderedSteps[currentIndex + 1]?.id;
 };

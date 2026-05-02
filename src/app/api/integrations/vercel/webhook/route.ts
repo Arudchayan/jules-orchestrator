@@ -1,38 +1,12 @@
 // Vercel webhook endpoint
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { decryptConfig } from "@/lib/security";
+import { getCachedConfig } from "@/lib/security";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import { vercelHandler } from "@/lib/integrations/vercel/handler";
 import crypto from "crypto";
-
-
-// Simple in-memory cache to mitigate N+1 decryption queries during webhook floods
-const configCache = new Map<string, { config: unknown; timestamp: number; updatedAt: number }>();
-const CACHE_TTL = 60000 * 5; // 5 minutes
-const MAX_CACHE_SIZE = 1000;
-
-function getCachedConfig<T>(integration: { id: string; config: string; updatedAt: Date }): T {
-  const cached = configCache.get(integration.id);
-  const now = Date.now();
-  const integrationUpdatedAt = integration.updatedAt.getTime();
-
-  if (cached && now - cached.timestamp < CACHE_TTL && cached.updatedAt === integrationUpdatedAt) {
-    return cached.config as T;
-  }
-
-  const decrypted = decryptConfig<T>(integration.config);
-
-  if (configCache.size >= MAX_CACHE_SIZE) {
-    // Simple eviction to prevent memory leaks in unbounded Maps
-    configCache.clear();
-  }
-
-  configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });
-  return decrypted;
-}
 
 // POST /api/integrations/vercel/webhook
 async function POST_HANDLER(request: NextRequest) {
@@ -97,36 +71,41 @@ async function POST_HANDLER(request: NextRequest) {
         if (autoFixRequest) {
           const sessionId = crypto.randomUUID();
 
-          await prisma.$transaction([
-            prisma.session.create({
-              data: {
-                id: sessionId,
-                julesSessionId: `pending-vercel-${Date.now()}`,
-                title: autoFixRequest.title,
-                prompt: autoFixRequest.prompt,
-                state: "PENDING",
-                sourceId: autoFixRequest.sourceId,
-                branch: autoFixRequest.branch,
-                triggeredBy: "integration",
-                triggerSource: `vercel:deployment:${event.id}`,
-                triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
-              },
-            }),
+          void (async () => {
+            try {
+              await prisma.$transaction([
+                prisma.session.create({
+                  data: {
+                    id: sessionId,
+                    julesSessionId: `pending-vercel-${Date.now()}`,
+                    title: autoFixRequest.title,
+                    prompt: autoFixRequest.prompt,
+                    state: "PENDING",
+                    sourceId: autoFixRequest.sourceId,
+                    branch: autoFixRequest.branch,
+                    triggeredBy: "integration",
+                    triggerSource: `vercel:deployment:${event.id}`,
+                    triggerPayload: JSON.stringify(autoFixRequest.triggeredBy),
+                  },
+                }),
 
-            prisma.integrationEvent.update({
-              where: { id: integrationEvent.id },
-              data: {
-                status: "processed",
-                processedAt: new Date(),
-                sessionId: sessionId,
-              },
-            }),
-          ]);
-
+                prisma.integrationEvent.update({
+                  where: { id: integrationEvent.id },
+                  data: {
+                    status: "processed",
+                    processedAt: new Date(),
+                    sessionId: sessionId,
+                  },
+                }),
+              ]);
+            } catch (err) {
+              logger.error({ err }, "Auto-fix session transaction failed");
+            }
+          })();
           return NextResponse.json({
             success: true,
-            message: "Auto-fix session created",
-            sessionId: sessionId,
+            message: "Auto-fix session queued",
+            sessionId,
           });
         }
     }

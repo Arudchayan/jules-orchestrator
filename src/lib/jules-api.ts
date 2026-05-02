@@ -143,31 +143,57 @@ export class JulesClient {
         endpoint: string,
         options: RequestInit = {}
     ): Promise<T> {
-        const response = await fetch(`${JULES_API_BASE}${endpoint}`, {
-            ...options,
-            headers: {
-                "x-goog-api-key": this.apiKey,
-                "Content-Type": "application/json",
-                ...options.headers,
-            },
-        });
+        const RETRY_DELAYS = [0, 1000, 2000];
+        let lastError: unknown;
 
-        if (typeof window !== "undefined" && response.headers && typeof response.headers.get === 'function') {
-            const remaining = response.headers.get("X-RateLimit-Remaining");
-            const reset = response.headers.get("X-RateLimit-Reset");
-            if (remaining !== null && reset !== null) {
-                import("./store").then(({ useAppStore }) => {
-                    useAppStore.getState().setRateLimit(Number(remaining), Number(reset));
+        for (let attempt = 0; attempt < RETRY_DELAYS.length; attempt++) {
+            if (attempt > 0) {
+                await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS[attempt]));
+            }
+
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 30_000);
+
+            try {
+                const response = await fetch(`${JULES_API_BASE}${endpoint}`, {
+                    ...options,
+                    signal: controller.signal,
+                    headers: {
+                        "x-goog-api-key": this.apiKey,
+                        "Content-Type": "application/json",
+                        ...options.headers,
+                    },
                 });
+
+                if (typeof window !== "undefined" && response.headers && typeof response.headers.get === 'function') {
+                    const remaining = response.headers.get("X-RateLimit-Remaining");
+                    const reset = response.headers.get("X-RateLimit-Reset");
+                    if (remaining !== null && reset !== null) {
+                        import("./store").then(({ useAppStore }) => {
+                            useAppStore.getState().setRateLimit(Number(remaining), Number(reset));
+                        });
+                    }
+                }
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    if (response.status >= 400 && response.status < 500) {
+                        throw new JulesApiError(response.status, error);
+                    }
+                    lastError = new JulesApiError(response.status, error);
+                    continue;
+                }
+
+                return response.json();
+            } catch (err) {
+                if (err instanceof JulesApiError) throw err;
+                lastError = err;
+            } finally {
+                clearTimeout(timeoutId);
             }
         }
 
-        if (!response.ok) {
-            const error = await response.text();
-            throw new JulesApiError(response.status, error);
-        }
-
-        return response.json();
+        throw lastError;
     }
 
     // Sessions

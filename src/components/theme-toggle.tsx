@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/lib/store"
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useAppStore()
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
 
   const cycleTheme = () => {
     if (theme === "light") {

@@ -24,7 +24,14 @@ export const createWorkflowsSlice: StateCreator<AppState, [], [], WorkflowsSlice
   },
   updateWorkflow: (id, updates) => {
     set((state) => {
-      const currentWorkflow = state.workflows.find((w) => w.id === id);
+      let currentWorkflow;
+      for (const w of state.workflows) {
+        if (w.id === id) {
+          currentWorkflow = w;
+          break;
+        }
+      }
+
       if (currentWorkflow) {
         const updatedWorkflow = { ...currentWorkflow, ...updates };
         if (hasCycles(updatedWorkflow)) {
