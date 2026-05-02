@@ -51,6 +51,7 @@ export function BranchSelection({
         <button
           type="button"
           onClick={() => setBranchMode("existing")}
+          aria-pressed={branchMode === "existing"}
           className={`rounded-md px-3 py-1.5 text-sm transition ${
             branchMode === "existing"
               ? "bg-primary/20 text-foreground shadow-sm"
@@ -62,6 +63,7 @@ export function BranchSelection({
         <button
           type="button"
           onClick={() => setBranchMode("new")}
+          aria-pressed={branchMode === "new"}
           className={`rounded-md px-3 py-1.5 text-sm transition ${
             branchMode === "new"
               ? "bg-primary/20 text-foreground shadow-sm"
