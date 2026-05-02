@@ -36,10 +36,24 @@ export function graphToWorkflowSteps(nodes: FlowNode[], edges: Edge[]): Workflow
             };
         });
 
-    const startEdge = edges.find((e) => e.source === WORKFLOW_START_NODE_ID);
+    let startEdge;
+    for (const e of edges) {
+        if (e.source === WORKFLOW_START_NODE_ID) {
+            startEdge = e;
+            break;
+        }
+    }
+
     if (startEdge) {
         const firstNodeId = startEdge.target;
-        const firstStepIndex = newSteps.findIndex((s) => s.id === firstNodeId);
+        let firstStepIndex = -1;
+        for (let i = 0; i < newSteps.length; i++) {
+            if (newSteps[i].id === firstNodeId) {
+                firstStepIndex = i;
+                break;
+            }
+        }
+
         if (firstStepIndex > 0) {
             const [firstStep] = newSteps.splice(firstStepIndex, 1);
             newSteps.unshift(firstStep);

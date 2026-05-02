@@ -33,7 +33,10 @@ export default function WorkflowEditorPage() {
     const workflowId = params.id as string;
 
     const workflow = useMemo(() => {
-        return workflows.find((w) => w.id === workflowId);
+        for (const w of workflows) {
+            if (w.id === workflowId) return w;
+        }
+        return undefined;
     }, [workflows, workflowId]);
 
     const [nodes, setNodes] = useState<FlowNode[]>([]);

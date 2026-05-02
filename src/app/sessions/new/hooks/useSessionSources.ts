@@ -22,10 +22,12 @@ export function useSessionSources(sourceFilter: string) {
   const sourcesLoading = sourcesQuery.isLoading
   const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
 
-  const selectedSourceObj = useMemo(
-    () => sources.find((s) => s.name === selectedSource),
-    [sources, selectedSource]
-  )
+  const selectedSourceObj = useMemo(() => {
+    for (const s of sources) {
+      if (s.name === selectedSource) return s;
+    }
+    return undefined;
+  }, [sources, selectedSource])
 
   const selectedSourceId = selectedSourceObj ? getSourceId(selectedSourceObj) : ""
 
