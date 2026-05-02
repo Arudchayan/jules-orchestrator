@@ -110,6 +110,8 @@ export default function UpdatePasswordPage() {
 
             {notice && (
               <div
+                role={notice.type === "error" ? "alert" : "status"}
+                aria-live="polite"
                 className={`text-sm p-3 rounded-md border ${
                   notice.type === "error"
                     ? "text-destructive bg-destructive/10 border-destructive/20"
