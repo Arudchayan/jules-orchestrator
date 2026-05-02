@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/dialog"
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
-import { exportData, importData } from "@/lib/data-management"
 import {
   SettingsAppearanceCard,
   type ThemeChoice,
@@ -50,7 +49,8 @@ export default function SettingsPage() {
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [errorDetails, setErrorDetails] = useState<string | null>(null)
     const [errorLog, setErrorLog] = useState<string[]>([])
-    const { theme, setTheme } = useAppStore()
+    const theme = useAppStore((state) => state.theme)
+    const setTheme = useAppStore((state) => state.setTheme)
     const { user } = useUser()
     const { signOut } = useSignOut()
 
@@ -184,6 +184,7 @@ export default function SettingsPage() {
 
         try {
             const text = await pendingImportFile.text()
+            const { importData } = await import("@/lib/data-management")
             const result = importData(text)
 
             if (result.success) {
@@ -442,7 +443,7 @@ export default function SettingsPage() {
                     <CardDescription>Backup and restore your configuration</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 sm:flex-row">
-                    <Button variant="outline" className="flex-1" onClick={exportData}>
+                    <Button variant="outline" className="flex-1" onClick={async () => { const { exportData } = await import("@/lib/data-management"); exportData(); }}>
                         <Download className="mr-2 h-4 w-4" />
                         Export Data
                     </Button>

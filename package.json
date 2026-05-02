@@ -40,7 +40,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:vitals": "playwright test e2e/user-flows-web-vitals.spec.ts --project=chromium",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
-    "inventory:loc": "node scripts/loc-inventory.mjs"
+    "inventory:loc": "node scripts/loc-inventory.mjs",
+    "perf:ci": "npm run build && node scripts/lighthouse.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -70,7 +71,6 @@
     "prisma": "^5.22.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-icons": "^5.5.0",
     "react-markdown": "^10.1.0",
     "react-syntax-highlighter": "^16.1.0",
     "recharts": "^3.6.0",

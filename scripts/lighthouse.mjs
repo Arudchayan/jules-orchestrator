@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
+import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 
@@ -57,6 +58,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 const OUT_DIR = path.resolve("output/lighthouse");
 const TMP_DIR = path.join(OUT_DIR, "tmp");
 const PAGES = ["/", "/settings", "/workflows", "/integrations", "/sessions"];
+const BUDGETS_PATH = path.resolve(process.env.LH_BUDGETS || "perf.budgets.json");
 
 await mkdir(TMP_DIR, { recursive: true });
 
@@ -78,6 +80,32 @@ const server = spawn(process.execPath, [nextCliPath(), "start", "-p", String(POR
   },
 });
 
+
+function loadBudgets() {
+  try {
+    return JSON.parse(fs.readFileSync(BUDGETS_PATH, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function getAuditValue(audits, id) {
+  return audits?.[id]?.numericValue ?? null;
+}
+
+function validateBudgets(row, budget) {
+  if (!budget) return [];
+  const failures = [];
+  if (row.performance < budget.performance) failures.push(`performance ${row.performance} < ${budget.performance}`);
+  if (row.accessibility < budget.accessibility) failures.push(`accessibility ${row.accessibility} < ${budget.accessibility}`);
+  if (row.bestPractices < budget.bestPractices) failures.push(`bestPractices ${row.bestPractices} < ${budget.bestPractices}`);
+  if (row.seo < budget.seo) failures.push(`seo ${row.seo} < ${budget.seo}`);
+  if (row.lcpMs != null && budget.lcpMs != null && row.lcpMs > budget.lcpMs) failures.push(`lcpMs ${Math.round(row.lcpMs)} > ${budget.lcpMs}`);
+  if (row.cls != null && budget.cls != null && row.cls > budget.cls) failures.push(`cls ${row.cls.toFixed(3)} > ${budget.cls}`);
+  if (row.tbtMs != null && budget.tbtMs != null && row.tbtMs > budget.tbtMs) failures.push(`tbtMs ${Math.round(row.tbtMs)} > ${budget.tbtMs}`);
+  return failures;
+}
+
 function runLighthouse({ url, preset, outFile }) {
   const args = [
     url,
@@ -86,6 +114,7 @@ function runLighthouse({ url, preset, outFile }) {
     "--quiet",
     "--chrome-flags=--headless --no-sandbox --disable-gpu",
   ];
+  if (process.env.CHROME_PATH) args.push("--chrome-path", process.env.CHROME_PATH);
   if (preset) args.push(`--preset=${preset}`);
   args.push("--output-path", outFile);
 
@@ -111,6 +140,8 @@ try {
   ]);
 
   const results = [];
+  const budgets = loadBudgets();
+  const budgetFailures = [];
 
   for (const pagePath of PAGES) {
     const url = `${BASE_URL}${pagePath}`;
@@ -125,25 +156,45 @@ try {
       const json = JSON.parse(await readFile(outFile, "utf8"));
 
       const categories = json.categories || {};
-      results.push({
+      const audits = json.audits || {};
+      const row = {
         url,
         preset: presetLabel,
         performance: Math.round((categories.performance?.score ?? 0) * 100),
         accessibility: Math.round((categories.accessibility?.score ?? 0) * 100),
         bestPractices: Math.round((categories["best-practices"]?.score ?? 0) * 100),
         seo: Math.round((categories.seo?.score ?? 0) * 100),
-      });
+        lcpMs: getAuditValue(audits, "largest-contentful-paint"),
+        cls: getAuditValue(audits, "cumulative-layout-shift"),
+        tbtMs: getAuditValue(audits, "total-blocking-time"),
+      };
+
+      const lane = presetLabel === "desktop" ? "desktop" : "mobile";
+      const failures = validateBudgets(row, budgets?.lighthouse?.[lane]);
+      if (failures.length > 0) {
+        budgetFailures.push({ ...row, failures });
+      }
+
+      results.push(row);
     }
   }
 
   const summaryPath = path.join(OUT_DIR, "summary.json");
-  await writeFile(summaryPath, JSON.stringify({ baseUrl: BASE_URL, results }, null, 2));
+  await writeFile(summaryPath, JSON.stringify({ baseUrl: BASE_URL, budgetsPath: BUDGETS_PATH, results, budgetFailures }, null, 2));
 
   console.log("\nLIGHTHOUSE SUMMARY (scores /100):");
   for (const r of results) {
     console.log(
-      `${r.preset.padEnd(7)} ${r.url} | perf ${r.performance} | a11y ${r.accessibility} | bp ${r.bestPractices} | seo ${r.seo}`
+      `${r.preset.padEnd(7)} ${r.url} | perf ${r.performance} | a11y ${r.accessibility} | bp ${r.bestPractices} | seo ${r.seo} | lcp ${Math.round(r.lcpMs ?? 0)}ms | cls ${(r.cls ?? 0).toFixed(3)} | tbt ${Math.round(r.tbtMs ?? 0)}ms`
     );
+  }
+
+  if (budgetFailures.length > 0) {
+    console.error("\nLighthouse budget failures:");
+    for (const f of budgetFailures) {
+      console.error(`- ${f.preset} ${f.url}: ${f.failures.join(", ")}`);
+    }
+    process.exitCode = 1;
   }
 } finally {
   stopProcessTree(server);

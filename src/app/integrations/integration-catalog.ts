@@ -2,26 +2,20 @@ import type { ElementType } from "react"
 import {
   Bell,
   Bug,
+  Cloud,
   GitBranch,
+  GitBranchPlus,
+  LayoutGrid,
+  MessageSquare,
   Plug,
   RefreshCw,
   Settings2,
   Shield,
+  ShieldAlert,
   Users,
+  Workflow,
+  Wrench,
 } from "lucide-react"
-import {
-  SiDatadog,
-  SiDiscord,
-  SiGithubactions,
-  SiJira,
-  SiLinear,
-  SiRailway,
-  SiRender,
-  SiSlack,
-  SiSentry,
-  SiSnyk,
-  SiVercel,
-} from "react-icons/si"
 
 import type { IntegrationTypeDefinition, SecretScopeOption } from "./types"
 
@@ -44,18 +38,18 @@ export const SECRET_SCOPES: SecretScopeOption[] = [
 ]
 
 export const INTEGRATION_ICONS: Record<string, ElementType> = {
-  vercel: SiVercel,
-  github_actions: SiGithubactions,
-  slack: SiSlack,
-  discord: SiDiscord,
-  sentry: SiSentry,
-  railway: SiRailway,
-  render: SiRender,
-  linear: SiLinear,
-  jira: SiJira,
+  vercel: Cloud,
+  github_actions: Workflow,
+  slack: MessageSquare,
+  discord: MessageSquare,
+  sentry: ShieldAlert,
+  railway: GitBranchPlus,
+  render: LayoutGrid,
+  linear: Wrench,
+  jira: Wrench,
   teams: Users,
-  snyk: SiSnyk,
-  datadog: SiDatadog,
+  snyk: Shield,
+  datadog: Bug,
 }
 
 export function getIntegrationIcon(type: string): ElementType {
