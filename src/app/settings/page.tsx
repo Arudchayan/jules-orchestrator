@@ -378,7 +378,7 @@ export default function SettingsPage() {
                             </div>
 
                             {status === "error" && (
-                                <div className="space-y-3 rounded-xl border border-destructive/50 bg-destructive/10 p-4">
+                                <div role="alert" aria-live="assertive" className="space-y-3 rounded-xl border border-destructive/50 bg-destructive/10 p-4">
                                     <div className="flex items-start gap-2 text-destructive text-sm">
                                         <AlertCircle className="h-4 w-4 mt-0.5" />
                                         <div>
