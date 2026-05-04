@@ -67,13 +67,16 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: () => void }) 
         }
     }, [toast.duration, onRemove]);
 
+    const isError = toast.type === "error" || toast.type === "warning";
+
     return (
         <div
             className={cn(
                 "pointer-events-auto w-full max-w-sm rounded-xl border p-4 shadow-lg backdrop-blur-xl animate-in slide-in-from-right-full duration-300",
                 TOAST_STYLES[toast.type]
             )}
-            role="alert"
+            role={isError ? "alert" : "status"}
+            aria-live={isError ? "assertive" : "polite"}
         >
             <div className="flex items-start gap-3">
                 <Icon className={cn("h-5 w-5 mt-0.5 flex-shrink-0", TOAST_ICON_STYLES[toast.type])} />
