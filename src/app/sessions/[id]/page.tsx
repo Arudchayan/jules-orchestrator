@@ -23,22 +23,57 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
 import { getJulesClient, type Activity } from "@/lib/jules-api"
 
+function AssistantPanelFallback() {
+  return (
+    <Card className="border-dashed bg-card/60">
+      <CardContent className="space-y-3 p-4">
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <Skeleton className="h-3 w-full max-w-md" />
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </CardContent>
+    </Card>
+  )
+}
+
+function ChatInputFallback() {
+  return (
+    <div className="border-t bg-background px-3 py-3 md:px-4 lg:px-6">
+      <Skeleton className="h-12 w-full rounded-xl" />
+    </div>
+  )
+}
+
+function ActivityDetailFallback() {
+  return (
+    <div className="space-y-3 py-8" aria-busy="true" aria-label="Loading activity">
+      <Skeleton className="h-5 w-[75%]" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-32 w-full rounded-lg" />
+    </div>
+  )
+}
+
 const AssistantPanel = dynamic(
   () => import("@/components/assistant-panel").then((module) => module.AssistantPanel),
-  { ssr: false }
+  { ssr: false, loading: () => <AssistantPanelFallback /> }
 )
 
 const ChatInput = dynamic(
   () => import("./components/chat-input").then((module) => module.ChatInput),
-  { ssr: false }
+  { ssr: false, loading: () => <ChatInputFallback /> }
 )
 
 const ActivityDetail = dynamic(
   () => import("./components/activity-detail").then((module) => module.ActivityDetail),
-  { ssr: false }
+  { ssr: false, loading: () => <ActivityDetailFallback /> }
 )
 
 export default function SessionDetailPage() {
@@ -61,6 +96,7 @@ export default function SessionDetailPage() {
   const {
     data: session,
     isLoading: sessionLoading,
+    isFetching: sessionFetching,
     isError: sessionIsError,
     refetch: refetchSession,
   } = useQuery({
@@ -74,6 +110,7 @@ export default function SessionDetailPage() {
   // Fetch activities
   const {
     data: activitiesData,
+    isFetching: activitiesFetching,
   } = useQuery({
     queryKey: ["activities", sessionId],
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
@@ -250,6 +287,7 @@ export default function SessionDetailPage() {
     "AWAITING_USER_FEEDBACK",
   ].includes(session.state)
   const outputs = session.outputs ?? []
+  const isRefreshing = sessionFetching || activitiesFetching
   const handleTimelineJump = (activityId: string) => {
     const element = document.getElementById(`activity-${activityId}`)
     element?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -270,6 +308,15 @@ export default function SessionDetailPage() {
           resumePending={resumeMutation.isPending}
         />
       </div>
+
+      {isRefreshing && (
+        <div className="px-3 md:px-4 lg:px-6 pb-2">
+          <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
+            <Spinner className="h-3 w-3" />
+            Refreshing session data…
+          </div>
+        </div>
+      )}
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-h-0 relative">
@@ -320,12 +367,7 @@ export default function SessionDetailPage() {
             </DialogHeader>
             <div className="flex-1 overflow-auto">
                 {activityLoading ? (
-                    <div className="space-y-3 py-8" aria-busy="true" aria-label="Loading activity">
-                        <Skeleton className="h-5 w-[75%]" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-32 w-full rounded-lg" />
-                    </div>
+                    <ActivityDetailFallback />
                 ) : activityDetail ? (
                     <ActivityDetail activity={activityDetail} />
                 ) : (
