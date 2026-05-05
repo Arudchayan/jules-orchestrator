@@ -68,8 +68,19 @@ function handleAuthRedirect(pathname: string, loggedIn: boolean, req: NextReques
     return null
 }
 
+function isStaticAssetPath(pathname: string) {
+    return pathname.startsWith("/_next/static")
+        || pathname.startsWith("/_next/image")
+        || pathname === "/favicon.ico"
+        || /\.(svg|png|jpg|jpeg|gif|webp|ico|woff2?|ttf|otf|map)$/.test(pathname)
+}
+
 export default async function middleware(req: NextRequest) {
     const pathname = req.nextUrl.pathname
+
+    if (isStaticAssetPath(pathname)) {
+        return NextResponse.next()
+    }
 
     if (pathname.startsWith("/api/")) {
         return handleApiRequest(pathname, req)
@@ -91,5 +102,15 @@ export default async function middleware(req: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(svg|png|jpg|jpeg|gif|webp|ico|woff2|woff|ttf|otf|map)$).*)"],
+    matcher: [
+        "/",
+        "/api/:path*",
+        "/settings/:path*",
+        "/workflows/:path*",
+        "/sessions/:path*",
+        "/integrations/:path*",
+        "/login",
+        "/forgot-password",
+        "/update-password",
+    ],
 }

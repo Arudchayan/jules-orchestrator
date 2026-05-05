@@ -60,7 +60,10 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
       isAuthorized = true;
     }
     // 2. Team Member (if teamId is present)
-    else if (integration.teamId && user.teamMemberships.some((m) => m.teamId === integration.teamId)) {
+    else if (
+      integration.teamId &&
+      user.teamMemberships.some((membership: { teamId: string }) => membership.teamId === integration.teamId)
+    ) {
       isAuthorized = true;
     }
     // 3. Global row (userId and teamId null): readable by any authenticated user; avoid unless intentional.
@@ -150,7 +153,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
           { userId: user.id },
           {
             teamId: {
-              in: user.teamMemberships.map((m) => m.teamId),
+              in: user.teamMemberships.map((membership: { teamId: string }) => membership.teamId),
             },
           },
         ],
@@ -246,7 +249,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
           { userId: user.id },
           {
             teamId: {
-              in: user.teamMemberships.map((m) => m.teamId),
+              in: user.teamMemberships.map((membership: { teamId: string }) => membership.teamId),
             },
           },
         ],

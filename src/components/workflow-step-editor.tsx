@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
-import { useAppStore, type WorkflowStep } from "@/lib/store"
+import { useAppStore, type WorkflowStep, type AppState } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getJulesClient, getSourceId } from "@/lib/jules-api"
 import { useEffect, useState, useMemo, useId } from "react"
@@ -18,7 +18,7 @@ interface WorkflowStepEditorProps {
   validationError?: string | null
 }
 
-type Source = ReturnType<typeof useAppStore>["sources"][0]
+type Source = AppState["sources"][0]
 
 interface SessionStepFieldsProps {
   step: Partial<WorkflowStep>

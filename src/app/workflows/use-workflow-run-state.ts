@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from "react"
-import { type Workflow } from "@/lib/store"
+import { type Workflow, type WorkflowRunResult } from "@/lib/store"
 import type { WorkflowRunState } from "./workflow-card"
 import { workflowsTimeFormatter } from "./workflows-page-utils"
 
-type RunWorkflowResult = { sessionIds: string[]; skippedSteps: string[] }
-type RunWorkflowFn = (workflowId: string) => Promise<RunWorkflowResult>
+type RunWorkflowFn = (workflowId: string) => Promise<WorkflowRunResult>
 
 export function useWorkflowRunState(runWorkflow: RunWorkflowFn) {
   const [runStateByWorkflowId, setRunStateByWorkflowId] = useState<Record<string, WorkflowRunState>>({})
