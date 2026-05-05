@@ -1,43 +1,37 @@
 import pino from "pino";
 import { redactSecrets } from "@/lib/integrations/utils";
 
+function redactError(obj: Error): Error {
+  const redactedError = new Error(redactSecrets(obj.message));
+  redactedError.name = obj.name;
+  redactedError.stack = obj.stack ? redactSecrets(obj.stack) : undefined;
+  for (const key in obj) {
+    if (key !== "message" && key !== "name" && key !== "stack") {
+      const errorKey = key as keyof Error;
+      if (errorKey in redactedError) continue;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (redactedError as any)[key] = redactSerializer((obj as unknown as Record<string, unknown>)[key]);
+    }
+  }
+  return redactedError;
+}
+
+function redactObject(obj: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      result[key] = redactSerializer(obj[key]);
+    }
+  }
+  return result;
+}
+
 // Custom serializer to redact secrets from objects
 export const redactSerializer = (obj: unknown): unknown => {
-  if (typeof obj === "string") {
-    return redactSecrets(obj);
-  }
-
-  if (obj instanceof Error) {
-    const redactedError = new Error(redactSecrets(obj.message));
-    redactedError.name = obj.name;
-    redactedError.stack = obj.stack ? redactSecrets(obj.stack) : undefined;
-
-    // Copy other properties
-    for (const key in obj) {
-      if (key !== "message" && key !== "name" && key !== "stack") {
-                    const errorKey = key as keyof Error;
-        if (errorKey in redactedError) continue;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (redactedError as any)[key] = redactSerializer((obj as unknown as Record<string, unknown>)[key]);
-      }
-    }
-    return redactedError;
-  }
-
-  if (Array.isArray(obj)) {
-    return obj.map((item) => redactSerializer(item));
-  }
-
-  if (obj !== null && typeof obj === "object") {
-    const redactedObj: Record<string, unknown> = {};
-    for (const key in obj) {
-      if (Object.prototype.hasOwnProperty.call(obj, key)) {
-        redactedObj[key] = redactSerializer((obj as Record<string, unknown>)[key]);
-      }
-    }
-    return redactedObj;
-  }
-
+  if (typeof obj === "string") return redactSecrets(obj);
+  if (obj instanceof Error) return redactError(obj);
+  if (Array.isArray(obj)) return obj.map((item) => redactSerializer(item));
+  if (obj !== null && typeof obj === "object") return redactObject(obj as Record<string, unknown>);
   return obj;
 };
 
@@ -67,7 +61,7 @@ const pinoOptions: pino.LoggerOptions = {
 };
 
 // Use pino-pretty for development environments
-if (process.env.NODE_ENV !== "production") {
+if (process.env.NODE_ENV !== "production" && typeof window === "undefined") {
   pinoOptions.transport = {
     target: "pino-pretty",
     options: {

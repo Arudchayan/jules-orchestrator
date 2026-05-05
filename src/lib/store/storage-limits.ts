@@ -1,4 +1,5 @@
 // Storage size limits to prevent localStorage quota issues
+import { logger } from "@/lib/logger";
 export const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
 export const MAX_WORKFLOWS = 100;
 export const MAX_TEMPLATES = 50;
@@ -21,7 +22,7 @@ export function checkStorageSize(state: unknown): void {
         const percentUsed = (sizeBytes / MAX_STORE_SIZE_BYTES) * 100;
 
         if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
-            console.warn(
+            logger.warn(
                 `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
                 `Consider cleaning up old workflows/skills.`
             );

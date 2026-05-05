@@ -109,13 +109,7 @@ const getNextStepId = (
     }
     if (step.nextStepId) return step.nextStepId;
 
-    let currentIndex = -1;
-    for (let i = 0; i < orderedSteps.length; i++) {
-        if (orderedSteps[i].id === step.id) {
-            currentIndex = i;
-            break;
-        }
-    }
+    const currentIndex = orderedSteps.findIndex((s) => s.id === step.id);
 
     if (currentIndex === -1) return undefined;
     return orderedSteps[currentIndex + 1]?.id;
@@ -195,6 +189,40 @@ function executeNotificationStep(
     options.onNotification?.(message, step);
 }
 
+function handleConditionStep(
+    currentStep: WorkflowStep,
+    workflow: Workflow,
+    context: ExecutionContext,
+    stepExecution: StepExecution,
+    stepById: Map<string, WorkflowStep>,
+    stepExecutions: StepExecution[]
+): WorkflowStep | undefined {
+    const conditionResult = evaluateCondition(currentStep.config, context);
+    stepExecution.output = { result: conditionResult };
+    const nextStepId = getNextStepId(currentStep, workflow.steps, conditionResult);
+    if (nextStepId && !stepById.has(nextStepId)) {
+        throw new Error(`Workflow references missing step "${nextStepId}".`);
+    }
+    stepExecution.finishedAt = new Date().toISOString();
+    stepExecutions.push(stepExecution);
+    context.lastStep = currentStep;
+    context.values.lastStepId = currentStep.id;
+    context.values.lastStepType = currentStep.type;
+    return nextStepId ? stepById.get(nextStepId) : undefined;
+}
+
+function resolveNextStep(
+    currentStep: WorkflowStep,
+    workflow: Workflow,
+    stepById: Map<string, WorkflowStep>
+): WorkflowStep | undefined {
+    const nextStepId = getNextStepId(currentStep, workflow.steps);
+    if (nextStepId && !stepById.has(nextStepId)) {
+        throw new Error(`Workflow references missing step "${nextStepId}".`);
+    }
+    return nextStepId ? stepById.get(nextStepId) : undefined;
+}
+
 async function processStepExecution(
     currentStep: WorkflowStep,
     workflow: Workflow,
@@ -204,8 +232,6 @@ async function processStepExecution(
     stepById: Map<string, WorkflowStep>,
     stepExecutions: StepExecution[]
 ): Promise<WorkflowStep | undefined> {
-    let nextStepId: string | undefined;
-
     try {
         switch (currentStep.type) {
             case "session":
@@ -214,20 +240,8 @@ async function processStepExecution(
             case "delay":
                 await executeDelayStep(currentStep, options, stepExecution);
                 break;
-            case "condition": {
-                const conditionResult = evaluateCondition(currentStep.config, context);
-                stepExecution.output = { result: conditionResult };
-                nextStepId = getNextStepId(currentStep, workflow.steps, conditionResult);
-                if (nextStepId && !stepById.has(nextStepId)) {
-                    throw new Error(`Workflow references missing step "${nextStepId}".`);
-                }
-                stepExecution.finishedAt = new Date().toISOString();
-                stepExecutions.push(stepExecution);
-                context.lastStep = currentStep;
-                context.values.lastStepId = currentStep.id;
-                context.values.lastStepType = currentStep.type;
-                return nextStepId ? stepById.get(nextStepId) : undefined;
-            }
+            case "condition":
+                return handleConditionStep(currentStep, workflow, context, stepExecution, stepById, stepExecutions);
             case "notification":
                 executeNotificationStep(currentStep, options, stepExecution);
                 break;
@@ -248,11 +262,7 @@ async function processStepExecution(
     context.lastStep = currentStep;
     context.values.lastStepId = currentStep.id;
     context.values.lastStepType = currentStep.type;
-    nextStepId = nextStepId ?? getNextStepId(currentStep, workflow.steps);
-    if (nextStepId && !stepById.has(nextStepId)) {
-        throw new Error(`Workflow references missing step "${nextStepId}".`);
-    }
-    return nextStepId ? stepById.get(nextStepId) : undefined;
+    return resolveNextStep(currentStep, workflow, stepById);
 }
 
 async function runLegacyWorkflowLoop(

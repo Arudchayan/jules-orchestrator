@@ -4,11 +4,12 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { FileJson, UploadCloud } from "lucide-react"
 
+import { logger } from "@/lib/logger"
 import { autoDetectAndImport } from "@/lib/data-management"
 
 export function GlobalDropzone() {
   const [isDragging, setIsDragging] = useState(false)
-  const [dragCounter, setDragCounter] = useState(0)
+  const [_dragCounter, setDragCounter] = useState(0)
 
   useEffect(() => {
     const handleDragEnter = (e: DragEvent) => {
@@ -70,7 +71,7 @@ export function GlobalDropzone() {
             toast.error(result.message)
           }
         } catch (error) {
-          console.error("Error reading file:", error)
+          logger.error({ error }, "Error reading file")
           toast.error("Failed to read file.")
         }
       }

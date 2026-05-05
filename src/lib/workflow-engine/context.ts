@@ -1,37 +1,37 @@
 import type { StepConfig, Workflow, WorkflowContext, WorkflowStep } from "./types";
 
+function resolveVarKey(varName: string, context: WorkflowContext): string {
+  return String(context.variables[varName] ?? "");
+}
+
+function resolveSessionKey(sessionKey: string, prop: string, context: WorkflowContext): string {
+  const session = context.sessions[sessionKey];
+  return session && prop ? String((session as unknown as Record<string, unknown>)[prop] ?? "") : "";
+}
+
+function resolveOutputKey(stepId: string, prop: string, context: WorkflowContext): string {
+  const output = context.outputs[stepId] as Record<string, unknown> | undefined;
+  return output && prop ? String(output[prop] ?? "") : "";
+}
+
+function resolveTemplateKey(trimmedKey: string, context: WorkflowContext): string {
+  if (trimmedKey.startsWith("var.")) return resolveVarKey(trimmedKey.slice(4), context);
+  if (trimmedKey.startsWith("session.")) {
+    const [, sessionKey, prop] = trimmedKey.split(".");
+    return resolveSessionKey(sessionKey, prop, context);
+  }
+  if (trimmedKey.startsWith("output.")) {
+    const [, stepId, prop] = trimmedKey.split(".");
+    return resolveOutputKey(stepId, prop, context);
+  }
+  if (context.variables[trimmedKey] !== undefined) return String(context.variables[trimmedKey]);
+  return "";
+}
+
 export function interpolate(template: string, context: WorkflowContext): string {
-  // eslint-disable-next-line complexity
-  return template.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
-    const trimmedKey = key.trim();
-
-    if (trimmedKey.startsWith("var.")) {
-      const varName = trimmedKey.slice(4);
-      return String(context.variables[varName] ?? "");
-    }
-
-    if (trimmedKey.startsWith("session.")) {
-      const [, sessionKey, prop] = trimmedKey.split(".");
-      const session = context.sessions[sessionKey];
-      if (session && prop) {
-        return String((session as unknown as Record<string, unknown>)[prop] ?? "");
-      }
-    }
-
-    if (trimmedKey.startsWith("output.")) {
-      const [, stepId, prop] = trimmedKey.split(".");
-      const output = context.outputs[stepId] as Record<string, unknown> | undefined;
-      if (output && prop) {
-        return String(output[prop] ?? "");
-      }
-    }
-
-    if (context.variables[trimmedKey] !== undefined) {
-      return String(context.variables[trimmedKey]);
-    }
-
-    return "";
-  });
+  return template.replace(/\{\{([^}]+)\}\}/g, (_, key) =>
+    resolveTemplateKey(key.trim(), context)
+  );
 }
 
 export function resolveValue(value: unknown, context: WorkflowContext): unknown {
@@ -93,13 +93,7 @@ export function getNextStepId(
     return step.nextStepId;
   }
 
-  let currentIndex = -1;
-  for (let i = 0; i < workflow.steps.length; i++) {
-    if (workflow.steps[i].id === step.id) {
-      currentIndex = i;
-      break;
-    }
-  }
+  const currentIndex = workflow.steps.findIndex((s) => s.id === step.id);
 
   if (currentIndex >= 0 && currentIndex < workflow.steps.length - 1) {
     return workflow.steps[currentIndex + 1].id;

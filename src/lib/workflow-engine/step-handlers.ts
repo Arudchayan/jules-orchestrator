@@ -165,6 +165,20 @@ export async function executeWebhookStep(
   return { status: response.status, body: responseBody };
 }
 
+function buildRpcParams(rpcParamsConfig: unknown, context: WorkflowContext): Record<string, unknown> {
+  if (!rpcParamsConfig) return {};
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(rpcParamsConfig as Record<string, unknown>)) {
+    result[key] = typeof value === "string" ? interpolate(value, context) : value;
+  }
+  return result;
+}
+
+function findAgentGroupById(agentGroupId: string) {
+  const { agentGroups } = useAppStore.getState();
+  return agentGroups.find((g) => g.id === agentGroupId);
+}
+
 export async function executeAgentGroupStep(
   step: WorkflowStep,
   context: WorkflowContext
@@ -173,29 +187,13 @@ export async function executeAgentGroupStep(
   const agentGroupId = interpolate(config.agentGroupId ?? "", context);
   const rpcMethod = interpolate(config.rpcMethod ?? "handoff", context);
   
-  const rpcParams: Record<string, unknown> = {};
-  if (config.rpcParams) {
-    for (const [key, value] of Object.entries(config.rpcParams)) {
-        if (typeof value === 'string') {
-            rpcParams[key] = interpolate(value, context);
-        } else {
-            rpcParams[key] = value;
-        }
-    }
-  }
+  const rpcParams = buildRpcParams(config.rpcParams, context);
 
   if (!agentGroupId) {
     throw new Error("Agent Group step requires an agentGroupId");
   }
 
-  const store = useAppStore.getState();
-  let agentGroup;
-  for (const g of store.agentGroups) {
-    if (g.id === agentGroupId) {
-      agentGroup = g;
-      break;
-    }
-  }
+  const agentGroup = findAgentGroupById(agentGroupId);
 
   if (!agentGroup) {
     throw new Error(`Agent Group not found: ${agentGroupId}`);
