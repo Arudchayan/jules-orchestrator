@@ -81,6 +81,16 @@ const createSessionWithState = (
     state,
 });
 
+const createDeferred = <T,>() => {
+    let resolve!: (value: T | PromiseLike<T>) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+    return { promise, resolve, reject };
+};
+
 const renderWithClient = () => {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
@@ -126,6 +136,36 @@ describe("SessionsPage pagination", () => {
             expect(listSessionsMock).toHaveBeenCalledWith(100, undefined);
             expect(listSessionsMock).toHaveBeenCalledWith(50, "next-token");
         });
+    });
+
+    it("shows a loading state while fetching the next page", async () => {
+        const deferred = createDeferred<{ sessions: ReturnType<typeof createSession>[]; nextPageToken?: string }>();
+        listSessionsMock
+            .mockResolvedValueOnce({
+                sessions: [createSession("1", "First Session")],
+                nextPageToken: "next-token",
+            })
+            .mockReturnValueOnce(deferred.promise);
+
+        renderWithClient();
+
+        expect(await screen.findByText("First Session")).toBeInTheDocument();
+
+        fireEvent.click(
+            await screen.findByRole("button", {
+                name: /load more/i,
+            })
+        );
+
+        expect(await screen.findByRole("button", { name: /loading more sessions/i })).toBeDisabled();
+        expect(screen.getByText(/fetching the next page/i)).toBeInTheDocument();
+
+        deferred.resolve({
+            sessions: [createSession("2", "Second Session")],
+            nextPageToken: undefined,
+        });
+
+        expect(await screen.findByText("Second Session")).toBeInTheDocument();
     });
 
     it("disables the bulk action when no sessions are awaiting user feedback", async () => {
