@@ -39,10 +39,15 @@ function formatStatus(status?: string) {
 }
 
 export function PullRequestOutputs({ outputs }: { outputs: SessionOutput[] }) {
-  const pullRequests = useMemo(
-    () => outputs.map((output) => output.pullRequest).filter(Boolean),
-    [outputs]
-  );
+  const pullRequests = useMemo(() => {
+    const prs = [];
+    for (const output of outputs) {
+      if (output.pullRequest) {
+        prs.push(output.pullRequest);
+      }
+    }
+    return prs;
+  }, [outputs]);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   if (pullRequests.length === 0) return null;
