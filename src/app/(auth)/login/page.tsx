@@ -156,7 +156,7 @@ export default function LoginPage() {
             {notice && (
               <div
                 role={noticeType === "error" ? "alert" : "status"}
-                aria-live="polite"
+                aria-live={noticeType === "error" ? "assertive" : "polite"}
                 className={`text-sm p-3 rounded-md border ${
                 noticeType === "error"
                   ? "text-destructive bg-destructive/10 border-destructive/20"
