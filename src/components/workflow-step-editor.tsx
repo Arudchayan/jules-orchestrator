@@ -182,6 +182,7 @@ export function WorkflowStepEditor({
             <label htmlFor={`${idPrefix}-left`} className="text-sm font-medium">Left Value</label>
             <Input
               id={`${idPrefix}-left`}
+              aria-describedby={`${idPrefix}-left-description`}
               placeholder='Use "$lastSessionState", "$lastStepType", or a literal value'
               value={(step.config?.left as string) || ""}
               onChange={(e) =>
@@ -191,7 +192,7 @@ export function WorkflowStepEditor({
                 })
               }
             />
-            <p className="text-xs text-muted-foreground">
+            <p id={`${idPrefix}-left-description`} className="text-xs text-muted-foreground">
               Variables: $lastSessionState, $lastSessionId, $lastStepType, $lastStepId
             </p>
           </div>
@@ -273,6 +274,7 @@ export function WorkflowStepEditor({
           <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Delay (seconds)</label>
           <Input
             id={`${idPrefix}-delay`}
+            aria-describedby={`${idPrefix}-delay-description`}
             type="number"
             min="0"
             value={(step.config?.delay as number) || 0}
@@ -283,7 +285,7 @@ export function WorkflowStepEditor({
               })
             }
           />
-          <p className="text-xs text-muted-foreground">
+          <p id={`${idPrefix}-delay-description`} className="text-xs text-muted-foreground">
             Pause workflow execution for this many seconds before continuing
           </p>
         </div>
@@ -294,6 +296,7 @@ export function WorkflowStepEditor({
           <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium">Notification Message</label>
           <Textarea
             id={`${idPrefix}-message`}
+            aria-describedby={`${idPrefix}-message-description`}
             placeholder="What should the notification say?"
             value={(step.config?.message as string) || ""}
             onChange={(e) =>
@@ -303,7 +306,7 @@ export function WorkflowStepEditor({
               })
             }
           />
-          <p className="text-xs text-muted-foreground">
+          <p id={`${idPrefix}-message-description`} className="text-xs text-muted-foreground">
             This message will appear as a toast notification when the step executes
           </p>
         </div>
