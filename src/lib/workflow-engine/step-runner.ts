@@ -57,13 +57,17 @@ async function executeParallelStep(
   const results = await Promise.all(promises);
 
   const output: Record<string, unknown> = {};
+  const failureErrors: string[] = [];
+
   for (const { stepId, result, error } of results) {
     output[stepId] = error ? { error } : result;
+    if (error) {
+      failureErrors.push(String(error));
+    }
   }
 
-  const failures = results.filter((r) => "error" in r && r.error);
-  if (failures.length > 0 && step.config.waitForAll !== false) {
-    throw new Error(`Parallel step failures: ${failures.map((f) => f.error).join(", ")}`);
+  if (failureErrors.length > 0 && step.config.waitForAll !== false) {
+    throw new Error(`Parallel step failures: ${failureErrors.join(", ")}`);
   }
 
   return { results: output };

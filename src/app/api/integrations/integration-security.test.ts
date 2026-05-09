@@ -29,6 +29,9 @@ vi.mock("@/auth", () => ({
 
 vi.mock("@/lib/security", () => ({
   sanitizeConfig: vi.fn((config) => config),
+  getCachedConfig: vi.fn((integration: { config: string }) => {
+    try { return JSON.parse(integration.config); } catch { return integration.config; }
+  }),
 }));
 
 vi.mock("@/lib/rate-limit", () => ({

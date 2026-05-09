@@ -77,7 +77,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-8">
-          <Card className="max-w-md w-full border-destructive/30 bg-destructive/10">
+          <Card role="alert" aria-live="assertive" className="max-w-md w-full border-destructive/30 bg-destructive/10">
             <CardHeader className="text-center">
               <div className="mx-auto h-16 w-16 rounded-2xl bg-destructive/10 flex items-center justify-center mb-4">
                 <AlertTriangle className="h-8 w-8 text-destructive" />

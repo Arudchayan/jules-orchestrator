@@ -88,8 +88,13 @@ export function getCachedConfig<T>(integration: { id: string; config: string; up
   }
 
   if (configCache.size >= MAX_CACHE_SIZE) {
-    // Simple eviction to prevent memory leaks in unbounded Maps
-    configCache.clear();
+    // Partial LRU eviction: remove oldest 25% to avoid full cache-miss storm
+    const evictCount = Math.ceil(MAX_CACHE_SIZE * 0.25);
+    let evicted = 0;
+    for (const key of configCache.keys()) {
+      configCache.delete(key);
+      if (++evicted >= evictCount) break;
+    }
   }
 
   configCache.set(integration.id, { config: decrypted, timestamp: now, updatedAt: integrationUpdatedAt });

@@ -88,8 +88,17 @@ export default function SessionsPage() {
 
   const mergedSessions = useMemo(() => {
     const base = data?.sessions ?? []
-    const ids = new Set(base.map((s) => getSessionId(s)))
-    return [...base, ...extraSessions.filter((s) => !ids.has(getSessionId(s)))]
+    const ids = new Set<string>()
+    for (const s of base) {
+      ids.add(getSessionId(s))
+    }
+    const results = [...base]
+    for (const s of extraSessions) {
+      if (!ids.has(getSessionId(s))) {
+        results.push(s)
+      }
+    }
+    return results
   }, [data?.sessions, extraSessions])
 
   const deleteSessionMutation = useMutation({
@@ -296,9 +305,16 @@ export default function SessionsPage() {
     try {
       const nextPage = await client.listSessions(SESSIONS_PAGE_SIZE, pagerToken)
       setExtraSessions((prev) => {
-        const existingIds = new Set(
-          [...(data?.sessions ?? []), ...prev].map((session) => getSessionId(session)),
-        )
+        const existingIds = new Set<string>()
+        if (data?.sessions) {
+          for (const s of data.sessions) {
+            existingIds.add(getSessionId(s))
+          }
+        }
+        for (const s of prev) {
+          existingIds.add(getSessionId(s))
+        }
+
         const dedupedNewSessions: typeof prev = []
         for (const session of nextPage.sessions || []) {
           if (!existingIds.has(getSessionId(session))) {

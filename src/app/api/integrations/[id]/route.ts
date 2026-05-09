@@ -1,7 +1,7 @@
 // Individual integration management
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { decryptConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
+import { getCachedConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { updateIntegrationSchema, validateBody } from "@/lib/validations";
@@ -76,21 +76,8 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
     }
 
     return NextResponse.json({
-      integration: {
-        ...integration,
-        config: sanitizeConfig(
-          typeof integration.config === "string"
-            ? (() => {
-                try {
-                  return decryptConfig(integration.config)
-                } catch {
-                  return integration.config
-                }
-              })()
-            : integration.config
-        ),
-      },
-    });
+      integration: { ...integration, config: sanitizeConfig(getCachedConfig(integration)) },
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     logger.error({ err: error }, "Failed to fetch integration:");
     return errorResponse("Failed to fetch integration", 500);
@@ -182,23 +169,8 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     }
 
     return NextResponse.json(
-      {
-        integration: {
-          ...integration,
-          config: sanitizeConfig(
-            typeof integration.config === "string"
-              ? (() => {
-                  try {
-                    return decryptConfig(integration.config)
-                  } catch {
-                    return integration.config
-                  }
-                })()
-              : integration.config
-          ),
-        },
-      },
-      { headers: rateLimitHeaders(activeRateLimit) }
+      { integration: { ...integration, config: sanitizeConfig(getCachedConfig(integration)) } },
+      { headers: { ...rateLimitHeaders(activeRateLimit), "Cache-Control": "private, no-store" } }
     );
   } catch (error) {
     logger.error({ err: error }, "Failed to update integration:");

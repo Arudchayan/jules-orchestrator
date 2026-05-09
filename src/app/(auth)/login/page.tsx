@@ -154,7 +154,10 @@ export default function LoginPage() {
             )}
 
             {notice && (
-              <div className={`text-sm p-3 rounded-md border ${
+              <div
+                role={noticeType === "error" ? "alert" : "status"}
+                aria-live={noticeType === "error" ? "assertive" : "polite"}
+                className={`text-sm p-3 rounded-md border ${
                 noticeType === "error"
                   ? "text-destructive bg-destructive/10 border-destructive/20"
                   : noticeType === "success"
@@ -166,7 +169,7 @@ export default function LoginPage() {
             )}
 
             {error && (
-              <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
+              <div role="alert" aria-live="assertive" className="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
                 {error}
               </div>
             )}
