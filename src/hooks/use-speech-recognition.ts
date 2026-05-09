@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import { logger } from "@/lib/logger";
 
 // Type for the SpeechRecognition API
 interface SpeechRecognitionEvent {
@@ -84,7 +85,7 @@ export function useSpeechRecognition({ onResult, onEnd }: UseSpeechRecognitionPr
                 onEnd?.();
             };
             recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-                console.error("Speech recognition error", event.error);
+                logger.error({ error: event.error }, "Speech recognition error");
                 setIsListening(false);
             };
             recognition.onresult = (event: SpeechRecognitionEvent) => {
@@ -112,7 +113,7 @@ export function useSpeechRecognition({ onResult, onEnd }: UseSpeechRecognitionPr
             recognitionRef.current.start();
         } catch (e) {
             // Sometimes it throws if already started
-            console.warn("Speech recognition already started", e);
+            logger.warn({ err: e }, "Speech recognition already started");
         }
     }, [isSupported]);
 

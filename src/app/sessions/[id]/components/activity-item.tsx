@@ -1,7 +1,7 @@
 "use client";
 
 import { User, Bot, Cog, ChevronDown, ChevronUp, Code, Terminal, Image as ImageIcon } from "lucide-react";
-import { useState, memo } from "react";
+import { useState, memo, type ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/lib/jules-api";
@@ -10,6 +10,7 @@ import { DiffViewer } from "./diff-viewer";
 import { useAppStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
+import { logger } from "@/lib/logger";
 
 // Optimization: Shared formatters to prevent parsing locale on render
 const timeFormatter = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
@@ -43,6 +44,7 @@ function getArtifactFingerprint(artifact: Artifact): string {
     return `${changeSet}::${bashOutput}::${media}`;
 }
 
+// eslint-disable-next-line complexity
 function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
     if (prev.activity.id !== next.activity.id) return false;
     if (prev.approvePending !== next.approvePending) return false;
@@ -70,6 +72,193 @@ function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
     return true;
 }
 
+function PlanBlock({
+    plan,
+    canApprove,
+    approvePending,
+    onApprovePlan,
+}: {
+    plan: NonNullable<Activity["planGenerated"]>["plan"];
+    canApprove?: boolean;
+    approvePending?: boolean;
+    onApprovePlan?: () => void;
+}) {
+    return (
+        <div className="mt-3 p-3 rounded-xl bg-muted/30 border border-border space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-tight">Proposed Plan</span>
+                {canApprove && (
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={onApprovePlan}
+                        disabled={approvePending}
+                        className="h-7 text-[10px]"
+                    >
+                        {approvePending ? "Approving..." : "Approve Plan"}
+                    </Button>
+                )}
+            </div>
+            <ol className="space-y-2">
+                {plan.steps.slice(0, 3).map((step, idx) => (
+                    <li key={step.id} className="text-xs text-foreground/80 flex gap-2">
+                        <span className="text-muted-foreground font-mono">{idx + 1}.</span>
+                        <span>{step.title}</span>
+                    </li>
+                ))}
+                {plan.steps.length > 3 && (
+                    <li className="text-[10px] text-muted-foreground italic ml-6">
+                        + {plan.steps.length - 3} more steps...
+                    </li>
+                )}
+            </ol>
+        </div>
+    );
+}
+
+function ActivityBubble({
+    activity,
+    canApprove,
+    approvePending,
+    onApprovePlan,
+    forking,
+    handleFork,
+    debugMode,
+    isUser,
+    isSystem,
+}: {
+    activity: Activity;
+    canApprove?: boolean;
+    approvePending?: boolean;
+    onApprovePlan?: () => void;
+    forking: boolean;
+    handleFork: (e: React.MouseEvent) => void;
+    debugMode: boolean;
+    isUser: boolean;
+    isSystem: boolean;
+}) {
+    return (
+        <div
+            className={cn(
+                "group relative rounded-2xl px-4 py-3 transition-all duration-200 border",
+                isUser
+                    ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
+                    : isSystem
+                        ? "bg-muted/50 border-muted-foreground/10 hover:bg-muted/80 text-muted-foreground text-xs py-2 px-6 backdrop-blur-sm"
+                        : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm"
+            )}
+        >
+            <MarkdownRenderer className={cn(isSystem && "text-center")}>
+                {activity.description}
+            </MarkdownRenderer>
+
+            {/* Special Content */}
+            {activity.userMessaged && (
+                <div className="mt-2 text-foreground/90">
+                    <MarkdownRenderer>{activity.userMessaged.userMessage}</MarkdownRenderer>
+                </div>
+            )}
+            {activity.agentMessaged && (
+                <div className="mt-2 text-foreground/90">
+                    <MarkdownRenderer>{activity.agentMessaged.agentMessage}</MarkdownRenderer>
+                </div>
+            )}
+
+            {activity.planGenerated && (
+                <PlanBlock
+                    plan={activity.planGenerated.plan}
+                    canApprove={canApprove}
+                    approvePending={approvePending}
+                    onApprovePlan={onApprovePlan}
+                />
+            )}
+
+            {activity.sessionFailed && (
+                <Badge variant="destructive" className="mt-2">
+                    Failed: {activity.sessionFailed.reason}
+                </Badge>
+            )}
+
+            {debugMode && (
+                <Button variant="ghost" size="sm" className="mt-2 h-6 text-[10px]" onClick={handleFork}>
+                    {forking ? "Forking..." : "Debug Fork"}
+                </Button>
+            )}
+        </div>
+    );
+}
+
+function ActivityArtifacts({ artifacts, isUser }: { artifacts: Artifact[]; isUser: boolean }) {
+    if (artifacts.length === 0) return null;
+
+    return (
+        <div className="mt-2 space-y-2 w-full max-w-xl">
+            {artifacts.map((artifact, index) => (
+                <CollapsibleArtifact
+                    key={index}
+                    artifact={artifact}
+                    isUser={isUser}
+                />
+            ))}
+        </div>
+    );
+}
+
+function ActivityHeader({
+    isUser,
+    createTime,
+    activityId,
+    onActivityClick,
+}: {
+    isUser: boolean;
+    createTime: string;
+    activityId: string;
+    onActivityClick: (id: string) => void;
+}) {
+    return (
+        <div className="flex items-center gap-2 mb-1 px-1">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                {isUser ? "You" : "Jules"} • {timeFormatter.format(Date.parse(createTime))}
+            </span>
+            <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 px-2 text-[10px]"
+                onClick={() => onActivityClick(activityId)}
+                aria-label="Open activity details"
+            >
+                Jump
+            </Button>
+        </div>
+    );
+}
+
+function createForkHandler(
+    client: ReturnType<typeof getJulesClient>,
+    activity: Activity,
+    router: ReturnType<typeof useRouter>,
+    setForking: (forking: boolean) => void,
+) {
+    return async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!client) return;
+        setForking(true);
+        try {
+            const newSession = await client.createSession({
+                prompt: activity.userMessaged?.userMessage || "Forked Session",
+                title: `Fork of ${activity.id.slice(0, 6)}`,
+                sourceContext: { source: "unknown" },
+            });
+            router.push(`/sessions/${getSessionId(newSession)}`);
+        } catch (err) {
+            logger.error({ err }, "Failed to fork");
+        } finally {
+            setForking(false);
+        }
+    };
+}
+
 export const ActivityItem = memo(function ActivityItem({
     activity,
     onApprovePlan,
@@ -89,26 +278,7 @@ export const ActivityItem = memo(function ActivityItem({
     const [forking, setForking] = useState(false);
 
     // handleFork is intentionally unused for now (future time-travel feature)
-    const handleFork = async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!client) return;
-        setForking(true);
-        try {
-            // Create a new session with the prompt from this message
-            // Ideally we'd hydrate full history, but for now we restart context
-            // In a real implementation we would pass a parentSessionId or similar
-            const newSession = await client.createSession({
-                prompt: activity.userMessaged?.userMessage || "Forked Session",
-                title: `Fork of ${activity.id.slice(0, 6)}`,
-                sourceContext: { source: "unknown" }, // Should infer from current session really
-            });
-            router.push(`/sessions/${getSessionId(newSession)}`);
-        } catch (err) {
-            console.error("Failed to fork", err);
-        } finally {
-            setForking(false);
-        }
-    };
+    const handleFork = createForkHandler(client, activity, router, setForking);
 
     return (
         <div
@@ -124,13 +294,11 @@ export const ActivityItem = memo(function ActivityItem({
                 isUser ? "flex-row-reverse" : "flex-row",
                 isSystem && "max-w-[70%]"
             )}>
-                {/* Avatar */}
+                 {/* Avatar */}
                 {!isSystem && (
                     <div className={cn(
                         "h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 border shadow-sm",
-                        isUser
-                            ? "bg-primary/10 border-primary/30 text-primary"
-                            : "bg-primary/10 border-primary/30 text-primary"
+                        "bg-primary/10 border-primary/30 text-primary"
                     )}>
                         <Icon className="h-4 w-4" />
                     </div>
@@ -143,118 +311,77 @@ export const ActivityItem = memo(function ActivityItem({
                 )}>
                     {/* Timestamp & Name */}
                     {!isSystem && (
-                        <div className="flex items-center gap-2 mb-1 px-1">
-                            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                {isUser ? "You" : "Jules"} • {timeFormatter.format(Date.parse(activity.createTime))}
-                            </span>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-[10px]"
-                                onClick={() => onActivityClick(activity.id)}
-                                aria-label="Open activity details"
-                            >
-                                Jump
-                            </Button>
-                        </div>
+                        <ActivityHeader
+                            isUser={isUser}
+                            createTime={activity.createTime}
+                            activityId={activity.id}
+                            onActivityClick={onActivityClick}
+                        />
                     )}
 
                     {/* Bubble */}
-                    <div
-                        className={cn(
-                            "group relative rounded-2xl px-4 py-3 transition-all duration-200 border",
-                            isUser
-                                ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
-                                : isSystem
-                                    ? "bg-muted/50 border-muted-foreground/10 hover:bg-muted/80 text-muted-foreground text-xs py-2 px-6 backdrop-blur-sm"
-                                    : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm"
-                        )}
-                    >
-                        <MarkdownRenderer className={cn(isSystem && "text-center")}>
-                            {activity.description}
-                        </MarkdownRenderer>
-
-                        {/* Special Content */}
-                        {activity.userMessaged && (
-                            <div className="mt-2 text-foreground/90">
-                                <MarkdownRenderer>{activity.userMessaged.userMessage}</MarkdownRenderer>
-                            </div>
-                        )}
-                        {activity.agentMessaged && (
-                            <div className="mt-2 text-foreground/90">
-                                <MarkdownRenderer>{activity.agentMessaged.agentMessage}</MarkdownRenderer>
-                            </div>
-                        )}
-
-                        {activity.planGenerated && (
-                            <div className="mt-3 p-3 rounded-xl bg-muted/30 border border-border space-y-3" onClick={(e) => e.stopPropagation()}>
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-tight">Proposed Plan</span>
-                                    {canApprove && (
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
-                                            onClick={onApprovePlan}
-                                            disabled={approvePending}
-                                            className="h-7 text-[10px]"
-                                        >
-                                            {approvePending ? "Approving..." : "Approve Plan"}
-                                        </Button>
-                                    )}
-                                </div>
-                                <ol className="space-y-2">
-                                    {activity.planGenerated.plan.steps.slice(0, 3).map((step, idx) => (
-                                        <li key={step.id} className="text-xs text-foreground/80 flex gap-2">
-                                            <span className="text-muted-foreground font-mono">{idx + 1}.</span>
-                                            <span>{step.title}</span>
-                                        </li>
-                                    ))}
-                                    {activity.planGenerated.plan.steps.length > 3 && (
-                                        <li className="text-[10px] text-muted-foreground italic ml-6">
-                                            + {activity.planGenerated.plan.steps.length - 3} more steps...
-                                        </li>
-                                    )}
-                                </ol>
-                            </div>
-                        )}
-
-                        {activity.sessionFailed && (
-                            <Badge variant="destructive" className="mt-2">
-                                Failed: {activity.sessionFailed.reason}
-                            </Badge>
-                        )}
-
-                        {debugMode && (
-                            <Button variant="ghost" size="sm" className="mt-2 h-6 text-[10px]" onClick={handleFork}>
-                                {forking ? "Forking..." : "Debug Fork"}
-                            </Button>
-                        )}
-                    </div>
+                    <ActivityBubble activity={activity} canApprove={canApprove} approvePending={approvePending} onApprovePlan={onApprovePlan} forking={forking} handleFork={handleFork} debugMode={debugMode} isUser={isUser} isSystem={isSystem} />
 
                     {/* Artifacts */}
-                    {artifacts.length > 0 && (
-                        <div className="mt-2 space-y-2 w-full max-w-xl">
-                            {artifacts.map((artifact, index) => (
-                                <CollapsibleArtifact
-                                    key={index}
-                                    artifact={artifact}
-                                    isUser={isUser}
-                                />
-                            ))}
-                        </div>
-                    )}
+                    <ActivityArtifacts artifacts={artifacts} isUser={isUser} />
                 </div>
             </div>
         </div>
     );
 }, arePropsEqual);
 
+function resolveArtifactMeta(artifact: Artifact): { title: string; Icon: ComponentType<{ className?: string }> } {
+    if (artifact.bashOutput) return { title: "Bash Output", Icon: Terminal };
+    if (artifact.changeSet) return { title: "Changes", Icon: Code };
+    if (artifact.media) return { title: "Media", Icon: ImageIcon };
+    return { title: "Artifact", Icon: Code };
+}
+
+function ArtifactContent({ artifact }: { artifact: Artifact }) {
+    return (
+        <div className="p-3 bg-muted/30 border-t animate-in fade-in zoom-in-95 duration-200">
+            {artifact.bashOutput && (
+                <div className="space-y-2">
+                    <div className="rounded-md bg-black/80 dark:bg-background/40 p-2 font-mono text-[10px]">
+                        <span className="text-primary mr-2">$</span>
+                        <span className="text-foreground/90">{artifact.bashOutput.command}</span>
+                    </div>
+                    <pre className="whitespace-pre-wrap text-[10px] text-muted-foreground font-mono overflow-x-auto max-h-60 custom-scrollbar">
+                        {artifact.bashOutput.output || "No output"}
+                    </pre>
+                </div>
+            )}
+            {artifact.changeSet && (
+                <div className="space-y-2">
+                    <p className="text-[10px] text-muted-foreground italic break-all">{artifact.changeSet.source}</p>
+                    {artifact.changeSet.gitPatch?.unidiffPatch && (
+                        <DiffViewer diff={artifact.changeSet.gitPatch.unidiffPatch} className="max-h-96" />
+                    )}
+                </div>
+            )}
+            {artifact.media && (
+                <div className="flex flex-col items-center gap-2">
+                    {artifact.media.mimeType.startsWith("image/") ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                            src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
+                            alt="Artifact content"
+                            className="max-h-80 w-auto rounded-lg shadow-lg border"
+                        />
+                    ) : (
+                        <div className="text-xs text-muted-foreground p-4 bg-muted/30 rounded-lg border">
+                            Media: {artifact.media.mimeType} ({numberFormatter.format(artifact.media.data.length)} bytes)
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
 function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser: boolean }) {
     const [isOpen, setIsOpen] = useState(false);
-
-    const title = artifact.bashOutput ? "Bash Output" : artifact.changeSet ? "Changes" : artifact.media ? "Media" : "Artifact";
-    const Icon = artifact.bashOutput ? Terminal : artifact.changeSet ? Code : ImageIcon;
+    const { title, Icon } = resolveArtifactMeta(artifact);
 
     return (
         <div className={cn(
@@ -277,45 +404,7 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
                 </div>
                 {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
-            {isOpen && (
-                <div className="p-3 bg-muted/30 border-t animate-in fade-in zoom-in-95 duration-200">
-                    {artifact.bashOutput && (
-                        <div className="space-y-2">
-                            <div className="rounded-md bg-black/80 dark:bg-background/40 p-2 font-mono text-[10px]">
-                                <span className="text-primary mr-2">$</span>
-                                <span className="text-foreground/90">{artifact.bashOutput.command}</span>
-                            </div>
-                            <pre className="whitespace-pre-wrap text-[10px] text-muted-foreground font-mono overflow-x-auto max-h-60 custom-scrollbar">
-                                {artifact.bashOutput.output || "No output"}
-                            </pre>
-                        </div>
-                    )}
-                    {artifact.changeSet && (
-                        <div className="space-y-2">
-                            <p className="text-[10px] text-muted-foreground italic break-all">{artifact.changeSet.source}</p>
-                            {artifact.changeSet.gitPatch?.unidiffPatch && (
-                                <DiffViewer diff={artifact.changeSet.gitPatch.unidiffPatch} className="max-h-96" />
-                            )}
-                        </div>
-                    )}
-                    {artifact.media && (
-                        <div className="flex flex-col items-center gap-2">
-                            {artifact.media.mimeType.startsWith("image/") ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                    src={`data:${artifact.media.mimeType};base64,${artifact.media.data}`}
-                                    alt="Artifact content"
-                                    className="max-h-80 w-auto rounded-lg shadow-lg border"
-                                />
-                            ) : (
-                                <div className="text-xs text-muted-foreground p-4 bg-muted/30 rounded-lg border">
-                                    Media: {artifact.media.mimeType} ({numberFormatter.format(artifact.media.data.length)} bytes)
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
+            {isOpen && <ArtifactContent artifact={artifact} />}
         </div>
     );
 }

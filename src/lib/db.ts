@@ -1,6 +1,7 @@
 // Database client singleton for Prisma
 import { PrismaClient } from "@prisma/client";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -11,7 +12,7 @@ if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
   // We log this as a warning because in some build environments (like Docker build)
   // the env might not be present but we still want to generate client.
   // However, at runtime, this will likely cause errors.
-  console.warn("WARN: DATABASE_URL is not defined. Database connections will fail.");
+  logger.warn("DATABASE_URL is not defined. Database connections will fail.");
 }
 
 export const prisma =

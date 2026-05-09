@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
 import { Check, Copy } from '@/components/icons';
 import type { Prism as PrismType } from 'react-syntax-highlighter';
+import { logger } from '@/lib/logger';
 
 interface MarkdownRendererProps {
     children: string;
@@ -73,7 +74,7 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
                 if (mountedRef.current) setIsCopied(false);
             }, 2000);
         } catch (err) {
-            console.error('Failed to copy text: ', err);
+            logger.error({ err }, 'Failed to copy text');
         }
     };
 

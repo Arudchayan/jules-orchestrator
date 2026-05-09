@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { Prisma } from "@prisma/client";
+import { PrismaClientInitializationError, PrismaClientKnownRequestError, PrismaClientRustPanicError, PrismaClientUnknownRequestError, PrismaClientValidationError } from "@prisma/client/runtime/library";
 import { logger } from "@/lib/logger";
 
 export interface ApiErrorResponse {
@@ -27,11 +27,11 @@ function resolveRequestIdForLog(firstArg: unknown): string {
 
 function isPrismaRequestError(error: unknown): boolean {
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError ||
-    error instanceof Prisma.PrismaClientUnknownRequestError ||
-    error instanceof Prisma.PrismaClientRustPanicError ||
-    error instanceof Prisma.PrismaClientInitializationError ||
-    error instanceof Prisma.PrismaClientValidationError
+    error instanceof PrismaClientKnownRequestError ||
+    error instanceof PrismaClientUnknownRequestError ||
+    error instanceof PrismaClientRustPanicError ||
+    error instanceof PrismaClientInitializationError ||
+    error instanceof PrismaClientValidationError
   );
 }
 

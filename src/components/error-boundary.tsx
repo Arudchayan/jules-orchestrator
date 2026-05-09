@@ -3,6 +3,7 @@
 import React from "react";
 import { AlertTriangle, RefreshCw, Copy, Check } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "./ui";
+import { logger } from "@/lib/logger";
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -38,7 +39,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     this.setState({ errorInfo });
     this.props.onError?.(error, errorInfo);
-    console.error("ErrorBoundary caught error:", error, errorInfo);
+    logger.error({ error, errorInfo }, "ErrorBoundary caught error");
   }
 
   handleReset = (): void => {
@@ -64,7 +65,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         this.setState({ isCopied: false });
       }, 2000);
     } catch (err) {
-      console.error("Failed to copy error details:", err);
+      logger.error({ err }, "Failed to copy error details");
     }
   };
 

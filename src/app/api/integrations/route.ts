@@ -67,7 +67,7 @@ async function GET_HANDLER(request: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const teamIds = user.teamMemberships.map((m) => m.teamId);
+    const teamIds = user.teamMemberships.map((membership: { teamId: string }) => membership.teamId);
 
     // Rows with userId and teamId both null are treated as global catalog entries: visible to every
     // authenticated user. Do not insert such rows unless that is intentional; there is no repo seed data.
