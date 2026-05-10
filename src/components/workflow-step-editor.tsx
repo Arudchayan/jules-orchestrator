@@ -148,16 +148,20 @@ export function WorkflowStepEditor({
               </SelectContent>
             </Select>
           ) : (
-            <Input
-              placeholder="Source ID (e.g. sources/abc123)"
-              value={(step.config?.sourceId as string) || ""}
-              onChange={(e) =>
-                onChange({
-                  ...step,
-                  config: { ...step.config, sourceId: e.target.value },
-                })
-              }
-            />
+            <div className="space-y-2">
+              <label htmlFor={`${idPrefix}-source-id`} className="text-sm font-medium">Source ID</label>
+              <Input
+                id={`${idPrefix}-source-id`}
+                placeholder="Source ID (e.g. sources/abc123)"
+                value={(step.config?.sourceId as string) || ""}
+                onChange={(e) =>
+                  onChange({
+                    ...step,
+                    config: { ...step.config, sourceId: e.target.value },
+                  })
+                }
+              />
+            </div>
           )}
           <div className="space-y-2 pt-2">
             <label htmlFor={`${idPrefix}-branch`} className="text-sm font-medium">Starting branch (optional)</label>
