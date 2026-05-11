@@ -317,7 +317,7 @@ export function WorkflowStepEditor({
       )}
 
       {validationError && (
-        <p className="text-sm text-destructive">{validationError}</p>
+        <p role="alert" aria-live="assertive" className="text-sm text-destructive">{validationError}</p>
       )}
 
       <div className="flex gap-2 justify-end pt-4">
