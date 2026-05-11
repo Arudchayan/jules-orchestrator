@@ -7,7 +7,47 @@ import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
 import { useAppStore } from "../store";
 
-// eslint-disable-next-line complexity
+async function persistSession(
+  session: Session,
+  sessionId: string,
+  prompt: string,
+  title: string,
+  sourceId: string,
+  branch: string | undefined,
+  runId: string,
+  stepId: string,
+): Promise<void> {
+  await prisma.session.create({
+    data: {
+      julesSessionId: sessionId,
+      julesSessionName: session.name,
+      title: session.title || title,
+      prompt,
+      state: session.state,
+      sourceId,
+      branch,
+      triggeredBy: "workflow",
+      workflowRunId: runId,
+      workflowStepId: stepId,
+    },
+  });
+}
+
+function updateContextAfterSession(
+  step: WorkflowStep,
+  session: Session,
+  sessionId: string,
+  context: WorkflowContext,
+  options: WorkflowRunOptions,
+): void {
+  options.onSessionCreated?.(session);
+
+  context.sessions[step.id] = session;
+  context.variables.lastSessionId = sessionId;
+  context.variables.lastSessionState = session.state;
+  context.variables.lastSessionUrl = session.url;
+}
+
 export async function executeSessionStep(
   step: WorkflowStep,
   context: WorkflowContext,
@@ -46,27 +86,9 @@ export async function executeSessionStep(
 
   const sessionId = getSessionId(session);
 
-  await prisma.session.create({
-    data: {
-      julesSessionId: sessionId,
-      julesSessionName: session.name,
-      title: session.title || title,
-      prompt,
-      state: session.state,
-      sourceId,
-      branch,
-      triggeredBy: "workflow",
-      workflowRunId: runId,
-      workflowStepId: step.id,
-    },
-  });
+  await persistSession(session, sessionId, prompt, title, sourceId, branch, runId, step.id);
 
-  options.onSessionCreated?.(session);
-
-  context.sessions[step.id] = session;
-  context.variables.lastSessionId = sessionId;
-  context.variables.lastSessionState = session.state;
-  context.variables.lastSessionUrl = session.url;
+  updateContextAfterSession(step, session, sessionId, context, options);
 
   return { sessionId, session };
 }
