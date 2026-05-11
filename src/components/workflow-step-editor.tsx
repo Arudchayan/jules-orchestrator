@@ -93,60 +93,65 @@ export function WorkflowStepEditor({
       </div>
 
       {step.type === "session" && (
-        <div className="space-y-2">
-          <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
-          <Textarea
-            id={`${idPrefix}-prompt`}
-            placeholder="Describe the task for this step..."
-            value={(step.config?.prompt as string) || ""}
-            onChange={(e) =>
-              onChange({
-                ...step,
-                config: { ...step.config, prompt: e.target.value },
-              })
-            }
-          />
-          {sources.length > 0 || isLoadingSources ? (
-            <Select
-              value={
-                (step.config?.source as string) ??
-                (step.config?.sourceId ? sourcesById.get(step.config.sourceId as string)?.name : undefined) ??
-                ""
-              }
-              onValueChange={(value) => {
-                const selectedSource = sourcesByName.get(value)
-                const id = selectedSource ? getSourceId(selectedSource) : ""
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
+            <Textarea
+              id={`${idPrefix}-prompt`}
+              placeholder="Describe the task for this step..."
+              value={(step.config?.prompt as string) || ""}
+              onChange={(e) =>
                 onChange({
                   ...step,
-                  config: {
-                    ...step.config,
-                    source: value,
-                    sourceId: id,
-                  },
+                  config: { ...step.config, prompt: e.target.value },
                 })
-              }}
-              disabled={isLoadingSources}
-            >
-              <SelectTrigger aria-label="Select a source">
-                {isLoadingSources ? (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Loading sources...</span>
-                  </div>
-                ) : (
-                  <SelectValue placeholder="Select a source" />
-                )}
-              </SelectTrigger>
-              <SelectContent>
-                {sources.map((source) => (
-                  <SelectItem key={source.name} value={source.name}>
-                    {source.githubRepo
-                      ? `${source.githubRepo.owner}/${source.githubRepo.repo}`
-                      : source.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              }
+            />
+          </div>
+          {sources.length > 0 || isLoadingSources ? (
+            <div className="space-y-2">
+              <label htmlFor={`${idPrefix}-source`} className="text-sm font-medium">Source</label>
+              <Select
+                value={
+                  (step.config?.source as string) ??
+                  (step.config?.sourceId ? sourcesById.get(step.config.sourceId as string)?.name : undefined) ??
+                  ""
+                }
+                onValueChange={(value) => {
+                  const selectedSource = sourcesByName.get(value)
+                  const id = selectedSource ? getSourceId(selectedSource) : ""
+                  onChange({
+                    ...step,
+                    config: {
+                      ...step.config,
+                      source: value,
+                      sourceId: id,
+                    },
+                  })
+                }}
+                disabled={isLoadingSources}
+              >
+                <SelectTrigger id={`${idPrefix}-source`}>
+                  {isLoadingSources ? (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Loading sources...</span>
+                    </div>
+                  ) : (
+                    <SelectValue placeholder="Select a source" />
+                  )}
+                </SelectTrigger>
+                <SelectContent>
+                  {sources.map((source) => (
+                    <SelectItem key={source.name} value={source.name}>
+                      {source.githubRepo
+                        ? `${source.githubRepo.owner}/${source.githubRepo.repo}`
+                        : source.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           ) : (
             <div className="space-y-2">
               <label htmlFor={`${idPrefix}-source-id`} className="text-sm font-medium">Source ID</label>
@@ -163,7 +168,7 @@ export function WorkflowStepEditor({
               />
             </div>
           )}
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2">
             <label htmlFor={`${idPrefix}-branch`} className="text-sm font-medium">Starting branch (optional)</label>
             <Input
               id={`${idPrefix}-branch`}
