@@ -77,7 +77,8 @@ export function evaluateCondition(config: StepConfig, context: WorkflowContext):
 export function getNextStepId(
   step: WorkflowStep,
   output: unknown,
-  workflow: Workflow
+  workflow: Workflow,
+  stepIndexMap?: Map<string, number>
 ): string | null {
   if (step.type === "condition") {
     const conditionResult = (output as { result: boolean }).result;
@@ -94,10 +95,17 @@ export function getNextStepId(
   }
 
   let currentIndex = -1;
-  for (let i = 0; i < workflow.steps.length; i++) {
-    if (workflow.steps[i].id === step.id) {
-      currentIndex = i;
-      break;
+  if (stepIndexMap) {
+    const mapIndex = stepIndexMap.get(step.id);
+    if (mapIndex !== undefined) {
+      currentIndex = mapIndex;
+    }
+  } else {
+    for (let i = 0; i < workflow.steps.length; i++) {
+      if (workflow.steps[i].id === step.id) {
+        currentIndex = i;
+        break;
+      }
     }
   }
 

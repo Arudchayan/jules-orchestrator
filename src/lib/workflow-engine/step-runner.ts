@@ -38,7 +38,10 @@ async function executeParallelStep(
   ) => Promise<unknown>
 ): Promise<{ results: Record<string, unknown> }> {
   const parallelStepIds = step.config.parallelSteps ?? [];
-  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
+  const stepMap = new Map<string, WorkflowStep>();
+  for (const s of workflow.steps) {
+    stepMap.set(s.id, s);
+  }
 
   const promises = parallelStepIds.map(async (stepId) => {
     const parallelStep = stepMap.get(stepId);
