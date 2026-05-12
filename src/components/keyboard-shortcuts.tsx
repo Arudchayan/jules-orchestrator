@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Monitor } from "lucide-react"
 
+import { isTypingInInput } from "@/lib/utils"
 import {
   Dialog,
   DialogContent,
@@ -26,13 +27,7 @@ export function KeyboardShortcuts() {
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        document.activeElement?.tagName === "INPUT" ||
-        document.activeElement?.tagName === "TEXTAREA" ||
-        (document.activeElement as HTMLElement)?.isContentEditable
-      ) {
-        return
-      }
+      if (isTypingInInput(e)) return
 
       switch (e.key) {
         case "?":
