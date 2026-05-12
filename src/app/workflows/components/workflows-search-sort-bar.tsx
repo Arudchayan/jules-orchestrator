@@ -45,16 +45,19 @@ export function WorkflowsSearchSortBar({
           className="h-11 rounded-2xl border-border/80 bg-background/85 pl-9 shadow-token-sm"
         />
       </div>
-      <Select value={sortBy} onValueChange={(value) => onSortByChange(value as WorkflowsSortKey)}>
-        <SelectTrigger className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm">
-          <SelectValue placeholder="Sort by" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="name">Name</SelectItem>
-          <SelectItem value="createdAt">Date Created</SelectItem>
-          <SelectItem value="stepsCount">Step Count</SelectItem>
-        </SelectContent>
-      </Select>
+      <div className="flex items-center gap-2">
+        <label htmlFor="workflow-sort" className="sr-only">Sort by</label>
+        <Select value={sortBy} onValueChange={(value) => onSortByChange(value as WorkflowsSortKey)}>
+          <SelectTrigger id="workflow-sort" className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm">
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="name">Name</SelectItem>
+            <SelectItem value="createdAt">Date Created</SelectItem>
+            <SelectItem value="stepsCount">Step Count</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   )
 }

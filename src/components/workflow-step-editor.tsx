@@ -153,7 +153,7 @@ export function WorkflowStepEditor({
               </Select>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 pt-2">
               <label htmlFor={`${idPrefix}-source-id`} className="text-sm font-medium">Source ID</label>
               <Input
                 id={`${idPrefix}-source-id`}
