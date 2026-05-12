@@ -112,6 +112,79 @@ async function executeStepWithRetry(
   throw lastError;
 }
 
+async function createStepExecution(
+  runId: string,
+  stepId: string,
+): Promise<{ id: string }> {
+  return prisma.stepExecution.create({
+    data: {
+      stepId,
+      runId,
+      status: "running",
+    },
+  });
+}
+
+async function updateStepExecutionSuccess(
+  executionId: string,
+  output: unknown,
+): Promise<void> {
+  await prisma.stepExecution.update({
+    where: { id: executionId },
+    data: {
+      status: "success",
+      completedAt: new Date(),
+      output: JSON.stringify(output),
+    },
+  });
+}
+
+async function updateStepExecutionFailed(
+  executionId: string,
+  errorMessage: string,
+): Promise<void> {
+  await prisma.stepExecution.update({
+    where: { id: executionId },
+    data: {
+      status: "failed",
+      completedAt: new Date(),
+      error: errorMessage,
+    },
+  });
+}
+
+function createStepExecutor(
+  step: WorkflowStep,
+  workflow: Workflow,
+  context: WorkflowContext,
+  runId: string,
+  options: WorkflowRunOptions,
+  executeStepFn: typeof executeStep,
+): () => Promise<unknown> {
+  return async () => {
+    switch (step.type) {
+      case "session":
+        return executeSessionStep(step, context, runId, options);
+      case "delay":
+        return executeDelayStep(step, context, options);
+      case "notification":
+        return executeNotificationStep(step, context);
+      case "approval":
+        return executeApprovalStep(step, context, runId, options);
+      case "webhook":
+        return executeWebhookStep(step, context);
+      case "agent_group":
+        return executeAgentGroupStep(step, context);
+      case "parallel":
+        return executeParallelStep(step, workflow, context, runId, options, executeStepFn);
+      case "condition":
+        return { result: evaluateCondition(step.config, context) };
+      default:
+        throw new Error(`Unknown step type: ${step.type}`);
+    }
+  };
+}
+
 export async function executeStep(
   step: WorkflowStep,
   workflow: Workflow,
@@ -121,40 +194,12 @@ export async function executeStep(
 ): Promise<unknown> {
   options.onStepStart?.(step.id, step.type);
 
-  const execution = await prisma.stepExecution.create({
-    data: {
-      stepId: step.id,
-      runId,
-      status: "running",
-    },
-  });
+  const execution = await createStepExecution(runId, step.id);
 
   try {
+    const executor = createStepExecutor(step, workflow, context, runId, options, executeStep);
+
     let output: unknown;
-
-    const executor = async () => {
-      switch (step.type) {
-        case "session":
-          return executeSessionStep(step, context, runId, options);
-        case "delay":
-          return executeDelayStep(step, context, options);
-        case "notification":
-          return executeNotificationStep(step, context);
-        case "approval":
-          return executeApprovalStep(step, context, runId, options);
-        case "webhook":
-          return executeWebhookStep(step, context);
-        case "agent_group":
-          return executeAgentGroupStep(step, context);
-        case "parallel":
-          return executeParallelStep(step, workflow, context, runId, options, executeStep);
-        case "condition":
-          return { result: evaluateCondition(step.config, context) };
-        default:
-          throw new Error(`Unknown step type: ${step.type}`);
-      }
-    };
-
     if (step.type === "retry" || step.config.maxRetries) {
       output = await executeStepWithRetry(step, executor, options);
     } else {
@@ -163,14 +208,7 @@ export async function executeStep(
 
     context.outputs[step.id] = output;
 
-    await prisma.stepExecution.update({
-      where: { id: execution.id },
-      data: {
-        status: "success",
-        completedAt: new Date(),
-        output: JSON.stringify(output),
-      },
-    });
+    await updateStepExecutionSuccess(execution.id, output);
 
     options.onStepComplete?.(step.id, output);
 
@@ -179,14 +217,7 @@ export async function executeStep(
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     context.errors.push(`Step ${step.id}: ${errorMessage}`);
 
-    await prisma.stepExecution.update({
-      where: { id: execution.id },
-      data: {
-        status: "failed",
-        completedAt: new Date(),
-        error: errorMessage,
-      },
-    });
+    await updateStepExecutionFailed(execution.id, errorMessage);
 
     options.onStepError?.(step.id, errorMessage);
 

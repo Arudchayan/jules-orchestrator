@@ -8,10 +8,148 @@ export type RunWorkflowSnapshot = {
   sources: Source[];
 };
 
+type StepContext = {
+  lastSessionId: string | undefined;
+  lastSessionState: string | undefined;
+  lastStepType: string | undefined;
+};
+
+async function handleSessionStep(
+  currentStep: WorkflowStep,
+  workflow: Workflow,
+  source: Source,
+  defaultBranch: string,
+  context: StepContext,
+  sessionIds: string[],
+  skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[],
+): Promise<string | undefined> {
+  const prompt =
+    typeof currentStep.config.prompt === "string" ? currentStep.config.prompt.trim() : "";
+
+  if (!prompt) {
+    skippedSteps.push({
+      id: currentStep.id,
+      type: currentStep.type,
+      reason: "Missing prompt template.",
+    });
+    return undefined;
+  }
+
+  const sourceOverride =
+    typeof currentStep.config.source === "string" ? currentStep.config.source : source.name;
+  const branchOverride =
+    typeof currentStep.config.branch === "string" ? currentStep.config.branch : defaultBranch;
+
+  const client = getJulesClient()!;
+
+  try {
+    const session = await client.createSession({
+      prompt,
+      title: workflow.name,
+      sourceContext: {
+        source: sourceOverride,
+        githubRepoContext: { startingBranch: branchOverride },
+      },
+      requirePlanApproval: true,
+    });
+    const sid = getSessionId(session);
+    sessionIds.push(sid);
+    context.lastSessionId = sid;
+    context.lastSessionState = session.state;
+  } catch (error) {
+    console.error("Session creation failed", error);
+    skippedSteps.push({
+      id: currentStep.id,
+      type: currentStep.type,
+      reason:
+        "Session creation failed: " + (error instanceof Error ? error.message : String(error)),
+    });
+  }
+
+  return undefined;
+}
+
+async function handleDelayStep(
+  currentStep: WorkflowStep,
+): Promise<string | undefined> {
+  const delay = Number(currentStep.config.delay);
+  if (Number.isFinite(delay) && delay > 0) {
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, delay * 1000);
+      timer.unref?.();
+    });
+  }
+  return undefined;
+}
+
+function handleNotificationStep(
+  currentStep: WorkflowStep,
+  workflow: Workflow,
+  notifications: string[],
+): string | undefined {
+  const message = typeof currentStep.config.message === "string" ? currentStep.config.message : "";
+  if (message) {
+    toast.info(message, {
+      description: `Workflow: ${workflow.name}`,
+    });
+    notifications.push(message);
+  }
+  return undefined;
+}
+
+function handleConditionStep(
+  currentStep: WorkflowStep,
+  context: StepContext,
+): string | undefined {
+  const { left, operator, right } = currentStep.config as Record<string, string>;
+  let leftValue = left;
+
+  if (left === "$lastSessionState") leftValue = context.lastSessionState || "";
+  else if (left === "$lastSessionId") leftValue = context.lastSessionId || "";
+  else if (left === "$lastStepType") leftValue = context.lastStepType || "";
+
+  let isTrue = false;
+  const op = operator || "truthy";
+
+  if (op === "truthy") isTrue = !!leftValue;
+  else if (!leftValue) isTrue = false;
+  else if (op === "equals") isTrue = leftValue === right;
+  else if (op === "not_equals") isTrue = leftValue !== right;
+  else if (op === "contains") isTrue = String(leftValue).includes(right || "");
+  else {
+    const nLeft = parseFloat(leftValue);
+    const nRight = parseFloat(right || "0");
+    if (!isNaN(nLeft) && !isNaN(nRight)) {
+      if (op === "greater_than") isTrue = nLeft > nRight;
+      if (op === "less_than") isTrue = nLeft < nRight;
+    }
+  }
+
+  return isTrue ? currentStep.conditionTrueStepId : currentStep.conditionFalseStepId;
+}
+
+function findNextStepIndex(
+  stepIndexMap: Map<string, number>,
+  nextStepId: string | undefined,
+  currentStepIndex: number,
+  wasJumped: boolean,
+): { nextIndex: number; wasJumped: boolean } | { done: true } {
+  if (nextStepId) {
+    const nextStepIndex = stepIndexMap.get(nextStepId);
+    if (nextStepIndex !== undefined) {
+      return { nextIndex: nextStepIndex, wasJumped: true };
+    }
+    return { done: true };
+  }
+  if (!wasJumped) {
+    return { nextIndex: currentStepIndex + 1, wasJumped: false };
+  }
+  return { done: true };
+}
+
 /**
  * Runs a persisted workflow against the Jules API (session steps, delays, conditions, notifications).
  */
-// eslint-disable-next-line complexity
 export async function executeRunWorkflow(
   snapshot: RunWorkflowSnapshot,
   workflowId: string,
@@ -51,13 +189,13 @@ export async function executeRunWorkflow(
   const skippedSteps: { id: string; type: WorkflowStep["type"]; reason: string }[] = [];
   const notifications: string[] = [];
 
-  const context = {
-    lastSessionId: undefined as string | undefined,
-    lastSessionState: undefined as string | undefined,
-    lastStepType: undefined as string | undefined,
+  const context: StepContext = {
+    lastSessionId: undefined,
+    lastSessionState: undefined,
+    lastStepType: undefined,
   };
 
-  const stepIndexMap = new Map(workflow.steps.map((step, index) => [step.id, index]));
+  const stepIndexMap = new Map<string, number>(workflow.steps.map((step, index) => [step.id, index]));
   const MAX_EXECUTION_STEPS = 100;
   let executionCount = 0;
   let currentStepIndex = 0;
@@ -69,85 +207,15 @@ export async function executeRunWorkflow(
     let nextStepId: string | undefined;
 
     if (currentStep.type === "session") {
-      const prompt = typeof currentStep.config.prompt === "string" ? currentStep.config.prompt.trim() : "";
-      if (!prompt) {
-        skippedSteps.push({
-          id: currentStep.id,
-          type: currentStep.type,
-          reason: "Missing prompt template.",
-        });
-      } else {
-        const sourceOverride =
-          typeof currentStep.config.source === "string" ? currentStep.config.source : source.name;
-        const branchOverride =
-          typeof currentStep.config.branch === "string" ? currentStep.config.branch : defaultBranch;
-
-        try {
-          const session = await client.createSession({
-            prompt,
-            title: workflow.name,
-            sourceContext: {
-              source: sourceOverride,
-              githubRepoContext: { startingBranch: branchOverride },
-            },
-            requirePlanApproval: true,
-          });
-          const sid = getSessionId(session);
-          sessionIds.push(sid);
-          context.lastSessionId = sid;
-          context.lastSessionState = session.state;
-        } catch (error) {
-          console.error("Session creation failed", error);
-          skippedSteps.push({
-            id: currentStep.id,
-            type: currentStep.type,
-            reason:
-              "Session creation failed: " + (error instanceof Error ? error.message : String(error)),
-          });
-        }
-      }
+      nextStepId = await handleSessionStep(
+        currentStep, workflow, source, defaultBranch, context, sessionIds, skippedSteps,
+      );
     } else if (currentStep.type === "delay") {
-      const delay = Number(currentStep.config.delay);
-      if (Number.isFinite(delay) && delay > 0) {
-        await new Promise((resolve) => {
-          const timer = setTimeout(resolve, delay * 1000);
-          timer.unref?.();
-        });
-      }
+      nextStepId = await handleDelayStep(currentStep);
     } else if (currentStep.type === "notification") {
-      const message = typeof currentStep.config.message === "string" ? currentStep.config.message : "";
-      if (message) {
-        toast.info(message, {
-          description: `Workflow: ${workflow.name}`,
-        });
-        notifications.push(message);
-      }
+      nextStepId = handleNotificationStep(currentStep, workflow, notifications);
     } else if (currentStep.type === "condition") {
-      const { left, operator, right } = currentStep.config as Record<string, string>;
-      let leftValue = left;
-
-      if (left === "$lastSessionState") leftValue = context.lastSessionState || "";
-      else if (left === "$lastSessionId") leftValue = context.lastSessionId || "";
-      else if (left === "$lastStepType") leftValue = context.lastStepType || "";
-
-      let isTrue = false;
-      const op = operator || "truthy";
-
-      if (op === "truthy") isTrue = !!leftValue;
-      else if (!leftValue) isTrue = false;
-      else if (op === "equals") isTrue = leftValue === right;
-      else if (op === "not_equals") isTrue = leftValue !== right;
-      else if (op === "contains") isTrue = String(leftValue).includes(right || "");
-      else {
-        const nLeft = parseFloat(leftValue);
-        const nRight = parseFloat(right || "0");
-        if (!isNaN(nLeft) && !isNaN(nRight)) {
-          if (op === "greater_than") isTrue = nLeft > nRight;
-          if (op === "less_than") isTrue = nLeft < nRight;
-        }
-      }
-
-      nextStepId = isTrue ? currentStep.conditionTrueStepId : currentStep.conditionFalseStepId;
+      nextStepId = handleConditionStep(currentStep, context);
     } else {
       skippedSteps.push({
         id: currentStep.id,
@@ -162,20 +230,13 @@ export async function executeRunWorkflow(
 
     context.lastStepType = currentStep.type;
 
-    if (nextStepId) {
-      const nextStepIndex = stepIndexMap.get(nextStepId);
-      if (nextStepIndex !== undefined) {
-        currentStepIndex = nextStepIndex;
-        currentStep = workflow.steps[currentStepIndex];
-      } else {
-        currentStep = undefined;
-      }
-      wasJumped = true;
-    } else if (!wasJumped) {
-      currentStepIndex += 1;
-      currentStep = workflow.steps[currentStepIndex];
-    } else {
+    const navigation = findNextStepIndex(stepIndexMap, nextStepId, currentStepIndex, wasJumped);
+    if ("done" in navigation) {
       currentStep = undefined;
+    } else {
+      currentStepIndex = navigation.nextIndex;
+      currentStep = workflow.steps[currentStepIndex];
+      wasJumped = navigation.wasJumped;
     }
   }
 
