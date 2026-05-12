@@ -93,24 +93,22 @@ export function WorkflowStepEditor({
       </div>
 
       {step.type === "session" && (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
-            <Textarea
-              id={`${idPrefix}-prompt`}
-              placeholder="Describe the task for this step..."
-              value={(step.config?.prompt as string) || ""}
-              onChange={(e) =>
-                onChange({
-                  ...step,
-                  config: { ...step.config, prompt: e.target.value },
-                })
-              }
-            />
-          </div>
-          {sources.length > 0 || isLoadingSources ? (
-            <div className="space-y-2">
-              <label htmlFor={`${idPrefix}-source`} className="text-sm font-medium">Source</label>
+        <div className="space-y-2">
+          <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
+          <Textarea
+            id={`${idPrefix}-prompt`}
+            placeholder="Describe the task for this step..."
+            value={(step.config?.prompt as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, prompt: e.target.value },
+              })
+            }
+          />
+          <div className="space-y-2 pt-2">
+            <label htmlFor={`${idPrefix}-source`} className="text-sm font-medium">Source</label>
+            {sources.length > 0 || isLoadingSources ? (
               <Select
                 value={
                   (step.config?.source as string) ??
@@ -151,12 +149,9 @@ export function WorkflowStepEditor({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          ) : (
-            <div className="space-y-2 pt-2">
-              <label htmlFor={`${idPrefix}-source-id`} className="text-sm font-medium">Source ID</label>
+            ) : (
               <Input
-                id={`${idPrefix}-source-id`}
+                id={`${idPrefix}-source`}
                 placeholder="Source ID (e.g. sources/abc123)"
                 value={(step.config?.sourceId as string) || ""}
                 onChange={(e) =>
@@ -166,9 +161,9 @@ export function WorkflowStepEditor({
                   })
                 }
               />
-            </div>
-          )}
-          <div className="space-y-2">
+            )}
+          </div>
+          <div className="space-y-2 pt-2">
             <label htmlFor={`${idPrefix}-branch`} className="text-sm font-medium">Starting branch (optional)</label>
             <Input
               id={`${idPrefix}-branch`}
