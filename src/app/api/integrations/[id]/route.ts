@@ -25,28 +25,29 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      include: { teamMemberships: true },
-    });
+    const { id } = await params;
+
+    const [user, integration] = await Promise.all([
+      prisma.user.findUnique({
+        where: { email: session.user.email },
+        include: { teamMemberships: true },
+      }),
+      prisma.integration.findUnique({
+        where: { id },
+        include: {
+          events: {
+            take: 50,
+            orderBy: {
+              createdAt: "desc",
+            },
+          },
+        },
+      }),
+    ]);
 
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
-
-    const { id } = await params;
-
-    const integration = await prisma.integration.findUnique({
-      where: { id },
-      include: {
-        events: {
-          take: 50,
-          orderBy: {
-            createdAt: "desc",
-          },
-        },
-      },
-    });
 
     if (!integration) {
       return errorResponse("Integration not found", 404);
