@@ -45,7 +45,7 @@ export function TaskDetails({
           aria-describedby={showErrors && validationErrors.title ? `${titleCountId} ${titleErrorId}` : titleCountId}
         />
         {showErrors && validationErrors.title && (
-          <p id={titleErrorId} className="text-xs text-destructive">{validationErrors.title}</p>
+          <p id={titleErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.title}</p>
         )}
         <p id={titleCountId} className="text-xs text-muted-foreground text-right">
           {title.length} characters
@@ -66,7 +66,7 @@ export function TaskDetails({
           aria-describedby={showErrors && validationErrors.prompt ? `${promptCountId} ${promptErrorId}` : promptCountId}
         />
         {showErrors && validationErrors.prompt && (
-          <p id={promptErrorId} className="text-xs text-destructive">{validationErrors.prompt}</p>
+          <p id={promptErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.prompt}</p>
         )}
         <p id={promptCountId} className="text-xs text-muted-foreground text-right">
           {prompt.length} characters

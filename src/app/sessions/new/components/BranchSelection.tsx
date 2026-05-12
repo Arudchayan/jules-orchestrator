@@ -124,7 +124,7 @@ export function BranchSelection({
             </>
           )}
           {showErrors && validationErrors.branch && (
-            <p id={branchErrorId} className="text-xs text-destructive">{validationErrors.branch}</p>
+            <p id={branchErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.branch}</p>
           )}
         </>
       ) : (
@@ -140,7 +140,7 @@ export function BranchSelection({
             className={showErrors && validationErrors.branch ? "border-destructive" : ""}
           />
           {showErrors && validationErrors.branch && (
-            <p id={branchErrorId} className="text-xs text-destructive">{validationErrors.branch}</p>
+            <p id={branchErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.branch}</p>
           )}
           <p className="text-xs text-muted-foreground">
             New branches are created from the default branch.
