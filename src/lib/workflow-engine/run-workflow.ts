@@ -33,7 +33,13 @@ export async function executeWorkflow(
     },
   });
 
-  const stepMap = new Map(workflow.steps.map((s) => [s.id, s]));
+  const stepMap = new Map<string, WorkflowStep>();
+  const stepIndexMap = new Map<string, number>();
+  for (let i = 0; i < workflow.steps.length; i++) {
+    const s = workflow.steps[i];
+    stepMap.set(s.id, s);
+    stepIndexMap.set(s.id, i);
+  }
 
   try {
     if (workflow.steps.length === 0) {
@@ -63,7 +69,7 @@ export async function executeWorkflow(
 
       const output = await executeStep(currentStep, workflow, context, run.id, options);
 
-      const nextStepId = getNextStepId(currentStep, output, workflow);
+      const nextStepId = getNextStepId(currentStep, output, workflow, stepIndexMap);
       currentStep = nextStepId ? stepMap.get(nextStepId) : undefined;
     }
 
