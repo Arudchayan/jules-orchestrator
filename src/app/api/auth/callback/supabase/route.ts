@@ -4,13 +4,36 @@ import { createSupabaseAuthClient } from "@/lib/supabase/server"
 import { withErrorHandler } from "@/lib/api-error-handler"
 
 
+/**
+ * Safely resolves the redirect URL from the `next` query parameter.
+ * Only allows same-origin redirects to prevent open redirect vulnerabilities.
+ */
+function safeRedirectUrl(next: string | null, origin: string): URL {
+    const defaultUrl = new URL("/login", origin)
+    if (!next) return defaultUrl
+    if (next === "/login") return defaultUrl
+
+    try {
+        const resolved = new URL(next, origin)
+        // If the resolved URL has a different origin than the application, reject it.
+        // This prevents an attacker from passing an absolute URL (e.g. https://evil.com)
+        // as the `next` parameter, which would otherwise bypass the base URL.
+        if (resolved.origin !== origin) {
+            return defaultUrl
+        }
+        return resolved
+    } catch {
+        return defaultUrl
+    }
+}
+
 async function GET_HANDLER(request: NextRequest) {
     const { searchParams, origin } = request.nextUrl
 
     const code = searchParams.get("code")
     const tokenHash = searchParams.get("token_hash")
     const type = searchParams.get("type")
-    const next = searchParams.get("next") ?? "/login"
+    const next = searchParams.get("next")
 
     const supabase = await createSupabaseAuthClient()
 
@@ -26,8 +49,9 @@ async function GET_HANDLER(request: NextRequest) {
 
         // If there's a `next` param (e.g. /update-password after recovery), use it.
         // Otherwise default to verified login.
-        if (next && next !== "/login") {
-            return NextResponse.redirect(new URL(next, origin))
+        const redirectTo = safeRedirectUrl(next, origin)
+        if (redirectTo.pathname !== "/login") {
+            return NextResponse.redirect(redirectTo)
         }
 
         const url = new URL("/login", origin)
