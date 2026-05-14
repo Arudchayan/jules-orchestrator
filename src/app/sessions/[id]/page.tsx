@@ -130,12 +130,16 @@ export default function SessionDetailPage() {
     if (!activitiesData) return
     setActivities((prev) => {
       if (!hasLoadedMore) {
-        seenActivityIdsRef.current = new Set((activitiesData.activities ?? []).map((a) => a.id))
-        return activitiesData.activities ?? []
+        const fresh = activitiesData.activities ?? []
+        seenActivityIdsRef.current.clear()
+        for (const a of fresh) seenActivityIdsRef.current.add(a.id)
+        return fresh
       }
       const newActivities = activitiesData.activities.filter(
         (activity) => !seenActivityIdsRef.current.has(activity.id)
       )
+      if (newActivities.length === 0) return prev
+
       for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
       return [...prev, ...newActivities]
     })
@@ -154,7 +158,14 @@ export default function SessionDetailPage() {
         50,
         nextPageToken
       )
-      setActivities((prev) => [...prev, ...data.activities])
+
+      const newActivities = data.activities.filter(
+        (a) => !seenActivityIdsRef.current.has(a.id)
+      )
+      if (newActivities.length > 0) {
+        for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
+        setActivities((prev) => [...prev, ...newActivities])
+      }
       setNextPageToken(data.nextPageToken)
     } finally {
       setIsLoadingMore(false)

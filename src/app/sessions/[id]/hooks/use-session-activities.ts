@@ -32,7 +32,10 @@ export function useSessionActivities(
     if (!activitiesData) return
     if (!hasLoadedMore) {
       const fresh = activitiesData.activities || []
-      seenActivityIdsRef.current = new Set(fresh.map((a) => a.id))
+      seenActivityIdsRef.current.clear()
+      for (const a of fresh) {
+        seenActivityIdsRef.current.add(a.id)
+      }
       setActivities(fresh)
       setNextPageToken(activitiesData.nextPageToken)
     } else {
@@ -40,7 +43,7 @@ export function useSessionActivities(
         (a) => !seenActivityIdsRef.current.has(a.id)
       )
       if (newActivities.length > 0) {
-        newActivities.forEach((a) => seenActivityIdsRef.current.add(a.id))
+        for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
         setActivities((prev) => [...prev, ...newActivities])
       }
     }
@@ -59,8 +62,10 @@ export function useSessionActivities(
       const newActivities = data.activities.filter(
         (a) => !seenActivityIdsRef.current.has(a.id)
       )
-      newActivities.forEach((a) => seenActivityIdsRef.current.add(a.id))
-      setActivities((prev) => [...prev, ...newActivities])
+      if (newActivities.length > 0) {
+        for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
+        setActivities((prev) => [...prev, ...newActivities])
+      }
       setNextPageToken(data.nextPageToken)
     } finally {
       setIsLoadingMore(false)
