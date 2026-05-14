@@ -157,7 +157,7 @@ export function SourceSelection({
         </div>
       )}
       {showErrors && validationErrors.source && (
-        <p id={sourceErrorId} className="text-xs text-destructive">{validationErrors.source}</p>
+        <p id={sourceErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.source}</p>
       )}
     </div>
   )
