@@ -40,6 +40,7 @@ export function BranchSelection({
   const branchExistingInputId = "session-existing-branch"
   const branchNewInputId = "session-new-branch"
   const branchErrorId = "session-branch-error"
+  const branchNewHelpId = "session-new-branch-help"
 
   return (
     <div className="space-y-2">
@@ -136,13 +137,13 @@ export function BranchSelection({
             value={newBranchName}
             onChange={(e) => setNewBranchName(e.target.value)}
             onBlur={() => setShowErrors(true)}
-            aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
+            aria-describedby={showErrors && validationErrors.branch ? `${branchErrorId} ${branchNewHelpId}` : branchNewHelpId}
             className={showErrors && validationErrors.branch ? "border-destructive" : ""}
           />
           {showErrors && validationErrors.branch && (
             <p id={branchErrorId} className="text-xs text-destructive">{validationErrors.branch}</p>
           )}
-          <p className="text-xs text-muted-foreground">
+          <p id={branchNewHelpId} className="text-xs text-muted-foreground">
             New branches are created from the default branch.
           </p>
         </div>
