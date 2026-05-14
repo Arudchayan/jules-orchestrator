@@ -16,7 +16,6 @@ type SessionsListEmptyStateProps = {
   onClearFilters: () => void
 }
 
-// eslint-disable-next-line complexity
 export function SessionsListEmptyState({
   client,
   hasConfiguredApiKey,
@@ -26,44 +25,43 @@ export function SessionsListEmptyState({
   iconWhenEmpty,
   onClearFilters,
 }: SessionsListEmptyStateProps) {
+  let icon = iconWhenEmpty;
+  let title = "No sessions found";
+  let description = "Start your first automation session to get things moving.";
+  let action = (
+    <Button asChild>
+      <Link href="/sessions/new">Create Session</Link>
+    </Button>
+  );
+
+  if (!client) {
+    icon = iconWhenNoClient;
+    if (hasConfiguredApiKey) {
+      title = "Client unavailable";
+      description = "Reload the app and try again.";
+      action = <Button variant="outline" onClick={() => window.location.reload()}>Reload</Button>;
+    } else {
+      title = "API key required";
+      description = "Add your Jules API key in settings before viewing sessions.";
+      action = (
+        <Button asChild>
+          <Link href="/settings">Open Settings</Link>
+        </Button>
+      );
+    }
+  } else if (hasSearchOrFilter) {
+    icon = iconWhenFiltered;
+    title = "No matches found";
+    description = "Try adjusting your filters or search query.";
+    action = <Button variant="outline" onClick={onClearFilters}>Clear Filters</Button>;
+  }
+
   return (
     <EmptyState
-      icon={!client ? iconWhenNoClient : hasSearchOrFilter ? iconWhenFiltered : iconWhenEmpty}
-      title={
-        !client
-          ? hasConfiguredApiKey
-            ? "Client unavailable"
-            : "API key required"
-          : hasSearchOrFilter
-            ? "No matches found"
-            : "No sessions found"
-      }
-      description={
-        !client
-          ? hasConfiguredApiKey
-            ? "Reload the app and try again."
-            : "Add your Jules API key in settings before viewing sessions."
-          : hasSearchOrFilter
-            ? "Try adjusting your filters or search query."
-            : "Start your first automation session to get things moving."
-      }
-      action={
-        !client ? (
-          hasConfiguredApiKey ? (
-            <Button variant="outline" onClick={() => window.location.reload()}>Reload</Button>
-          ) : (
-            <Button asChild>
-              <Link href="/settings">Open Settings</Link>
-            </Button>
-          )
-        ) : hasSearchOrFilter ? (
-          <Button variant="outline" onClick={onClearFilters}>Clear Filters</Button>
-        ) : (
-          <Button asChild>
-            <Link href="/sessions/new">Create Session</Link>
-          </Button>
-        )
-      }
+      icon={icon}
+      title={title}
+      description={description}
+      action={action}
       className="min-h-[280px] border-none bg-transparent shadow-none"
     />
   )
