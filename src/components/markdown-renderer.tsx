@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import RemarkGfm from 'remark-gfm';
 import RemarkBreaks from 'remark-breaks';
 import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
 import { Check, Copy } from '@/components/icons';
-import type { Prism as PrismType } from 'react-syntax-highlighter';
+import { CodeHighlighter } from '@/components/code-highlighter';
 import { logger } from '@/lib/logger';
 
 interface MarkdownRendererProps {
@@ -17,42 +17,16 @@ interface MarkdownRendererProps {
 
 const REMARK_PLUGINS = [RemarkGfm, RemarkBreaks];
 
-type SyntaxHighlighterModule = {
-    Prism: typeof PrismType;
-    vscDarkPlus: Record<string, React.CSSProperties>;
-};
-
-let highlighterPromise: Promise<SyntaxHighlighterModule> | null = null;
-
-function loadHighlighter(): Promise<SyntaxHighlighterModule> {
-    if (!highlighterPromise) {
-        highlighterPromise = Promise.all([
-            import('react-syntax-highlighter'),
-            import('react-syntax-highlighter/dist/esm/styles/prism'),
-        ]).then(([syntaxMod, stylesMod]) => ({
-            Prism: syntaxMod.Prism,
-            vscDarkPlus: stylesMod.vscDarkPlus,
-        }));
-    }
-    return highlighterPromise;
-}
-
 const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
     const match = /language-(\w+)/.exec(className || '');
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { node, ...rest } = props as unknown as { node?: unknown } & React.ComponentPropsWithoutRef<'code'>;
     const [isCopied, setIsCopied] = useState(false);
-    const [highlighter, setHighlighter] = useState<SyntaxHighlighterModule | null>(null);
-    const mountedRef = useRef(true);
     const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const mountedRef = useRef(true);
 
-    useEffect(() => {
+    React.useEffect(() => {
         mountedRef.current = true;
-        if (!inline && match) {
-            loadHighlighter().then((mod) => {
-                if (mountedRef.current) setHighlighter(mod);
-            });
-        }
         return () => {
             mountedRef.current = false;
             if (copyResetTimeoutRef.current) {
@@ -60,7 +34,6 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
                 copyResetTimeoutRef.current = null;
             }
         };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const handleCopy = async () => {
@@ -79,7 +52,6 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
     };
 
     if (!inline && match) {
-        const { Prism: SyntaxHighlighter, vscDarkPlus } = highlighter ?? {};
         return (
             <div className="relative group rounded-lg overflow-hidden my-3 border border-border bg-card">
                 <button
@@ -89,21 +61,9 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
                 >
                     {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 </button>
-                {SyntaxHighlighter && vscDarkPlus ? (
-                    <SyntaxHighlighter
-                        {...rest}
-                        style={vscDarkPlus}
-                        language={match[1]}
-                        PreTag="div"
-                        customStyle={{ margin: 0, padding: '1rem', background: 'transparent' }}
-                    >
-                        {String(children).replace(/\n$/, '')}
-                    </SyntaxHighlighter>
-                ) : (
-                    <pre className="p-4 overflow-x-auto">
-                        <code className="font-mono text-sm">{String(children).replace(/\n$/, '')}</code>
-                    </pre>
-                )}
+                <CodeHighlighter language={match[1]}>
+                    {String(children).replace(/\n$/, '')}
+                </CodeHighlighter>
             </div>
         );
     }
