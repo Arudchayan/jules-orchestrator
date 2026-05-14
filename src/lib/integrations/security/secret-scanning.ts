@@ -201,8 +201,14 @@ function _createSecretRemovalRequest(
   repoInfo: { owner: string; name: string },
   sourceId: string
 ): AutoFixRequest {
-  const uniqueFiles = [...new Set(secrets.map((s) => s.file))];
-  const secretTypes = [...new Set(secrets.map((s) => s.type))];
+  const uniqueFilesSet = new Set<string>();
+  const secretTypesSet = new Set<string>();
+  for (const s of secrets) {
+    uniqueFilesSet.add(s.file);
+    secretTypesSet.add(s.type);
+  }
+  const uniqueFiles = [...uniqueFilesSet];
+  const secretTypes = [...secretTypesSet];
 
   const prompt = `URGENT: Remove accidentally committed secrets from the repository.
 Repository: ${repoInfo.owner}/${repoInfo.name}
