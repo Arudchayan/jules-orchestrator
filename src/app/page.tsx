@@ -50,12 +50,15 @@ function MetricCard({
   icon: Icon,
   description,
   className,
+  isLoading: metricLoading,
 }: {
   title: string
   value: string | number
   icon: React.ElementType
   description?: string
   className?: string
+  /** First catalog fetch — avoid showing zeros as real totals. */
+  isLoading?: boolean
 }) {
   return (
     <Card className={`border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${className ?? ""}`}>
@@ -70,7 +73,11 @@ function MetricCard({
         </span>
       </CardHeader>
       <CardContent className="space-y-2 p-4 pt-0 md:p-5 md:pt-0">
-        <div className="text-2xl font-semibold tracking-tight md:text-3xl">{value}</div>
+        {metricLoading ? (
+          <Skeleton className="h-9 w-24 rounded-lg md:h-10 md:w-28" aria-hidden />
+        ) : (
+          <div className="text-2xl font-semibold tracking-tight md:text-3xl">{value}</div>
+        )}
         {description && (
           <p className="text-xs leading-5 text-muted-foreground md:text-sm">{description}</p>
         )}
@@ -164,7 +171,23 @@ function DashboardContent() {
     const { activeCount, completedCount, failedCount, prsCreatedCount } = sessionChartData.summary
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6" aria-busy={isLoading}>
+            {isLoading && (
+                <div
+                    role="status"
+                    className="flex items-center gap-3 rounded-xl border border-border/70 border-l-[3px] border-l-primary bg-muted/20 px-4 py-3 shadow-token-sm"
+                >
+                    <span
+                        className="h-2 w-2 shrink-0 rounded-full bg-primary motion-safe:animate-pulse"
+                        aria-hidden
+                    />
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                        Syncing Jules catalog
+                    </p>
+                    <span className="sr-only">Loading session metrics and lists. Totals are not final yet.</span>
+                </div>
+            )}
+
             {isError && (
                 <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
                     <div className="flex items-center gap-2 font-medium">
@@ -188,22 +211,26 @@ function DashboardContent() {
                             value={activeCount}
                             icon={Zap}
                             className="xl:col-span-2"
+                            isLoading={isLoading}
                         />
                         <MetricCard
                             title="Completed"
                             value={completedCount}
                             icon={CheckCircle2}
+                            isLoading={isLoading}
                         />
                         <MetricCard
                             title="PRs Created"
                             value={prsCreatedCount}
                             icon={GitPullRequest}
+                            isLoading={isLoading}
                         />
                         <MetricCard
                             title="Failed"
                             value={failedCount}
                             icon={XCircle}
                             className="sm:col-span-2 xl:col-span-1"
+                            isLoading={isLoading}
                         />
                         <div className="rounded-[1.5rem] border border-border/70 bg-muted/40 p-4 shadow-token-sm sm:col-span-2 xl:col-span-3">
                             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -213,6 +240,12 @@ function DashboardContent() {
                                     Auto-refresh
                                 </span>
                             </div>
+                            {isLoading && (
+                                <div className="mt-4 space-y-2" aria-hidden>
+                                    <Skeleton className="h-2 w-full max-w-md rounded-full opacity-70" />
+                                    <Skeleton className="h-2 w-4/5 max-w-sm rounded-full opacity-50" />
+                                </div>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -225,10 +258,14 @@ function DashboardContent() {
                     <SessionsOverTimeChart
                         data={sessionChartData.overTime}
                         hasData={sessionChartData.hasOverTimeData}
+                        isCatalogLoading={isLoading}
                     />
                 </div>
                 <div className="min-w-0 lg:col-span-3">
-                    <SessionStatusChart data={sessionChartData.statusDistribution} />
+                    <SessionStatusChart
+                        data={sessionChartData.statusDistribution}
+                        isCatalogLoading={isLoading}
+                    />
                 </div>
             </div>
 

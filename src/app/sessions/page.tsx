@@ -332,7 +332,7 @@ export default function SessionsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" aria-busy={isLoading}>
       <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
       <PageHeader title="Sessions" eyebrow="Delivery">
         <Button
@@ -362,6 +362,7 @@ export default function SessionsPage() {
           activeSessionsCount={activeSessionsCount}
           awaitingReviewCount={awaitingReviewCount}
           failedSessionsCount={failedSessionsCount}
+          isCatalogLoading={isLoading}
           search={search}
           onSearchChange={setSearch}
           filter={filter}
