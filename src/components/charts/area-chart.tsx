@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LazyLoad } from "@/components/lazy-load";
 
 // Use dynamic import for the entire chart to prevent React child introspection breaking
 const DynamicAreaChartComponent = dynamic(
@@ -32,8 +33,8 @@ const DynamicAreaChartComponent = dynamic(
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function DynamicAreaChart(props: { data: Record<string, any>[]; dataKey: string; xAxisKey: string; stroke: string; fill: string; }) {
   return (
-    <div className="h-full min-h-0 w-full min-w-0">
+    <LazyLoad className="h-full min-h-0 w-full min-w-0">
       <DynamicAreaChartComponent {...props} />
-    </div>
+    </LazyLoad>
   );
 }
