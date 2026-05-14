@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DynamicAreaChart } from "@/components/charts/area-chart";
 import { DynamicPieChart } from "@/components/charts/pie-chart";
 
@@ -15,6 +16,8 @@ export interface SessionsOverTimePoint {
 interface SessionsOverTimeChartProps {
     data: SessionsOverTimePoint[];
     hasData: boolean;
+    /** True while the shared Jules catalog query has not returned its first payload. */
+    isCatalogLoading?: boolean;
 }
 
 // Optimization: Extract static gradient definitions to avoid re-creation on every render
@@ -33,7 +36,41 @@ const _ChartGradients = React.memo(function ChartGradients() {
     );
 });
 
-export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({ data, hasData }: SessionsOverTimeChartProps) {
+const WEEKLY_CHART_BAR_HEIGHTS_PCT = [38, 62, 44, 71, 52, 68, 49] as const
+
+export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
+    data,
+    hasData,
+    isCatalogLoading,
+}: SessionsOverTimeChartProps) {
+    if (isCatalogLoading) {
+        return (
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+                <CardHeader>
+                    <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
+                    <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
+                </CardHeader>
+                <CardContent className="min-w-0">
+                    <div
+                        className="flex h-[220px] flex-col justify-end gap-3 rounded-xl border border-dashed border-border/60 bg-muted/15 px-3 pb-3 pt-4"
+                        aria-hidden
+                    >
+                        <div className="flex min-h-0 flex-1 items-end justify-between gap-1.5">
+                            {WEEKLY_CHART_BAR_HEIGHTS_PCT.map((pct, i) => (
+                                <Skeleton
+                                    key={i}
+                                    className="w-full max-w-[14%] flex-1 rounded-t-md opacity-80"
+                                    style={{ height: `${pct}%` }}
+                                />
+                            ))}
+                        </div>
+                        <Skeleton className="mx-auto h-2 w-3/4 max-w-md rounded-full opacity-60" />
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     if (!hasData) {
         return (
             <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
@@ -78,7 +115,41 @@ interface SessionStatusData {
     [key: string]: string | number | undefined;
 }
 
-export const SessionStatusChart = React.memo(function SessionStatusChart({ data }: { data: SessionStatusData[] }) {
+export const SessionStatusChart = React.memo(function SessionStatusChart({
+    data,
+    isCatalogLoading,
+}: {
+    data: SessionStatusData[]
+    isCatalogLoading?: boolean
+}) {
+    if (isCatalogLoading) {
+        return (
+            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+                <CardHeader>
+                    <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
+                    <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
+                </CardHeader>
+                <CardContent className="min-w-0">
+                    <div
+                        className="flex h-[220px] min-h-0 min-w-0 items-center gap-4 rounded-xl border border-dashed border-border/60 bg-muted/15 p-4"
+                        aria-hidden
+                    >
+                        <Skeleton className="h-36 w-36 shrink-0 rounded-full opacity-80" />
+                        <div className="min-w-0 flex-1 space-y-3">
+                            {Array.from({ length: 5 }).map((_, i) => (
+                                <div key={i} className="flex items-center gap-2">
+                                    <Skeleton className="h-3 w-3 shrink-0 rounded-full" />
+                                    <Skeleton className="h-3 flex-1 rounded-full opacity-70" />
+                                    <Skeleton className="h-3 w-8 shrink-0 rounded-full opacity-60" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     if (!data || data.length === 0) {
         return (
             <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
