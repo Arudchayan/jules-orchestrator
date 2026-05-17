@@ -17,7 +17,7 @@ export function NoResultsEmptyState({ searchQuery, onClearSearch }: NoResultsEmp
       title="No results found"
       description={`We couldn't find any integrations matching "${searchQuery}".`}
       action={
-        <Button variant="outline" onClick={onClearSearch}>
+        <Button variant="outline" className="rounded-xl" onClick={onClearSearch}>
           Clear search
         </Button>
       }
