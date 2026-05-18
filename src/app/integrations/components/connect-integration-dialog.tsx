@@ -95,6 +95,7 @@ export function ConnectIntegrationDialog({
                 <div className="flex gap-2">
                   <Input
                     id={`config-${field.key}`}
+                    aria-describedby={`config-${field.key}-help`}
                     type={revealedFields[field.key] ? "text" : "password"}
                     placeholder={field.label}
                     value={(formData[field.key] as string) || ""}
@@ -119,7 +120,7 @@ export function ConnectIntegrationDialog({
                 />
               )}
               {field.type === "password" && (
-                <p id={`config-desc-${field.key}`} className="text-xs text-muted-foreground">
+                <p id={`config-${field.key}-help`} className="text-xs text-muted-foreground">
                   Stored securely. Only masked previews are shown after save.
                 </p>
               )}
