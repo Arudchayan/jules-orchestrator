@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { exportData, importData, validateImportData } from "./data-management";
+import { exportData, importData, validateImportData, duplicateWorkflow } from "./data-management";
 import { useAppStore } from "./store";
 
 vi.mock("./store", () => ({
@@ -112,6 +112,98 @@ describe("Data Management", () => {
       expect(setWorkflows).toHaveBeenCalledWith([{ id: "w1", name: "Test", steps: [] }]);
       expect(setTheme).toHaveBeenCalledWith("light");
       expect(setDebugMode).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe("duplicateWorkflow", () => {
+    it("duplicates a workflow with new IDs for workflow and steps", () => {
+      const addWorkflow = vi.fn();
+
+      vi.mocked(useAppStore.getState).mockReturnValue({
+        addWorkflow,
+      } as unknown as ReturnType<typeof useAppStore.getState>);
+
+      const workflow: any = {
+        id: "w1",
+        name: "Test Workflow",
+        steps: [
+          {
+            id: "s1",
+            type: "session",
+            config: {},
+            nextStepId: "s2",
+          },
+          {
+            id: "s2",
+            type: "condition",
+            config: {},
+            conditionTrueStepId: "s3",
+            conditionFalseStepId: "s4",
+          },
+          {
+            id: "s3",
+            type: "delay",
+            config: {},
+          },
+          {
+            id: "s4",
+            type: "notification",
+            config: {},
+          },
+        ],
+        layoutJson: JSON.stringify({
+          nodes: [
+            { id: "start" },
+            { id: "s1", data: { step: { id: "s1" } } },
+            { id: "s2", data: { step: { id: "s2" } } },
+            { id: "s3", data: { step: { id: "s3" } } },
+            { id: "s4", data: { step: { id: "s4" } } },
+          ],
+          edges: [
+            { id: "e1", source: "start", target: "s1" },
+            { id: "e2", source: "s1", target: "s2" },
+            { id: "e3", source: "s2", target: "s3" },
+            { id: "e4", source: "s2", target: "s4" },
+          ],
+        }),
+      };
+
+      const result = duplicateWorkflow(workflow);
+      expect(result.success).toBe(true);
+      expect(result.workflowId).toBeDefined();
+      expect(result.workflowId).not.toBe(workflow.id);
+
+      expect(addWorkflow).toHaveBeenCalled();
+
+      const duplicatedWorkflow = addWorkflow.mock.calls[0][0];
+
+      expect(duplicatedWorkflow.id).toBe(result.workflowId);
+      expect(duplicatedWorkflow.name).toBe("Test Workflow (Copy)");
+      expect(duplicatedWorkflow.steps).toHaveLength(4);
+
+      expect(duplicatedWorkflow.steps[0].id).not.toBe("s1");
+      expect(duplicatedWorkflow.steps[1].id).not.toBe("s2");
+      expect(duplicatedWorkflow.steps[2].id).not.toBe("s3");
+      expect(duplicatedWorkflow.steps[3].id).not.toBe("s4");
+
+      expect(duplicatedWorkflow.steps[0].nextStepId).toBe(duplicatedWorkflow.steps[1].id);
+      expect(duplicatedWorkflow.steps[1].conditionTrueStepId).toBe(duplicatedWorkflow.steps[2].id);
+      expect(duplicatedWorkflow.steps[1].conditionFalseStepId).toBe(duplicatedWorkflow.steps[3].id);
+
+      const duplicatedLayout = JSON.parse(duplicatedWorkflow.layoutJson);
+
+      expect(duplicatedLayout.nodes).toHaveLength(5);
+      expect(duplicatedLayout.nodes[0].id).toBe("start");
+      expect(duplicatedLayout.nodes[1].id).toBe(duplicatedWorkflow.steps[0].id);
+      expect(duplicatedLayout.nodes[1].data.step.id).toBe(duplicatedWorkflow.steps[0].id);
+
+      expect(duplicatedLayout.edges).toHaveLength(4);
+      expect(duplicatedLayout.edges[0].id).not.toBe("e1");
+      expect(duplicatedLayout.edges[0].source).toBe("start");
+      expect(duplicatedLayout.edges[0].target).toBe(duplicatedWorkflow.steps[0].id);
+
+      expect(duplicatedLayout.edges[1].source).toBe(duplicatedWorkflow.steps[0].id);
+      expect(duplicatedLayout.edges[1].target).toBe(duplicatedWorkflow.steps[1].id);
     });
   });
 
