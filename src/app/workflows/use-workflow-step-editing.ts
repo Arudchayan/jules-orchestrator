@@ -26,9 +26,9 @@ export function useWorkflowStepEditing(
     if (!workflow) return
 
     if (editingStep.type === "condition") {
-      const condition = String(editingStep.config?.condition ?? "").trim()
+      const condition = String(editingStep.config?.left ?? "").trim()
       if (!condition) {
-        setValidationError("Condition expression is required.")
+        setValidationError("Left value is required for condition.")
         return
       }
     }
