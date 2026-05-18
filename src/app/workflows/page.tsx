@@ -70,7 +70,10 @@ export default function WorkflowsPage() {
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (!file) return
+    if (!file) {
+      if (e.target) e.target.value = ""
+      return
+    }
 
     try {
       const text = await file.text()
