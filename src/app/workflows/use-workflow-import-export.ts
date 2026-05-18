@@ -12,9 +12,10 @@ function isValidWorkflow(w: unknown): w is Workflow {
 
 function remapWorkflowIds(workflow: Workflow): Workflow {
   const newId = crypto.randomUUID()
-  const stepIdMap = new Map<string, string>(
-    workflow.steps.map((step) => [step.id, crypto.randomUUID()])
-  )
+  const stepIdMap = new Map<string, string>()
+  for (const step of workflow.steps) {
+    stepIdMap.set(step.id, crypto.randomUUID())
+  }
   return {
     ...workflow,
     id: newId,
@@ -66,7 +67,12 @@ export function useWorkflowImportExport(
       try {
         const parsed = JSON.parse(text)
         if (Array.isArray(parsed)) {
-          const validWorkflows = parsed.filter(isValidWorkflow).map(remapWorkflowIds)
+          const validWorkflows: Workflow[] = []
+          for (const item of parsed) {
+            if (isValidWorkflow(item)) {
+              validWorkflows.push(remapWorkflowIds(item))
+            }
+          }
           if (validWorkflows.length > 0) {
             setWorkflows([...workflows, ...validWorkflows])
             toast.success(`Imported ${validWorkflows.length} workflows`)
