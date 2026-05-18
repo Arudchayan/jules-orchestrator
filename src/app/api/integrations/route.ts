@@ -143,16 +143,17 @@ async function POST_HANDLER(request: NextRequest) {
       }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
+    const [user, body] = await Promise.all([
+      prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      }),
+      request.json(),
+    ]);
 
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
-
-    const body = await request.json();
 
     // Validate with Zod
     const validation = validateBody(createIntegrationSchema, body);

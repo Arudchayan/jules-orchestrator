@@ -109,18 +109,18 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      include: { teamMemberships: true },
-    });
+    const [user, { id }, body] = await Promise.all([
+      prisma.user.findUnique({
+        where: { email: session.user.email },
+        include: { teamMemberships: true },
+      }),
+      params,
+      request.json(),
+    ]);
 
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
-
-    const { id } = await params;
-
-    const body = await request.json();
     const validation = validateBody(updateIntegrationSchema, body);
     if (!validation.success) {
       return errorResponse(validation.error, 400, rateLimitHeaders(activeRateLimit));
@@ -203,16 +203,17 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      include: { teamMemberships: true },
-    });
+    const [user, { id }] = await Promise.all([
+      prisma.user.findUnique({
+        where: { email: session.user.email },
+        include: { teamMemberships: true },
+      }),
+      params,
+    ]);
 
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
-
-    const { id } = await params;
 
     // Delete with ownership check in a single query
     const deleteResult = await prisma.integration.deleteMany({
