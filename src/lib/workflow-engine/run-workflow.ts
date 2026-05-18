@@ -40,7 +40,6 @@ export async function executeWorkflow(
     stepMap.set(s.id, s);
     stepIndexMap.set(s.id, i);
   }
-  }
 
   try {
     if (workflow.steps.length === 0) {
