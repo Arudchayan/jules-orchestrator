@@ -11,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { isTypingInInput } from "@/lib/utils"
 
 const SHORTCUTS = [
   { key: "?", description: "Show keyboard shortcuts" },
