@@ -103,3 +103,112 @@ export function validateQuery<T>(schema: z.ZodSchema<T>, params: URLSearchParams
   });
   return validateBody(schema, obj);
 }
+
+// Runbook schemas
+export const createRunbookSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long"),
+  description: z.string().max(500, "Description too long").optional().nullable(),
+  steps: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      detail: z.string().optional().nullable(),
+    })
+  ).default([]),
+  alertIds: z.array(z.string()).default([]),
+  scheduleIds: z.array(z.string()).default([]),
+});
+
+export const updateRunbookSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
+  description: z.string().max(500, "Description too long").optional().nullable(),
+  steps: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      detail: z.string().optional().nullable(),
+    })
+  ).optional(),
+  alertIds: z.array(z.string()).optional(),
+  scheduleIds: z.array(z.string()).optional(),
+});
+
+// Custom Skill schemas
+export const createCustomSkillSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long"),
+  description: z.string().min(1, "Description is required").max(500, "Description too long"),
+  code: z.string().min(1, "Code is required"),
+  isEnabled: z.boolean().default(true),
+});
+
+export const updateCustomSkillSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
+  description: z.string().min(1, "Description is required").max(500, "Description too long").optional(),
+  code: z.string().min(1, "Code is required").optional(),
+  isEnabled: z.boolean().optional(),
+});
+
+// Alert Rule schemas
+export const createAlertRuleSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long"),
+  enabled: z.boolean().default(true),
+  conditions: z.array(
+    z.object({
+      id: z.string().min(1),
+      field: z.string().min(1),
+      operator: z.enum(["equals", "not_equals", "contains", "greater_than", "less_than"]),
+      value: z.string(),
+    })
+  ).default([]),
+  channels: z.array(z.string()).default([]),
+  message: z.string().max(1000).optional().nullable(),
+  escalations: z.array(
+    z.object({
+      id: z.string().min(1),
+      delayMinutes: z.number().min(0),
+      channels: z.array(z.string()),
+      message: z.string().optional().nullable(),
+    })
+  ).default([]),
+});
+
+export const updateAlertRuleSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
+  enabled: z.boolean().optional(),
+  conditions: z.array(
+    z.object({
+      id: z.string().min(1),
+      field: z.string().min(1),
+      operator: z.enum(["equals", "not_equals", "contains", "greater_than", "less_than"]),
+      value: z.string(),
+    })
+  ).optional(),
+  channels: z.array(z.string()).optional(),
+  message: z.string().max(1000).optional().nullable(),
+  escalations: z.array(
+    z.object({
+      id: z.string().min(1),
+      delayMinutes: z.number().min(0),
+      channels: z.array(z.string()),
+      message: z.string().optional().nullable(),
+    })
+  ).optional(),
+});
+
+// Agent Group schemas
+export const createAgentGroupSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long"),
+  description: z.string().max(500, "Description too long").optional().nullable(),
+  framework: z.enum(["LangGraph", "CrewAI", "AutoGen", "Custom"]),
+  capabilities: z.array(z.string()).default([]),
+  endpoint: z.string().url("Must be a valid URL"),
+});
+
+export const updateAgentGroupSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
+  description: z.string().max(500, "Description too long").optional().nullable(),
+  framework: z.enum(["LangGraph", "CrewAI", "AutoGen", "Custom"]).optional(),
+  capabilities: z.array(z.string()).optional(),
+  endpoint: z.string().url("Must be a valid URL").optional(),
+});
+

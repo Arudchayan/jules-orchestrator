@@ -30,6 +30,10 @@ model User {
   notifications   Notification[]
   activityLogs    ActivityLog[]
   teamMemberships TeamMember[]
+  runbooks        Runbook[]
+  skills          CustomSkill[]
+  alertRules      AlertRule[]
+  agentGroups     AgentGroup[]
 }
 
 model Team {
@@ -43,6 +47,10 @@ model Team {
   members      TeamMember[]
   workflows    Workflow[]
   integrations Integration[]
+  runbooks        Runbook[]
+  skills          CustomSkill[]
+  alertRules      AlertRule[]
+  agentGroups     AgentGroup[]
 }
 
 model TeamMember {
@@ -370,3 +378,100 @@ model ActivityLog {
   sessionId   String?
   session     Session? @relation(fields: [sessionId], references: [id])
 }
+
+// ============================================
+// RUNBOOKS
+// ============================================
+
+model Runbook {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  steps       String   // JSON-encoded array of steps
+  alertIds    String   // JSON-encoded array of alertIds
+  scheduleIds String   // JSON-encoded array of scheduleIds
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+// ============================================
+// CUSTOM SKILLS
+// ============================================
+
+model CustomSkill {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  code        String   // The TypeScript logic for the skill
+  isEnabled   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+// ============================================
+// ALERT RULES
+// ============================================
+
+model AlertRule {
+  id          String   @id @default(cuid())
+  name        String
+  enabled     Boolean  @default(true)
+  conditions  String   // JSON-encoded array of conditions
+  channels    String   // JSON-encoded array of channels
+  message     String?
+  escalations String   // JSON-encoded array of escalations
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([teamId])
+}
+
+// ============================================
+// AGENT GROUPS
+// ============================================
+
+model AgentGroup {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  framework    String   // LangGraph, CrewAI, AutoGen, Custom
+  capabilities String   // JSON-encoded array of capabilities
+  endpoint     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([teamId])
+}
+

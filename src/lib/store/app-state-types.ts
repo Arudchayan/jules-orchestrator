@@ -84,6 +84,8 @@ export interface AppState {
   updateAgentGroup: (id: string, group: Partial<AgentGroup>) => void;
   removeAgentGroup: (id: string) => void;
 
+  hydrateServerCollections: () => Promise<void>;
+
   rateLimitRemaining: number | null;
   rateLimitReset: number | null;
   setRateLimit: (remaining: number, reset: number) => void;

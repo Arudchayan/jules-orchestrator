@@ -22,8 +22,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 {children}
             </ToastProvider>
             <ThemeController />
+            <StoreHydrator />
         </QueryClientProvider>
     );
+}
+
+function StoreHydrator() {
+    const hydrateServerCollections = useAppStore((state) => state.hydrateServerCollections);
+
+    useEffect(() => {
+        hydrateServerCollections();
+    }, [hydrateServerCollections]);
+
+    return null;
 }
 
 function ThemeController() {
