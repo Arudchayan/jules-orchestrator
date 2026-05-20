@@ -99,7 +99,7 @@ export function ConnectIntegrationDialog({
                     type={revealedFields[field.key] ? "text" : "password"}
                     placeholder={field.label}
                     value={(formData[field.key] as string) || ""}
-                    aria-describedby={`config-desc-${field.key}`}
+
                     onChange={(e) =>
                       onFormDataChange((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
