@@ -23,7 +23,12 @@ export function SelectIntegrationTypeDialog({
 }: SelectIntegrationTypeDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onDismiss()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="max-w-2xl"
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Select Integration</DialogTitle>
           <DialogDescription>Choose a service to connect.</DialogDescription>

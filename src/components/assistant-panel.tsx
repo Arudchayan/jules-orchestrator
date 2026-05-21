@@ -111,7 +111,8 @@ export function AssistantPanel({
   const [hasUserControlledOpen, setHasUserControlledOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
-  const open = !mounted ? false : hasUserControlledOpen ? isOpen : !isMobile;
+  const defaultDesktopOpen = Boolean(sessionId) && !isMobile;
+  const open = !mounted ? false : hasUserControlledOpen ? isOpen : defaultDesktopOpen;
 
   const sessionLabel = useMemo(() => {
     if (sessionTitle) return `the session \"${sessionTitle}\"`;

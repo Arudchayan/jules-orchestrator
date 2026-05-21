@@ -1,5 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { JulesClient } from './jules-api';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+    JulesClient,
+    setApiKey,
+    clearApiKey,
+    hasApiKey,
+    JULES_API_KEY_CHANGED_EVENT,
+} from './jules-api';
 
 describe('JulesClient', () => {
     const apiKey = 'test-api-key';
@@ -74,5 +80,65 @@ describe('JulesClient', () => {
                 body: JSON.stringify({ prompt: 'Hello Jules' }),
             })
         );
+    });
+});
+
+describe('Jules API key change events', () => {
+    const listeners = new Map<string, Set<EventListener>>();
+
+    beforeEach(() => {
+        listeners.clear();
+        vi.stubGlobal(
+            'window',
+            {
+                dispatchEvent: vi.fn((event: Event) => {
+                    const set = listeners.get(event.type);
+                    if (!set) return true;
+                    for (const fn of set) {
+                        fn(event);
+                    }
+                    return true;
+                }),
+                addEventListener: vi.fn((type: string, fn: EventListener) => {
+                    let set = listeners.get(type);
+                    if (!set) {
+                        set = new Set();
+                        listeners.set(type, set);
+                    }
+                    set.add(fn);
+                }),
+                removeEventListener: vi.fn((type: string, fn: EventListener) => {
+                    listeners.get(type)?.delete(fn);
+                }),
+                localStorage: {
+                    setItem: vi.fn(),
+                    getItem: vi.fn(() => null),
+                    removeItem: vi.fn(),
+                },
+                location: { protocol: 'https:' },
+            } as unknown as Window & typeof globalThis,
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('dispatches JULES_API_KEY_CHANGED_EVENT after setApiKey', () => {
+        const spy = vi.fn();
+        window.addEventListener(JULES_API_KEY_CHANGED_EVENT, spy);
+        setApiKey('k1');
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spy.mock.calls[0][0]).toBeInstanceOf(CustomEvent);
+        expect(hasApiKey()).toBe(true);
+    });
+
+    it('dispatches JULES_API_KEY_CHANGED_EVENT after clearApiKey', () => {
+        setApiKey('k2');
+        const spy = vi.fn();
+        window.addEventListener(JULES_API_KEY_CHANGED_EVENT, spy);
+        clearApiKey();
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(hasApiKey()).toBe(false);
     });
 });

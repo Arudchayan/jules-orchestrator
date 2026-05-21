@@ -49,7 +49,7 @@ export default function NewSessionPage() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6 p-0">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-0">
       <SessionHeader />
 
       <Card>

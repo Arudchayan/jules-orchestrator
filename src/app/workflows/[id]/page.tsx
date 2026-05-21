@@ -247,6 +247,7 @@ export default function WorkflowEditorPage() {
                 lastSaved={lastSaved}
                 onSaveLayout={handleSaveLayout}
                 onSave={handleSave}
+                hasPersistedLayout={Boolean(workflow.layoutJson)}
             />
 
             <WorkflowFlowCanvas

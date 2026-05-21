@@ -3,23 +3,25 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, Bot, Plus, Search, Send } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useToast } from "@/components/toast"
 import { PageHeader } from "@/components/page-header"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { OnboardingTour } from "@/components/onboarding-tour"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 import {
   JULES_SESSIONS_CATALOG_QUERY_KEY,
   useJulesSessionsCatalog,
 } from "@/hooks/use-jules-sessions-catalog"
 import { SESSIONS_PAGE_SIZE } from "@/lib/constants"
 import type { JulesSessionsCatalogResult } from "@/lib/fetch-sessions-for-dashboard-chart"
-import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import { summarizeJulesSessionsForCatalog } from "@/lib/session-charts"
 
 import { SessionsBulkMessageDialog } from "./components/sessions-bulk-message-dialog"
@@ -37,14 +39,7 @@ import { SessionsTableToolbar } from "./components/sessions-table-toolbar"
 import { ACTIVE_STATES, sessionsTourSteps } from "./sessions-constants"
 
 export default function SessionsPage() {
-  const hasConfiguredApiKey = useSyncExternalStore(
-    (onStoreChange) => {
-      window.addEventListener("storage", onStoreChange)
-      return () => window.removeEventListener("storage", onStoreChange)
-    },
-    () => hasApiKey(),
-    () => false,
-  )
+  const hasConfiguredApiKey = useJulesApiKeyConfigured()
   const client = useMemo(
     () => (hasConfiguredApiKey ? getJulesClient() : null),
     [hasConfiguredApiKey],
@@ -280,6 +275,9 @@ export default function SessionsPage() {
 
   const waitingForFeedbackCount = waitingForFeedbackSessions.length
   const trimmedBulkMessage = bulkMessage.trim()
+  const noWaitingForFeedback = waitingForFeedbackCount === 0
+  const showSessionsSkeleton =
+    (hasConfiguredApiKey && !mounted) || (hasConfiguredApiKey && mounted && isLoading)
 
   const handleBulkDialogOpenChange = (open: boolean) => {
     if (bulkMessageMutation.isPending) return
@@ -333,18 +331,27 @@ export default function SessionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
+      {!isLoading && mergedSessions.length > 0 ? (
+        <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
+      ) : null}
       <PageHeader title="Sessions" eyebrow="Delivery">
-        <Button
-          variant="outline"
-          size="sm"
-          className="rounded-xl"
-          onClick={() => setIsBulkMessageDialogOpen(true)}
-          disabled={waitingForFeedbackCount === 0 || bulkMessageMutation.isPending}
-        >
-          {bulkMessageMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}
-          Message waiting for feedback
-        </Button>
+        {noWaitingForFeedback ? (
+          <Badge variant="secondary" className="h-9 gap-2 rounded-xl px-3 py-0 text-xs font-normal">
+            <Send className="h-3.5 w-3.5 opacity-60" />
+            No sessions awaiting feedback
+          </Badge>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            onClick={() => setIsBulkMessageDialogOpen(true)}
+            disabled={bulkMessageMutation.isPending}
+          >
+            {bulkMessageMutation.isPending ? <Spinner className="mr-2 h-4 w-4" /> : <Send className="mr-2 h-4 w-4" />}
+            Message waiting for feedback
+          </Button>
+        )}
         <Button asChild size="sm" className="rounded-xl" data-tour="sessions-new">
           <Link href="/sessions/new">
             <Plus className="mr-2 h-4 w-4" /> New Session
@@ -382,8 +389,8 @@ export default function SessionsPage() {
         />
 
         <div className="p-3 md:p-4">
-          {isLoading ? (
-            <div className="space-y-3 p-2">
+          {showSessionsSkeleton ? (
+            <div className="space-y-3 p-2" aria-busy="true" aria-label="Loading sessions">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-14 w-full rounded-xl" />
               ))}

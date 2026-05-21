@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { Command, Search } from "lucide-react"
+import { Command, Search, Link2, Link2Off } from "lucide-react"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -15,6 +15,8 @@ import {
 import React from "react"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
+import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   sessions: { label: "Sessions", section: "Delivery" },
@@ -33,7 +35,17 @@ const ROUTE_META: Record<string, { label: string; section?: string }> = {
   new: { label: "New" },
 }
 
+function truncateMiddle(value: string, maxLen: number) {
+  if (value.length <= maxLen) return value
+  const keep = maxLen - 1
+  const head = Math.ceil(keep / 2)
+  const tail = Math.floor(keep / 2)
+  return `${value.slice(0, head)}…${value.slice(-tail)}`
+}
+
 export function AppHeader() {
+  const { sessionDetailTitle } = useBreadcrumbSessionDetailTitle()
+  const julesKeyConfigured = useJulesApiKeyConfigured()
   const [modKey, setModKey] = React.useState("Ctrl")
 
   React.useEffect(() => {
@@ -49,11 +61,32 @@ export function AppHeader() {
   const firstSegment = segments[0]
   const sectionLabel = firstSegment ? ROUTE_META[firstSegment]?.section : "Dashboard"
 
+  const isSessionDetail =
+    segments[0] === "sessions" &&
+    segments.length === 2 &&
+    segments[1] !== "new" &&
+    Boolean(segments[1])
+
+  const breadcrumbLabelForSegment = (segment: string, index: number) => {
+    const isLast = index === segments.length - 1
+    if (isSessionDetail && isLast && sessionDetailTitle) {
+      return truncateMiddle(sessionDetailTitle, 40)
+    }
+    let label = ROUTE_META[segment]?.label || segment
+    if (segment.length > 20 && !ROUTE_META[segment]) {
+      label = truncateMiddle(segment, 24)
+    }
+    return label
+  }
+
   const currentLabel = segments.length > 0
     ? (() => {
         const lastSegment = segments[segments.length - 1]
+        if (isSessionDetail && sessionDetailTitle) {
+          return truncateMiddle(sessionDetailTitle, 28)
+        }
         let label = ROUTE_META[lastSegment]?.label || lastSegment
-        if (lastSegment.length > 20 && !ROUTE_META[lastSegment]) label = "Details"
+        if (lastSegment.length > 20 && !ROUTE_META[lastSegment]) label = truncateMiddle(lastSegment, 20)
         return label
       })()
     : "Dashboard"
@@ -83,11 +116,7 @@ export function AppHeader() {
                   const isLast = index === segments.length - 1
                   const href = `/${segments.slice(0, index + 1).join("/")}`
 
-                  let label = ROUTE_META[segment]?.label || segment
-
-                  if (segment.length > 20 && !ROUTE_META[segment]) {
-                    label = "Details"
-                  }
+                  const label = breadcrumbLabelForSegment(segment, index)
 
                   return (
                     <React.Fragment key={href}>
@@ -114,6 +143,17 @@ export function AppHeader() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/75 px-2.5 py-1 text-[11px] text-muted-foreground shadow-token-sm"
+            title={julesKeyConfigured ? "Jules API key is configured in this browser" : "Add a Jules API key in Settings"}
+          >
+            {julesKeyConfigured ? (
+              <Link2 className="h-3 w-3 text-primary" aria-hidden />
+            ) : (
+              <Link2Off className="h-3 w-3" aria-hidden />
+            )}
+            <span className="hidden lg:inline">{julesKeyConfigured ? "Jules" : "No key"}</span>
+          </span>
           <ThemeToggle />
           <Button
             type="button"

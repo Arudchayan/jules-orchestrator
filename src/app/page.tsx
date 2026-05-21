@@ -12,7 +12,7 @@ import {
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import React, { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 
 import { SessionStatus } from "@/components/session-status"
@@ -30,8 +30,9 @@ import {
 } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DEFAULT_LOCALE } from "@/lib/constants";
+import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, getSessionId, hasApiKey, type Session } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import { buildSessionChartData } from "@/lib/session-charts"
 
 const SessionsOverTimeChart = dynamic(
@@ -316,14 +317,7 @@ function DashboardContent() {
 }
 
 export default function DashboardPage() {
-  const hasKey = useSyncExternalStore(
-    (onStoreChange) => {
-      window.addEventListener("storage", onStoreChange)
-      return () => window.removeEventListener("storage", onStoreChange)
-    },
-    () => hasApiKey(),
-    () => false
-  )
+  const hasKey = useJulesApiKeyConfigured()
 
   if (!hasKey) {
     return <NoApiKeyState />
