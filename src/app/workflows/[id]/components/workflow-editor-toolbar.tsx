@@ -17,6 +17,8 @@ type Props = {
     lastSaved: Date | null;
     onSaveLayout: () => void;
     onSave: () => void;
+    /** True when this workflow already had saved canvas positions in storage */
+    hasPersistedLayout?: boolean;
 };
 
 export function WorkflowEditorToolbar({
@@ -31,6 +33,7 @@ export function WorkflowEditorToolbar({
     lastSaved,
     onSaveLayout,
     onSave,
+    hasPersistedLayout = false,
 }: Props) {
     return (
         <div className="flex flex-wrap md:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-border/50 bg-card/50 backdrop-blur z-10">
@@ -58,6 +61,7 @@ export function WorkflowEditorToolbar({
                                 variant="ghost"
                                 onClick={onUndo}
                                 disabled={!canUndo}
+                                aria-label="Undo"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <Undo className="h-4 w-4" />
@@ -72,6 +76,7 @@ export function WorkflowEditorToolbar({
                                 variant="ghost"
                                 onClick={onRedo}
                                 disabled={!canRedo}
+                                aria-label="Redo"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <Redo className="h-4 w-4" />
@@ -90,6 +95,7 @@ export function WorkflowEditorToolbar({
                                 size="icon"
                                 variant="ghost"
                                 onClick={onResetLayout}
+                                aria-label="Reset to auto-layout"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <RotateCcw className="h-4 w-4" />
@@ -114,10 +120,26 @@ export function WorkflowEditorToolbar({
                     ) : null}
                 </div>
 
-                <Button size="sm" variant="secondary" onClick={onSaveLayout} className="hidden sm:flex min-h-[44px] sm:min-h-0">
-                    <LayoutGrid className="h-4 w-4 mr-2" />
-                    <span className="hidden lg:inline">Save Layout</span>
-                </Button>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={onSaveLayout}
+                                className="hidden sm:flex min-h-[44px] sm:min-h-0"
+                            >
+                                <LayoutGrid className="h-4 w-4 mr-2" />
+                                <span className="hidden lg:inline">Save Layout</span>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            {hasPersistedLayout
+                                ? "Overwrite stored node positions for this workflow (steps stay the same)."
+                                : "Persist the current canvas layout (node positions) for this workflow."}
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -127,7 +149,11 @@ export function WorkflowEditorToolbar({
                                 <span className="lg:hidden">Save</span>
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Save Workflow (Cmd/Ctrl+S)</TooltipContent>
+                        <TooltipContent>
+                            {hasPersistedLayout
+                                ? "Save workflow steps, links, and the latest canvas layout."
+                                : "Save workflow steps and links (layout updates when you use Save Layout or auto-save)."}
+                        </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
             </div>

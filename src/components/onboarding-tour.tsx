@@ -48,9 +48,19 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null)
+  const [reduceMotion, setReduceMotion] = useState(false)
 
   const currentStep = steps[currentIndex]
   const isLastStep = currentIndex === steps.length - 1
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const apply = () => setReduceMotion(mq.matches)
+    apply()
+    mq.addEventListener("change", apply)
+    return () => mq.removeEventListener("change", apply)
+  }, [])
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.navigator.webdriver) {
@@ -78,7 +88,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
         setTargetRect(null)
         return
       }
-      element.scrollIntoView({ behavior: "smooth", block: "center" })
+      element.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" })
       setTargetRect(element.getBoundingClientRect())
     }
 
@@ -89,7 +99,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
       window.removeEventListener("resize", updateRect)
       window.removeEventListener("scroll", updateRect)
     }
-  }, [currentStep, isOpen])
+  }, [currentStep, isOpen, reduceMotion])
 
   const tooltipPosition = useMemo<TooltipPosition>(() => {
     if (typeof window === "undefined") {
@@ -127,7 +137,7 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
     <div className="fixed inset-0 z-50 pointer-events-none">
       {targetRect ? (
         <div
-          className="absolute rounded-2xl border border-primary/40 bg-primary/5 shadow-[0_0_0_9999px_hsl(var(--background)/0.22)] ring-1 ring-primary/50 transition-all duration-300"
+          className={`absolute rounded-2xl border border-primary/40 bg-primary/5 shadow-[0_0_0_9999px_hsl(var(--background)/0.22)] ring-1 ring-primary/50 ${reduceMotion ? "" : "transition-all duration-300"}`}
           style={{
             top: targetRect.top - 6,
             left: targetRect.left - 6,

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { Key, Check, AlertCircle, Trash2, User, Download, Upload, Lock, Loader2 } from "lucide-react"
 import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import Image from "next/image"
@@ -26,7 +27,7 @@ import {
     DialogDescription,
     DialogFooter,
 } from "@/components/ui/dialog"
-import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api"
+import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
 import {
   SettingsAppearanceCard,
@@ -41,6 +42,7 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
 })
 
 export default function SettingsPage() {
+    const router = useRouter()
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [isValidating, setIsValidating] = useState(false)
     const [status, setStatus] = useState<"idle" | "success" | "error">("idle")
@@ -62,6 +64,7 @@ export default function SettingsPage() {
     const fileInputRef = useRef<HTMLInputElement>(null)
     const [isImportModalOpen, setIsImportModalOpen] = useState(false)
     const [pendingImportFile, setPendingImportFile] = useState<File | null>(null)
+    const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("")
 
     const applyThemeToRoot = (nextTheme: "dark" | "light" | "system") => {
         const root = document.documentElement
@@ -112,7 +115,16 @@ export default function SettingsPage() {
     }
 
     useEffect(() => {
-        setHasKey(hasApiKey())
+        const sync = () => {
+            setHasKey(hasApiKey())
+        }
+        sync()
+        window.addEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
+        window.addEventListener("storage", sync)
+        return () => {
+            window.removeEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
+            window.removeEventListener("storage", sync)
+        }
     }, [])
 
     const handleSaveApiKey = async () => {
@@ -131,6 +143,9 @@ export default function SettingsPage() {
             setStatus("success")
             setHasKey(true)
             setApiKeyInput("")
+            toast.success("API key saved", { description: "Opening Sessions." })
+            setApiKeyLiveMessage("Jules API key saved. Redirecting to sessions.")
+            router.push("/sessions")
         } catch (error) {
             setStatus("error")
             clearApiKey()
@@ -228,6 +243,9 @@ export default function SettingsPage() {
 
     return (
         <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
+            <div className="sr-only" aria-live="polite" aria-relevant="additions text">
+                {apiKeyLiveMessage}
+            </div>
             <PageHeader title="Settings" />
 
             {/* Account */}
@@ -261,8 +279,16 @@ export default function SettingsPage() {
                                     </div>
                                 )}
                                 <div>
-                                    <p className="font-medium">{user.name}</p>
-                                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                                    <p className="font-medium">
+                                        {user.name?.trim() && user.email && user.name.trim() === user.email.trim()
+                                            ? user.email
+                                            : user.name || user.email}
+                                    </p>
+                                    {user.name?.trim() &&
+                                    user.email &&
+                                    user.name.trim() !== user.email.trim() ? (
+                                        <p className="text-sm text-muted-foreground">{user.email}</p>
+                                    ) : null}
                                 </div>
                             </div>
                             <Button variant="outline" onClick={() => void signOut()}>

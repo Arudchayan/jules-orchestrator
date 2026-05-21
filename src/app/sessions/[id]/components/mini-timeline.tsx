@@ -113,7 +113,7 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
             <span>{mediaCount} media</span>
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1">
           {events.map((event, index) => {
             const style = EVENT_STYLES[event.type];
             const label = `${style.label} • ${timeFormatter.format(Date.parse(event.time))}`;

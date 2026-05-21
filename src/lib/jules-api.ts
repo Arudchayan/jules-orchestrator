@@ -329,11 +329,20 @@ export function getJulesClient(): JulesClient | null {
     return clientInstance;
 }
 
+/** Dispatched on same-tab persist after `setApiKey` / `clearApiKey` (browser only). */
+export const JULES_API_KEY_CHANGED_EVENT = "jules:api-key-changed" as const;
+
+function dispatchApiKeyChanged() {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new CustomEvent(JULES_API_KEY_CHANGED_EVENT));
+}
+
 export function setApiKey(key: string) {
     if (typeof window === "undefined") return;
     currentApiKey = key;
     persistApiKey(key);
     clientInstance = new JulesClient(key);
+    dispatchApiKeyChanged();
 }
 
 export function clearApiKey() {
@@ -342,6 +351,7 @@ export function clearApiKey() {
     Cookies.remove(COOKIE_NAME);
     window.localStorage.removeItem(COOKIE_NAME);
     clientInstance = null;
+    dispatchApiKeyChanged();
 }
 
 export function hasApiKey(): boolean {

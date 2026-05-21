@@ -4,6 +4,12 @@ import type { ChangeEvent, RefObject } from "react"
 import { Download, Plus, Upload } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 type WorkflowsHeaderActionsProps = {
   fileInputRef: RefObject<HTMLInputElement | null>
@@ -35,16 +41,27 @@ export function WorkflowsHeaderActions({
         <Upload className="mr-2 h-4 w-4" />
         Import
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="rounded-xl"
-        onClick={onExportAll}
-        disabled={!hasWorkflows}
-      >
-        <Download className="mr-2 h-4 w-4" />
-        Export
-      </Button>
+      <TooltipProvider delayDuration={200}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={onExportAll}
+                disabled={!hasWorkflows}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {hasWorkflows ? "Download all workflows as JSON" : "Create a workflow before exporting"}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
       <Button size="sm" className="rounded-xl" onClick={onNewWorkflow}>
         <Plus className="mr-2 h-4 w-4" />
         New Workflow

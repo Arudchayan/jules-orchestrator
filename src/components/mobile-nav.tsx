@@ -56,10 +56,13 @@ export function MobileNav() {
               )}
             >
               <item.icon className={cn("h-5 w-5 shrink-0", active && "stroke-[2.5]")} />
-              <span className={cn(
-                "max-w-full truncate whitespace-nowrap text-xs leading-none",
-                active ? "font-semibold" : "font-medium"
-              )}>
+              <span
+                className={cn(
+                  "max-w-full whitespace-normal text-center text-[0.7rem] leading-tight sm:text-xs",
+                  active ? "font-semibold" : "font-medium",
+                )}
+                title={item.label}
+              >
                 {item.label}
               </span>
             </Link>
