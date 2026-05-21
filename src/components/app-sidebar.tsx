@@ -80,11 +80,16 @@ function filterNavForFeatures(
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useUser()
-  const userData = {
-    name: user?.name ?? user?.email ?? "Account",
-    email: user?.email ?? "",
-    avatar: user?.image ?? "",
-  }
+  const userData = React.useMemo(() => {
+    const email = user?.email?.trim() ?? ""
+    const name = user?.name?.trim() ?? ""
+    const duplicate = Boolean(name && email && name === email)
+    return {
+      name: duplicate ? email : name || email || "Account",
+      email: duplicate ? "" : email,
+      avatar: user?.image ?? "",
+    }
+  }, [user?.email, user?.image, user?.name])
 
   const disabled = React.useMemo(() => getDisabledFeatures(), [])
   const navMain = React.useMemo(

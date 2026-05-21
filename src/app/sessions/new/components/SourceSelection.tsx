@@ -79,7 +79,7 @@ export function SourceSelection({
           ))}
         </div>
       ) : sources.length > 0 ? (
-        <div className="grid max-h-[220px] grid-cols-1 gap-1.5 overflow-y-auto pt-1">
+        <div className="grid max-h-[min(40dvh,320px)] grid-cols-1 gap-1.5 overflow-y-auto pt-1 md:max-h-[min(50dvh,420px)]">
           {sources.map((source) => {
             const repoName = getRepoDisplayName(source)
             const owner = source.githubRepo?.owner

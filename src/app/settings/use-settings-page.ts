@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { createBrowserClient } from "@supabase/ssr"
 import { env } from "@/env"
 import { logger } from "@/lib/logger"
-import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError } from "@/lib/jules-api"
+import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
 import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import { type ThemeChoice } from "./components/settings-appearance-card"
@@ -24,7 +24,18 @@ function useApiKeySettings() {
     const [errorDetails, setErrorDetails] = useState<string | null>(null)
     const [errorLog, setErrorLog] = useState<string[]>([])
 
-    useEffect(() => { setHasKey(hasApiKey()) }, [])
+    useEffect(() => {
+        const sync = () => {
+            setHasKey(hasApiKey())
+        }
+        sync()
+        window.addEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
+        window.addEventListener("storage", sync)
+        return () => {
+            window.removeEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
+            window.removeEventListener("storage", sync)
+        }
+    }, [])
 
     const handleSaveApiKey = async () => {
         if (!apiKeyInput.trim()) return

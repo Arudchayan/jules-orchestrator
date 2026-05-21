@@ -69,7 +69,11 @@ export function ConnectIntegrationDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onDismiss()}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Connect {selectedTypeInfo?.name || "Integration"}</DialogTitle>
           <DialogDescription>{selectedTypeInfo?.description}</DialogDescription>

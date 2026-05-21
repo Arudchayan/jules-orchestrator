@@ -71,16 +71,18 @@ export function SessionHeader({
     };
 
     return (
-        <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-                <Button asChild variant="ghost" size="icon" aria-label="Back to sessions">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+                <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
                     <Link href="/sessions">
                         <ArrowLeft className="h-5 w-5" />
                     </Link>
                 </Button>
-                <div>
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold">{session.title || "Untitled Session"}</h1>
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <h1 className="min-w-0 max-w-full truncate text-xl font-bold sm:text-2xl">
+                          {session.title || "Untitled Session"}
+                        </h1>
                         <SessionStatus state={session.state} />
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -88,7 +90,7 @@ export function SessionHeader({
                     </p>
                 </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[55%] lg:justify-end">
                 {isPaused ? (
                     <Button
                         variant="outline"

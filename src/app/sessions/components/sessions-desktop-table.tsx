@@ -43,9 +43,11 @@ export function SessionsDesktopTable({
       <TableBody>
         {sessions.map((session) => {
           const id = getSessionId(session)
+          const rowLabel = session.title?.trim() || `Session ${id}`
           return (
             <TableRow
               key={id}
+              aria-label={rowLabel}
               className="border-border/70 transition-colors hover:bg-muted/30"
             >
               <TableCell className="font-mono text-xs text-muted-foreground">

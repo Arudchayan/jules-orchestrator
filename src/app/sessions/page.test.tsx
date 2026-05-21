@@ -32,6 +32,10 @@ vi.mock("@/hooks/use-mobile", () => ({
     useIsMobile: () => false,
 }));
 
+vi.mock("@/hooks/use-jules-api-key", () => ({
+    useJulesApiKeyConfigured: () => true,
+}));
+
 vi.mock("@/lib/jules-api", async () => {
     const actual = await vi.importActual<typeof import("@/lib/jules-api")>(
         "@/lib/jules-api"
@@ -102,12 +106,32 @@ const renderWithClient = () => {
     );
 };
 
+describe("SessionsPage loading gate", () => {
+    beforeEach(() => {
+        listSessionsMock.mockReset();
+        deleteSessionMock.mockReset();
+        sendMessageMock.mockReset();
+        Object.values(toastMock).forEach((mockFn) => mockFn.mockReset());
+        localStorage.setItem("onboarding.sessions.v1", "completed");
+    });
+
+    it("shows catalog skeleton while loading and does not show API key empty state", async () => {
+        listSessionsMock.mockReturnValue(new Promise(() => {}));
+
+        renderWithClient();
+
+        expect(await screen.findByLabelText(/loading sessions/i)).toBeInTheDocument();
+        expect(screen.queryByText(/api key required/i)).not.toBeInTheDocument();
+    });
+});
+
 describe("SessionsPage pagination", () => {
     beforeEach(() => {
         listSessionsMock.mockReset();
         deleteSessionMock.mockReset();
         sendMessageMock.mockReset();
         Object.values(toastMock).forEach((mockFn) => mockFn.mockReset());
+        localStorage.setItem("onboarding.sessions.v1", "completed");
     });
 
     it("loads more sessions and appends results", async () => {
@@ -176,9 +200,10 @@ describe("SessionsPage pagination", () => {
         renderWithClient();
 
         expect(await screen.findByText("Completed Session")).toBeInTheDocument();
+        expect(screen.getByText(/no sessions awaiting feedback/i)).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: /message waiting for feedback/i })
-        ).toBeDisabled();
+            screen.queryByRole("button", { name: /message waiting for feedback/i }),
+        ).not.toBeInTheDocument();
     });
 
     it("sends the custom message only to sessions awaiting user feedback", async () => {

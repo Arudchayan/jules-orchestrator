@@ -7,6 +7,7 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState, useRef } from "react"
 
+import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ChatFeed } from "./components/chat-feed"
 import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
@@ -25,7 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, type Activity } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Activity } from "@/lib/jules-api"
 
 function AssistantPanelFallback() {
   return (
@@ -76,12 +77,18 @@ const ActivityDetail = dynamic(
   { ssr: false, loading: () => <ActivityDetailFallback /> }
 )
 
+function truncateForBreadcrumb(value: string, max: number) {
+  if (value.length <= max) return value
+  return `${value.slice(0, max - 1)}…`
+}
+
 export default function SessionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const queryClient = useQueryClient()
   const client = getJulesClient()
   const sessionId = params.id as string
+  const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
 
   const [message, setMessage] = useState("")
   const [activities, setActivities] = useState<Activity[]>([])
@@ -125,6 +132,16 @@ export default function SessionDetailPage() {
     setHasLoadedMore(false)
     seenActivityIdsRef.current.clear()
   }, [sessionId])
+
+  useEffect(() => {
+    if (!session) {
+      setSessionDetailTitle(null)
+      return
+    }
+    const raw = session.title?.trim() || getSessionId(session)
+    setSessionDetailTitle(truncateForBreadcrumb(raw, 48))
+    return () => setSessionDetailTitle(null)
+  }, [session, setSessionDetailTitle])
 
   useEffect(() => {
     if (!activitiesData) return
@@ -305,9 +322,8 @@ export default function SessionDetailPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100vh-4rem)] -m-3 md:-m-4 lg:-m-6 overflow-hidden">
-      {/* Context Header */}
-      <div className="p-3 md:p-4 lg:p-6 pb-3 md:pb-4 border-b bg-background z-20">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="z-20 shrink-0 border-b bg-background p-3 pb-3 md:p-4 md:pb-4 lg:p-6 lg:pb-4">
         <SessionHeader
           session={session}
           isPaused={isPaused}
@@ -321,7 +337,7 @@ export default function SessionDetailPage() {
       </div>
 
       {isRefreshing && (
-        <div className="px-3 md:px-4 lg:px-6 pb-2">
+        <div className="shrink-0 px-3 pb-2 md:px-4 lg:px-6">
           <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
             <Spinner className="h-3 w-3" />
             Refreshing session data…
@@ -329,9 +345,8 @@ export default function SessionDetailPage() {
         </div>
       )}
 
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-h-0 relative">
-        <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6">
           <AssistantPanel
             title="Assistant"
             description="Summarize, explain, or suggest next steps."
@@ -342,31 +357,31 @@ export default function SessionDetailPage() {
           />
         </div>
         {outputs.length > 0 && (
-          <div className="px-3 md:px-4 lg:px-6 pt-3 md:pt-4">
+          <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
             <PullRequestOutputs outputs={outputs} />
           </div>
         )}
         <MiniTimeline activities={activities} onJump={handleTimelineJump} />
-        <ChatFeed
-          activities={activities}
-          isLoadingMore={isLoadingMore}
-          hasMore={!!nextPageToken}
-          onLoadMore={handleLoadMore}
-          onApprovePlan={approvePlan}
-          approvePending={approvePending}
-          canApprove={needsApproval}
-          onActivityClick={setSelectedActivityId}
-        />
-
-        {/* Sticky Input Bar */}
-        {isActive && (
-          <ChatInput
-            value={message}
-            onChange={setMessage}
-            onSend={() => sendMutation.mutate()}
-            isPending={sendMutation.isPending}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ChatFeed
+            activities={activities}
+            isLoadingMore={isLoadingMore}
+            hasMore={!!nextPageToken}
+            onLoadMore={handleLoadMore}
+            onApprovePlan={approvePlan}
+            approvePending={approvePending}
+            canApprove={needsApproval}
+            onActivityClick={setSelectedActivityId}
           />
-        )}
+          {isActive ? (
+            <ChatInput
+              value={message}
+              onChange={setMessage}
+              onSend={() => sendMutation.mutate()}
+              isPending={sendMutation.isPending}
+            />
+          ) : null}
+        </div>
       </div>
 
       {/* Artifact Detail Modal */}
