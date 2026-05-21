@@ -61,6 +61,7 @@ export function WorkflowEditorToolbar({
                                 variant="ghost"
                                 onClick={onUndo}
                                 disabled={!canUndo}
+                                aria-label="Undo"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <Undo className="h-4 w-4" />
@@ -75,6 +76,7 @@ export function WorkflowEditorToolbar({
                                 variant="ghost"
                                 onClick={onRedo}
                                 disabled={!canRedo}
+                                aria-label="Redo"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <Redo className="h-4 w-4" />
@@ -93,6 +95,7 @@ export function WorkflowEditorToolbar({
                                 size="icon"
                                 variant="ghost"
                                 onClick={onResetLayout}
+                                aria-label="Reset to auto-layout"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <RotateCcw className="h-4 w-4" />
