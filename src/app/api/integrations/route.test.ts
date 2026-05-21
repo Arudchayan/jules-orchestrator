@@ -169,7 +169,7 @@ describe('Integration API', () => {
       // Check ownership assignment
       expect(prisma.integration.create).toHaveBeenCalledWith(expect.objectContaining({
         data: expect.objectContaining({
-          userId: 'user-1',
+          user: { connect: { email: 'test@example.com' } },
         }),
       }));
     });

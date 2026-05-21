@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LazyLoad } from "@/components/lazy-load";
 
 const DynamicPieChartComponent = dynamic(
   () => import("recharts").then((mod) => {
@@ -42,8 +43,8 @@ const DynamicPieChartComponent = dynamic(
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function DynamicPieChart(props: { data: Record<string, any>[]; dataKey: string; nameKey: string; colors: string[]; }) {
   return (
-    <div className="h-full min-h-0 w-full min-w-0">
+    <LazyLoad className="h-full min-h-0 w-full min-w-0" placeholder={<Skeleton className="w-full h-full rounded-full" />}>
       <DynamicPieChartComponent {...props} />
-    </div>
+    </LazyLoad>
   );
 }

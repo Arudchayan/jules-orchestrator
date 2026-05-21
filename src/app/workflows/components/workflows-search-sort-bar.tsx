@@ -46,7 +46,7 @@ export function WorkflowsSearchSortBar({
         />
       </div>
       <div className="flex items-center gap-2">
-        <label htmlFor="workflow-sort" className="sr-only">Sort by</label>
+        <label htmlFor="workflow-sort" className="text-sm font-medium text-foreground whitespace-nowrap">Sort by</label>
         <Select value={sortBy} onValueChange={(value) => onSortByChange(value as WorkflowsSortKey)}>
           <SelectTrigger id="workflow-sort" className="h-11 w-[200px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm">
             <SelectValue placeholder="Sort by" />

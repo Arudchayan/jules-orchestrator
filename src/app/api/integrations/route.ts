@@ -143,15 +143,6 @@ async function POST_HANDLER(request: NextRequest) {
       }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
-
-    if (!user) {
-      return errorResponse("Unauthorized", 401);
-    }
-
     const body = await request.json();
 
     // Validate with Zod
@@ -168,7 +159,7 @@ async function POST_HANDLER(request: NextRequest) {
         name,
         config: encryptConfig(config),
         isActive: true,
-        userId: user.id, // Assign ownership
+        user: { connect: { email: session.user.email } }, // Assign ownership via nested connect
       },
     });
 

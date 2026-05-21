@@ -330,7 +330,7 @@ export default function SessionsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" aria-busy={isLoading}>
       {!isLoading && mergedSessions.length > 0 ? (
         <OnboardingTour steps={sessionsTourSteps} storageKey="onboarding.sessions.v1" />
       ) : null}
@@ -369,6 +369,7 @@ export default function SessionsPage() {
           activeSessionsCount={activeSessionsCount}
           awaitingReviewCount={awaitingReviewCount}
           failedSessionsCount={failedSessionsCount}
+          isCatalogLoading={isLoading}
           search={search}
           onSearchChange={setSearch}
           filter={filter}

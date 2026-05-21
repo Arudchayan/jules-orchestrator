@@ -99,9 +99,11 @@ export function ConnectIntegrationDialog({
                 <div className="flex gap-2">
                   <Input
                     id={`config-${field.key}`}
+                    aria-describedby={`config-${field.key}-help`}
                     type={revealedFields[field.key] ? "text" : "password"}
                     placeholder={field.label}
                     value={(formData[field.key] as string) || ""}
+
                     onChange={(e) =>
                       onFormDataChange((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
@@ -122,7 +124,7 @@ export function ConnectIntegrationDialog({
                 />
               )}
               {field.type === "password" && (
-                <p className="text-xs text-muted-foreground">
+                <p id={`config-${field.key}-help`} className="text-xs text-muted-foreground">
                   Stored securely. Only masked previews are shown after save.
                 </p>
               )}
@@ -171,9 +173,10 @@ export function ConnectIntegrationDialog({
                   min="7"
                   max="365"
                   value={rotationReminderDays}
+                  aria-describedby="rotation-reminder-desc"
                   onChange={(e) => onRotationReminderDaysChange(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p id="rotation-reminder-desc" className="text-xs text-muted-foreground">
                   We&apos;ll remind you to rotate secrets on this cadence.
                 </p>
               </div>

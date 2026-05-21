@@ -4,6 +4,7 @@ import { Search } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type FilterOption = { value: string, label: string }
 
@@ -12,6 +13,8 @@ type SessionsOverviewToolbarProps = {
   activeSessionsCount: number
   awaitingReviewCount: number
   failedSessionsCount: number
+  /** True while the shared Jules catalog query has no data yet (avoid showing zeros as totals). */
+  isCatalogLoading?: boolean
   search: string
   onSearchChange: (value: string) => void
   filter: string
@@ -27,6 +30,7 @@ export function SessionsOverviewToolbar({
   activeSessionsCount,
   awaitingReviewCount,
   failedSessionsCount,
+  isCatalogLoading = false,
   search,
   onSearchChange,
   filter,
@@ -37,7 +41,10 @@ export function SessionsOverviewToolbar({
   isMobile,
 }: SessionsOverviewToolbarProps) {
   return (
-    <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
+    <section
+      className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6"
+      aria-busy={isCatalogLoading}
+    >
       <div className="space-y-5">
         <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <p className="text-sm text-muted-foreground">
@@ -47,19 +54,43 @@ export function SessionsOverviewToolbar({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-2xl">
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Visible</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{visibleCount}</p>
+              <div className="mt-2">
+                {isCatalogLoading ? (
+                  <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
+                ) : (
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{visibleCount}</p>
+                )}
+              </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Active</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{activeSessionsCount}</p>
+              <div className="mt-2">
+                {isCatalogLoading ? (
+                  <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
+                ) : (
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{activeSessionsCount}</p>
+                )}
+              </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Needs review</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{awaitingReviewCount}</p>
+              <div className="mt-2">
+                {isCatalogLoading ? (
+                  <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
+                ) : (
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{awaitingReviewCount}</p>
+                )}
+              </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Failed</p>
-              <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{failedSessionsCount}</p>
+              <div className="mt-2">
+                {isCatalogLoading ? (
+                  <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
+                ) : (
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{failedSessionsCount}</p>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -36,6 +36,7 @@ export function WorkflowSettings({
           type="checkbox"
           checked={autoCreatePR}
           onChange={(e) => setAutoCreatePR(e.target.checked)}
+          aria-describedby={showErrors && validationErrors.autoCreatePR ? "auto-create-pr-error" : undefined}
           className="h-4 w-4 rounded border-input bg-background"
         />
         <span className="text-sm text-muted-foreground">
@@ -43,7 +44,7 @@ export function WorkflowSettings({
         </span>
       </label>
       {showErrors && validationErrors.autoCreatePR && (
-        <p className="text-xs text-destructive">{validationErrors.autoCreatePR}</p>
+        <p id="auto-create-pr-error" role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.autoCreatePR}</p>
       )}
     </div>
   )

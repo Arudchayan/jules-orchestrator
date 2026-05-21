@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
 type WorkflowsCreateCardProps = {
@@ -32,20 +33,26 @@ export function WorkflowsCreateCard({
       </CardHeader>
       <CardContent className="grid gap-4 p-5 md:grid-cols-[minmax(0,1fr)_240px] md:p-6">
         <div className="space-y-4">
-          <Input
-            placeholder="Workflow name"
-            aria-label="Workflow name"
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            className="h-11 rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
-          />
-          <Textarea
-            placeholder="Describe the orchestration you want to automate"
-            aria-label="Workflow description"
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            className="min-h-[140px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
-          />
+          <div className="space-y-2">
+            <Label htmlFor="workflow-name">Workflow name</Label>
+            <Input
+              id="workflow-name"
+              placeholder="Workflow name"
+              value={name}
+              onChange={(e) => onNameChange(e.target.value)}
+              className="h-11 rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="workflow-description">Workflow description</Label>
+            <Textarea
+              id="workflow-description"
+              placeholder="Describe the orchestration you want to automate"
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              className="min-h-[140px] rounded-2xl border-border/80 bg-background/85 shadow-token-sm"
+            />
+          </div>
         </div>
 
         <div className="flex flex-col justify-end gap-2 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-token-sm">
