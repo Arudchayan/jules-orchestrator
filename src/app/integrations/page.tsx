@@ -17,17 +17,9 @@ import { ConnectIntegrationDialog } from "./components/connect-integration-dialo
 import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
 import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
+import { getApiErrorMessage } from "@/lib/api-client"
 import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP, WEBHOOK_PATHS } from "./integration-catalog"
 import type { FormValue, Integration, IntegrationTypeDefinition } from "./types"
-
-async function getApiErrorMessage(response: Response, fallback: string) {
-  try {
-    const payload = (await response.json()) as { error?: string; message?: string }
-    return payload.error || payload.message || fallback
-  } catch {
-    return fallback
-  }
-}
 
 export default function IntegrationsPage() {
   const queryClient = useQueryClient()

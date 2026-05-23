@@ -4,7 +4,7 @@ import { useEffect, useRef, useMemo } from "react";
 import type { CSSProperties } from "react";
 import { type Activity } from "@/lib/jules-api";
 import { ActivityItem } from "./activity-item";
-import { Spinner } from "@/components/ui";
+import { Spinner } from "@/components/ui/spinner";
 import { MessageSquare } from "lucide-react";
 
 interface ChatFeedProps {

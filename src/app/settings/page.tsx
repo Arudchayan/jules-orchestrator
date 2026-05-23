@@ -1,13 +1,10 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Key, Check, AlertCircle, Trash2, User, Download, Upload, Lock, Loader2 } from "lucide-react"
-import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import Image from "next/image"
 import { toast } from "sonner"
-import { createBrowserClient } from "@supabase/ssr"
-import { env } from "@/env"
 
 import { PageHeader } from "@/components/page-header"
 import {
@@ -27,219 +24,53 @@ import {
     DialogDescription,
     DialogFooter,
 } from "@/components/ui/dialog"
-import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/lib/jules-api"
-import { useAppStore } from "@/lib/store"
+import { clearApiKey } from "@/lib/jules-api"
 import {
   SettingsAppearanceCard,
-  type ThemeChoice,
 } from "./components/settings-appearance-card"
-
-// Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
-  hour: "numeric",
-  minute: "numeric",
-  second: "numeric",
-})
+import { useSettingsPage } from "./use-settings-page"
 
 export default function SettingsPage() {
     const router = useRouter()
-    const [apiKeyInput, setApiKeyInput] = useState("")
-    const [isValidating, setIsValidating] = useState(false)
-    const [status, setStatus] = useState<"idle" | "success" | "error">("idle")
-    const [hasKey, setHasKey] = useState(false)
-    const [isClearDataModalOpen, setIsClearDataModalOpen] = useState(false)
-    const [errorMessage, setErrorMessage] = useState<string | null>(null)
-    const [errorDetails, setErrorDetails] = useState<string | null>(null)
-    const [errorLog, setErrorLog] = useState<string[]>([])
-    const theme = useAppStore((state) => state.theme)
-    const setTheme = useAppStore((state) => state.setTheme)
-    const { user } = useUser()
-    const { signOut } = useSignOut()
-
-    const [newPassword, setNewPassword] = useState("")
-    const [confirmNewPassword, setConfirmNewPassword] = useState("")
-    const [isChangingPassword, setIsChangingPassword] = useState(false)
-
-    // Import state
-    const fileInputRef = useRef<HTMLInputElement>(null)
-    const [isImportModalOpen, setIsImportModalOpen] = useState(false)
-    const [pendingImportFile, setPendingImportFile] = useState<File | null>(null)
     const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("")
-
-    const applyThemeToRoot = (nextTheme: "dark" | "light" | "system") => {
-        const root = document.documentElement
-        root.classList.remove("dark", "light", "system")
-
-        if (nextTheme === "system") {
-            const resolved = window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light"
-            root.classList.add("system", resolved)
-            return
-        }
-
-        root.classList.add(nextTheme)
-    }
-
-    const handleThemeChange = (nextTheme: "dark" | "light" | "system") => {
-        setTheme(nextTheme)
-        applyThemeToRoot(nextTheme)
-    }
-
-    const themeOrder: ThemeChoice[] = ["dark", "light", "system"]
-
-    const handleThemePickerKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const currentIndex = themeOrder.indexOf(theme)
-
-      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-        event.preventDefault()
-        const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % themeOrder.length : 0
-        handleThemeChange(themeOrder[nextIndex])
-      }
-
-      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-        event.preventDefault()
-        const prevIndex = currentIndex >= 0 ? (currentIndex - 1 + themeOrder.length) % themeOrder.length : 0
-        handleThemeChange(themeOrder[prevIndex])
-      }
-
-      if (event.key === "Home") {
-        event.preventDefault()
-        handleThemeChange(themeOrder[0])
-      }
-
-      if (event.key === "End") {
-        event.preventDefault()
-        handleThemeChange(themeOrder[themeOrder.length - 1])
-      }
-    }
-
-    useEffect(() => {
-        const sync = () => {
-            setHasKey(hasApiKey())
-        }
-        sync()
-        window.addEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
-        window.addEventListener("storage", sync)
-        return () => {
-            window.removeEventListener(JULES_API_KEY_CHANGED_EVENT, sync)
-            window.removeEventListener("storage", sync)
-        }
-    }, [])
-
-    const handleSaveApiKey = async () => {
-        if (!apiKeyInput.trim()) return
-
-        setIsValidating(true)
-        setStatus("idle")
-        setErrorMessage(null)
-        setErrorDetails(null)
-
-        try {
-            setApiKey(apiKeyInput.trim())
-            const client = getJulesClient()
-            await client?.listSources(1)
-
-            setStatus("success")
-            setHasKey(true)
-            setApiKeyInput("")
+    const {
+        user,
+        signOut,
+        apiKeyInput,
+        setApiKeyInput,
+        isValidating,
+        status,
+        hasKey,
+        errorMessage,
+        errorDetails,
+        errorLog,
+        handleSaveApiKey,
+        handleClearApiKey,
+        theme,
+        handleThemeChange,
+        handleThemePickerKeyDown,
+        newPassword,
+        setNewPassword,
+        confirmNewPassword,
+        setConfirmNewPassword,
+        isChangingPassword,
+        handleChangePassword,
+        fileInputRef,
+        isImportModalOpen,
+        setIsImportModalOpen,
+        pendingImportFile,
+        handleImportClick,
+        handleFileChange,
+        confirmImport,
+        isClearDataModalOpen,
+        setIsClearDataModalOpen,
+    } = useSettingsPage({
+        onApiKeySaved: () => {
             toast.success("API key saved", { description: "Opening Sessions." })
             setApiKeyLiveMessage("Jules API key saved. Redirecting to sessions.")
             router.push("/sessions")
-        } catch (error) {
-            setStatus("error")
-            clearApiKey()
-            let message = "Unknown error while validating API key."
-            let detail = "No additional error details available."
-
-            if (error instanceof JulesApiError) {
-                message = `API request failed (HTTP ${error.status}).`
-                detail = `HTTP ${error.status}\n${error.body || "No response body returned."}`
-            } else if (error instanceof Error) {
-                message = error.message
-                detail = error.message
-            } else if (typeof error === "string") {
-                message = error
-                detail = error
-            }
-
-            setErrorMessage(message)
-            setErrorDetails(detail)
-            setErrorLog((prev) => [
-                ...prev,
-                `[${timeFormatter.format(Date.now())}] ${detail}`,
-            ])
-        } finally {
-            setIsValidating(false)
-        }
-    }
-
-    const handleClearApiKey = () => {
-        clearApiKey()
-        setHasKey(false)
-        setStatus("idle")
-    }
-
-    const handleImportClick = () => {
-        fileInputRef.current?.click()
-    }
-
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]
-        if (file) {
-            setPendingImportFile(file)
-            setIsImportModalOpen(true)
-        }
-        // Reset input value so same file can be selected again if needed
-        e.target.value = ""
-    }
-
-    const confirmImport = async () => {
-        if (!pendingImportFile) return
-
-        try {
-            const text = await pendingImportFile.text()
-            const { importData } = await import("@/lib/data-management")
-            const result = importData(text)
-
-            if (result.success) {
-                toast.success(result.message)
-                setIsImportModalOpen(false)
-                setPendingImportFile(null)
-            } else {
-                toast.error(result.message)
-                setIsImportModalOpen(false)
-            }
-        } catch (error) {
-            toast.error("Failed to read file")
-            console.error(error)
-        }
-    }
-
-    const handleChangePassword = async () => {
-        if (newPassword !== confirmNewPassword) {
-            toast.error("Passwords do not match.")
-            return
-        }
-        if (newPassword.length < 6) {
-            toast.error("Password must be at least 6 characters.")
-            return
-        }
-        setIsChangingPassword(true)
-        const supabase = createBrowserClient(
-            env.NEXT_PUBLIC_SUPABASE_URL!,
-            env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        )
-        const { error } = await supabase.auth.updateUser({ password: newPassword })
-        setIsChangingPassword(false)
-        if (error) {
-            toast.error(error.message)
-        } else {
-            toast.success("Password updated successfully.")
-            setNewPassword("")
-            setConfirmNewPassword("")
-        }
-    }
+        },
+    })
 
     return (
         <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
@@ -399,7 +230,7 @@ export default function SettingsPage() {
                                     aria-label="Jules API key"
                                     value={apiKeyInput}
                                     onChange={(e) => setApiKeyInput(e.target.value)}
-                                    onKeyDown={(e) => e.key === "Enter" && handleSaveApiKey()}
+                                    onKeyDown={(e) => e.key === "Enter" && void handleSaveApiKey()}
                                 />
                             </div>
 
@@ -426,7 +257,7 @@ export default function SettingsPage() {
                                         <Button
                                             variant="outline"
                                             size="sm"
-                                            onClick={handleSaveApiKey}
+                                            onClick={() => void handleSaveApiKey()}
                                             disabled={isValidating || !apiKeyInput.trim()}
                                         >
                                             Retry validation
@@ -446,7 +277,7 @@ export default function SettingsPage() {
                             )}
 
                             <Button
-                                onClick={handleSaveApiKey}
+                                onClick={() => void handleSaveApiKey()}
                                 disabled={!apiKeyInput.trim() || isValidating}
                                 className="w-full"
                             >
@@ -529,7 +360,7 @@ export default function SettingsPage() {
                         <Button variant="ghost" onClick={() => setIsImportModalOpen(false)}>
                             Cancel
                         </Button>
-                        <Button onClick={confirmImport}>
+                        <Button onClick={() => void confirmImport()}>
                             Confirm Import
                         </Button>
                     </DialogFooter>

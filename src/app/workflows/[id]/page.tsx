@@ -29,7 +29,8 @@ import { WorkflowStepEditSheet } from "./components/workflow-step-edit-sheet";
 export default function WorkflowEditorPage() {
     const params = useParams();
     const router = useRouter();
-    const { workflows, updateWorkflow } = useAppStore();
+    const workflows = useAppStore((s) => s.workflows);
+    const updateWorkflow = useAppStore((s) => s.updateWorkflow);
     const workflowId = params.id as string;
 
     const workflow = useMemo(() => {
