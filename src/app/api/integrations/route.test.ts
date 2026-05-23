@@ -108,6 +108,11 @@ describe('Integration API', () => {
             { teamId: { in: ['team-1'] } },
           ],
         },
+        select: expect.objectContaining({
+          id: true,
+          config: true,
+          _count: { select: { events: true } },
+        }),
       }));
     });
   });

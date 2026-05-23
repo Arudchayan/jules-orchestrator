@@ -2,7 +2,8 @@
 
 import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy } from "lucide-react";
 import Link from "next/link";
-import { Button, SessionStatus } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { SessionStatus } from "@/components/session-status";
 import { getSessionId, type Session } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
 import { Bug } from "lucide-react";

@@ -15,7 +15,11 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
     second: "numeric",
 })
 
-function useApiKeySettings() {
+type UseSettingsPageOptions = {
+    onApiKeySaved?: () => void
+}
+
+function useApiKeySettings(onApiKeySaved?: () => void) {
     const [apiKeyInput, setApiKeyInput] = useState("")
     const [isValidating, setIsValidating] = useState(false)
     const [status, setStatus] = useState<"idle" | "success" | "error">("idle")
@@ -50,6 +54,7 @@ function useApiKeySettings() {
             setStatus("success")
             setHasKey(true)
             setApiKeyInput("")
+            onApiKeySaved?.()
         } catch (error) {
             setStatus("error")
             clearApiKey()
@@ -170,11 +175,11 @@ function useImportSettings() {
     return { fileInputRef, isImportModalOpen, setIsImportModalOpen, pendingImportFile, handleImportClick, handleFileChange, confirmImport }
 }
 
-export function useSettingsPage() {
+export function useSettingsPage(options?: UseSettingsPageOptions) {
     const { user } = useUser()
     const { signOut } = useSignOut()
     const [isClearDataModalOpen, setIsClearDataModalOpen] = useState(false)
-    const apiKey = useApiKeySettings()
+    const apiKey = useApiKeySettings(options?.onApiKeySaved)
     const theme = useThemeSettings()
     const password = usePasswordChange()
     const importSettings = useImportSettings()

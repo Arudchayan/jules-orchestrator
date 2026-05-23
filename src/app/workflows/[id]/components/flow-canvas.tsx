@@ -14,7 +14,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Plus } from "@/components/icons";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 
 type FlowCanvasProps = {
     nodes: FlowNode[];

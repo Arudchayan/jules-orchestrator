@@ -1,7 +1,9 @@
 "use client"
 
 import { Send, Mic, MicOff } from "lucide-react"
-import { Button, Input, Spinner } from "@/components/ui"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition"
 
 interface ChatInputProps {
