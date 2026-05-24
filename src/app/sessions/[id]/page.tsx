@@ -86,7 +86,7 @@ export default function SessionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const client = getJulesClient()
+  const client = React.useMemo(() => getJulesClient(), [])
   const sessionId = params.id as string
   const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
 
@@ -110,6 +110,7 @@ export default function SessionDetailPage() {
     queryKey: ["session", sessionId],
     queryFn: () => client?.getSession(`sessions/${sessionId}`),
     enabled: !!client && !!sessionId,
+    staleTime: 5000,
     refetchInterval: 10000,
     refetchIntervalInBackground: false,
   })
@@ -122,6 +123,7 @@ export default function SessionDetailPage() {
     queryKey: ["activities", sessionId],
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
     enabled: !!client && !!sessionId,
+    staleTime: 5000,
     refetchInterval: 10000,
     refetchIntervalInBackground: false,
   })

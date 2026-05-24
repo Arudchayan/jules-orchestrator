@@ -1,5 +1,6 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -8,8 +9,9 @@ import { MobileNav } from "@/components/mobile-nav"
 import { GlobalDropzone } from "@/components/global-dropzone"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { BreadcrumbDetailProvider } from "@/components/breadcrumb-detail-context"
-import { CommandMenu } from "@/components/command-menu"
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts"
+
+const CommandMenu = dynamic(() => import("@/components/command-menu").then((mod) => mod.CommandMenu), { ssr: false })
 
 const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/update-password"]
 

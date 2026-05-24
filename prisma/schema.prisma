@@ -96,6 +96,9 @@ model Session {
   workflowStepId    String?
   analytics         SessionAnalytics?
   activityLogs      ActivityLog[]
+
+  @@index([state])
+  @@index([createdAt])
 }
 
 model Workflow {
@@ -141,6 +144,8 @@ model WorkflowStep {
   workflowId  String
   workflow    Workflow        @relation(fields: [workflowId], references: [id], onDelete: Cascade)
   executions  StepExecution[]
+
+  @@index([workflowId, order])
 }
 
 model WorkflowRun {
@@ -369,4 +374,7 @@ model ActivityLog {
   user        User?    @relation(fields: [userId], references: [id])
   sessionId   String?
   session     Session? @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+  @@index([userId])
 }

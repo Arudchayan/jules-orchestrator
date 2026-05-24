@@ -28,7 +28,12 @@ async function isAuthenticated(req: NextRequest): Promise<boolean> {
         },
     })
 
-    const { data: { user } } = await supabase.auth.getUser()
+    // Timeout after 5s — treat as unauthenticated
+    const timeout = new Promise<{ data: { user: null } }>((resolve) =>
+        setTimeout(() => resolve({ data: { user: null } }), 5000),
+    )
+
+    const { data: { user } } = await Promise.race([supabase.auth.getUser(), timeout])
     return !!user
 }
 

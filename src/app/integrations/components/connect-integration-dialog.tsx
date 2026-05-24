@@ -99,10 +99,10 @@ export function ConnectIntegrationDialog({
                 <div className="flex gap-2">
                   <Input
                     id={`config-${field.key}`}
+                    aria-describedby={`config-${field.key}-help config-desc-${field.key}`}
                     type={revealedFields[field.key] ? "text" : "password"}
                     placeholder={field.label}
                     value={(formData[field.key] as string) || ""}
-                    aria-describedby={`config-${field.key}-help`}
                     onChange={(e) =>
                       onFormDataChange((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
