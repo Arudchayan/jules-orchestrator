@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ChatFeed } from "./components/chat-feed"
