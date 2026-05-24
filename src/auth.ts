@@ -38,10 +38,15 @@ export async function auth(): Promise<AppSession | null> {
         },
     })
 
+    // Timeout after 5s — treat as unauthenticated
+    const timeout = new Promise<{ data: { user: null }; error: Error }>((resolve) =>
+        setTimeout(() => resolve({ data: { user: null }, error: new Error("Auth timeout") }), 5000),
+    )
+
     const {
         data: { user },
         error,
-    } = await supabase.auth.getUser()
+    } = await Promise.race([supabase.auth.getUser(), timeout])
 
     if (error || !user?.email) {
         return null
