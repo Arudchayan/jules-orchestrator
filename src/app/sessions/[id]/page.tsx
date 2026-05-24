@@ -86,7 +86,7 @@ export default function SessionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const client = React.useMemo(() => getJulesClient(), [])
+  const client = useMemo(() => getJulesClient(), [])
   const sessionId = params.id as string
   const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
 
