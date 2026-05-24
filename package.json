@@ -35,13 +35,11 @@
     "perf:ping": "npm run build && node scripts/perf-ping.mjs",
     "perf:snapshot": "node scripts/perf-snapshot.mjs",
     "perf:snapshot:full": "node scripts/perf-snapshot.mjs --all --pretty",
-    "perf:lighthouse": "npm run build && node scripts/lighthouse.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:vitals": "playwright test e2e/user-flows-web-vitals.spec.ts --project=chromium",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
-    "inventory:loc": "node scripts/loc-inventory.mjs",
-    "perf:ci": "npm run build && node scripts/lighthouse.mjs"
+    "inventory:loc": "node scripts/loc-inventory.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -105,7 +103,6 @@
     "eslint-plugin-n": "^17.24.0",
     "jsdom": "^25.0.1",
     "knip": "^5.46.0",
-    "lighthouse": "^12.4.0",
     "tailwindcss": "^4",
     "typescript": "^5.9.3",
     "vitest": "^2.1.9"
