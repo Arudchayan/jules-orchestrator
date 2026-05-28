@@ -39,6 +39,13 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
     overscan: 10,
   })
 
+  const virtualItems = rowVirtualizer.getVirtualItems()
+  const paddingTop = virtualItems.length > 0 ? virtualItems[0]?.start ?? 0 : 0
+  const paddingBottom =
+    virtualItems.length > 0
+      ? rowVirtualizer.getTotalSize() - (virtualItems[virtualItems.length - 1]?.end ?? 0)
+      : 0
+
   return (
     <div ref={parentRef} className="h-full overflow-auto border rounded-md">
       <Table className="relative">
@@ -53,27 +60,24 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: "100%",
-              position: "relative",
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const session = sessions[virtualRow.index]
-              const id = getSessionId(session)
-              const rowLabel = session.title?.trim() || `Session ${id}`
-              return (
-                <TableRow
-                  key={id}
-                  aria-label={rowLabel}
-                  className="border-border/70 transition-colors hover:bg-muted/30 absolute top-0 left-0 w-full"
-                  style={{
-                    height: `${virtualRow.size}px`,
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
+          {paddingTop > 0 && (
+            <TableRow>
+              <TableCell colSpan={6} style={{ height: `${paddingTop}px` }} />
+            </TableRow>
+          )}
+          {virtualItems.map((virtualRow) => {
+            const session = sessions[virtualRow.index]
+            const id = getSessionId(session)
+            const rowLabel = session.title?.trim() || `Session ${id}`
+            return (
+              <TableRow
+                key={id}
+                aria-label={rowLabel}
+                className="border-border/70 transition-colors hover:bg-muted/30"
+                style={{
+                  height: `${virtualRow.size}px`,
+                }}
+              >
                   <TableCell className="font-mono text-xs text-muted-foreground w-[100px]">
                     {id.substring(0, 8)}
                   </TableCell>
@@ -107,7 +111,11 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
                 </TableRow>
               )
             })}
-          </div>
+          {paddingBottom > 0 && (
+            <TableRow>
+              <TableCell colSpan={6} style={{ height: `${paddingBottom}px` }} />
+            </TableRow>
+          )}
         </TableBody>
       </Table>
     </div>
