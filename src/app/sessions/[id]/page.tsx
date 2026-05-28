@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState, useRef, useMemo } from "react"
+import { useEffect, useState, useRef } from "react"
 
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ChatFeed } from "./components/chat-feed"
@@ -87,7 +87,7 @@ export default function SessionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const client = useMemo(() => getJulesClient(), [])
+  const client = getJulesClient();
   const sessionId = params.id as string
   const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
 
