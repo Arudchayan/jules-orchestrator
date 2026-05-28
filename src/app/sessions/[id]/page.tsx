@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle } from "lucide-react"
+import { toast } from "sonner"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -98,6 +99,7 @@ export default function SessionDetailPage() {
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const seenActivityIdsRef = useRef<Set<string>>(new Set())
+  const pendingMessageRef = useRef<string>("")
 
   // Fetch session
   const {
@@ -203,11 +205,22 @@ export default function SessionDetailPage() {
     mutationFn: async () => {
       if (!client || !message) return
       const msg = message
+      pendingMessageRef.current = msg
       setMessage("")
       await client.sendMessage(`sessions/${sessionId}`, msg)
     },
     onSuccess: () => {
+      pendingMessageRef.current = ""
       queryClient.invalidateQueries({ queryKey: ["activities", sessionId] })
+    },
+    onError: (error: unknown) => {
+      if (pendingMessageRef.current) {
+        setMessage(pendingMessageRef.current)
+        pendingMessageRef.current = ""
+      }
+      toast.error("Failed to send message", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
     },
   })
 
@@ -220,6 +233,11 @@ export default function SessionDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["session", sessionId] })
       queryClient.invalidateQueries({ queryKey: ["activities", sessionId] })
     },
+    onError: (error: unknown) => {
+      toast.error("Failed to approve plan", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
+    },
   })
 
   const pauseMutation = useMutation({
@@ -229,6 +247,11 @@ export default function SessionDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["session", sessionId] })
+    },
+    onError: (error: unknown) => {
+      toast.error("Failed to pause session", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
     },
   })
 
@@ -240,6 +263,11 @@ export default function SessionDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["session", sessionId] })
     },
+    onError: (error: unknown) => {
+      toast.error("Failed to resume session", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
+    },
   })
 
   const deleteMutation = useMutation({
@@ -250,6 +278,11 @@ export default function SessionDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
       router.push("/sessions")
+    },
+    onError: (error: unknown) => {
+      toast.error("Failed to delete session", {
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+      })
     },
   })
 
@@ -424,10 +457,10 @@ export default function SessionDetailPage() {
                     variant="destructive"
                     onClick={() => {
                         deleteMutation.mutate()
-                        setIsDeleteModalOpen(false)
                     }}
+                    disabled={deleteMutation.isPending}
                 >
-                    Delete
+                    {deleteMutation.isPending ? "Deleting..." : "Delete"}
                 </Button>
             </DialogFooter>
         </DialogContent>
