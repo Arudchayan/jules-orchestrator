@@ -26,6 +26,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
       <div className="mx-auto flex max-w-5xl gap-3 rounded-2xl border border-border/70 bg-muted/40 p-2 shadow-token-sm backdrop-blur-sm">
         <Input
           placeholder="Ask Jules for changes or provide feedback..."
+          aria-label="Chat message"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && onSend()}
