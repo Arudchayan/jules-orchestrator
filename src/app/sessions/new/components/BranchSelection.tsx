@@ -1,6 +1,13 @@
 "use client"
 
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface BranchSelectionProps {
   selectedSourceObj: any
@@ -91,37 +98,43 @@ export function BranchSelection({
               </summary>
               <div className="p-3 pt-2">
                 <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
-                <select
-                  id={branchExistingInputId}
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
-                  className="h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {branchOptions.map((b) => (
-                    <option key={b.displayName} value={b.displayName}>
-                      {b.displayName}
-                    </option>
-                  ))}
-                </select>
+                <Select value={branch} onValueChange={setBranch}>
+                  <SelectTrigger
+                    id={branchExistingInputId}
+                    aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
+                    className="w-full"
+                  >
+                    <SelectValue placeholder="Select a branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branchOptions.map((b) => (
+                      <SelectItem key={b.displayName} value={b.displayName}>
+                        {b.displayName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </details>
           ) : (
             <>
               <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
-              <select
-                id={branchExistingInputId}
-                value={branch}
-                onChange={(e) => setBranch(e.target.value)}
-                aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
-                className="h-10 w-full rounded-md border bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                {branchOptions.map((b) => (
-                  <option key={b.displayName} value={b.displayName}>
-                    {b.displayName}
-                  </option>
-                ))}
-              </select>
+              <Select value={branch} onValueChange={setBranch}>
+                <SelectTrigger
+                  id={branchExistingInputId}
+                  aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
+                  className="w-full"
+                >
+                  <SelectValue placeholder="Select a branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branchOptions.map((b) => (
+                    <SelectItem key={b.displayName} value={b.displayName}>
+                      {b.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </>
           )}
           {showErrors && validationErrors.branch && (
