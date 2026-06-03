@@ -24,11 +24,7 @@ function getConfigEncryptionKey(): Buffer {
   const secret = env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
 
   if (!secret) {
-    if (env.NODE_ENV === "production") {
-      throw new Error("Missing integration config encryption secret");
-    }
-
-    return createHash("sha256").update("jules-orchestrator-dev-config-key").digest();
+    throw new Error("Missing integration config encryption secret");
   }
 
   return createHash("sha256").update(secret).digest();
