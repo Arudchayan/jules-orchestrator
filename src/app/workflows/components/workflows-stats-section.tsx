@@ -24,7 +24,7 @@ export function WorkflowsStatsSection({
             <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{totalCount}</p>
           </div>
           <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
-            <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Configured</p>
+            <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">With steps</p>
             <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">{configuredCount}</p>
           </div>
           <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm sm:col-span-1 col-span-2">
