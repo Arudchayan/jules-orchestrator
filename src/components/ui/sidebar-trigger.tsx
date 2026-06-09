@@ -33,10 +33,10 @@ const SidebarTrigger = React.forwardRef<
             onClick?.(event)
             toggleSidebar()
           }}
+          aria-label="Toggle Sidebar"
           {...props}
         >
           <PanelLeft />
-          <span className="sr-only">Toggle Sidebar</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent className="flex items-center gap-1">

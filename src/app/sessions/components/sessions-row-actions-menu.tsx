@@ -27,9 +27,8 @@ export function SessionsRowActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className={triggerClassName}>
+        <Button variant="ghost" size="icon" className={triggerClassName} aria-label="Actions">
           <MoreHorizontal className="h-4 w-4" />
-          <span className="sr-only">Actions</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
