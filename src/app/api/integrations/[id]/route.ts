@@ -6,25 +6,26 @@ import { auth } from "@/auth";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 import { updateIntegrationSchema, validateBody } from "@/lib/validations";
 import { withErrorHandler } from "@/lib/api-error-handler";
+import {
+  canReadIntegration,
+  integrationErrorResponse,
+  integrationWriteAccessWhere,
+  resolveUserWithTeams,
+} from "@/lib/integrations/api-helpers";
 import { logger } from "@/lib/logger";
-
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-function errorResponse(message: string, status: number, headers?: HeadersInit) {
-  return NextResponse.json({ error: message }, { status, headers });
-}
-
 function checkUserWriteRateLimit(
   session: Awaited<ReturnType<typeof auth>>,
   operation: string,
-): ReturnType<typeof errorResponse> | null {
+): ReturnType<typeof integrationErrorResponse> | null {
   const userId = session?.user?.id || session?.user?.email;
   if (!userId) return null;
   const limit = checkRateLimit(`integrations:${operation}:user:${userId}`, RATE_LIMITS.write);
-  if (!limit.success) return errorResponse("Too many requests", 429, rateLimitHeaders(limit));
+  if (!limit.success) return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(limit));
   return null;
 }
 
@@ -44,10 +45,16 @@ function buildUpdateData(
   return update;
 }
 
-async function resolveOwnershipError(id: string): Promise<ReturnType<typeof errorResponse>> {
+function isToggleOnlyUpdate(
+  data: { name?: string; config?: Record<string, unknown>; isActive?: boolean },
+): data is { isActive: boolean } {
+  return data.isActive !== undefined && data.name === undefined && data.config === undefined;
+}
+
+async function resolveOwnershipError(id: string): Promise<ReturnType<typeof integrationErrorResponse>> {
   const existing = await prisma.integration.findUnique({ where: { id } });
-  if (!existing) return errorResponse("Integration not found", 404);
-  return errorResponse("Forbidden", 403);
+  if (!existing) return integrationErrorResponse("Integration not found", 404);
+  return integrationErrorResponse("Forbidden", 403);
 }
 
 // GET /api/integrations/[id] - Get integration details
@@ -55,23 +62,34 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!session || !session.user?.email) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     const { id } = await params;
 
     const [user, integration] = await Promise.all([
-      prisma.user.findUnique({
-        where: { email: session.user.email },
-        include: { teamMemberships: true },
-      }),
+      resolveUserWithTeams(session.user.email),
       prisma.integration.findUnique({
         where: { id },
-        include: {
+        select: {
+          id: true,
+          type: true,
+          name: true,
+          config: true,
+          isActive: true,
+          lastSyncAt: true,
+          createdAt: true,
+          updatedAt: true,
+          userId: true,
+          teamId: true,
           events: {
             take: 50,
-            orderBy: {
-              createdAt: "desc",
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              eventType: true,
+              status: true,
+              createdAt: true,
             },
           },
         },
@@ -79,34 +97,15 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
     ]);
 
     if (!user) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     if (!integration) {
-      return errorResponse("Integration not found", 404);
+      return integrationErrorResponse("Integration not found", 404);
     }
 
-    // Authorization check
-    let isAuthorized = false;
-
-    // 1. Owner
-    if (integration.userId === user.id) {
-      isAuthorized = true;
-    }
-    // 2. Team Member (if teamId is present)
-    else if (
-      integration.teamId &&
-      user.teamMemberships.some((membership: { teamId: string }) => membership.teamId === integration.teamId)
-    ) {
-      isAuthorized = true;
-    }
-    // 3. Global row (userId and teamId null): readable by any authenticated user; avoid unless intentional.
-    else if (!integration.userId && !integration.teamId) {
-      isAuthorized = true;
-    }
-
-    if (!isAuthorized) {
-      return errorResponse("Forbidden", 403);
+    if (!canReadIntegration(integration, user)) {
+      return integrationErrorResponse("Forbidden", 403);
     }
 
     return NextResponse.json({
@@ -114,7 +113,7 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     logger.error({ err: error }, "Failed to fetch integration:");
-    return errorResponse("Failed to fetch integration", 500);
+    return integrationErrorResponse("Failed to fetch integration", 500);
   }
 }
 
@@ -123,7 +122,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(request);
   const baseRateLimit = checkRateLimit(`integrations:patch:${ip}`, RATE_LIMITS.write);
   if (!baseRateLimit.success) {
-    return errorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
+    return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
   }
 
   const activeRateLimit = baseRateLimit;
@@ -131,52 +130,50 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!hasSessionEmail(session)) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     const userLimitError = checkUserWriteRateLimit(session, "patch");
     if (userLimitError) return userLimitError;
 
     const [user, { id }, body] = await Promise.all([
-      prisma.user.findUnique({
-        where: { email: session.user.email },
-        include: { teamMemberships: true },
-      }),
+      resolveUserWithTeams(session.user.email),
       params,
       request.json(),
     ]);
 
     if (!user) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     const validation = validateBody(updateIntegrationSchema, body);
     if (!validation.success) {
-      return errorResponse(validation.error, 400, rateLimitHeaders(activeRateLimit));
+      return integrationErrorResponse(validation.error, 400, rateLimitHeaders(activeRateLimit));
     }
 
     const updateData = buildUpdateData(validation.data);
+    const accessWhere = integrationWriteAccessWhere(user);
 
     const updateResult = await prisma.integration.updateMany({
       where: {
         id,
-        OR: [
-          { userId: user.id },
-          {
-            teamId: {
-              in: user.teamMemberships.map((m: { teamId: string }) => m.teamId),
-            },
-          },
-        ],
+        ...accessWhere,
       },
       data: updateData,
     });
 
     if (updateResult.count === 0) return resolveOwnershipError(id);
 
+    if (isToggleOnlyUpdate(validation.data)) {
+      return NextResponse.json(
+        { integration: { id, isActive: validation.data.isActive } },
+        { headers: { ...rateLimitHeaders(activeRateLimit), "Cache-Control": "private, no-store" } },
+      );
+    }
+
     const integration = await prisma.integration.findUnique({ where: { id } });
     if (!integration) {
-      return errorResponse("Integration not found", 404);
+      return integrationErrorResponse("Integration not found", 404);
     }
 
     return NextResponse.json(
@@ -185,7 +182,7 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     );
   } catch (error) {
     logger.error({ err: error }, "Failed to update integration:");
-    return errorResponse("Failed to update integration", 500, rateLimitHeaders(activeRateLimit));
+    return integrationErrorResponse("Failed to update integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
 
@@ -194,7 +191,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(_request);
   const baseRateLimit = checkRateLimit(`integrations:delete:${ip}`, RATE_LIMITS.write);
   if (!baseRateLimit.success) {
-    return errorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
+    return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
   }
 
   const activeRateLimit = baseRateLimit;
@@ -202,35 +199,25 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
   try {
     const session = await auth();
     if (!hasSessionEmail(session)) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     const userLimitError = checkUserWriteRateLimit(session, "delete");
     if (userLimitError) return userLimitError;
 
     const [user, { id }] = await Promise.all([
-      prisma.user.findUnique({
-        where: { email: session.user.email },
-        include: { teamMemberships: true },
-      }),
+      resolveUserWithTeams(session.user.email),
       params,
     ]);
 
     if (!user) {
-      return errorResponse("Unauthorized", 401);
+      return integrationErrorResponse("Unauthorized", 401);
     }
 
     const deleteResult = await prisma.integration.deleteMany({
       where: {
         id,
-        OR: [
-          { userId: user.id },
-          {
-            teamId: {
-              in: user.teamMemberships.map((m: { teamId: string }) => m.teamId),
-            },
-          },
-        ],
+        ...integrationWriteAccessWhere(user),
       },
     });
 
@@ -239,7 +226,7 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: true }, { headers: rateLimitHeaders(activeRateLimit) });
   } catch (error) {
     logger.error({ err: error }, "Failed to delete integration:");
-    return errorResponse("Failed to delete integration", 500, rateLimitHeaders(activeRateLimit));
+    return integrationErrorResponse("Failed to delete integration", 500, rateLimitHeaders(activeRateLimit));
   }
 }
 

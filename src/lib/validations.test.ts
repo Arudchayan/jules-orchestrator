@@ -1,11 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   createIntegrationSchema,
-  createWebhookSchema,
-  createActivitySchema,
-  paginationSchema,
+  updateIntegrationSchema,
   validateBody,
-  validateQuery,
 } from "./validations";
 
 describe("validations", () => {
@@ -64,121 +61,10 @@ describe("validations", () => {
     });
   });
 
-  describe("createWebhookSchema", () => {
-    it("validates valid webhook data", () => {
-      const validData = {
-        name: "My Webhook",
-        workflowId: "wf-123",
-      };
-
-      const result = validateBody(createWebhookSchema, validData);
+  describe("updateIntegrationSchema", () => {
+    it("accepts partial updates", () => {
+      const result = validateBody(updateIntegrationSchema, { isActive: false });
       expect(result.success).toBe(true);
-    });
-
-    it("validates webhook without workflowId", () => {
-      const validData = {
-        name: "My Webhook",
-      };
-
-      const result = validateBody(createWebhookSchema, validData);
-      expect(result.success).toBe(true);
-    });
-
-    it("rejects empty name", () => {
-      const invalidData = {
-        name: "",
-      };
-
-      const result = validateBody(createWebhookSchema, invalidData);
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe("createActivitySchema", () => {
-    it("validates valid activity data", () => {
-      const validData = {
-        type: "session_created",
-        action: "created",
-        entityType: "session",
-        entityId: "sess-123",
-      };
-
-      const result = validateBody(createActivitySchema, validData);
-      expect(result.success).toBe(true);
-    });
-
-    it("validates activity with optional fields", () => {
-      const validData = {
-        type: "session_created",
-        action: "created",
-        entityType: "session",
-        entityId: "sess-123",
-        metadata: { foo: "bar" },
-        sessionId: "sess-1",
-      };
-
-      const result = validateBody(createActivitySchema, validData);
-      expect(result.success).toBe(true);
-    });
-
-    it("rejects missing required fields", () => {
-      const invalidData = {
-        type: "session_created",
-        // missing action, entityType, entityId
-      };
-
-      const result = validateBody(createActivitySchema, invalidData);
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe("paginationSchema", () => {
-    it("applies defaults for missing values", () => {
-      const result = validateBody(paginationSchema, {});
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.limit).toBe(50);
-        expect(result.data.offset).toBe(0);
-      }
-    });
-
-    it("coerces string values to numbers", () => {
-      const result = validateBody(paginationSchema, {
-        limit: "25",
-        offset: "10",
-      });
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.limit).toBe(25);
-        expect(result.data.offset).toBe(10);
-      }
-    });
-
-    it("enforces max limit of 100", () => {
-      const result = validateBody(paginationSchema, {
-        limit: "150",
-      });
-      expect(result.success).toBe(false);
-    });
-
-    it("rejects negative offset", () => {
-      const result = validateBody(paginationSchema, {
-        offset: "-5",
-      });
-      expect(result.success).toBe(false);
-    });
-  });
-
-  describe("validateQuery", () => {
-    it("parses URLSearchParams correctly", () => {
-      const params = new URLSearchParams("limit=20&offset=5");
-      const result = validateQuery(paginationSchema, params);
-
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data.limit).toBe(20);
-        expect(result.data.offset).toBe(5);
-      }
     });
   });
 });

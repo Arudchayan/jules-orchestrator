@@ -3,7 +3,7 @@
 import React from "react";
 import { AlertTriangle, RefreshCw, Copy, Check } from "lucide-react";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "./ui";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 
 interface ErrorBoundaryState {
   hasError: boolean;

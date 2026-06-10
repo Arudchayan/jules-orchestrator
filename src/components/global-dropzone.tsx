@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { FileJson, UploadCloud } from "lucide-react"
 
-import { logger } from "@/lib/logger"
+import { logger } from "@/lib/client-logger"
 import { autoDetectAndImport } from "@/lib/data-management"
 
 export function GlobalDropzone() {
