@@ -1,8 +1,9 @@
 "use client"
 
 import { useState } from "react"
+import type { Source } from "@/lib/jules-api"
 
-export function useSessionBranches(selectedSourceObj: any, sourceDetails: any) {
+export function useSessionBranches(selectedSourceObj: Source | undefined, sourceDetails: Source | null | undefined) {
   const [branch, setBranch] = useState("main")
   const [branchMode, setBranchMode] = useState<"existing" | "new">("existing")
   const [newBranchName, setNewBranchName] = useState("")
@@ -15,7 +16,7 @@ export function useSessionBranches(selectedSourceObj: any, sourceDetails: any) {
   const branchCount = branchOptions.length
   const showBranchDisclosure = branchCount > 8
   const defaultBranchName = defaultBranch ?? ""
-  const existingBranchNames = branchOptions.map((item: any) => item.displayName)
+  const existingBranchNames = branchOptions.map((item: { displayName: string }) => item.displayName)
 
   const trimmedNewBranch = newBranchName.trim()
 

@@ -18,7 +18,10 @@ export function useSessionSources(sourceFilter: string) {
     initialPageParam: undefined as string | undefined,
   })
 
-  const sources = sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? []
+  const sources = useMemo(
+    () => sourcesQuery.data?.pages.flatMap((page) => page.sources || []) ?? [],
+    [sourcesQuery.data]
+  )
   const sourcesLoading = sourcesQuery.isLoading
   const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
 
