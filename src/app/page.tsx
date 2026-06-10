@@ -17,7 +17,6 @@ import { toast } from "sonner"
 
 import { SessionStatus } from "@/components/session-status"
 import { PageHeader } from "@/components/page-header"
-import { AssistantPanel } from "@/components/assistant-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -42,6 +41,11 @@ const SessionsOverTimeChart = dynamic(
 
 const SessionStatusChart = dynamic(
   () => import("@/components/dashboard-charts-client").then((mod) => mod.SessionStatusChart),
+  { ssr: false }
+)
+
+const AssistantPanel = dynamic(
+  () => import("@/components/assistant-panel").then((mod) => mod.AssistantPanel),
   { ssr: false }
 )
 

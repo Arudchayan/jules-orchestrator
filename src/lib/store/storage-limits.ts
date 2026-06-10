@@ -1,5 +1,5 @@
 // Storage size limits to prevent localStorage quota issues
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 export const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
 export const MAX_WORKFLOWS = 100;
 export const MAX_TEMPLATES = 50;

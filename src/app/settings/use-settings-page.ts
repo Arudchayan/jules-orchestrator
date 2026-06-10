@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, type KeyboardEvent, type ChangeEvent } fro
 import { toast } from "sonner"
 import { createBrowserClient } from "@supabase/ssr"
 import { env } from "@/env"
-import { logger } from "@/lib/logger"
+import { logger } from "@/lib/client-logger"
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
 import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"

@@ -1,3 +1,5 @@
+import { JULES_ACTIVE_SESSION_STATES } from "@/lib/constants";
+
 export interface SessionSummary {
   id: string;
   state: string;
@@ -45,13 +47,6 @@ function toISODateString(date: Date): string {
   const day = date.getUTCDate();
   return `${year}-${month < 10 ? '0' + month : month}-${day < 10 ? '0' + day : day}`;
 }
-
-const ACTIVE_STATES = new Set([
-  "QUEUED",
-  "PLANNING",
-  "IN_PROGRESS",
-  "AWAITING_PLAN_APPROVAL",
-]);
 
 /**
  * Calculates session metrics from a list of sessions.
@@ -121,7 +116,7 @@ export function calculateSessionMetrics(
       completedSessions++;
     } else if (session.state === "FAILED") {
       failedSessions++;
-    } else if (ACTIVE_STATES.has(session.state)) {
+    } else if (JULES_ACTIVE_SESSION_STATES.has(session.state)) {
       activeSessions++;
     }
 

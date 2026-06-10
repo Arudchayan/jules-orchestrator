@@ -2,12 +2,12 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, Bot, Plus, Search, Send } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useToast } from "@/components/toast"
 import { PageHeader } from "@/components/page-header"
-import { AssistantPanel } from "@/components/assistant-panel"
 import { OnboardingTour } from "@/components/onboarding-tour"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -37,6 +37,11 @@ import type { SearchableSession } from "./components/sessions-page-types"
 import { SessionsOverviewToolbar } from "./components/sessions-overview-toolbar"
 import { SessionsTableToolbar } from "./components/sessions-table-toolbar"
 import { ACTIVE_STATES, sessionsTourSteps } from "./sessions-constants"
+
+const AssistantPanel = dynamic(
+  () => import("@/components/assistant-panel").then((mod) => mod.AssistantPanel),
+  { ssr: false }
+)
 
 export default function SessionsPage() {
   const hasConfiguredApiKey = useJulesApiKeyConfigured()

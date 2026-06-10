@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
 import { Check, Copy } from '@/components/icons';
 import { CodeHighlighter } from '@/components/code-highlighter';
-import { logger } from '@/lib/logger';
+import { logger } from "@/lib/client-logger";
 
 interface MarkdownRendererProps {
     children: string;

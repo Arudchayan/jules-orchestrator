@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 
 // Type for the SpeechRecognition API
 interface SpeechRecognitionEvent {

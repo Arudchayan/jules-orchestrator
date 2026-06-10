@@ -1,6 +1,7 @@
 "use client";
 
 import { User, Bot, Cog, ChevronDown, ChevronUp, Code, Terminal, Image as ImageIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState, memo, type ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,8 +10,15 @@ import { cn } from "@/lib/utils";
 import { DiffViewer } from "./diff-viewer";
 import { useAppStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
-import { MarkdownRenderer } from "@/components/markdown-renderer";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
+
+const MarkdownRenderer = dynamic(
+  () => import("@/components/markdown-renderer").then((mod) => mod.MarkdownRenderer),
+  {
+    ssr: false,
+    loading: () => <span className="text-muted-foreground animate-pulse">…</span>,
+  },
+);
 
 // Optimization: Shared formatters to prevent parsing locale on render
 const timeFormatter = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
