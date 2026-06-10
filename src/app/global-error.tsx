@@ -107,7 +107,7 @@ export default function GlobalError({
                   padding: "0.5rem 1.25rem",
                   borderRadius: "8px",
                   border: "none",
-                  background: "#3b82f6",
+                  background: "#2563eb",
                   color: "#fff",
                   fontSize: "0.875rem",
                   fontWeight: 500,

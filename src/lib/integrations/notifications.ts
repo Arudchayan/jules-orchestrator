@@ -164,15 +164,21 @@ class NotificationService {
 
     if (notificationRecord) {
       try {
+        let allSuccess = true;
+        const errorMessages: string[] = [];
+        for (const r of results) {
+          if (!r.success) {
+            allSuccess = false;
+            errorMessages.push(`${r.channel}: ${r.error} (retries: ${r.retries})`);
+          }
+        }
+
         await prisma.notification.update({
           where: { id: notificationRecord.id },
           data: {
-            status: results.every((r) => r.success) ? "sent" : "failed",
+            status: allSuccess ? "sent" : "failed",
             sentAt: new Date(),
-            error: results
-              .filter((r) => !r.success)
-              .map((r) => `${r.channel}: ${r.error} (retries: ${r.retries})`)
-              .join("; ") || null,
+            error: errorMessages.length > 0 ? errorMessages.join("; ") : null,
           },
         });
       } catch (error) {

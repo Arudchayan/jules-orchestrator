@@ -24,9 +24,18 @@ vi.mock("@/lib/jules-api", () => ({
     getSourceId: vi.fn(),
 }));
 
-vi.mock("@/lib/store", () => ({
-    useAppStore: () => ({ templates: [] }),
-}));
+vi.mock("@/lib/store", () => {
+    const state = {
+        templates: [],
+        rateLimitRemaining: null as number | null,
+        rateLimitReset: null as number | null,
+        setRateLimit: vi.fn(),
+    };
+    return {
+        useAppStore: <T,>(selector?: (s: typeof state) => T) =>
+            selector ? selector(state) : state,
+    };
+});
 
 describe("NewSessionPage character counters", () => {
     beforeEach(() => {

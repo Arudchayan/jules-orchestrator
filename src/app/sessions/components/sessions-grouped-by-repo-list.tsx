@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import * as React from "react"
 
 import { SessionStatus } from "@/components/session-status"
 import { Button } from "@/components/ui/button"
@@ -24,7 +25,7 @@ type SessionsGroupedByRepoListProps = {
   onRequestDelete: (sessionId: string) => void
 }
 
-export function SessionsGroupedByRepoList({
+export const SessionsGroupedByRepoList = React.memo(function SessionsGroupedByRepoList({
   groupedSessions,
   onFilterByRepoLabel,
   onRequestDelete,
@@ -111,4 +112,4 @@ export function SessionsGroupedByRepoList({
       ))}
     </div>
   )
-}
+})

@@ -99,11 +99,10 @@ export function ConnectIntegrationDialog({
                 <div className="flex gap-2">
                   <Input
                     id={`config-${field.key}`}
-                    aria-describedby={`config-${field.key}-help`}
+                    aria-describedby={`config-${field.key}-help config-desc-${field.key}`}
                     type={revealedFields[field.key] ? "text" : "password"}
                     placeholder={field.label}
                     value={(formData[field.key] as string) || ""}
-
                     onChange={(e) =>
                       onFormDataChange((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
@@ -189,7 +188,7 @@ export function ConnectIntegrationDialog({
                 <strong>Webhook URL:</strong>
               </p>
               <code className="text-xs text-primary">
-                {"${typeof window !== \"undefined\" ? window.location.origin : \"\"}/api/integrations/webhook"}
+                {`${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/webhook`}
               </code>
             </div>
           )}

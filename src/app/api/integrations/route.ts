@@ -5,12 +5,61 @@ import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { encryptConfig, sanitizeConfig, getCachedConfig } from "@/lib/security";
+
+const integrationListSelect = {
+  id: true,
+  type: true,
+  name: true,
+  config: true,
+  isActive: true,
+  lastSyncAt: true,
+  createdAt: true,
+  updatedAt: true,
+  userId: true,
+  teamId: true,
+  _count: {
+    select: {
+      events: true,
+    },
+  },
+} as const;
+
+type IntegrationListRow = {
+  id: string;
+  type: string;
+  name: string;
+  config: string;
+  isActive: boolean;
+  lastSyncAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  userId: string | null;
+  teamId: string | null;
+  _count: { events: number };
+};
+
+/** List cards only need non-secret config metadata; skip full sanitize traversal. */
+function extractIntegrationListConfig(config: unknown): Record<string, unknown> {
+  if (typeof config !== "object" || config === null || Array.isArray(config)) {
+    return {};
+  }
+
+  const obj = config as Record<string, unknown>;
+  const safe: Record<string, unknown> = {};
+
+  if (Array.isArray(obj.secretScopes)) {
+    safe.secretScopes = obj.secretScopes;
+  }
+  if (typeof obj.rotationReminderDays === "number") {
+    safe.rotationReminderDays = obj.rotationReminderDays;
+  }
+
+  return safe;
+}
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import { env } from "@/env";
 
-
-type IntegrationSummary = Awaited<ReturnType<typeof prisma.integration.findMany>>[number];
 
 function errorResponse(message: string, status: number, headers?: HeadersInit) {
   return NextResponse.json({ error: message }, { status, headers });
@@ -83,18 +132,6 @@ async function resolveRequestUser(
   return { user: user as { id: string; email: string; teamMemberships: { teamId: string }[] } };
 }
 
-function sanitizeIntegrationConfigs(
-  integrations: IntegrationSummary[],
-): IntegrationSummary[] {
-  return integrations.map((integration) => {
-    let parsedConfig: unknown = integration.config;
-    if (typeof integration.config === "string") {
-      parsedConfig = getCachedConfig(integration);
-    }
-    return { ...integration, config: sanitizeConfig(parsedConfig) } as IntegrationSummary;
-  });
-}
-
 // GET /api/integrations - List all integrations
 async function GET_HANDLER(request: NextRequest) {
   const rateLimitResult = checkIpRateLimit(request);
@@ -122,13 +159,23 @@ async function GET_HANDLER(request: NextRequest) {
           { teamId: { in: teamIds } },
         ],
       },
-      include: {
-        _count: { select: { events: true } },
+      select: integrationListSelect,
+      orderBy: {
+        createdAt: "desc",
       },
-      orderBy: { createdAt: "desc" },
-    })) as IntegrationSummary[];
+    })) as IntegrationListRow[];
 
-    const sanitized = sanitizeIntegrationConfigs(integrations);
+    const sanitized = integrations.map((integration) => {
+      const parsedConfig =
+        typeof integration.config === "string"
+          ? getCachedConfig(integration)
+          : integration.config;
+
+      return {
+        ...integration,
+        config: extractIntegrationListConfig(parsedConfig),
+      };
+    });
 
     return NextResponse.json(
       { integrations: sanitized },

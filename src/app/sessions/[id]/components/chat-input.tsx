@@ -1,7 +1,9 @@
 "use client"
 
 import { Send, Mic, MicOff } from "lucide-react"
-import { Button, Input, Spinner } from "@/components/ui"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition"
 
 interface ChatInputProps {
@@ -24,6 +26,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
       <div className="mx-auto flex max-w-5xl gap-3 rounded-2xl border border-border/70 bg-muted/40 p-2 shadow-token-sm backdrop-blur-sm">
         <Input
           placeholder="Ask Jules for changes or provide feedback..."
+          aria-label="Chat message"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && onSend()}

@@ -79,3 +79,8 @@ import_tickets.mjs
 Chatgpt_Automation/
 reply.txt
 prompt.txt
+
+# Generated audit reports from portfolio expert cron jobs
+ACCESSIBILITY_AUDIT.md
+performance-analysis.md
+*.audit-report.md

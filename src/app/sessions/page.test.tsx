@@ -61,6 +61,20 @@ class ResizeObserver {
 }
 global.ResizeObserver = ResizeObserver;
 
+// Mock @tanstack/react-virtual to render all items in tests (jsdom has no scroll height)
+vi.mock("@tanstack/react-virtual", () => ({
+    useVirtualizer: (opts: { count: number }) => ({
+        getVirtualItems: () =>
+            Array.from({ length: opts.count }, (_, i) => ({
+                index: i,
+                key: i,
+                start: i * 73,
+                size: 73,
+            })),
+        getTotalSize: () => opts.count * 73,
+    }),
+}));
+
 const createSession = (id: string, title: string) => ({
     id,
     name: `sessions/${id}`,
