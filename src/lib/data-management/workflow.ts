@@ -4,6 +4,17 @@ import { WORKFLOW_EXPORT_VERSION, type WorkflowExportData } from "./types";
 import { validateWorkflowImport } from "./validation";
 import { downloadJson } from "./download-json";
 
+interface LayoutNode {
+  id: string;
+  data?: { step?: { id: string } };
+}
+
+interface LayoutEdge {
+  id: string;
+  source: string;
+  target: string;
+}
+
 export function exportWorkflow(workflow: Workflow): void {
     const exportPayload: WorkflowExportData = {
         version: WORKFLOW_EXPORT_VERSION,
@@ -47,7 +58,7 @@ function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
         try {
             const layout = JSON.parse(workflow.layoutJson);
             if (layout.nodes && Array.isArray(layout.nodes)) {
-                layout.nodes.forEach((node: any) => {
+                layout.nodes.forEach((node: LayoutNode) => {
                     if (node.id !== "start") {
                         node.id = stepIdMap.get(node.id) || node.id;
                         if (node.data && node.data.step && node.data.step.id) {
@@ -57,7 +68,7 @@ function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
                 });
             }
             if (layout.edges && Array.isArray(layout.edges)) {
-                layout.edges.forEach((edge: any) => {
+                layout.edges.forEach((edge: LayoutEdge) => {
                     edge.id = crypto.randomUUID();
                     if (edge.source !== "start") {
                         edge.source = stepIdMap.get(edge.source) || edge.source;

@@ -75,6 +75,11 @@ import_tickets.mjs
 .vscode/settings.json
 .idea/
 
+# ChatGPT automation loop
+Chatgpt_Automation/
+reply.txt
+prompt.txt
+
 # Generated audit reports from portfolio expert cron jobs
 ACCESSIBILITY_AUDIT.md
 performance-analysis.md

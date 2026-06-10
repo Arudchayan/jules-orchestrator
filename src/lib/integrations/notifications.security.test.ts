@@ -2,6 +2,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { notificationService } from "./notifications";
 
+interface NotificationServiceInternal {
+  initialized: boolean;
+  channels: Map<string, unknown>;
+}
+
+function asInternal(svc: typeof notificationService): NotificationServiceInternal {
+  return svc as unknown as NotificationServiceInternal;
+}
+
 // Mock Prisma — notification.create returns undefined so notificationRecord is falsy,
 // skipping the update branch entirely. No DB calls needed for these SSRF tests.
 const mockCreate = vi.fn();
@@ -34,14 +43,14 @@ describe("NotificationService SSRF Vulnerability", () => {
     vi.useRealTimers();
     vi.resetAllMocks();
     // Reset singleton service state between tests so injected channels don't bleed over
-    (notificationService as any).initialized = false;
-    (notificationService as any).channels = new Map();
+    asInternal(notificationService).initialized = false;
+    asInternal(notificationService).channels = new Map();
   });
 
   it("should prevent SSRF by blocking requests to localhost", async () => {
     // Initialize() now reads from env vars, not the DB. Inject the unsafe channel
     // directly into the service's internal Map so the SSRF check in safeFetch fires.
-    (notificationService as any).channels = new Map([
+    asInternal(notificationService).channels = new Map([
       [
         "unsafe-channel",
         {
@@ -52,7 +61,7 @@ describe("NotificationService SSRF Vulnerability", () => {
         },
       ],
     ]);
-    (notificationService as any).initialized = true;
+    asInternal(notificationService).initialized = true;
 
     const sendPromise = notificationService.send({
       type: "info",
@@ -72,7 +81,7 @@ describe("NotificationService SSRF Vulnerability", () => {
   });
 
   it("should prevent SSRF by blocking requests to private IPs (Teams)", async () => {
-    (notificationService as any).channels = new Map([
+    asInternal(notificationService).channels = new Map([
       [
         "unsafe-teams",
         {
@@ -83,7 +92,7 @@ describe("NotificationService SSRF Vulnerability", () => {
         },
       ],
     ]);
-    (notificationService as any).initialized = true;
+    asInternal(notificationService).initialized = true;
 
     const sendPromise = notificationService.send({
       type: "info",

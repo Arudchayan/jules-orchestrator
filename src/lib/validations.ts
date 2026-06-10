@@ -38,7 +38,7 @@ export const createWebhookSchema = z.object({
   workflowId: z.string().optional(),
 });
 
-const updateWebhookSchema = z.object({
+export const updateWebhookSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name too long").optional(),
   workflowId: z.string().nullable().optional(),
   isActive: z.boolean().optional(),
@@ -76,14 +76,14 @@ export const paginationSchema = z.object({
 });
 
 // Type exports
-type CreateIntegrationInput = z.infer<typeof createIntegrationSchema>;
-type UpdateIntegrationInput = z.infer<typeof updateIntegrationSchema>;
-type CreateWebhookInput = z.infer<typeof createWebhookSchema>;
-type UpdateWebhookInput = z.infer<typeof updateWebhookSchema>;
-type CreateActivityInput = z.infer<typeof createActivitySchema>;
-type CreateScheduledJobInput = z.infer<typeof createScheduledJobSchema>;
-type UpdateScheduledJobInput = z.infer<typeof updateScheduledJobSchema>;
-type PaginationInput = z.infer<typeof paginationSchema>;
+export type CreateIntegrationInput = z.infer<typeof createIntegrationSchema>;
+export type UpdateIntegrationInput = z.infer<typeof updateIntegrationSchema>;
+export type CreateWebhookInput = z.infer<typeof createWebhookSchema>;
+export type UpdateWebhookInput = z.infer<typeof updateWebhookSchema>;
+export type CreateActivityInput = z.infer<typeof createActivitySchema>;
+export type CreateScheduledJobInput = z.infer<typeof createScheduledJobSchema>;
+export type UpdateScheduledJobInput = z.infer<typeof updateScheduledJobSchema>;
+export type PaginationInput = z.infer<typeof paginationSchema>;
 
 // Validation helper
 export function validateBody<T>(schema: z.ZodSchema<T>, data: unknown): { success: true; data: T } | { success: false; error: string } {

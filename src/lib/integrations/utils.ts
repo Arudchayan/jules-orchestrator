@@ -208,7 +208,7 @@ function _parseRepoUrl(url: string): { owner: string; repo: string } | null {
 /**
  * Rate limiter for API calls
  */
-class RateLimiter {
+export class RateLimiter {
   private tokens: number;
   private lastRefill: number;
   private readonly maxTokens: number;

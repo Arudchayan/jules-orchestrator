@@ -5,13 +5,14 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { Source } from "@/lib/jules-api"
 
 interface SourceSelectionProps {
   sourceFilter: string
   setSourceFilter: (value: string) => void
   sourcesLoading: boolean
   sourcesFetching: boolean
-  sources: any[]
+  sources: Source[]
   selectedSource: string
   setSelectedSource: (value: string) => void
   setBranch: (value: string) => void
@@ -25,7 +26,7 @@ interface SourceSelectionProps {
   fetchNextPage: () => void
 }
 
-function getRepoDisplayName(source: any): string {
+function getRepoDisplayName(source: Source): string {
   if (source.githubRepo?.repo) return source.githubRepo.repo
   const parts = (source.name as string).split("/").filter(Boolean)
   return parts[parts.length - 1] ?? source.name

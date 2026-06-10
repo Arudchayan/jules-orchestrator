@@ -4,7 +4,6 @@ import {
   expect,
   vi,
   beforeEach,
-  type MockedFunction
 } from "vitest";
 import { executeWorkflow, type Workflow } from "./workflow-engine";
 import { safeFetch } from "@/lib/security";

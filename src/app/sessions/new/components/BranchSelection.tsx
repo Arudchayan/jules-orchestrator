@@ -1,6 +1,7 @@
 "use client"
 
 import { Input } from "@/components/ui/input"
+import type { Source } from "@/lib/jules-api"
 import {
   Select,
   SelectContent,
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/select"
 
 interface BranchSelectionProps {
-  selectedSourceObj: any
+  selectedSourceObj: Source | undefined
   branchMode: "existing" | "new"
   setBranchMode: (mode: "existing" | "new") => void
   defaultBranchName: string
@@ -18,7 +19,7 @@ interface BranchSelectionProps {
   showBranchDisclosure: boolean
   branch: string
   setBranch: (value: string) => void
-  branchOptions: any[]
+  branchOptions: { displayName: string }[]
   newBranchName: string
   setNewBranchName: (value: string) => void
   setShowErrors: (value: boolean) => void

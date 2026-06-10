@@ -1,13 +1,14 @@
 import { describe, bench } from 'vitest';
 
 // Mock types
-type FlowNode = { id: string; data: any };
+type FlowNodeData = { stepType: string; label: string; step?: { config?: Record<string, unknown> } };
+type FlowNode = { id: string; data: FlowNodeData };
 type Edge = { source: string; target: string; label?: string };
 type WorkflowStep = {
     id: string;
     type: string;
     name: string;
-    config: any;
+    config: Record<string, unknown>;
     nextStepId?: string;
     conditionTrueStepId?: string;
     conditionFalseStepId?: string;
@@ -32,7 +33,7 @@ for (let i = 0; i < numNodes; i++) {
 
 describe('Workflow Save Edge Finding', () => {
     bench('baseline', () => {
-        const newSteps: WorkflowStep[] = nodes
+        const _newSteps: WorkflowStep[] = nodes
             .filter(n => n.id !== 'start')
             .map((node) => {
                 const stepData = node.data.step as Partial<WorkflowStep> | undefined;
@@ -68,7 +69,7 @@ describe('Workflow Save Edge Finding', () => {
             else if (e.label === 'False') current.conditionFalseStepId = e.target;
         }
 
-        const newSteps: WorkflowStep[] = nodes
+        const _newSteps: WorkflowStep[] = nodes
             .filter(n => n.id !== 'start')
             .map((node) => {
                 const stepData = node.data.step as Partial<WorkflowStep> | undefined;

@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { notificationService } from './notifications';
 import prisma from '@/lib/db';
 import * as slackHandler from './slack/handler';
-import * as discordHandler from './discord/handler';
-import * as security from '@/lib/security';
+import * as _discordHandler from './discord/handler';
+import * as _security from '@/lib/security';
 
 vi.mock('@/lib/db', () => ({
   default: {

@@ -128,7 +128,7 @@ export default function WorkflowsPage() {
           if (e.target) e.target.value = ""
           return
         }
-      } catch (err) {
+      } catch {
         // Fallback to single import error handling
       }
 

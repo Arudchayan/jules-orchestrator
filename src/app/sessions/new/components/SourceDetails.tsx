@@ -1,12 +1,14 @@
 "use client"
 
+import type { Source } from "@/lib/jules-api"
+
 interface SourceDetailsProps {
-  selectedSourceObj: any
+  selectedSourceObj: Source | undefined
   sourceLoading: boolean
-  sourceDetails: any
+  sourceDetails: Source | null | undefined
   selectedSourceId: string
   defaultBranchName: string
-  branchOptions: any[]
+  branchOptions: { displayName: string }[]
 }
 
 export function SourceDetails({

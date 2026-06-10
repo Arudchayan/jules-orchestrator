@@ -111,7 +111,7 @@ class NotificationService {
       notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams" | "webhook")
     );
 
-    let notificationRecord: any;
+    let notificationRecord: Awaited<ReturnType<typeof prisma.notification.create>> | undefined;
     try {
       notificationRecord = await prisma.notification.create({
         data: {

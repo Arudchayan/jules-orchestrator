@@ -55,7 +55,7 @@ type EventType =
   | "pr.merged"
   | "pr.review_requested";
 
-interface IntegrationConfig {
+export interface IntegrationConfig {
   type: IntegrationType;
   name: string;
   enabled: boolean;
@@ -78,7 +78,7 @@ export interface IntegrationEvent {
   };
 }
 
-interface WebhookPayload {
+export interface WebhookPayload {
   event: EventType;
   data: Record<string, unknown>;
   timestamp: string;
@@ -138,14 +138,14 @@ export interface IntegrationHandler {
 }
 
 // Workflow trigger types
-interface WorkflowTrigger {
+export interface WorkflowTrigger {
   id: string;
   type: "webhook" | "schedule" | "integration" | "manual";
   config: Record<string, unknown>;
 }
 
 // Analytics types
-interface SessionMetrics {
+export interface SessionMetrics {
   totalDuration: number;
   tokensUsed: number;
   estimatedCost: number;
@@ -154,7 +154,7 @@ interface SessionMetrics {
   success: boolean;
 }
 
-interface DailyMetrics {
+export interface DailyMetrics {
   date: string;
   sessionsCreated: number;
   sessionsCompleted: number;

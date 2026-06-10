@@ -3,7 +3,7 @@
 import { Bot, Mail, Lock, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,14 +24,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [notice, setNotice] = useState<string | null>(
-    searchParams.get("verified") === "1"
+    searchParams.get("error") === "verification_failed"
+      ? "Email verification failed. Please try again or request a new link."
+      : searchParams.get("verified") === "1"
       ? "Email verified. You can sign in now."
       : searchParams.get("password_updated") === "1"
       ? "Password updated successfully. Sign in with your new password."
       : null
   )
   const [noticeType, setNoticeType] = useState<"success" | "error" | "info">(
-    searchParams.get("verified") === "1" || searchParams.get("password_updated") === "1"
+    searchParams.get("error") === "verification_failed"
+      ? "error"
+      : searchParams.get("verified") === "1" || searchParams.get("password_updated") === "1"
       ? "success"
       : "info"
   )
@@ -41,13 +45,6 @@ export default function LoginPage() {
 
   const loading = signInLoading || signUpLoading
   const error = signInError || signUpError
-
-  useEffect(() => {
-    if (searchParams.get("error") === "verification_failed") {
-      setNoticeType("error")
-      setNotice("Email verification failed. Please try again or request a new link.")
-    }
-  }, [searchParams])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
