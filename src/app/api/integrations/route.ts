@@ -5,6 +5,14 @@ import { auth } from "@/auth";
 import { createIntegrationSchema, validateBody } from "@/lib/validations";
 import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders, combineRateLimits } from "@/lib/rate-limit";
 import { encryptConfig, sanitizeConfig, getCachedConfig } from "@/lib/security";
+import { withErrorHandler } from "@/lib/api-error-handler";
+import {
+  integrationErrorResponse,
+  integrationListAccessWhere,
+  resolveUserWithTeams,
+} from "@/lib/integrations/api-helpers";
+import { logger } from "@/lib/logger";
+import { env } from "@/env";
 
 const integrationListSelect = {
   id: true,
@@ -56,14 +64,6 @@ function extractIntegrationListConfig(config: unknown): Record<string, unknown> 
 
   return safe;
 }
-import { withErrorHandler } from "@/lib/api-error-handler";
-import {
-  integrationErrorResponse,
-  integrationListAccessWhere,
-  resolveUserWithTeams,
-} from "@/lib/integrations/api-helpers";
-import { logger } from "@/lib/logger";
-import { env } from "@/env";
 
 /**
  * Apply IP-based rate limiting. Returns the rate limit result or an error response.
