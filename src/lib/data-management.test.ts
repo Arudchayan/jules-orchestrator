@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { exportData, importData, validateImportData, duplicateWorkflow } from "./data-management";
-import { useAppStore } from "./store";
+import { useAppStore, type Workflow } from "./store";
 
 vi.mock("./store", () => ({
   useAppStore: {
@@ -123,7 +123,7 @@ describe("Data Management", () => {
         addWorkflow,
       } as unknown as ReturnType<typeof useAppStore.getState>);
 
-      const workflow: any = {
+      const workflow: Workflow = {
         id: "w1",
         name: "Test Workflow",
         steps: [
