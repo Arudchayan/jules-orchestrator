@@ -1,6 +1,5 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -10,8 +9,7 @@ import { GlobalDropzone } from "@/components/global-dropzone"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { BreadcrumbDetailProvider } from "@/components/breadcrumb-detail-context"
 import { KeyboardShortcuts } from "@/components/keyboard-shortcuts"
-
-const CommandMenu = dynamic(() => import("@/components/command-menu").then((mod) => mod.CommandMenu), { ssr: false })
+import { DeferredCommandMenu } from "@/components/deferred-command-menu"
 
 const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/update-password"]
 
@@ -25,7 +23,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <CommandMenu />
+      <DeferredCommandMenu />
       <KeyboardShortcuts />
       <GlobalDropzone />
       <SidebarProvider>

@@ -34,8 +34,12 @@ import {
 } from "@/lib/feature-flags"
 import { isTypingInInput } from "@/lib/utils"
 
-export function CommandMenu() {
-  const [open, setOpen] = React.useState(false)
+type CommandMenuProps = {
+  initialOpen?: boolean
+}
+
+export function CommandMenu({ initialOpen = false }: CommandMenuProps) {
+  const [open, setOpen] = React.useState(initialOpen)
   const [modKey, setModKey] = React.useState("Ctrl")
   const router = useRouter()
   const setTheme = useAppStore((s) => s.setTheme)

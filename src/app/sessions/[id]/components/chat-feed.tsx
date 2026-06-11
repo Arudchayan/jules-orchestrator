@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { type Activity } from "@/lib/jules-api";
 import { ActivityItem } from "./activity-item";
@@ -18,7 +18,7 @@ interface ChatFeedProps {
     onActivityClick: (id: string) => void;
 }
 
-export function ChatFeed({
+export const ChatFeed = memo(function ChatFeed({
     activities,
     isLoadingMore,
     hasMore,
@@ -31,13 +31,6 @@ export function ChatFeed({
     const observerTarget = useRef<HTMLDivElement>(null);
     const scrollBottomRef = useRef<HTMLDivElement>(null);
     const lastActivityId = useRef<string | null>(null);
-
-    // Sort activities by time (oldest first for display)
-    const sortedActivities = useMemo(() => {
-        return [...activities].sort((a, b) =>
-            a.createTime > b.createTime ? 1 : a.createTime < b.createTime ? -1 : 0
-        );
-    }, [activities]);
 
     // Intersection observer for loading more older history
     useEffect(() => {
@@ -59,12 +52,12 @@ export function ChatFeed({
 
     // Auto-scroll to bottom only when new activities are added to the end
     useEffect(() => {
-        const latest = sortedActivities[sortedActivities.length - 1];
+        const latest = activities[activities.length - 1];
         if (latest && latest.id !== lastActivityId.current) {
             lastActivityId.current = latest.id;
             scrollBottomRef.current?.scrollIntoView({ behavior: "smooth" });
         }
-    }, [sortedActivities]);
+    }, [activities]);
 
     return (
         <div className="flex-1 flex flex-col min-h-0 relative">
@@ -78,7 +71,7 @@ export function ChatFeed({
                         </div>
                     ) : hasMore ? (
                         <div className="h-1 w-full" />
-                    ) : sortedActivities.length > 0 ? (
+                    ) : activities.length > 0 ? (
                         <span className="w-full border-t border-border pt-4 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
                             Session Commenced
                         </span>
@@ -87,7 +80,7 @@ export function ChatFeed({
 
                 {/* Activity List */}
                 <div className="flex flex-col">
-                    {sortedActivities.map((activity) => (
+                    {activities.map((activity) => (
                         <div
                             key={activity.id}
                             style={{ contentVisibility: "auto", containIntrinsicSize: "0 200px" } as CSSProperties}
@@ -104,7 +97,7 @@ export function ChatFeed({
                 </div>
 
                 {/* Empty State */}
-                {sortedActivities.length === 0 && !isLoadingMore && (
+                {activities.length === 0 && !isLoadingMore && (
                     <div className="flex flex-col items-center justify-center py-32 text-center">
                         <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
                             <MessageSquare className="h-8 w-8 text-muted-foreground" />
@@ -120,4 +113,4 @@ export function ChatFeed({
             </div>
         </div>
     );
-}
+});

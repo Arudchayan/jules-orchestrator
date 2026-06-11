@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Copy, Check } from "lucide-react";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+
+const INITIAL_LINE_LIMIT = 500;
 
 interface DiffViewerProps {
     diff: string;
@@ -12,11 +14,15 @@ interface DiffViewerProps {
 
 export function DiffViewer({ diff, className }: DiffViewerProps) {
     const [copied, setCopied] = useState(false);
+    const [showAllLines, setShowAllLines] = useState(false);
 
     const lines = useMemo(() => {
         if (!diff) return [];
         return diff.split('\n');
     }, [diff]);
+
+    const visibleLines = showAllLines ? lines : lines.slice(0, INITIAL_LINE_LIMIT);
+    const hiddenLineCount = lines.length - visibleLines.length;
 
     const handleCopy = () => {
         navigator.clipboard.writeText(diff);
@@ -42,7 +48,7 @@ export function DiffViewer({ diff, className }: DiffViewerProps) {
             <div className="overflow-x-auto max-h-[500px] custom-scrollbar">
                 <table className="w-full text-left border-collapse">
                     <tbody>
-                        {lines.map((line, idx) => {
+                        {visibleLines.map((line, idx) => {
                             const isAdd = line.startsWith("+") && !line.startsWith("+++");
                             const isDel = line.startsWith("-") && !line.startsWith("---");
                             const isHunk = line.startsWith("@@");
@@ -75,6 +81,19 @@ export function DiffViewer({ diff, className }: DiffViewerProps) {
                         })}
                     </tbody>
                 </table>
+                {hiddenLineCount > 0 && (
+                    <div className="border-t border-border bg-muted/40 px-3 py-2 text-center">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs"
+                            onClick={() => setShowAllLines(true)}
+                        >
+                            Show {hiddenLineCount.toLocaleString()} more lines
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );

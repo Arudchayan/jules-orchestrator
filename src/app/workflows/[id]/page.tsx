@@ -29,16 +29,9 @@ import { WorkflowStepEditSheet } from "./components/workflow-step-edit-sheet";
 export default function WorkflowEditorPage() {
     const params = useParams();
     const router = useRouter();
-    const workflows = useAppStore((s) => s.workflows);
-    const updateWorkflow = useAppStore((s) => s.updateWorkflow);
     const workflowId = params.id as string;
-
-    const workflow = useMemo(() => {
-        for (const w of workflows) {
-            if (w.id === workflowId) return w;
-        }
-        return undefined;
-    }, [workflows, workflowId]);
+    const workflow = useAppStore((s) => s.workflows.find((w) => w.id === workflowId));
+    const updateWorkflow = useAppStore((s) => s.updateWorkflow);
 
     const [nodes, setNodes] = useState<FlowNode[]>([]);
     const [edges, setEdges] = useState<Edge[]>([]);
@@ -47,7 +40,7 @@ export default function WorkflowEditorPage() {
     const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
     const graphData = useMemo(() => ({ nodes, edges }), [nodes, edges]);
-    const debouncedData = useDebounce(graphData, 1000);
+    const debouncedData = useDebounce(graphData, 2000);
 
     const { takeSnapshot, undo, redo, canUndo, canRedo, setHistoryState } = useFlowHistory();
 
@@ -63,30 +56,40 @@ export default function WorkflowEditorPage() {
         const { nodes: initialNodes, edges: initialEdges } = buildInitialNodesAndEdges(workflow);
 
         if (!hasInitialized.current) {
-            let useAutoLayout = true;
-            let loadedNodes = initialNodes;
-            let loadedEdges = initialEdges;
+            let cancelled = false;
 
-            const hadSavedLayout = mergeSavedLayoutIntoNodes(initialNodes, workflow.layoutJson);
-            if (hadSavedLayout) {
-                useAutoLayout = false;
-            }
+            void (async () => {
+                let useAutoLayout = true;
+                let loadedNodes = initialNodes;
+                let loadedEdges = initialEdges;
 
-            if (useAutoLayout && initialNodes.length > 0) {
-                const layouted = getLayoutedElements(initialNodes, initialEdges);
-                loadedNodes = layouted.nodes;
-                loadedEdges = layouted.edges;
-            }
+                const hadSavedLayout = mergeSavedLayoutIntoNodes(initialNodes, workflow.layoutJson);
+                if (hadSavedLayout) {
+                    useAutoLayout = false;
+                }
 
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setNodes(loadedNodes);
-            setEdges(loadedEdges);
+                if (useAutoLayout && initialNodes.length > 0) {
+                    const layouted = await getLayoutedElements(initialNodes, initialEdges);
+                    if (cancelled) return;
+                    loadedNodes = layouted.nodes;
+                    loadedEdges = layouted.edges;
+                }
 
-            setHistoryState(loadedNodes, loadedEdges);
+                if (cancelled) return;
 
-            hasInitialized.current = true;
+                setNodes(loadedNodes);
+                setEdges(loadedEdges);
+
+                setHistoryState(loadedNodes, loadedEdges);
+
+                hasInitialized.current = true;
+            })();
+
+            return () => {
+                cancelled = true;
+            };
         }
-    }, [workflow, setNodes, setEdges, setHistoryState]);
+    }, [workflow, setHistoryState]);
 
     const onNodesChange = useCallback(
         (changes: NodeChange[]) => {
@@ -182,11 +185,13 @@ export default function WorkflowEditorPage() {
     }, [nodes, edges]);
 
     const handleResetLayout = () => {
-        const layouted = getLayoutedElements(nodes, edges);
-        setNodes([...layouted.nodes]);
-        setEdges([...layouted.edges]);
-        takeSnapshot([...layouted.nodes], [...layouted.edges]);
-        toast.success("Layout reset to default!");
+        void (async () => {
+            const layouted = await getLayoutedElements(nodes, edges);
+            setNodes([...layouted.nodes]);
+            setEdges([...layouted.edges]);
+            takeSnapshot([...layouted.nodes], [...layouted.edges]);
+            toast.success("Layout reset to default!");
+        })();
     };
 
     const handleAddStep = () => {

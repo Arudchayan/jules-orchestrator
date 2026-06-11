@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Code, Image as ImageIcon, Terminal } from "lucide-react";
 
 import { type Activity } from "@/lib/jules-api";
@@ -46,7 +46,7 @@ interface MiniTimelineProps {
   onJump: (activityId: string) => void;
 }
 
-export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
+export const MiniTimeline = memo(function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
   const { events, diffsCount, terminalsCount, mediaCount } = useMemo(() => {
     const collected: TimelineEvent[] = [];
     let diffsCount = 0;
@@ -137,4 +137,4 @@ export function MiniTimeline({ activities, onJump }: MiniTimelineProps) {
       </div>
     </div>
   );
-}
+});

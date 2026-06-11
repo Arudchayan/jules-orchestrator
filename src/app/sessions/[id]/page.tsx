@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ChatFeed } from "./components/chat-feed"
@@ -27,7 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, getSessionId, type Activity } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, sortActivitiesByTime, type Activity } from "@/lib/jules-api"
 
 function AssistantPanelFallback() {
   return (
@@ -117,7 +117,7 @@ export default function SessionDetailPage() {
     refetchIntervalInBackground: false,
   })
 
-  // Fetch activities
+  // Fetch activities (staggered vs session poll to cut concurrent Jules API load)
   const {
     data: activitiesData,
     isFetching: activitiesFetching,
@@ -126,7 +126,7 @@ export default function SessionDetailPage() {
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: 10000,
+    refetchInterval: 15000,
     refetchIntervalInBackground: false,
   })
 
@@ -154,7 +154,7 @@ export default function SessionDetailPage() {
         const fresh = activitiesData.activities ?? []
         seenActivityIdsRef.current.clear()
         for (const a of fresh) seenActivityIdsRef.current.add(a.id)
-        return fresh
+        return sortActivitiesByTime(fresh)
       }
       const newActivities = activitiesData.activities.filter(
         (activity) => !seenActivityIdsRef.current.has(activity.id)
@@ -162,14 +162,14 @@ export default function SessionDetailPage() {
       if (newActivities.length === 0) return prev
 
       for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
-      return [...prev, ...newActivities]
+      return sortActivitiesByTime([...prev, ...newActivities])
     })
     if (!hasLoadedMore) {
       setNextPageToken(activitiesData.nextPageToken)
     }
   }, [activitiesData, hasLoadedMore])
 
-  const handleLoadMore = async () => {
+  const handleLoadMore = useCallback(async () => {
     if (!client || !nextPageToken || isLoadingMore) return
     setIsLoadingMore(true)
     try {
@@ -185,13 +185,18 @@ export default function SessionDetailPage() {
       )
       if (newActivities.length > 0) {
         for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
-        setActivities((prev) => [...prev, ...newActivities])
+        setActivities((prev) => sortActivitiesByTime([...prev, ...newActivities]))
       }
       setNextPageToken(data.nextPageToken)
     } finally {
       setIsLoadingMore(false)
     }
-  }
+  }, [client, isLoadingMore, nextPageToken, sessionId])
+
+  const handleTimelineJump = useCallback((activityId: string) => {
+    const element = document.getElementById(`activity-${activityId}`)
+    element?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [])
 
   const { data: activityDetail, isLoading: activityLoading } = useQuery({
     queryKey: ["activity", sessionId, selectedActivityId],
@@ -351,10 +356,6 @@ export default function SessionDetailPage() {
   ].includes(session.state)
   const outputs = session.outputs ?? []
   const isRefreshing = sessionFetching || activitiesFetching
-  const handleTimelineJump = (activityId: string) => {
-    const element = document.getElementById(`activity-${activityId}`)
-    element?.scrollIntoView({ behavior: "smooth", block: "center" })
-  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

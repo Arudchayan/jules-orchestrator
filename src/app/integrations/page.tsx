@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus, Search } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ActiveIntegrationCard } from "./components/active-integration-card"
 import { AvailableIntegrationsSection } from "./components/available-integrations-section"
 import { ConnectIntegrationDialog } from "./components/connect-integration-dialog"
-import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog"
 import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
 import { getApiErrorMessage } from "@/lib/api-client"
@@ -222,6 +222,15 @@ export default function IntegrationsPage() {
     return searchableIntegrationTypes.filter((type) => type._searchIndex.includes(query))
   }, [searchableIntegrationTypes, searchQuery])
 
+  const handleToggleActive = useCallback(
+    (id: string, isActive: boolean) => toggleMutation.mutate({ id, isActive }),
+    [toggleMutation],
+  )
+
+  const handleRequestDelete = useCallback((integration: Integration) => {
+    setIntegrationToDelete(integration)
+  }, [])
+
   const groupedByCategory: Record<string, IntegrationTypeDefinition[]> = {}
   for (const type of filteredIntegrationTypes) {
     if (!groupedByCategory[type.category]) groupedByCategory[type.category] = []
@@ -292,8 +301,8 @@ export default function IntegrationsPage() {
               <ActiveIntegrationCard
                 key={integration.id}
                 integration={integration}
-                onToggleActive={(id, isActive) => toggleMutation.mutate({ id, isActive })}
-                onRequestDelete={setIntegrationToDelete}
+                onToggleActive={handleToggleActive}
+                onRequestDelete={handleRequestDelete}
               />
             ))}
           </div>
@@ -352,11 +361,17 @@ export default function IntegrationsPage() {
         }}
       />
 
-      <DeleteIntegrationDialog
-        integration={integrationToDelete}
+      <ConfirmDeleteDialog
+        open={!!integrationToDelete}
         onOpenChange={(open) => !open && setIntegrationToDelete(null)}
-        onCancel={() => setIntegrationToDelete(null)}
-        onConfirmDelete={() => {
+        title="Delete Integration"
+        description={
+          <>
+            Are you sure you want to delete <strong>{integrationToDelete?.name}</strong>? This action
+            cannot be undone.
+          </>
+        }
+        onConfirm={() => {
           if (integrationToDelete) {
             deleteMutation.mutate(integrationToDelete.id, {
               onSuccess: () => setIntegrationToDelete(null),

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-import { useMemo } from "react"
+import { memo, useMemo } from "react"
 import { getIntegrationIcon, INTEGRATION_TYPES_MAP } from "../integration-catalog"
 import type { Integration } from "../types"
 
@@ -20,7 +20,7 @@ type ActiveIntegrationCardProps = {
 }
 
 // eslint-disable-next-line complexity
-export function ActiveIntegrationCard({
+export const ActiveIntegrationCard = memo(function ActiveIntegrationCard({
   integration,
   onToggleActive,
   onRequestDelete,
@@ -122,4 +122,4 @@ export function ActiveIntegrationCard({
       </CardContent>
     </Card>
   )
-}
+})

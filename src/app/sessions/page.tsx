@@ -25,7 +25,7 @@ import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import { summarizeJulesSessionsForCatalog } from "@/lib/session-charts"
 
 import { SessionsBulkMessageDialog } from "./components/sessions-bulk-message-dialog"
-import { SessionsDeleteDialog } from "./components/sessions-delete-dialog"
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog"
 import { SessionsDesktopTable } from "./components/sessions-desktop-table"
 import { SessionsErrorBanner } from "./components/sessions-error-banner"
 import { SessionsGroupedByRepoList } from "./components/sessions-grouped-by-repo-list"
@@ -453,12 +453,14 @@ export default function SessionsPage() {
         onSubmit={handleBulkMessageSubmit}
       />
 
-      <SessionsDeleteDialog
+      <ConfirmDeleteDialog
         open={!!sessionToDelete}
         onOpenChange={(open) => {
           if (!open) setSessionToDelete(null)
         }}
-        isDeleting={deleteSessionMutation.isPending}
+        title="Delete Session"
+        description="Are you sure you want to permanently delete this session? This action cannot be undone."
+        isPending={deleteSessionMutation.isPending}
         onConfirm={() => {
           if (sessionToDelete) deleteSessionMutation.mutate(sessionToDelete)
         }}

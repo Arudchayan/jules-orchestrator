@@ -6,6 +6,13 @@ interface HistoryState {
   edges: Edge[];
 }
 
+function cloneGraph(nodes: Node[], edges: Edge[]): HistoryState {
+  return {
+    nodes: structuredClone(nodes),
+    edges: structuredClone(edges),
+  };
+}
+
 export function useFlowHistory(initialNodes: Node[] = [], initialEdges: Edge[] = []) {
   const [history, setHistory] = useState<HistoryState[]>([{ nodes: initialNodes, edges: initialEdges }]);
   const [index, setIndex] = useState(0);
@@ -17,10 +24,7 @@ export function useFlowHistory(initialNodes: Node[] = [], initialEdges: Edge[] =
 
       setHistory(prev => {
           const newHistory = prev.slice(0, index + 1);
-          newHistory.push({
-            nodes: JSON.parse(JSON.stringify(nodes)),
-            edges: JSON.parse(JSON.stringify(edges))
-          });
+          newHistory.push(cloneGraph(nodes, edges));
           if (willShift) {
              newHistory.shift();
           }
@@ -55,10 +59,7 @@ export function useFlowHistory(initialNodes: Node[] = [], initialEdges: Edge[] =
   }, []);
 
   const setHistoryState = useCallback((nodes: Node[], edges: Edge[]) => {
-      setHistory([{
-        nodes: JSON.parse(JSON.stringify(nodes)),
-        edges: JSON.parse(JSON.stringify(edges))
-      }]);
+      setHistory([cloneGraph(nodes, edges)]);
       setIndex(0);
   }, []);
 

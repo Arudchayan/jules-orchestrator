@@ -154,27 +154,29 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     const updateData = buildUpdateData(validation.data);
     const accessWhere = integrationWriteAccessWhere(user);
 
-    const updateResult = await prisma.integration.updateMany({
-      where: {
-        id,
-        ...accessWhere,
-      },
-      data: updateData,
+    const accessible = await prisma.integration.findFirst({
+      where: { id, ...accessWhere },
+      select: { id: true },
     });
 
-    if (updateResult.count === 0) return resolveOwnershipError(id);
+    if (!accessible) return resolveOwnershipError(id);
 
     if (isToggleOnlyUpdate(validation.data)) {
+      await prisma.integration.update({
+        where: { id },
+        data: updateData,
+      });
+
       return NextResponse.json(
         { integration: { id, isActive: validation.data.isActive } },
         { headers: { ...rateLimitHeaders(activeRateLimit), "Cache-Control": "private, no-store" } },
       );
     }
 
-    const integration = await prisma.integration.findUnique({ where: { id } });
-    if (!integration) {
-      return integrationErrorResponse("Integration not found", 404);
-    }
+    const integration = await prisma.integration.update({
+      where: { id },
+      data: updateData,
+    });
 
     return NextResponse.json(
       { integration: { ...integration, config: sanitizeConfig(getCachedConfig(integration)) } },

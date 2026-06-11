@@ -9,9 +9,10 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { importWorkflow, duplicateWorkflow } from "@/lib/data-management"
+import { downloadJson } from "@/lib/data-management/download-json"
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog"
 
 import { WorkflowsCreateCard } from "./components/workflows-create-card"
-import { WorkflowsDeleteDialog } from "./components/workflows-delete-dialog"
 import { WorkflowsHeaderActions } from "./components/workflows-header-actions"
 import { WorkflowsListSection } from "./components/workflows-list-section"
 import { WorkflowsSearchSortBar, type WorkflowsSortKey } from "./components/workflows-search-sort-bar"
@@ -55,17 +56,7 @@ export default function WorkflowsPage() {
 
   const handleBulkExport = () => {
     if (!workflows.length) return
-    const blob = new Blob([JSON.stringify(workflows, null, 2)], {
-      type: "application/json",
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = "workflows.json"
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    downloadJson(workflows, "workflows.json")
   }
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -456,11 +447,12 @@ export default function WorkflowsPage() {
         />
       ) : null}
 
-      <WorkflowsDeleteDialog
+      <ConfirmDeleteDialog
         open={!!deletingWorkflowId}
         onOpenChange={(open) => !open && setDeletingWorkflowId(null)}
-        onCancel={() => setDeletingWorkflowId(null)}
-        onConfirmDelete={handleConfirmDelete}
+        title="Delete Workflow?"
+        description="This action cannot be undone. This will permanently delete the workflow and all its steps."
+        onConfirm={handleConfirmDelete}
       />
 
       <WorkflowsStepEditorDialog

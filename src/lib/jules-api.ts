@@ -80,6 +80,10 @@ export interface Activity {
     sessionFailed?: { reason: string };
 }
 
+export function sortActivitiesByTime(activities: Activity[]): Activity[] {
+    return activities.toSorted((a, b) => a.createTime.localeCompare(b.createTime));
+}
+
 export interface Plan {
     id: string;
     steps: PlanStep[];
