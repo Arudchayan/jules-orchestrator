@@ -2,6 +2,42 @@ import { NextResponse } from "next/server";
 
 import prisma from "@/lib/db";
 
+export const integrationBaseSelect = {
+  id: true,
+  type: true,
+  name: true,
+  config: true,
+  isActive: true,
+  lastSyncAt: true,
+  createdAt: true,
+  updatedAt: true,
+  userId: true,
+  teamId: true,
+} as const;
+
+export const integrationDetailSelect = {
+  ...integrationBaseSelect,
+  events: {
+    take: 50,
+    orderBy: { createdAt: "desc" as const },
+    select: {
+      id: true,
+      eventType: true,
+      status: true,
+      createdAt: true,
+    },
+  },
+} as const;
+
+export const integrationListSelect = {
+  ...integrationBaseSelect,
+  _count: {
+    select: {
+      events: true,
+    },
+  },
+} as const;
+
 export function integrationErrorResponse(
   message: string,
   status: number,

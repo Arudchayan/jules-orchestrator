@@ -1,5 +1,5 @@
 import { useAppStore, type Workflow } from "../store";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 import { WORKFLOW_EXPORT_VERSION, type WorkflowExportData } from "./types";
 import { validateWorkflowImport } from "./validation";
 import { downloadJson } from "./download-json";

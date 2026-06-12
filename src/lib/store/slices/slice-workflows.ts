@@ -1,5 +1,6 @@
 import type { StateCreator } from "zustand";
 import { hasCycles } from "../../workflow-engine.cycle-detector";
+import { workflowTopologyUnchanged } from "../../workflow-topology";
 import type { AppState } from "../app-state-types";
 import { executeRunWorkflow } from "../execute-run-workflow";
 
@@ -32,7 +33,7 @@ export const createWorkflowsSlice: StateCreator<AppState, [], [], WorkflowsSlice
         }
       }
 
-      if (currentWorkflow) {
+      if (currentWorkflow && !workflowTopologyUnchanged(currentWorkflow, updates)) {
         const updatedWorkflow = { ...currentWorkflow, ...updates };
         if (hasCycles(updatedWorkflow)) {
           throw new Error("Workflow contains infinite loops (cycles) and cannot be saved.");

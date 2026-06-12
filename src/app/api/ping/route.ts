@@ -1,19 +1,12 @@
 import { NextResponse } from "next/server";
 import { withErrorHandler } from "@/lib/api-error-handler";
-import { probeDatabase, probeSupabaseConfig } from "@/lib/health-check";
+import { buildPingResponse, runHealthProbes } from "@/lib/health-check";
 
 export const runtime = "nodejs";
 
 async function GET_HANDLER() {
-  const db = await probeDatabase();
-  const supabase = probeSupabaseConfig();
-
-  return NextResponse.json({
-    ok: true,
-    db,
-    supabase,
-    timestamp: Date.now(),
-  });
+  const probes = await runHealthProbes();
+  return NextResponse.json(buildPingResponse(probes));
 }
 
 export const GET = withErrorHandler(GET_HANDLER);

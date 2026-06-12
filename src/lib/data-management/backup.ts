@@ -1,5 +1,5 @@
 import { useAppStore } from "../store";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 import { BACKUP_VERSION, type BackupData } from "./types";
 import { validateImportData } from "./validation";
 import { downloadJson } from "./download-json";

@@ -9,28 +9,11 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 import {
   integrationErrorResponse,
   integrationListAccessWhere,
+  integrationListSelect,
   resolveUserWithTeams,
 } from "@/lib/integrations/api-helpers";
 import { logger } from "@/lib/logger";
 import { env } from "@/env";
-
-const integrationListSelect = {
-  id: true,
-  type: true,
-  name: true,
-  config: true,
-  isActive: true,
-  lastSyncAt: true,
-  createdAt: true,
-  updatedAt: true,
-  userId: true,
-  teamId: true,
-  _count: {
-    select: {
-      events: true,
-    },
-  },
-} as const;
 
 type IntegrationListRow = {
   id: string;

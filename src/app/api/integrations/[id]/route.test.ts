@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({
   default: {
     integration: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
       delete: vi.fn(),
@@ -128,7 +129,7 @@ describe('Integration ID API', () => {
       vi.mocked(prisma.integration.updateMany).mockResolvedValue({ count: 1 });
 
       // @ts-expect-error - Mocking partial return type
-      vi.mocked(prisma.integration.findUnique).mockResolvedValue({
+      vi.mocked(prisma.integration.findFirst).mockResolvedValue({
         ...mockIntegration,
         config: JSON.stringify(updateBody.config),
         updatedAt: new Date(mockIntegration.updatedAt.getTime() + 1000),

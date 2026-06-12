@@ -8,6 +8,8 @@ import { updateIntegrationSchema, validateBody } from "@/lib/validations";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import {
   canReadIntegration,
+  integrationBaseSelect,
+  integrationDetailSelect,
   integrationErrorResponse,
   integrationWriteAccessWhere,
   resolveUserWithTeams,
@@ -52,7 +54,10 @@ function isToggleOnlyUpdate(
 }
 
 async function resolveOwnershipError(id: string): Promise<ReturnType<typeof integrationErrorResponse>> {
-  const existing = await prisma.integration.findUnique({ where: { id } });
+  const existing = await prisma.integration.findUnique({
+    where: { id },
+    select: { id: true },
+  });
   if (!existing) return integrationErrorResponse("Integration not found", 404);
   return integrationErrorResponse("Forbidden", 403);
 }
@@ -71,28 +76,7 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
       resolveUserWithTeams(session.user.email),
       prisma.integration.findUnique({
         where: { id },
-        select: {
-          id: true,
-          type: true,
-          name: true,
-          config: true,
-          isActive: true,
-          lastSyncAt: true,
-          createdAt: true,
-          updatedAt: true,
-          userId: true,
-          teamId: true,
-          events: {
-            take: 50,
-            orderBy: { createdAt: "desc" },
-            select: {
-              id: true,
-              eventType: true,
-              status: true,
-              createdAt: true,
-            },
-          },
-        },
+        select: integrationDetailSelect,
       }),
     ]);
 
@@ -171,7 +155,10 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const integration = await prisma.integration.findUnique({ where: { id } });
+    const integration = await prisma.integration.findFirst({
+      where: { id, ...accessWhere },
+      select: integrationBaseSelect,
+    });
     if (!integration) {
       return integrationErrorResponse("Integration not found", 404);
     }

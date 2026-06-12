@@ -2,7 +2,7 @@ import type { Edge, Node as FlowNode } from "@xyflow/react";
 import type { Workflow } from "@/lib/store";
 import { WORKFLOW_START_NODE_ID } from "./workflow-editor-constants";
 import { WORKFLOW_START_NODE_STYLE, WORKFLOW_STEP_NODE_STYLE } from "./workflow-editor-node-styles";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 
 export function buildInitialNodesAndEdges(workflow: Workflow): { nodes: FlowNode[]; edges: Edge[] } {
     const initialNodes: FlowNode[] = [

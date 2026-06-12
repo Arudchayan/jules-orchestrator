@@ -1,4 +1,4 @@
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/client-logger";
 import { validateImportData } from "./validation";
 import { importData } from "./backup";
 import { importWorkflow } from "./workflow";

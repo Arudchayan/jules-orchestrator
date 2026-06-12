@@ -1,6 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { AppState } from "../app-state-types";
 import { computeJobSchedule } from "../scheduled-job-helpers";
+import { addItem, removeById, updateById } from "./entity-crud-helpers";
 
 type EntityCollectionsSlice = Pick<
   AppState,
@@ -51,27 +52,19 @@ export const createEntityCollectionsSlice: StateCreator<
 > = (set) => ({
   templates: [],
   setTemplates: (templates) => set({ templates }),
-  addTemplate: (template) => set((state) => ({ templates: [...state.templates, template] })),
+  addTemplate: (template) =>
+    set((state) => ({ templates: addItem(state.templates, template) })),
   updateTemplate: (id, updates) =>
-    set((state) => ({
-      templates: state.templates.map((t) => (t.id === id ? { ...t, ...updates } : t)),
-    })),
+    set((state) => ({ templates: updateById(state.templates, id, updates) })),
   removeTemplate: (id) =>
-    set((state) => ({
-      templates: state.templates.filter((t) => t.id !== id),
-    })),
+    set((state) => ({ templates: removeById(state.templates, id) })),
 
   models: [],
   setModels: (models) => set({ models }),
-  addModel: (model) => set((state) => ({ models: [...state.models, model] })),
+  addModel: (model) => set((state) => ({ models: addItem(state.models, model) })),
   updateModel: (id, updates) =>
-    set((state) => ({
-      models: state.models.map((m) => (m.id === id ? { ...m, ...updates } : m)),
-    })),
-  removeModel: (id) =>
-    set((state) => ({
-      models: state.models.filter((m) => m.id !== id),
-    })),
+    set((state) => ({ models: updateById(state.models, id, updates) })),
+  removeModel: (id) => set((state) => ({ models: removeById(state.models, id) })),
   setDefaultModel: (id) =>
     set((state) => ({
       models: state.models.map((m) => ({
@@ -88,7 +81,7 @@ export const createEntityCollectionsSlice: StateCreator<
       const now = new Date();
       const schedule = computeJobSchedule(job, now);
       return {
-        scheduledJobs: [...state.scheduledJobs, { ...job, ...schedule }],
+        scheduledJobs: addItem(state.scheduledJobs, { ...job, ...schedule }),
       };
     }),
   updateScheduledJob: (id, updates) =>
@@ -106,9 +99,7 @@ export const createEntityCollectionsSlice: StateCreator<
       ),
     })),
   removeScheduledJob: (id) =>
-    set((state) => ({
-      scheduledJobs: state.scheduledJobs.filter((j) => j.id !== id),
-    })),
+    set((state) => ({ scheduledJobs: removeById(state.scheduledJobs, id) })),
   recalculateScheduledJobs: () =>
     set((state) => {
       const now = new Date();
@@ -122,49 +113,35 @@ export const createEntityCollectionsSlice: StateCreator<
 
   alertRules: [],
   setAlertRules: (rules) => set({ alertRules: rules }),
-  addAlertRule: (rule) => set((state) => ({ alertRules: [...state.alertRules, rule] })),
+  addAlertRule: (rule) =>
+    set((state) => ({ alertRules: addItem(state.alertRules, rule) })),
   updateAlertRule: (id, updates) =>
-    set((state) => ({
-      alertRules: state.alertRules.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-    })),
+    set((state) => ({ alertRules: updateById(state.alertRules, id, updates) })),
   removeAlertRule: (id) =>
-    set((state) => ({
-      alertRules: state.alertRules.filter((r) => r.id !== id),
-    })),
+    set((state) => ({ alertRules: removeById(state.alertRules, id) })),
 
   skills: [],
   setSkills: (skills) => set({ skills }),
-  addSkill: (skill) => set((state) => ({ skills: [skill, ...state.skills] })),
+  addSkill: (skill) => set((state) => ({ skills: addItem(state.skills, skill, true) })),
   updateSkill: (id, updates) =>
-    set((state) => ({
-      skills: state.skills.map((s) => (s.id === id ? { ...s, ...updates } : s)),
-    })),
-  removeSkill: (id) =>
-    set((state) => ({
-      skills: state.skills.filter((s) => s.id !== id),
-    })),
+    set((state) => ({ skills: updateById(state.skills, id, updates) })),
+  removeSkill: (id) => set((state) => ({ skills: removeById(state.skills, id) })),
 
   runbooks: [],
   setRunbooks: (runbooks) => set({ runbooks }),
-  addRunbook: (runbook) => set((state) => ({ runbooks: [runbook, ...state.runbooks] })),
+  addRunbook: (runbook) =>
+    set((state) => ({ runbooks: addItem(state.runbooks, runbook, true) })),
   updateRunbook: (id, updates) =>
-    set((state) => ({
-      runbooks: state.runbooks.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-    })),
+    set((state) => ({ runbooks: updateById(state.runbooks, id, updates) })),
   removeRunbook: (id) =>
-    set((state) => ({
-      runbooks: state.runbooks.filter((r) => r.id !== id),
-    })),
+    set((state) => ({ runbooks: removeById(state.runbooks, id) })),
 
   agentGroups: [],
   setAgentGroups: (groups) => set({ agentGroups: groups }),
-  addAgentGroup: (group) => set((state) => ({ agentGroups: [group, ...state.agentGroups] })),
+  addAgentGroup: (group) =>
+    set((state) => ({ agentGroups: addItem(state.agentGroups, group, true) })),
   updateAgentGroup: (id, updates) =>
-    set((state) => ({
-      agentGroups: state.agentGroups.map((g) => (g.id === id ? { ...g, ...updates } : g)),
-    })),
+    set((state) => ({ agentGroups: updateById(state.agentGroups, id, updates) })),
   removeAgentGroup: (id) =>
-    set((state) => ({
-      agentGroups: state.agentGroups.filter((g) => g.id !== id),
-    })),
+    set((state) => ({ agentGroups: removeById(state.agentGroups, id) })),
 });
