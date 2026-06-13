@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 import prisma from "@/lib/db";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 export function integrationErrorResponse(
   message: string,
@@ -66,4 +67,32 @@ export function canReadIntegration(
     return true;
   }
   return !integration.userId && !integration.teamId;
+}
+
+type RateLimitResult = ReturnType<typeof checkRateLimit>;
+
+export function checkIntegrationIpRateLimit(
+  ip: string,
+  operation: string,
+  limit = RATE_LIMITS.write,
+): { rateLimit: RateLimitResult; error?: ReturnType<typeof integrationErrorResponse> } {
+  const rateLimit = checkRateLimit(`integrations:${operation}:${ip}`, limit);
+  if (!rateLimit.success) {
+    return {
+      rateLimit,
+      error: integrationErrorResponse("Too many requests", 429, rateLimitHeaders(rateLimit)),
+    };
+  }
+  return { rateLimit };
+}
+
+export function checkIntegrationUserWriteRateLimit(
+  userKey: string,
+  operation: string,
+): ReturnType<typeof integrationErrorResponse> | null {
+  const limit = checkRateLimit(`integrations:${operation}:user:${userKey}`, RATE_LIMITS.write);
+  if (!limit.success) {
+    return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(limit));
+  }
+  return null;
 }

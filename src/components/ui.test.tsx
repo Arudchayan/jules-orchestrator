@@ -1,19 +1,44 @@
+import type { ReactNode } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import {
-    Button,
-    Card,
-    CardHeader,
-    CardTitle,
-    CardDescription,
-    CardContent,
-    Input,
-    Textarea,
-    Badge,
-    SessionStatus,
-    Modal,
-    Spinner,
-} from "./ui";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "./ui/dialog";
+import { Input } from "./ui/input";
+import { SessionStatus } from "./session-status";
+import { Spinner } from "./ui/spinner";
+import { Textarea } from "./ui/textarea";
+
+function Modal({
+    isOpen,
+    onClose,
+    title,
+    children,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+    title: string;
+    children: ReactNode;
+}) {
+    return (
+        <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription className="sr-only">Modal Description</DialogDescription>
+                </DialogHeader>
+                <div>{children}</div>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 describe("Button", () => {
     it("renders with default variant", () => {

@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useFlowHistory } from "@/hooks/use-flow-history";
 import { WORKFLOW_START_NODE_ID } from "./workflow-editor-constants";
-import { getLayoutedElements } from "./workflow-editor-layout";
 import { buildInitialNodesAndEdges, mergeSavedLayoutIntoNodes } from "./workflow-editor-graph";
 import { graphToWorkflowSteps, buildLayoutJson } from "./workflow-editor-persist";
 import { useWorkflowEditorShortcuts } from "./use-workflow-editor-shortcuts";
@@ -73,16 +72,18 @@ export default function WorkflowEditorPage() {
             }
 
             if (useAutoLayout && initialNodes.length > 0) {
-                const layouted = getLayoutedElements(initialNodes, initialEdges);
-                loadedNodes = layouted.nodes;
-                loadedEdges = layouted.edges;
+                void import("./workflow-editor-layout").then(async ({ getLayoutedElements }) => {
+                    const layouted = await getLayoutedElements(initialNodes, initialEdges);
+                    setNodes(layouted.nodes);
+                    setEdges(layouted.edges);
+                    setHistoryState(layouted.nodes, layouted.edges);
+                });
+            } else {
+                // eslint-disable-next-line react-hooks/set-state-in-effect
+                setNodes(loadedNodes);
+                setEdges(loadedEdges);
+                setHistoryState(loadedNodes, loadedEdges);
             }
-
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setNodes(loadedNodes);
-            setEdges(loadedEdges);
-
-            setHistoryState(loadedNodes, loadedEdges);
 
             hasInitialized.current = true;
         }
@@ -182,11 +183,13 @@ export default function WorkflowEditorPage() {
     }, [nodes, edges]);
 
     const handleResetLayout = () => {
-        const layouted = getLayoutedElements(nodes, edges);
-        setNodes([...layouted.nodes]);
-        setEdges([...layouted.edges]);
-        takeSnapshot([...layouted.nodes], [...layouted.edges]);
-        toast.success("Layout reset to default!");
+        void import("./workflow-editor-layout").then(async ({ getLayoutedElements }) => {
+            const layouted = await getLayoutedElements(nodes, edges);
+            setNodes([...layouted.nodes]);
+            setEdges([...layouted.edges]);
+            takeSnapshot([...layouted.nodes], [...layouted.edges]);
+            toast.success("Layout reset to default!");
+        });
     };
 
     const handleAddStep = () => {

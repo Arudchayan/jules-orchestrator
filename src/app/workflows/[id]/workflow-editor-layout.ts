@@ -1,8 +1,8 @@
-import dagre from "dagre";
 import type { Edge, Node as FlowNode } from "@xyflow/react";
 import { WORKFLOW_EDITOR_NODE_HEIGHT, WORKFLOW_EDITOR_NODE_WIDTH } from "./workflow-editor-constants";
 
-export function getLayoutedElements(nodes: FlowNode[], edges: Edge[]) {
+export async function getLayoutedElements(nodes: FlowNode[], edges: Edge[]) {
+    const dagre = (await import("dagre")).default;
     const dagreGraph = new dagre.graphlib.Graph();
     dagreGraph.setDefaultEdgeLabel(() => ({}));
 

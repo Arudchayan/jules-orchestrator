@@ -2,7 +2,8 @@
 
 import React from "react";
 import { AlertTriangle, RefreshCw, Copy, Check } from "lucide-react";
-import { Button, Card, CardContent, CardHeader, CardTitle } from "./ui";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { logger } from "@/lib/client-logger";
 
 interface ErrorBoundaryState {

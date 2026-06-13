@@ -19,7 +19,11 @@ import {
   JULES_SESSIONS_CATALOG_QUERY_KEY,
   useJulesSessionsCatalog,
 } from "@/hooks/use-jules-sessions-catalog"
-import { SESSIONS_PAGE_SIZE } from "@/lib/constants"
+import {
+  SESSIONS_LIST_REFETCH_MS_ACTIVE,
+  SESSIONS_LIST_REFETCH_MS_IDLE,
+  SESSIONS_PAGE_SIZE,
+} from "@/lib/constants"
 import type { JulesSessionsCatalogResult } from "@/lib/fetch-sessions-for-dashboard-chart"
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import { summarizeJulesSessionsForCatalog } from "@/lib/session-charts"
@@ -69,7 +73,10 @@ export default function SessionsPage() {
   extraRef.current = extraSessions
   pagerRef.current = pagerToken
 
-  const { data, isLoading, isError, error, refetch } = useJulesSessionsCatalog(client)
+  const { data, isLoading, isError, error, refetch } = useJulesSessionsCatalog(client, {
+    refetchActiveMs: SESSIONS_LIST_REFETCH_MS_ACTIVE,
+    refetchIdleMs: SESSIONS_LIST_REFETCH_MS_IDLE,
+  })
 
   useEffect(() => {
     setMounted(true)

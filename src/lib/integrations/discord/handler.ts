@@ -1,7 +1,5 @@
-// Discord Integration Handler
 import { safeFetch } from "@/lib/security";
 import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";
-import { env } from "@/env";
 
 interface DiscordEmbed {
   title?: string;
@@ -190,83 +188,6 @@ export function createDiscordClient(webhookUrl: string) {
 }
 
 // Discord notification templates
-export const discordTemplates = {
-  sessionCreated: (sessionId: string, title: string, repoName: string): NotificationPayload => ({
-    type: "info",
-    title: "🤖 New Jules Session",
-    message: `Started working on **${title}** in \`${repoName}\``,
-    channels: ["discord"],
-    data: {
-      sessionId,
-      buttons: [
-        { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
-      ],
-    },
-  }),
-
-  sessionCompleted: (sessionId: string, title: string, prUrl?: string): NotificationPayload => ({
-    type: "success",
-    title: "✅ Session Completed",
-    message: `Jules finished **${title}**${prUrl ? "\n\nA pull request has been created!" : ""}`,
-    channels: ["discord"],
-    data: {
-      sessionId,
-      prUrl,
-      buttons: prUrl
-        ? [
-            { text: "View PR", url: prUrl },
-            { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
-          ]
-        : [{ text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }],
-    },
-  }),
-
-  sessionFailed: (sessionId: string, title: string, error: string): NotificationPayload => ({
-    type: "error",
-    title: "❌ Session Failed",
-    message: `Jules encountered an error on **${title}**\n\n\`\`\`${error}\`\`\``,
-    channels: ["discord"],
-    data: {
-      sessionId,
-      buttons: [
-        { text: "View Session", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
-      ],
-    },
-  }),
-
-  approvalRequired: (sessionId: string, title: string, planSummary: string): NotificationPayload => ({
-    type: "warning",
-    title: "⏳ Approval Required",
-    message: `Jules needs your approval for **${title}**\n\n**Plan:**\n${planSummary}`,
-    channels: ["discord"],
-    data: {
-      sessionId,
-      buttons: [
-        { text: "Review & Approve", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` },
-      ],
-    },
-  }),
-
-  ciFailure: (repoName: string, workflowName: string, branch: string, sessionId?: string): NotificationPayload => ({
-    type: "error",
-    title: "🔴 CI Failed",
-    message: `**${workflowName}** failed on \`${repoName}\` (${branch})${sessionId ? "\n\nJules is working on a fix!" : ""}`,
-    channels: ["discord"],
-    data: {
-      sessionId,
-      buttons: sessionId
-        ? [{ text: "View Fix", url: `${env.NEXT_PUBLIC_APP_URL}/sessions/${sessionId}` }]
-        : [],
-    },
-  }),
-
-  vulnerabilityDetected: (packageName: string, severity: string, repoName: string): NotificationPayload => ({
-    type: severity === "critical" || severity === "high" ? "error" : "warning",
-    title: `🔒 Security Vulnerability: ${severity.toUpperCase()}`,
-    message: `Found vulnerability in **${packageName}** in \`${repoName}\``,
-    channels: ["discord"],
-    data: {},
-  }),
-};
+export { discordTemplates } from "../session-notification-templates";
 
 export const discordHandler = new DiscordHandler();

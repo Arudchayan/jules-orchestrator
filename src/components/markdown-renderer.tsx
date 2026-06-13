@@ -6,7 +6,7 @@ import RemarkGfm from 'remark-gfm';
 import RemarkBreaks from 'remark-breaks';
 import { cn } from '@/lib/utils';
 import type { Components } from 'react-markdown';
-import { Check, Copy } from '@/components/icons';
+import { Check, Copy } from 'lucide-react';
 import { CodeHighlighter } from '@/components/code-highlighter';
 import { logger } from "@/lib/client-logger";
 

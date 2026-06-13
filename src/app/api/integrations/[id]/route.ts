@@ -3,11 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCachedConfig, encryptConfig, sanitizeConfig } from "@/lib/security";
 import { auth } from "@/auth";
-import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
+import { getClientIp, rateLimitHeaders } from "@/lib/rate-limit";
 import { updateIntegrationSchema, validateBody } from "@/lib/validations";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import {
   canReadIntegration,
+  checkIntegrationIpRateLimit,
+  checkIntegrationUserWriteRateLimit,
   integrationErrorResponse,
   integrationWriteAccessWhere,
   resolveUserWithTeams,
@@ -16,17 +18,6 @@ import { logger } from "@/lib/logger";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
-}
-
-function checkUserWriteRateLimit(
-  session: Awaited<ReturnType<typeof auth>>,
-  operation: string,
-): ReturnType<typeof integrationErrorResponse> | null {
-  const userId = session?.user?.id || session?.user?.email;
-  if (!userId) return null;
-  const limit = checkRateLimit(`integrations:${operation}:user:${userId}`, RATE_LIMITS.write);
-  if (!limit.success) return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(limit));
-  return null;
 }
 
 function hasSessionEmail(
@@ -120,12 +111,11 @@ async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
 // PATCH /api/integrations/[id] - Update integration
 async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(request);
-  const baseRateLimit = checkRateLimit(`integrations:patch:${ip}`, RATE_LIMITS.write);
-  if (!baseRateLimit.success) {
-    return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
-  }
-
-  const activeRateLimit = baseRateLimit;
+  const { rateLimit: activeRateLimit, error: ipLimitError } = checkIntegrationIpRateLimit(
+    ip,
+    "patch",
+  );
+  if (ipLimitError) return ipLimitError;
 
   try {
     const session = await auth();
@@ -133,7 +123,10 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
       return integrationErrorResponse("Unauthorized", 401);
     }
 
-    const userLimitError = checkUserWriteRateLimit(session, "patch");
+    const userLimitError = checkIntegrationUserWriteRateLimit(
+      session.user.id || session.user.email,
+      "patch",
+    );
     if (userLimitError) return userLimitError;
 
     const [user, { id }, body] = await Promise.all([
@@ -154,27 +147,28 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     const updateData = buildUpdateData(validation.data);
     const accessWhere = integrationWriteAccessWhere(user);
 
-    const updateResult = await prisma.integration.updateMany({
-      where: {
-        id,
-        ...accessWhere,
-      },
-      data: updateData,
+    const existing = await prisma.integration.findFirst({
+      where: { id, ...accessWhere },
+      select: { id: true },
     });
 
-    if (updateResult.count === 0) return resolveOwnershipError(id);
+    if (!existing) return resolveOwnershipError(id);
 
     if (isToggleOnlyUpdate(validation.data)) {
+      await prisma.integration.update({
+        where: { id },
+        data: updateData,
+      });
       return NextResponse.json(
         { integration: { id, isActive: validation.data.isActive } },
         { headers: { ...rateLimitHeaders(activeRateLimit), "Cache-Control": "private, no-store" } },
       );
     }
 
-    const integration = await prisma.integration.findUnique({ where: { id } });
-    if (!integration) {
-      return integrationErrorResponse("Integration not found", 404);
-    }
+    const integration = await prisma.integration.update({
+      where: { id },
+      data: updateData,
+    });
 
     return NextResponse.json(
       { integration: { ...integration, config: sanitizeConfig(getCachedConfig(integration)) } },
@@ -189,12 +183,11 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
 // DELETE /api/integrations/[id] - Delete integration
 async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
   const ip = getClientIp(_request);
-  const baseRateLimit = checkRateLimit(`integrations:delete:${ip}`, RATE_LIMITS.write);
-  if (!baseRateLimit.success) {
-    return integrationErrorResponse("Too many requests", 429, rateLimitHeaders(baseRateLimit));
-  }
-
-  const activeRateLimit = baseRateLimit;
+  const { rateLimit: activeRateLimit, error: ipLimitError } = checkIntegrationIpRateLimit(
+    ip,
+    "delete",
+  );
+  if (ipLimitError) return ipLimitError;
 
   try {
     const session = await auth();
@@ -202,7 +195,10 @@ async function DELETE_HANDLER(_request: NextRequest, { params }: RouteParams) {
       return integrationErrorResponse("Unauthorized", 401);
     }
 
-    const userLimitError = checkUserWriteRateLimit(session, "delete");
+    const userLimitError = checkIntegrationUserWriteRateLimit(
+      session.user.id || session.user.email,
+      "delete",
+    );
     if (userLimitError) return userLimitError;
 
     const [user, { id }] = await Promise.all([

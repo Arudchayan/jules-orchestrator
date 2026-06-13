@@ -27,10 +27,19 @@ export function exportWorkflow(workflow: Workflow): void {
     downloadJson(exportPayload, filename);
 }
 
+function isImportableWorkflow(value: unknown): value is Workflow {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        typeof (value as Workflow).name === "string" &&
+        Array.isArray((value as Workflow).steps)
+    );
+}
+
 /**
  * Creates a clone of a workflow with regenerated IDs for the workflow and all steps.
  */
-function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
+export function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
     const newWorkflowId = crypto.randomUUID();
 
     const stepIdMap = new Map<string, string>(
@@ -92,6 +101,25 @@ function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
         layoutJson: newLayoutJson,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+    };
+}
+
+export function importWorkflowsFromArray(
+    parsed: unknown[],
+    suffix = " (Imported)",
+): { success: boolean; message: string; workflows: Workflow[] } {
+    const workflows = parsed
+        .filter(isImportableWorkflow)
+        .map((workflow) => createWorkflowClone(workflow, suffix));
+
+    if (workflows.length === 0) {
+        return { success: false, message: "No valid workflows found in array.", workflows: [] };
+    }
+
+    return {
+        success: true,
+        message: `Imported ${workflows.length} workflow${workflows.length === 1 ? "" : "s"}`,
+        workflows,
     };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "@/components/icons";
+import { ArrowLeft } from "lucide-react";
 
 type Props = {
     onBack: () => void;

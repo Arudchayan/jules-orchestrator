@@ -13,6 +13,7 @@ vi.mock("@/lib/db", () => ({
     },
     integration: {
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
@@ -100,7 +101,7 @@ describe("Integration API Security", () => {
   describe("PATCH /api/integrations/[id]", () => {
     it("should deny updating public integration (VULNERABILITY CHECK)", async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (prisma.integration.updateMany as any).mockResolvedValue({ count: 0 });
+      (prisma.integration.findFirst as any).mockResolvedValue(null);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (prisma.integration.findUnique as any).mockResolvedValue(publicIntegration);
 

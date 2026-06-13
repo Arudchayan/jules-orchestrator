@@ -13,7 +13,7 @@ import {
     type NodeChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Plus } from "@/components/icons";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type FlowCanvasProps = {

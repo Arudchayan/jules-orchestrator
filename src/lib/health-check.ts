@@ -21,3 +21,9 @@ export function probeSupabaseConfig(): ServiceStatus {
     ? "ok"
     : "unconfigured";
 }
+
+export async function probeCoreServices() {
+  const db = await probeDatabase();
+  const supabase = probeSupabaseConfig();
+  return { db, supabase, timestamp: Date.now() };
+}

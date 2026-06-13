@@ -3,12 +3,14 @@
 import { GitBranch, Plus } from "lucide-react"
 import { useState, useRef, useMemo, useCallback, type ChangeEvent } from "react"
 import { toast } from "sonner"
+import { useShallow } from "zustand/react/shallow"
 
 import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
-import { importWorkflow, duplicateWorkflow } from "@/lib/data-management"
+import { importWorkflow, importWorkflowsFromArray, duplicateWorkflow } from "@/lib/data-management"
+import { logger } from "@/lib/client-logger"
 
 import { WorkflowsCreateCard } from "./components/workflows-create-card"
 import { WorkflowsDeleteDialog } from "./components/workflows-delete-dialog"
@@ -22,12 +24,17 @@ import type { WorkflowRunState } from "./workflow-card"
 import { workflowsTimeFormatter } from "./workflows-page-utils"
 
 export default function WorkflowsPage() {
-  const workflows = useAppStore((state) => state.workflows)
-  const addWorkflow = useAppStore((state) => state.addWorkflow)
-  const setWorkflows = useAppStore((state) => state.setWorkflows)
-  const updateWorkflow = useAppStore((state) => state.updateWorkflow)
-  const removeWorkflow = useAppStore((state) => state.removeWorkflow)
-  const runWorkflow = useAppStore((state) => state.runWorkflow)
+  const { workflows, addWorkflow, setWorkflows, updateWorkflow, removeWorkflow, runWorkflow } =
+    useAppStore(
+      useShallow((state) => ({
+        workflows: state.workflows,
+        addWorkflow: state.addWorkflow,
+        setWorkflows: state.setWorkflows,
+        updateWorkflow: state.updateWorkflow,
+        removeWorkflow: state.removeWorkflow,
+        runWorkflow: state.runWorkflow,
+      })),
+    )
 
   const [isCreating, setIsCreating] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
@@ -81,49 +88,12 @@ export default function WorkflowsPage() {
       try {
         const parsed = JSON.parse(text)
         if (Array.isArray(parsed)) {
-          const validWorkflows = parsed
-            .filter(
-              (w) =>
-                typeof w === "object" &&
-                w !== null &&
-                typeof w.name === "string" &&
-                Array.isArray(w.steps)
-            )
-            .map((workflow) => {
-              const newWorkflowId = crypto.randomUUID()
-              const stepIdMap = new Map<string, string>(
-                workflow.steps.map((step: WorkflowStep) => [step.id, crypto.randomUUID()])
-              )
-
-              const newSteps = workflow.steps.map((step: WorkflowStep) => ({
-                ...step,
-                id: stepIdMap.get(step.id)!,
-                nextStepId: step.nextStepId
-                  ? stepIdMap.get(step.nextStepId) || step.nextStepId
-                  : undefined,
-                conditionTrueStepId: step.conditionTrueStepId
-                  ? stepIdMap.get(step.conditionTrueStepId) || step.conditionTrueStepId
-                  : undefined,
-                conditionFalseStepId: step.conditionFalseStepId
-                  ? stepIdMap.get(step.conditionFalseStepId) || step.conditionFalseStepId
-                  : undefined,
-              }))
-
-              return {
-                ...workflow,
-                id: newWorkflowId,
-                name: `${workflow.name} (Imported)`,
-                steps: newSteps,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-              }
-            })
-
-          if (validWorkflows.length > 0) {
-            setWorkflows([...workflows, ...validWorkflows])
-            toast.success(`Imported ${validWorkflows.length} workflows`)
+          const result = importWorkflowsFromArray(parsed)
+          if (result.success) {
+            setWorkflows([...workflows, ...result.workflows])
+            toast.success(result.message)
           } else {
-            toast.error("No valid workflows found in array.")
+            toast.error(result.message)
           }
           if (e.target) e.target.value = ""
           return
@@ -140,7 +110,7 @@ export default function WorkflowsPage() {
         toast.error(result.message)
       }
     } catch (error) {
-      console.error(error)
+      logger.error(error, "Failed to read workflow file")
       toast.error("Failed to read workflow file")
     } finally {
       if (e.target) e.target.value = ""
