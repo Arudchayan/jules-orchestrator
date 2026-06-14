@@ -1,0 +1,380 @@
+// Jules Orchestrator Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================
+// CORE MODELS
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  workflows       Workflow[]
+  templates       Template[]
+  integrations    Integration[]
+  webhooks        Webhook[]
+  notifications   Notification[]
+  activityLogs    ActivityLog[]
+  teamMemberships TeamMember[]
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  members      TeamMember[]
+  workflows    Workflow[]
+  integrations Integration[]
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  role      String   @default("member") // admin, member, viewer
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+}
+
+// ============================================
+// SESSIONS & WORKFLOWS
+// ============================================
+
+model Session {
+  id                String   @id @default(cuid())
+  julesSessionId    String   @unique // External Jules API session ID
+  julesSessionName  String?  // Full resource name from Jules API
+  title             String?
+  prompt            String
+  state             String
+  sourceId          String?
+  branch            String?
+  prUrl             String?
+  prTitle           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  completedAt       DateTime?
+  errorMessage      String?
+  retryCount        Int      @default(0)
+  maxRetries        Int      @default(3)
+
+  // Trigger context
+  triggeredBy       String?  // webhook, scheduler, workflow, manual, integration
+  triggerSource     String?  // e.g., "vercel:deployment:123", "sentry:issue:456"
+  triggerPayload    String?  // JSON payload from trigger
+
+  // Cost tracking
+  tokensUsed        Int?
+  estimatedCost     Float?
+
+  // Relations
+  workflowRunId     String?
+  workflowRun       WorkflowRun?    @relation(fields: [workflowRunId], references: [id])
+  workflowStepId    String?
+  analytics         SessionAnalytics?
+  activityLogs      ActivityLog[]
+
+  @@index([state])
+  @@index([createdAt])
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id])
+
+  // Relations
+  steps         WorkflowStep[]
+  runs          WorkflowRun[]
+  scheduledJobs ScheduledJob[]
+  webhooks      Webhook[]
+}
+
+model WorkflowStep {
+  id          String   @id @default(cuid())
+  type        String   // session, condition, delay, notification, parallel, approval, retry, webhook
+  name        String?
+  config      String   // JSON configuration
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Branching
+  nextStepId           String?
+  conditionTrueStepId  String?
+  conditionFalseStepId String?
+
+  // Parallel execution
+  parallelGroupId      String?  // Steps with same group run in parallel
+  waitForAll           Boolean  @default(false) // Wait for all parallel steps
+
+  // Relations
+  workflowId  String
+  workflow    Workflow        @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  executions  StepExecution[]
+
+  @@index([workflowId, order])
+}
+
+model WorkflowRun {
+  id          String   @id @default(cuid())
+  status      String   // pending, running, completed, failed, cancelled, paused
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  error       String?
+
+  // Context passing between steps
+  context     String?  // JSON object with accumulated context
+
+  // Trigger info
+  triggeredBy String?
+  triggerData String?  // JSON
+
+  // Relations
+  workflowId     String
+  workflow       Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  steps          StepExecution[]
+  sessions       Session[]
+}
+
+model StepExecution {
+  id          String   @id @default(cuid())
+  status      String   // pending, running, success, failed, skipped, waiting_approval
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  output      String?  // JSON output
+  error       String?
+
+  // Retry tracking
+  attemptNumber Int    @default(1)
+  nextRetryAt   DateTime?
+
+  // Relations
+  stepId      String
+  step        WorkflowStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  runId       String
+  run         WorkflowRun  @relation(fields: [runId], references: [id], onDelete: Cascade)
+}
+
+model ScheduledJob {
+  id          String   @id @default(cuid())
+  cron        String
+  timezone    String   @default("UTC")
+  enabled     Boolean  @default(true)
+  lastRun     DateTime?
+  nextRun     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model Template {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  prompt      String
+  category    String?  // bug-fix, feature, refactor, test, docs, security
+  variables   String?  // JSON array of variable definitions
+  isPublic    Boolean  @default(false)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+}
+
+// ============================================
+// WEBHOOKS & INTEGRATIONS
+// ============================================
+
+model Webhook {
+  id          String   @id @default(cuid())
+  name        String
+  secret      String   // For signature verification
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Optional workflow binding
+  workflowId  String?
+  workflow    Workflow? @relation(fields: [workflowId], references: [id])
+
+  // Optional user binding
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+
+  // Logs
+  invocations WebhookInvocation[]
+}
+
+model WebhookInvocation {
+  id          String   @id @default(cuid())
+  payload     String   // JSON payload received
+  headers     String?  // JSON headers
+  source      String?  // IP or source identifier
+  status      String   // success, failed, ignored
+  response    String?  // Response or error message
+  createdAt   DateTime @default(now())
+
+  // Relations
+  webhookId   String
+  webhook     Webhook  @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+}
+
+model Integration {
+  id          String   @id @default(cuid())
+  type        String   // vercel, github_actions, slack, discord, sentry, railway, render, flyio, jira, linear, teams, email, datadog, snyk, dependabot, percy, logrocket
+  name        String
+  config      String   // JSON encrypted configuration
+  isActive    Boolean  @default(true)
+  lastSyncAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Ownership
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  teamId      String?
+  team        Team?    @relation(fields: [teamId], references: [id])
+
+  // Logs
+  events      IntegrationEvent[]
+
+  @@index([userId])
+  @@index([teamId])
+  @@index([createdAt])
+}
+
+model IntegrationEvent {
+  id            String   @id @default(cuid())
+  eventType     String   // deployment_failed, ci_failed, error_detected, pr_created, etc.
+  payload       String   // JSON event data
+  status        String   // received, processing, processed, failed, ignored
+  processedAt   DateTime?
+  error         String?
+  createdAt     DateTime @default(now())
+
+  // What was created from this event
+  sessionId     String?
+  workflowRunId String?
+
+  // Relations
+  integrationId String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id          String   @id @default(cuid())
+  type        String   // session_complete, session_failed, pr_ready, approval_needed, workflow_complete, etc.
+  title       String
+  message     String
+  data        String?  // JSON additional data
+  channels    String   // JSON array: ["slack", "discord", "email", "teams"]
+  status      String   @default("pending") // pending, sent, failed
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+}
+
+// ============================================
+// ANALYTICS
+// ============================================
+
+model SessionAnalytics {
+  id              String   @id @default(cuid())
+  sessionId       String   @unique
+  session         Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  // Timing
+  queueDuration   Int?     // Seconds in queue
+  planDuration    Int?     // Seconds in planning
+  execDuration    Int?     // Seconds in execution
+  totalDuration   Int?     // Total seconds
+
+  // Outcomes
+  linesChanged    Int?
+  filesChanged    Int?
+  testsAdded      Int?
+  prMerged        Boolean  @default(false)
+  prMergedAt      DateTime?
+
+  // Quality
+  promptTokens    Int?
+  completionTokens Int?
+  totalTokens     Int?
+  estimatedCost   Float?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ============================================
+// ACTIVITY & AUDIT
+// ============================================
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  type        String   // session_created, workflow_run, integration_event, approval, etc.
+  action      String   // created, updated, deleted, started, completed, failed
+  entityType  String   // session, workflow, integration, etc.
+  entityId    String
+  metadata    String?  // JSON additional data
+  createdAt   DateTime @default(now())
+
+  // Relations
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  sessionId   String?
+  session     Session? @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+  @@index([userId])
+}

@@ -1,0 +1,151 @@
+"use client";
+
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { SessionStatus } from "@/components/session-status";
+import { getSessionId, type Session } from "@/lib/jules-api";
+import { useAppStore } from "@/lib/store";
+import { Bug } from "lucide-react";
+import { toast } from "sonner";
+import {
+    copyTextToClipboard,
+    formatSessionAsJson,
+    formatSessionAsMarkdown,
+    getSessionExportFilename,
+} from "../session-export";
+
+// Optimization: Shared formatters to prevent parsing locale on render
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+})
+
+interface SessionHeaderProps {
+    session: Session;
+    isPaused: boolean;
+    canPause: boolean;
+    onResume: () => void;
+    onPause: () => void;
+    onDelete: () => void;
+    resumePending: boolean;
+    pausePending: boolean;
+}
+
+export function SessionHeader({
+    session,
+    isPaused,
+    canPause,
+    onResume,
+    onPause,
+    onDelete,
+    resumePending,
+    pausePending,
+}: SessionHeaderProps) {
+    const debugMode = useAppStore((s) => s.debugMode);
+    const setDebugMode = useAppStore((s) => s.setDebugMode);
+
+    const handleExportJson = () => {
+        const sessionId = getSessionId(session);
+        const json = formatSessionAsJson(session);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = getSessionExportFilename(sessionId);
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleCopyMarkdown = async () => {
+        try {
+            await copyTextToClipboard(formatSessionAsMarkdown(session));
+            toast.success("Session copied", { description: "Markdown copied to clipboard." });
+        } catch {
+            toast.error("Copy failed", { description: "Unable to copy session details." });
+        }
+    };
+
+    return (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+                <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
+                    <Link href="/sessions">
+                        <ArrowLeft className="h-5 w-5" />
+                    </Link>
+                </Button>
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <h1 className="min-w-0 max-w-full truncate text-xl font-bold sm:text-2xl">
+                          {session.title || "Untitled Session"}
+                        </h1>
+                        <SessionStatus state={session.state} />
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Created {dateTimeFormatter.format(Date.parse(session.createTime))}
+                    </p>
+                </div>
+            </div>
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[55%] lg:justify-end">
+                {isPaused ? (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onResume}
+                        disabled={resumePending}
+                    >
+                        <Play className="h-4 w-4 mr-2" />
+                        {resumePending ? "Resuming..." : "Resume"}
+                    </Button>
+                ) : (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onPause}
+                        disabled={!canPause || pausePending}
+                    >
+                        <Pause className="h-4 w-4 mr-2" />
+                        {pausePending ? "Pausing..." : "Pause"}
+                    </Button>
+                )}
+                <Button
+                    variant={debugMode ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setDebugMode(!debugMode)}
+                    className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
+                    title="Toggle Debug Mode"
+                >
+                    <Bug className="h-4 w-4 mr-2" />
+                    {debugMode ? "Debug On" : "Debug"}
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportJson}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Export JSON
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy Markdown
+                </Button>
+
+                <a href={session.url} target="_blank" rel="noopener noreferrer">
+                    <Button variant="outline" size="sm">
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Open in Jules
+                    </Button>
+                </a>
+                <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={onDelete}
+                    aria-label="Delete session"
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            </div>
+        </div>
+    );
+}

@@ -1,0 +1,86 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# prisma
+prisma/dev.db
+prisma/dev.db-journal
+
+# playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/test-results/
+
+# local tooling outputs
+/output/
+.tmp-nextjs-source/
+.env*.local
+
+# one-off scripts and generated reports
+ai_slop_analysis_report.md
+ai_slop_remediation_tickets.md
+import_tickets.mjs
+
+# AI assistant working directories
+.desloppify/
+.sisyphus/
+.Jules/
+.jules/
+
+# local log files
+*.log
+
+# playwright mcp snapshots
+.playwright-mcp/
+
+# editor personal settings
+.vscode/settings.json
+.idea/
+
+# ChatGPT automation loop
+Chatgpt_Automation/
+reply.txt
+prompt.txt
+
+# Generated audit reports from portfolio expert cron jobs
+ACCESSIBILITY_AUDIT.md
+performance-analysis.md
+*.audit-report.md

@@ -1,0 +1,22 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+
+type Props = {
+    onBack: () => void;
+};
+
+export function WorkflowNotFound({ onBack }: Props) {
+    return (
+        <div className="flex min-h-0 items-center justify-center">
+            <div className="text-center">
+                <h2 className="text-xl font-semibold mb-2">Workflow Not Found</h2>
+                <Button onClick={onBack}>
+                    <ArrowLeft className="h-4 w-4 mr-2" />
+                    Back to Workflows
+                </Button>
+            </div>
+        </div>
+    );
+}

@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect, useRef, useMemo } from "react";
+import type { CSSProperties } from "react";
+import { type Activity } from "@/lib/jules-api";
+import { ActivityItem } from "./activity-item";
+import { Spinner } from "@/components/ui/spinner";
+import { MessageSquare } from "lucide-react";
+
+interface ChatFeedProps {
+    activities: Activity[];
+    isLoadingMore: boolean;
+    hasMore: boolean;
+    onLoadMore: () => void;
+    onApprovePlan: () => void;
+    approvePending: boolean;
+    canApprove: boolean;
+    onActivityClick: (id: string) => void;
+}
+
+export function ChatFeed({
+    activities,
+    isLoadingMore,
+    hasMore,
+    onLoadMore,
+    onApprovePlan,
+    approvePending,
+    canApprove,
+    onActivityClick,
+}: ChatFeedProps) {
+    const observerTarget = useRef<HTMLDivElement>(null);
+    const scrollBottomRef = useRef<HTMLDivElement>(null);
+    const lastActivityId = useRef<string | null>(null);
+
+    // Sort activities by time (oldest first for display)
+    const sortedActivities = useMemo(() => {
+        return [...activities].sort((a, b) =>
+            a.createTime > b.createTime ? 1 : a.createTime < b.createTime ? -1 : 0
+        );
+    }, [activities]);
+
+    // Intersection observer for loading more older history
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    onLoadMore();
+                }
+            },
+            { threshold: 0.1, rootMargin: "200px" }
+        );
+
+        if (observerTarget.current) {
+            observer.observe(observerTarget.current);
+        }
+
+        return () => observer.disconnect();
+    }, [hasMore, isLoadingMore, onLoadMore]);
+
+    // Auto-scroll to bottom only when new activities are added to the end
+    useEffect(() => {
+        const latest = sortedActivities[sortedActivities.length - 1];
+        if (latest && latest.id !== lastActivityId.current) {
+            lastActivityId.current = latest.id;
+            scrollBottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+    }, [sortedActivities]);
+
+    return (
+        <div className="flex-1 flex flex-col min-h-0 relative">
+            <div className="flex-1 overflow-y-auto custom-scrollbar px-4 lg:px-8 py-6">
+                {/* Infinite Scroll Trigger */}
+                <div ref={observerTarget} className="h-10 w-full flex justify-center items-center mb-8">
+                    {isLoadingMore ? (
+                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            <Spinner className="h-3 w-3" />
+                            <span>Loading history...</span>
+                        </div>
+                    ) : hasMore ? (
+                        <div className="h-1 w-full" />
+                    ) : sortedActivities.length > 0 ? (
+                        <span className="w-full border-t border-border pt-4 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                            Session Commenced
+                        </span>
+                    ) : null}
+                </div>
+
+                {/* Activity List */}
+                <div className="flex flex-col">
+                    {sortedActivities.map((activity) => (
+                        <div
+                            key={activity.id}
+                            style={{ contentVisibility: "auto", containIntrinsicSize: "0 200px" } as CSSProperties}
+                        >
+                            <ActivityItem
+                                activity={activity}
+                                onApprovePlan={onApprovePlan}
+                                approvePending={approvePending}
+                                canApprove={canApprove}
+                                onActivityClick={onActivityClick}
+                            />
+                        </div>
+                    ))}
+                </div>
+
+                {/* Empty State */}
+                {sortedActivities.length === 0 && !isLoadingMore && (
+                    <div className="flex flex-col items-center justify-center py-32 text-center">
+                        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                            <MessageSquare className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <h3 className="mb-2 text-lg font-medium text-foreground">No activity recorded</h3>
+                        <p className="max-w-xs px-6 text-sm text-muted-foreground">
+                            Waiting for the first activity event from Jules Orchestrator.
+                        </p>
+                    </div>
+                )}
+
+                <div ref={scrollBottomRef} className="h-1 w-full" />
+            </div>
+        </div>
+    );
+}

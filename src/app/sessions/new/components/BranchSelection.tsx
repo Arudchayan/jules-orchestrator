@@ -1,0 +1,167 @@
+"use client"
+
+import { Input } from "@/components/ui/input"
+import type { Source } from "@/lib/jules-api"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+
+interface BranchSelectionProps {
+  selectedSourceObj: Source | undefined
+  branchMode: "existing" | "new"
+  setBranchMode: (mode: "existing" | "new") => void
+  defaultBranchName: string
+  branchCount: number
+  showBranchDisclosure: boolean
+  branch: string
+  setBranch: (value: string) => void
+  branchOptions: { displayName: string }[]
+  newBranchName: string
+  setNewBranchName: (value: string) => void
+  setShowErrors: (value: boolean) => void
+  showErrors: boolean
+  validationErrors: Record<string, string>
+}
+
+export function BranchSelection({
+  selectedSourceObj,
+  branchMode,
+  setBranchMode,
+  defaultBranchName,
+  branchCount,
+  showBranchDisclosure,
+  branch,
+  setBranch,
+  branchOptions,
+  newBranchName,
+  setNewBranchName,
+  setShowErrors,
+  showErrors,
+  validationErrors,
+}: BranchSelectionProps) {
+  if (!selectedSourceObj) return null
+
+  const branchExistingInputId = "session-existing-branch"
+  const branchNewInputId = "session-new-branch"
+  const branchErrorId = "session-branch-error"
+  const branchNewHelpId = "session-new-branch-help"
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">Branching</p>
+      <p className="text-xs text-muted-foreground">
+        Choose an existing branch or create a new one for this session.
+      </p>
+      <div className="inline-flex rounded-lg border bg-muted/20 p-1">
+        <button
+          type="button"
+          onClick={() => setBranchMode("existing")}
+          aria-pressed={branchMode === "existing"}
+          className={`rounded-md px-3 py-1.5 text-sm transition ${
+            branchMode === "existing"
+              ? "bg-primary/20 text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Existing branch
+        </button>
+        <button
+          type="button"
+          onClick={() => setBranchMode("new")}
+          aria-pressed={branchMode === "new"}
+          className={`rounded-md px-3 py-1.5 text-sm transition ${
+            branchMode === "new"
+              ? "bg-primary/20 text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          New branch
+        </button>
+      </div>
+      {branchMode === "existing" ? (
+        <>
+          {(defaultBranchName || branchCount > 0) && (
+            <p className="text-xs text-muted-foreground">
+              {defaultBranchName
+                ? `Default: ${defaultBranchName}`
+                : "Default branch unavailable"}
+              {branchCount > 0 ? ` • ${branchCount} branches` : ""}
+            </p>
+          )}
+          {showBranchDisclosure ? (
+            <details className="rounded-lg border bg-card">
+              <summary className="cursor-pointer select-none px-4 py-2 text-sm">
+                View branches
+              </summary>
+              <div className="p-3 pt-2">
+                <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
+                <Select value={branch} onValueChange={setBranch}>
+                  <SelectTrigger
+                    id={branchExistingInputId}
+                    aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
+                    className="w-full"
+                  >
+                    <SelectValue placeholder="Select a branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {branchOptions.map((b) => (
+                      <SelectItem key={b.displayName} value={b.displayName}>
+                        {b.displayName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </details>
+          ) : (
+            <>
+              <label htmlFor={branchExistingInputId} className="sr-only">Existing branch</label>
+              <Select value={branch} onValueChange={setBranch}>
+                <SelectTrigger
+                  id={branchExistingInputId}
+                  aria-describedby={showErrors && validationErrors.branch ? branchErrorId : undefined}
+                  className="w-full"
+                >
+                  <SelectValue placeholder="Select a branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branchOptions.map((b) => (
+                    <SelectItem key={b.displayName} value={b.displayName}>
+                      {b.displayName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
+          {showErrors && validationErrors.branch && (
+            <p id={branchErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.branch}</p>
+          )}
+        </>
+      ) : (
+        <div className="space-y-2">
+          <label htmlFor={branchNewInputId} className="text-sm font-medium">New branch name</label>
+          <Input
+            id={branchNewInputId}
+            placeholder="e.g., jules/new-feature"
+            value={newBranchName}
+            onChange={(e) => setNewBranchName(e.target.value)}
+            onBlur={() => setShowErrors(true)}
+            aria-describedby={showErrors && validationErrors.branch ? `${branchErrorId} ${branchNewHelpId}` : branchNewHelpId}
+            className={showErrors && validationErrors.branch ? "border-destructive" : ""}
+          />
+          {showErrors && validationErrors.branch && (
+            <p id={branchErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.branch}</p>
+          )}
+          <p id={branchNewHelpId} className="text-xs text-muted-foreground">
+            New branches are created from the default branch.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}

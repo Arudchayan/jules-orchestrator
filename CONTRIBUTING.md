@@ -1,0 +1,107 @@
+# Contributing to Jules Orchestrator
+
+Thank you for considering contributing! This document outlines the process.
+
+## Code of Conduct
+
+By participating, you agree to uphold the [Code of Conduct](CODE_OF_CONDUCT.md). Be respectful, constructive, and professional.
+
+## Getting Started
+
+1. Fork the repository
+2. Clone your fork: `git clone https://github.com/<your-username>/jules-orchestrator.git`
+3. Set up the dev environment (see [README](README.md#quick-start))
+4. Create a feature branch: `git checkout -b feat/my-feature`
+
+## Development workflow
+
+```bash
+# Start dev server (bypasses auth locally)
+E2E_BYPASS_AUTH=true npm run dev
+
+# Run checks before committing
+npm run test:all        # lint + typecheck + unit + bench + build
+npm run test:unit       # unit tests only
+npm run test:e2e        # Playwright E2E (requires dev server on port 3100)
+npm run lint            # ESLint
+npm run typecheck       # TypeScript compilation check
+```
+
+## Pull Request Guidelines
+
+- Branch from `master`, PR back to `master`
+- Keep PRs focused — one feature/fix per PR
+- Prefix branch names: `feat/`, `fix/`, `chore/`, `refactor/`, `docs/`
+- Include tests for new functionality
+- Ensure CI passes (lint, typecheck, tests, build)
+- Update documentation if changing public APIs or adding features
+
+## Code Style
+
+- We use ESLint + Prettier (via Tailwind CSS Prettier plugin)
+- React components use the App Router pattern (server components by default, `"use client"` only where interactivity is needed)
+- TypeScript strict mode enforced — no `any` unless absolutely necessary
+- Import order: built-in → external → internal → relative
+- Tailwind CSS 4 utility classes (no CSS modules unless needed for complex animations)
+
+## Feature Flags
+
+New features should be gated behind feature flags. See `src/lib/feature-flags.ts` for the system. Add the key to `NEXT_PUBLIC_FEATURES_DISABLED` or `BUILTIN_DISABLED_FEATURES` to keep it hidden until ready.
+
+## Testing
+
+- **Unit tests**: Vitest + Testing Library. Run `npm run test:unit`
+- **Benchmarks**: Vitest bench. Run `npm run test:bench`
+- **E2E**: Playwright. Run `npm run test:e2e` (dev server on port 3100)
+- **Accessibility**: axe-core via `e2e/a11y.spec.ts`
+- **Perf budgets**: Lighthouse budgets in `perf.budgets.json`
+
+## Commit Messages
+
+Use conventional commits:
+- `feat:` — new feature
+- `fix:` — bug fix
+- `refactor:` — code change without feature/fix
+- `perf:` — performance improvement
+- `docs:` — documentation
+- `chore:` — tooling, deps, CI
+
+## Release Process
+
+1. Ensure all CI checks pass on `master`
+2. Run `npm run test:all` locally
+3. Verify each enabled feature via manual QA
+4. Tag release: `git tag v0.x.0 && git push --tags`
+5. Deploy (Vercel automatically deploys `master`)
+
+## Development Notes & Gotchas
+
+### Auth in local development
+- `E2E_BYPASS_AUTH=true` bypasses Supabase auth on localhost (guarded in middleware). Without it, all pages redirect to `/login` which requires Supabase credentials.
+- With `E2E_BYPASS_AUTH=true` and **no** Supabase session, `GET /api/integrations` returns `{ "integrations": [] }` and does not resolve a database user (avoids leaking another user's data).
+
+### CSS hot-reload issues
+If you see MIME type errors for CSS files after modifying layout or `globals.css`, delete `.next` and restart:
+```bash
+rm -rf .next && E2E_BYPASS_AUTH=true npm run dev
+```
+
+### Prisma client
+Run `npx prisma generate` after modifying `prisma/schema.prisma`. The `npm run build` script includes this automatically.
+
+### Test environment caveats
+- jsdom does not evaluate CSS media queries. Components using both mobile/desktop layouts must use the `useIsMobile()` hook from `@/hooks/use-mobile` for conditional rendering rather than CSS-only `hidden md:block` patterns, otherwise tests that use `findByText` will find duplicate elements.
+- Playwright config sets `E2E_BYPASS_AUTH=true` automatically. API routes check this env var to skip auth.
+
+### Database in production builds
+`npm run build` runs with `NODE_ENV=production`, so a valid `DATABASE_URL` must be present in the environment. `/api/ping` includes a `db` field: `"ok"`, `"unconfigured"`, or `"error"` for deploy checks.
+
+### Login page timing
+For the `/login` page specifically, the `page.tsx` default export is an async server component that awaits a promise to allow the Supabase client to settle (an alternative would be to read the session on the client). Future refactors should prefer a synchronous check or move the session read to the layout.
+
+### E2E tests port
+E2E tests target port **3100** by default (set in `playwright.config.ts`). Override with `PW_PORT` or `PW_BASE_URL`.
+
+### Feature flags
+- Built-in disabled features are defined in `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`.
+- Inbound webhooks under `/api/integrations/*/webhook` are never blocked by feature flags.
