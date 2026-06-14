@@ -5,6 +5,7 @@ import { createSlackClient } from "./slack/handler";
 import { createDiscordClient } from "./discord/handler";
 import { safeFetch } from "@/lib/security";
 import { logger } from "@/lib/logger";
+import { env } from "@/env";
 
 interface NotificationChannel {
   id: string;
@@ -61,35 +62,35 @@ class NotificationService {
 
     this.channels = new Map();
 
-    if (process.env.SLACK_BOT_TOKEN) {
+    if (env.SLACK_BOT_TOKEN) {
       const id = "slack-default";
       this.channels.set(id, {
         id,
         type: "slack",
         config: {
-          botToken: process.env.SLACK_BOT_TOKEN,
-          defaultChannel: process.env.SLACK_DEFAULT_CHANNEL ?? "#general",
+          botToken: env.SLACK_BOT_TOKEN,
+          defaultChannel: env.SLACK_DEFAULT_CHANNEL ?? "#general",
         },
         isActive: true,
       });
     }
 
-    if (process.env.DISCORD_WEBHOOK_URL) {
+    if (env.DISCORD_WEBHOOK_URL) {
       const id = "discord-default";
       this.channels.set(id, {
         id,
         type: "discord",
-        config: { webhookUrl: process.env.DISCORD_WEBHOOK_URL },
+        config: { webhookUrl: env.DISCORD_WEBHOOK_URL },
         isActive: true,
       });
     }
 
-    if (process.env.TEAMS_WEBHOOK_URL) {
+    if (env.TEAMS_WEBHOOK_URL) {
       const id = "teams-default";
       this.channels.set(id, {
         id,
         type: "teams",
-        config: { webhookUrl: process.env.TEAMS_WEBHOOK_URL },
+        config: { webhookUrl: env.TEAMS_WEBHOOK_URL },
         isActive: true,
       });
     }

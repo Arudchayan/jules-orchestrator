@@ -20,9 +20,10 @@ function mapToLeanSession(s: Session): Session {
     // Truncate prompt to 120 chars for list/chart usage; full prompt available on detail page.
     prompt: s.prompt.length > 120 ? `${s.prompt.substring(0, 117)}...` : s.prompt,
     // Strip large unused arrays/objects if they exist in the listing
-    outputs: s.outputs?.map(o => ({
-       pullRequest: o.pullRequest ? { url: o.pullRequest.url } as any : undefined
-    })),
+    outputs: s.outputs?.map(o => {
+      const pullRequest = o.pullRequest as { url: string } | null | undefined;
+      return { pullRequest: pullRequest ? { url: pullRequest.url } : undefined };
+    }),
   };
 }
 
