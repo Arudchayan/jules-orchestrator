@@ -61,7 +61,7 @@ describe("WorkflowsPage", () => {
 
         expect(screen.getByRole("button", { name: "Delete workflow" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Duplicate workflow" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Open visual editor" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Visual editor" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Run workflow" })).toBeInTheDocument();
     });
 
