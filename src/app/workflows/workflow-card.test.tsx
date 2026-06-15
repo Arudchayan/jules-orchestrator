@@ -82,7 +82,7 @@ describe("WorkflowCard", () => {
   it("calls onSimulate when simulate button is clicked", () => {
     render(<WorkflowCard {...defaultProps} />)
 
-    const simulateButton = screen.getByRole("button", { name: /simulate workflow/i })
+    const simulateButton = screen.getByRole("button", { name: /^simulate$/i })
     fireEvent.click(simulateButton)
 
     expect(defaultProps.onSimulate).toHaveBeenCalledWith(mockWorkflow)

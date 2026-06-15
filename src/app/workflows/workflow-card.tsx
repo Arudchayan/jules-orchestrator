@@ -136,7 +136,6 @@ export const WorkflowCard = memo(function WorkflowCard({
               <Button
                 size="sm"
                 className="h-11 rounded-xl px-4"
-                aria-label="Run workflow"
                 onClick={() => onRun(workflow.id)}
                 disabled={runStatus?.state === "running"}
               >
@@ -151,13 +150,12 @@ export const WorkflowCard = memo(function WorkflowCard({
                 size="sm"
                 variant="outline"
                 className="h-11 rounded-xl px-4"
-                aria-label="Simulate workflow"
                 onClick={() => onSimulate(workflow)}
               >
                 <Sparkles className="mr-2 h-4 w-4" />
                 Simulate
               </Button>
-              <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4" aria-label="Open visual editor">
+              <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4">
                 <Link href={`/workflows/${workflow.id}`}>
                   <Settings2 className="mr-2 h-4 w-4" />
                   Visual editor
