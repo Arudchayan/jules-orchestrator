@@ -331,12 +331,20 @@ export default function SessionDetailPage() {
             <p className="text-muted-foreground">
               {sessionError instanceof Error
                 ? sessionError.message
-                : "The secure connection to the Jules Orchestrator was lost. This can happen if the API key is invalid or the session has expired."}
+                : "The secure connection to the Jules Orchestrator was lost. This can happen if:"}
             </p>
+            <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-1">
+              <li>Your API key is invalid or has expired</li>
+              <li>The Jules backend is temporarily unavailable</li>
+              <li>Your session timed out</li>
+            </ul>
             <div className="flex gap-3">
               <Button onClick={() => refetchSession()}>Reconnect</Button>
+              <Button asChild variant="secondary">
+                <Link href="/settings">Check API Key</Link>
+              </Button>
               <Button asChild variant="ghost">
-                <Link href="/sessions">Sessions</Link>
+                <Link href="/sessions">Back to Sessions</Link>
               </Button>
             </div>
           </CardContent>

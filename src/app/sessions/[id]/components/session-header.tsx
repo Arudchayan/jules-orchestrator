@@ -15,7 +15,8 @@ import {
 } from "../session-export";
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+// Using a stable locale string to prevent SSR/CSR hydration mismatches
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
