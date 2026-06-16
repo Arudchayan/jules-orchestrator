@@ -33,7 +33,7 @@ export function SubmitButton({
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={isPending || (showErrors && !isFormValid) || isCooldownActive}
+          disabled={isPending || isCooldownActive}
           size="lg"
         >
           {isPending ? (
@@ -49,6 +49,11 @@ export function SubmitButton({
           )}
         </Button>
       </div>
+      {showErrors && !isFormValid && !isPending && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-300">
+          Please fill in all required fields before starting a session.
+        </div>
+      )}
       {isCooldownActive && rateLimitReset !== null && (
         <RateLimitCooldown resetTime={rateLimitReset} onExpire={onRateLimitExpire} />
       )}

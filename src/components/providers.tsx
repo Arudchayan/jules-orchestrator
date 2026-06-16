@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/lib/store";
 import { Toaster } from "sonner";
+import { hasApiKey } from "@/lib/jules-api";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(() => new QueryClient({
@@ -14,6 +15,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
             },
         },
     }));
+
+    // Re-sync API key from storage on every mount (handles cookie/localStorage
+    // being available after auth redirects)
+    const [keySynced, setKeySynced] = useState(false)
+    useEffect(() => {
+        if (!keySynced) {
+            hasApiKey() // warms the currentApiKey cache
+            setKeySynced(true)
+        }
+    }, [keySynced])
 
     return (
         <QueryClientProvider client={queryClient}>
