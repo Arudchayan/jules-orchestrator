@@ -13,6 +13,8 @@ import { ChatFeed } from "./components/chat-feed"
 import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
+import { FailureSummary } from "./components/failure-summary"
+import { ActionRequiredPanel } from "./components/action-required-panel"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -373,6 +375,29 @@ export default function SessionDetailPage() {
           resumePending={resumeMutation.isPending}
         />
       </div>
+
+      {session.state === "FAILED" && activities.length > 0 && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <FailureSummary activities={activities} sessionId={sessionId} />
+        </div>
+      )}
+
+      {(session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL") && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <ActionRequiredPanel
+            sessionTitle={session.title}
+            lastMessage={activities.find((a) => a.agentMessaged?.agentMessage)?.agentMessaged?.agentMessage}
+            onReply={() => {
+              // Focus the chat input by scrolling to it
+              const chatInput = document.querySelector('[aria-label="Chat message"]') as HTMLInputElement
+              chatInput?.focus()
+            }}
+            onApprove={approvePlan}
+            canApprove={needsApproval}
+            approvePending={approvePending}
+          />
+        </div>
+      )}
 
       {isRefreshing && (
         <div className="shrink-0 px-3 pb-2 md:px-4 lg:px-6">

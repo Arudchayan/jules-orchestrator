@@ -20,6 +20,7 @@ export default function NewSessionPage() {
   const creation = useSessionCreation()
   const rateLimit = useRateLimit()
 
+  // Only validate fields that have been touched
   const validationErrors = validation.getValidationErrors({
     trimmedTitle: form.trimmedTitle,
     titleLength: form.title.length,
@@ -31,13 +32,35 @@ export default function NewSessionPage() {
     existingBranchNames: branches.existingBranchNames,
     autoCreatePR: form.autoCreatePR,
     defaultBranchName: branches.defaultBranchName,
+    touched: form.showErrors ? undefined : form.touched,
   })
 
   const isFormValid = Object.keys(validationErrors).length === 0
 
   const handleSubmit = () => {
-    form.setShowErrors(true)
-    if (!isFormValid) return
+    // Touch all fields on submit so all errors show
+    if (!form.showErrors) {
+      form.setShowErrors(true)
+      form.touchField("title")
+      form.touchField("prompt")
+      form.touchField("source")
+      form.touchField("branch")
+      // Re-check validity with all fields
+      const allErrors = validation.getValidationErrors({
+        trimmedTitle: form.trimmedTitle,
+        titleLength: form.title.length,
+        trimmedPrompt: form.trimmedPrompt,
+        selectedSource: sources.selectedSource,
+        branchMode: branches.branchMode,
+        branchValidation: branches.branchValidation,
+        trimmedNewBranch: branches.trimmedNewBranch,
+        existingBranchNames: branches.existingBranchNames,
+        autoCreatePR: form.autoCreatePR,
+        defaultBranchName: branches.defaultBranchName,
+      })
+      if (Object.keys(allErrors).length > 0) return
+    }
+    if (!isFormValid && form.showErrors) return
     creation.createMutation.mutate({
       selectedSource: sources.selectedSource,
       trimmedPrompt: form.trimmedPrompt,

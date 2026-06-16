@@ -73,21 +73,22 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
               <TableRow
                 key={id}
                 aria-label={rowLabel}
-                className="border-border/70 transition-colors hover:bg-muted/30"
+                className="border-border/70 transition-colors cursor-pointer hover:bg-muted/50"
                 style={{
                   height: `${virtualRow.size}px`,
                 }}
+                onClick={() => window.location.href = `/sessions/${id}`}
+                onKeyDown={(e) => { if (e.key === "Enter") window.location.href = `/sessions/${id}` }}
+                tabIndex={0}
               >
                   <TableCell className="font-mono text-xs text-muted-foreground w-[100px]">
                     {id.substring(0, 8)}
                   </TableCell>
                   <TableCell className="font-medium">
                     <div className="flex flex-col">
-                      <Link href={`/sessions/${id}`} className="hover:underline">
-                        <span className="block max-w-[300px] truncate">
-                          {session.title || "Untitled Session"}
-                        </span>
-                      </Link>
+                      <span className="block max-w-[300px] truncate font-semibold text-foreground">
+                        {session.title || "Untitled Session"}
+                      </span>
                       <span className="block max-w-[300px] truncate text-xs text-muted-foreground">
                         {session.prompt}
                       </span>

@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, Sparkles, Bug } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SessionStatus } from "@/components/session-status";
 import { getSessionId, type Session } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
-import { Bug } from "lucide-react";
 import { toast } from "sonner";
 import {
     copyTextToClipboard,
@@ -70,6 +69,10 @@ export function SessionHeader({
         }
     };
 
+    const isFailed = session.state === "FAILED";
+    const isCompleted = session.state === "COMPLETED";
+    const isAwaitingFeedback = session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL";
+
     return (
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
@@ -90,7 +93,42 @@ export function SessionHeader({
                     </p>
                 </div>
             </div>
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[55%] lg:justify-end">
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[65%] lg:justify-end">
+
+                {/* State-aware primary actions */}
+                {isFailed && (
+                    <Button
+                        variant="default"
+                        size="sm"
+                        className="bg-destructive/90 hover:bg-destructive"
+                        asChild
+                    >
+                        <a
+                            href={`https://jules.arudchayan.com/sessions/new?retry=${getSessionId(session)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <RefreshCw className="h-4 w-4 mr-2" />
+                            Retry Session
+                        </a>
+                    </Button>
+                )}
+                {isCompleted && session.outputs && session.outputs.length > 0 && (
+                    <Button variant="default" size="sm" asChild>
+                        <a href={session.outputs[0]?.pullRequest?.url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="h-4 w-4 mr-2" />
+                            View PR
+                        </a>
+                    </Button>
+                )}
+                {isAwaitingFeedback && (
+                    <Button variant="default" size="sm">
+                        <Send className="h-4 w-4 mr-2" />
+                        Reply
+                    </Button>
+                )}
+
+                {/* Generic actions */}
                 {isPaused ? (
                     <Button
                         variant="outline"
