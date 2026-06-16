@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ChatFeed } from "./components/chat-feed"
@@ -29,7 +29,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, getSessionId, type Activity } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Activity, type Session } from "@/lib/jules-api"
 
 function AssistantPanelFallback() {
   return (
@@ -82,16 +82,90 @@ const ActivityDetail = dynamic(
 
 function truncateForBreadcrumb(value: string, max: number) {
   if (value.length <= max) return value
-  return `${value.slice(0, max - 1)}…`
+  return `${value.slice(0, max - 1)}\u2026`
 }
 
-export default function SessionDetailPage() {
-  const params = useParams()
-  const router = useRouter()
+/* ------------------------------------------------------------------ */
+/*  Loading / Error states                                            */
+/* ------------------------------------------------------------------ */
+
+function SessionLoadingState() {
+  return (
+    <div
+      className="mx-auto max-w-6xl space-y-6 px-4 py-8"
+      aria-busy="true"
+      aria-label="Loading session"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-72" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-24 rounded-xl" />
+          <Skeleton className="h-10 w-24 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
+        <div className="space-y-4">
+          <Skeleton className="min-h-[280px] w-full rounded-xl" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+        </div>
+        <Skeleton className="hidden min-h-[320px] w-full rounded-xl lg:block" />
+      </div>
+    </div>
+  )
+}
+
+function SessionErrorState({
+  error,
+  onReconnect,
+}: {
+  error: unknown
+  onReconnect: () => void
+}) {
+  return (
+    <div className="max-w-2xl mx-auto py-20 px-6">
+      <Card className="border-destructive/50 bg-destructive/10">
+        <CardHeader>
+          <CardTitle className="text-destructive flex items-center gap-2">
+            <AlertCircle className="h-5 w-5" />
+            Connection Interrupted
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-muted-foreground">
+            {error instanceof Error
+              ? error.message
+              : "The secure connection to the Jules Orchestrator was lost. This can happen if:"}
+          </p>
+          <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-1">
+            <li>Your API key is invalid or has expired</li>
+            <li>The Jules backend is temporarily unavailable</li>
+            <li>Your session timed out</li>
+          </ul>
+          <div className="flex gap-3">
+            <Button onClick={onReconnect}>Reconnect</Button>
+            <Button asChild variant="secondary">
+              <Link href="/settings">Check API Key</Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/sessions">Back to Sessions</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Hook for session detail page state & mutations                    */
+/* ------------------------------------------------------------------ */
+
+function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter>) {
   const queryClient = useQueryClient()
-  const client = getJulesClient();
-  const sessionId = params.id as string
-  const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
+  const client = getJulesClient()
 
   const [message, setMessage] = useState("")
   const [activities, setActivities] = useState<Activity[]>([])
@@ -133,22 +207,14 @@ export default function SessionDetailPage() {
     refetchIntervalInBackground: false,
   })
 
+  /* ---- Effects ---- */
+
   useEffect(() => {
     setActivities([])
     setNextPageToken(undefined)
     setHasLoadedMore(false)
     seenActivityIdsRef.current.clear()
   }, [sessionId])
-
-  useEffect(() => {
-    if (!session) {
-      setSessionDetailTitle(null)
-      return
-    }
-    const raw = session.title?.trim() || getSessionId(session)
-    setSessionDetailTitle(truncateForBreadcrumb(raw, 48))
-    return () => setSessionDetailTitle(null)
-  }, [session, setSessionDetailTitle])
 
   useEffect(() => {
     if (!activitiesData) return
@@ -163,7 +229,6 @@ export default function SessionDetailPage() {
         (activity) => !seenActivityIdsRef.current.has(activity.id)
       )
       if (newActivities.length === 0) return prev
-
       for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
       return [...prev, ...newActivities]
     })
@@ -172,7 +237,9 @@ export default function SessionDetailPage() {
     }
   }, [activitiesData, hasLoadedMore])
 
-  const handleLoadMore = async () => {
+  /* ---- Handlers ---- */
+
+  const handleLoadMore = useCallback(async () => {
     if (!client || !nextPageToken || isLoadingMore) return
     setIsLoadingMore(true)
     try {
@@ -182,7 +249,6 @@ export default function SessionDetailPage() {
         50,
         nextPageToken
       )
-
       const newActivities = data.activities.filter(
         (a) => !seenActivityIdsRef.current.has(a.id)
       )
@@ -194,7 +260,9 @@ export default function SessionDetailPage() {
     } finally {
       setIsLoadingMore(false)
     }
-  }
+  }, [client, sessionId, nextPageToken, isLoadingMore])
+
+  /* ---- Queries ---- */
 
   const { data: activityDetail, isLoading: activityLoading } = useQuery({
     queryKey: ["activity", sessionId, selectedActivityId],
@@ -203,7 +271,8 @@ export default function SessionDetailPage() {
     enabled: !!client && !!sessionId && !!selectedActivityId,
   })
 
-  // Mutations
+  /* ---- Mutations ---- */
+
   const sendMutation = useMutation({
     mutationFn: async () => {
       if (!client || !message) return
@@ -289,70 +358,40 @@ export default function SessionDetailPage() {
     },
   })
 
-  if (sessionLoading) {
-    return (
-      <div
-        className="mx-auto max-w-6xl space-y-6 px-4 py-8"
-        aria-busy="true"
-        aria-label="Loading session"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-4 w-72" />
-          </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-10 w-24 rounded-xl" />
-            <Skeleton className="h-10 w-24 rounded-xl" />
-          </div>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
-          <div className="space-y-4">
-            <Skeleton className="min-h-[280px] w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
-          </div>
-          <Skeleton className="hidden min-h-[320px] w-full rounded-xl lg:block" />
-        </div>
-      </div>
-    )
+  return {
+    session,
+    sessionLoading,
+    sessionFetching,
+    sessionIsError,
+    sessionError,
+    refetchSession,
+    activitiesFetching,
+    message,
+    setMessage,
+    activities,
+    nextPageToken,
+    isLoadingMore,
+    selectedActivityId,
+    setSelectedActivityId,
+    isDeleteModalOpen,
+    setIsDeleteModalOpen,
+    handleLoadMore,
+    activityDetail,
+    activityLoading,
+    sendMutation,
+    approvePlan,
+    approvePending,
+    pauseMutation,
+    resumeMutation,
+    deleteMutation,
   }
+}
 
-  if (sessionIsError || !session) {
-    return (
-      <div className="max-w-2xl mx-auto py-20 px-6">
-        <Card className="border-destructive/50 bg-destructive/10">
-          <CardHeader>
-            <CardTitle className="text-destructive flex items-center gap-2">
-                <AlertCircle className="h-5 w-5" />
-                Connection Interrupted
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-muted-foreground">
-              {sessionError instanceof Error
-                ? sessionError.message
-                : "The secure connection to the Jules Orchestrator was lost. This can happen if:"}
-            </p>
-            <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-1">
-              <li>Your API key is invalid or has expired</li>
-              <li>The Jules backend is temporarily unavailable</li>
-              <li>Your session timed out</li>
-            </ul>
-            <div className="flex gap-3">
-              <Button onClick={() => refetchSession()}>Reconnect</Button>
-              <Button asChild variant="secondary">
-                <Link href="/settings">Check API Key</Link>
-              </Button>
-              <Button asChild variant="ghost">
-                <Link href="/sessions">Back to Sessions</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
+/* ------------------------------------------------------------------ */
+/*  Helper: derived session state booleans                            */
+/* ------------------------------------------------------------------ */
 
+function getSessionFlags(session: Session) {
   const needsApproval = session.state === "AWAITING_PLAN_APPROVAL"
   const isPaused = session.state === "PAUSED"
   const isActive = [
@@ -363,6 +402,67 @@ export default function SessionDetailPage() {
     "AWAITING_USER_FEEDBACK",
   ].includes(session.state)
   const outputs = session.outputs ?? []
+  return { needsApproval, isPaused, isActive, outputs }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Main page component                                               */
+/* ------------------------------------------------------------------ */
+
+export default function SessionDetailPage() {
+  const params = useParams()
+  const router = useRouter()
+  const sessionId = params.id as string
+  const { setSessionDetailTitle } = useBreadcrumbSessionDetailTitle()
+
+  const {
+    session,
+    sessionLoading,
+    sessionFetching,
+    sessionIsError,
+    sessionError,
+    refetchSession,
+    activitiesFetching,
+    message,
+    setMessage,
+    activities,
+    nextPageToken,
+    isLoadingMore,
+    selectedActivityId,
+    setSelectedActivityId,
+    isDeleteModalOpen,
+    setIsDeleteModalOpen,
+    handleLoadMore,
+    activityDetail,
+    activityLoading,
+    sendMutation,
+    approvePlan,
+    approvePending,
+    pauseMutation,
+    resumeMutation,
+    deleteMutation,
+  } = useSessionDetail(sessionId, router)
+
+  // Breadcrumb
+  useEffect(() => {
+    if (!session) {
+      setSessionDetailTitle(null)
+      return
+    }
+    const raw = session.title?.trim() || getSessionId(session)
+    setSessionDetailTitle(truncateForBreadcrumb(raw, 48))
+    return () => setSessionDetailTitle(null)
+  }, [session, setSessionDetailTitle])
+
+  if (sessionLoading) {
+    return <SessionLoadingState />
+  }
+
+  if (sessionIsError || !session) {
+    return <SessionErrorState error={sessionError} onReconnect={() => refetchSession()} />
+  }
+
+  const { needsApproval, isPaused, isActive, outputs } = getSessionFlags(session)
   const isRefreshing = sessionFetching || activitiesFetching
   const handleTimelineJump = (activityId: string) => {
     const element = document.getElementById(`activity-${activityId}`)
@@ -396,7 +496,6 @@ export default function SessionDetailPage() {
             sessionTitle={session.title}
             lastMessage={activities.find((a) => a.agentMessaged?.agentMessage)?.agentMessaged?.agentMessage}
             onReply={() => {
-              // Focus the chat input by scrolling to it
               const chatInput = document.querySelector('[aria-label="Chat message"]') as HTMLInputElement
               chatInput?.focus()
             }}
@@ -411,7 +510,7 @@ export default function SessionDetailPage() {
         <div className="shrink-0 px-3 pb-2 md:px-4 lg:px-6">
           <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
             <Spinner className="h-3 w-3" />
-            Refreshing session data…
+            Refreshing session data\u2026
           </div>
         </div>
       )}
@@ -458,47 +557,45 @@ export default function SessionDetailPage() {
       {/* Artifact Detail Modal */}
       <Dialog open={!!selectedActivityId} onOpenChange={(open) => !open && setSelectedActivityId(null)}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
-            <DialogHeader>
-                <DialogTitle>Activity Analysis</DialogTitle>
-                <DialogDescription className="sr-only">Activity Analysis Details</DialogDescription>
-            </DialogHeader>
-            <div className="flex-1 overflow-auto">
-                {activityLoading ? (
-                    <ActivityDetailFallback />
-                ) : activityDetail ? (
-                    <ActivityDetail activity={activityDetail} />
-                ) : (
-                    <div className="py-20 text-center text-muted-foreground">
-                        <p className="text-sm">Information payload missing or unavailable.</p>
-                    </div>
-                )}
-            </div>
+          <DialogHeader>
+            <DialogTitle>Activity Analysis</DialogTitle>
+            <DialogDescription className="sr-only">Activity Analysis Details</DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto">
+            {activityLoading ? (
+              <ActivityDetailFallback />
+            ) : activityDetail ? (
+              <ActivityDetail activity={activityDetail} />
+            ) : (
+              <div className="py-20 text-center text-muted-foreground">
+                <p className="text-sm">Information payload missing or unavailable.</p>
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Delete Confirmation Modal */}
       <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Delete Session?</DialogTitle>
-                <DialogDescription>
-                    Are you sure you want to permanently delete this session? This action cannot be undone.
-                </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-                <Button variant="ghost" onClick={() => setIsDeleteModalOpen(false)}>
-                    Cancel
-                </Button>
-                <Button
-                    variant="destructive"
-                    onClick={() => {
-                        deleteMutation.mutate()
-                    }}
-                    disabled={deleteMutation.isPending}
-                >
-                    {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                </Button>
-            </DialogFooter>
+          <DialogHeader>
+            <DialogTitle>Delete Session?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete this session? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsDeleteModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteMutation.mutate()}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
