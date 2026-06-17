@@ -1,24 +1,26 @@
 "use client"
 
-import { Search } from "lucide-react"
+import { AlertTriangle, CheckCircle2, MessageSquareWarning, Search, Timer } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { SessionFilterValue } from "@/lib/session-state"
 
-type FilterOption = { value: string, label: string }
+type FilterOption = { value: SessionFilterValue, label: string }
 
 type SessionsOverviewToolbarProps = {
   visibleCount: number
-  activeSessionsCount: number
-  awaitingReviewCount: number
+  runningSessionsCount: number
+  needsFeedbackCount: number
   failedSessionsCount: number
+  completedSessionsCount: number
   /** True while the shared Jules catalog query has no data yet (avoid showing zeros as totals). */
   isCatalogLoading?: boolean
   search: string
   onSearchChange: (value: string) => void
-  filter: string
-  onFilterChange: (value: string) => void
+  filter: SessionFilterValue
+  onFilterChange: (value: SessionFilterValue) => void
   filterOptions: FilterOption[]
   groupByRepo: boolean
   onGroupByRepoToggle: () => void
@@ -27,9 +29,10 @@ type SessionsOverviewToolbarProps = {
 
 export function SessionsOverviewToolbar({
   visibleCount,
-  activeSessionsCount,
-  awaitingReviewCount,
+  runningSessionsCount,
+  needsFeedbackCount,
   failedSessionsCount,
+  completedSessionsCount,
   isCatalogLoading = false,
   search,
   onSearchChange,
@@ -47,11 +50,19 @@ export function SessionsOverviewToolbar({
     >
       <div className="space-y-5">
         <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-          <p className="text-sm text-muted-foreground">
-            Search, filter by status, or group by repo (desktop).
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">
+              Triage sessions by what needs a human first. Needs feedback and failures are prioritized.
+            </p>
+            {needsFeedbackCount > 0 && !isCatalogLoading ? (
+              <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
+                <MessageSquareWarning className="h-3.5 w-3.5" />
+                {needsFeedbackCount} session{needsFeedbackCount === 1 ? "" : "s"} awaiting your response
+              </p>
+            ) : null}
+          </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-2xl">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:max-w-3xl">
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
               <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Visible</p>
               <div className="mt-2">
@@ -63,32 +74,54 @@ export function SessionsOverviewToolbar({
               </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
-              <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Active</p>
+              <p className="ui-label-caps flex items-center gap-1.5 tracking-[0.16em] text-muted-foreground">
+                <MessageSquareWarning className="h-3 w-3 text-amber-500" />
+                Needs reply
+              </p>
               <div className="mt-2">
                 {isCatalogLoading ? (
                   <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
                 ) : (
-                  <p className="text-2xl font-semibold tracking-tight text-foreground">{activeSessionsCount}</p>
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{needsFeedbackCount}</p>
                 )}
               </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
-              <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Needs review</p>
+              <p className="ui-label-caps flex items-center gap-1.5 tracking-[0.16em] text-muted-foreground">
+                <Timer className="h-3 w-3 text-primary" />
+                Running
+              </p>
               <div className="mt-2">
                 {isCatalogLoading ? (
                   <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
                 ) : (
-                  <p className="text-2xl font-semibold tracking-tight text-foreground">{awaitingReviewCount}</p>
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{runningSessionsCount}</p>
                 )}
               </div>
             </div>
             <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
-              <p className="ui-label-caps tracking-[0.16em] text-muted-foreground">Failed</p>
+              <p className="ui-label-caps flex items-center gap-1.5 tracking-[0.16em] text-muted-foreground">
+                <AlertTriangle className="h-3 w-3 text-destructive" />
+                Failed
+              </p>
               <div className="mt-2">
                 {isCatalogLoading ? (
                   <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
                 ) : (
                   <p className="text-2xl font-semibold tracking-tight text-foreground">{failedSessionsCount}</p>
+                )}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-border/70 bg-background/80 p-4 shadow-token-sm">
+              <p className="ui-label-caps flex items-center gap-1.5 tracking-[0.16em] text-muted-foreground">
+                <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                Complete
+              </p>
+              <div className="mt-2">
+                {isCatalogLoading ? (
+                  <Skeleton className="h-9 w-16 rounded-lg" aria-hidden />
+                ) : (
+                  <p className="text-2xl font-semibold tracking-tight text-foreground">{completedSessionsCount}</p>
                 )}
               </div>
             </div>

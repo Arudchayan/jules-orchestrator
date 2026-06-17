@@ -9,8 +9,6 @@ import { RateLimitCooldown } from "./RateLimitCooldown"
 interface SubmitButtonProps {
   onSubmit: () => void
   isPending: boolean
-  isFormValid: boolean
-  showErrors: boolean
   isCooldownActive: boolean
   rateLimitReset: number | null
   onRateLimitExpire: () => void
@@ -19,8 +17,6 @@ interface SubmitButtonProps {
 export function SubmitButton({
   onSubmit,
   isPending,
-  isFormValid,
-  showErrors,
   isCooldownActive,
   rateLimitReset,
   onRateLimitExpire,
@@ -33,7 +29,7 @@ export function SubmitButton({
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={isPending || (showErrors && !isFormValid) || isCooldownActive}
+          disabled={isPending || isCooldownActive}
           size="lg"
         >
           {isPending ? (

@@ -32,6 +32,7 @@ export default function IntegrationsPage() {
   const [secretScopes, setSecretScopes] = useState<string[]>([])
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
   const [searchQuery, setSearchQuery] = useState("")
+  const [categoryFilter, setCategoryFilter] = useState("all")
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -216,10 +217,26 @@ export default function IntegrationsPage() {
     }))
   }, [])
 
+  const categoryOptions = useMemo(() => {
+    const categories = Array.from(new Set(INTEGRATION_TYPES.map((type) => type.category)))
+    return [
+      { value: "all", label: "All", count: INTEGRATION_TYPES.length },
+      ...categories.map((category) => ({
+        value: category,
+        label: category.replace(/_/g, " "),
+        count: INTEGRATION_TYPES.filter((type) => type.category === category).length,
+      })),
+    ]
+  }, [])
+
   const filteredIntegrationTypes = useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return searchableIntegrationTypes.filter((type) => type._searchIndex.includes(query))
-  }, [searchableIntegrationTypes, searchQuery])
+    return searchableIntegrationTypes.filter((type) => {
+      const matchesSearch = type._searchIndex.includes(query)
+      const matchesCategory = categoryFilter === "all" || type.category === categoryFilter
+      return matchesSearch && matchesCategory
+    })
+  }, [categoryFilter, searchableIntegrationTypes, searchQuery])
 
   const groupedByCategory: Record<string, IntegrationTypeDefinition[]> = {}
   for (const type of filteredIntegrationTypes) {
@@ -246,6 +263,22 @@ export default function IntegrationsPage() {
             className="pl-9 w-full md:w-[300px]"
           />
         </div>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter integration categories">
+        {categoryOptions.map((category) => (
+          <Button
+            key={category.value}
+            type="button"
+            variant={categoryFilter === category.value ? "default" : "outline"}
+            size="sm"
+            className="shrink-0 capitalize"
+            onClick={() => setCategoryFilter(category.value)}
+          >
+            {category.label}
+            <span className="ml-2 rounded-full bg-background/20 px-1.5 text-xs">{category.count}</span>
+          </Button>
+        ))}
       </div>
 
       {isPending && data === undefined && (
@@ -302,6 +335,11 @@ export default function IntegrationsPage() {
       <AvailableIntegrationsSection
         groupedByCategory={groupedByCategory}
         integrations={integrations}
+        categoryFilter={categoryFilter}
+        onClearFilters={() => {
+          setSearchQuery("")
+          setCategoryFilter("all")
+        }}
         onChooseType={(type, defaultName) => {
           setSelectedType(type)
           setIntegrationName(defaultName)

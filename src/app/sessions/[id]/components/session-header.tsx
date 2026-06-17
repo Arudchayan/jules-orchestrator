@@ -101,17 +101,17 @@ export function SessionHeader({
                         <Play className="h-4 w-4 mr-2" />
                         {resumePending ? "Resuming..." : "Resume"}
                     </Button>
-                ) : (
+                ) : canPause ? (
                     <Button
                         variant="outline"
                         size="sm"
                         onClick={onPause}
-                        disabled={!canPause || pausePending}
+                        disabled={pausePending}
                     >
                         <Pause className="h-4 w-4 mr-2" />
                         {pausePending ? "Pausing..." : "Pause"}
                     </Button>
-                )}
+                ) : null}
                 <Button
                     variant={debugMode ? "default" : "outline"}
                     size="sm"

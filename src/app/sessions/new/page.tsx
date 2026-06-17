@@ -37,7 +37,18 @@ export default function NewSessionPage() {
 
   const handleSubmit = () => {
     form.setShowErrors(true)
-    if (!isFormValid) return
+    if (!isFormValid) {
+      const firstInvalidId =
+        validationErrors.title ? "session-title" :
+        validationErrors.prompt ? "session-prompt" :
+        validationErrors.source ? "session-source-filter" :
+        validationErrors.branch ? (branches.branchMode === "new" ? "session-new-branch" : "session-existing-branch") :
+        null
+      if (firstInvalidId) {
+        document.getElementById(firstInvalidId)?.focus()
+      }
+      return
+    }
     creation.createMutation.mutate({
       selectedSource: sources.selectedSource,
       trimmedPrompt: form.trimmedPrompt,
@@ -70,8 +81,6 @@ export default function NewSessionPage() {
       <SubmitButton
         onSubmit={handleSubmit}
         isPending={creation.createMutation.isPending}
-        isFormValid={isFormValid}
-        showErrors={form.showErrors}
         isCooldownActive={rateLimit.isCooldownActive}
         rateLimitReset={rateLimit.rateLimitReset}
         onRateLimitExpire={rateLimit.handleExpire}

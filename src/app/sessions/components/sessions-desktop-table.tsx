@@ -14,6 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getSessionId } from "@/lib/jules-api"
+import type { getSessionPresentation } from "@/lib/session-state"
+import { cn } from "@/lib/utils"
 
 import { dateFormatter } from "../sessions-constants"
 import type { SearchableSession } from "./sessions-page-types"
@@ -23,12 +25,14 @@ type SessionsDesktopTableProps = {
   sessions: SearchableSession[]
   getRepoLabel: (session: SearchableSession) => string
   onRequestDelete: (sessionId: string) => void
+  getSessionPresentation: typeof getSessionPresentation
 }
 
 export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
   sessions,
   getRepoLabel,
   onRequestDelete,
+  getSessionPresentation,
 }: SessionsDesktopTableProps) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
@@ -69,11 +73,18 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
             const session = sessions[virtualRow.index]
             const id = getSessionId(session)
             const rowLabel = session.title?.trim() || `Session ${id}`
+            const presentation = getSessionPresentation(session.state)
             return (
               <TableRow
                 key={id}
                 aria-label={rowLabel}
-                className="border-border/70 transition-colors hover:bg-muted/30"
+                className={cn(
+                  "group border-border/70 transition-colors hover:bg-muted/35",
+                  presentation.actionKind === "reply" &&
+                    "bg-amber-50/55 hover:bg-amber-50/80 dark:bg-amber-950/10 dark:hover:bg-amber-950/20",
+                  presentation.actionKind === "recover" &&
+                    "bg-destructive/5 hover:bg-destructive/10",
+                )}
                 style={{
                   height: `${virtualRow.size}px`,
                 }}
@@ -83,7 +94,10 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
                   </TableCell>
                   <TableCell className="font-medium">
                     <div className="flex flex-col">
-                      <Link href={`/sessions/${id}`} className="hover:underline">
+                      <Link
+                        href={`/sessions/${id}`}
+                        className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                      >
                         <span className="block max-w-[300px] truncate">
                           {session.title || "Untitled Session"}
                         </span>
@@ -97,7 +111,25 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
                     {getRepoLabel(session)}
                   </TableCell>
                   <TableCell>
-                    <SessionStatus state={session.state} />
+                    <div className="flex flex-col items-start gap-1.5">
+                      <SessionStatus state={session.state} />
+                      {presentation.actionKind !== "none" ? (
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                            presentation.actionKind === "reply" &&
+                              "border-amber-300/70 bg-amber-100 text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200",
+                            presentation.actionKind === "recover" &&
+                              "border-destructive/30 bg-destructive/10 text-destructive",
+                            presentation.actionKind !== "reply" &&
+                              presentation.actionKind !== "recover" &&
+                              "border-border/70 bg-muted/50 text-muted-foreground",
+                          )}
+                        >
+                          {presentation.actionLabel}
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {dateFormatter.format(session._createTimeMs)}

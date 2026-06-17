@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Key, Check, AlertCircle, Trash2, User, Download, Upload, Lock, Loader2 } from "lucide-react"
+import Link from "next/link"
+import { Key, Check, AlertCircle, Trash2, User, Download, Upload, Lock, Loader2, Bot, PlusCircle } from "lucide-react"
 import Image from "next/image"
 import { toast } from "sonner"
 
@@ -31,7 +31,6 @@ import {
 import { useSettingsPage } from "./use-settings-page"
 
 export default function SettingsPage() {
-    const router = useRouter()
     const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("")
     const {
         user,
@@ -66,21 +65,20 @@ export default function SettingsPage() {
         setIsClearDataModalOpen,
     } = useSettingsPage({
         onApiKeySaved: () => {
-            toast.success("API key saved", { description: "Opening Sessions." })
-            setApiKeyLiveMessage("Jules API key saved. Redirecting to sessions.")
-            router.push("/sessions")
+            toast.success("Jules API key saved", { description: "Sessions are ready to use." })
+            setApiKeyLiveMessage("Jules API key saved. Sessions are ready to use.")
         },
     })
 
     return (
-        <div className="max-w-3xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
+        <div className="max-w-4xl mx-auto flex flex-col gap-4 md:gap-6 p-0">
             <div className="sr-only" aria-live="polite" aria-relevant="additions text">
                 {apiKeyLiveMessage}
             </div>
             <PageHeader title="Settings" />
 
             {/* Account */}
-            <Card>
+            <Card className="order-2">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -133,7 +131,7 @@ export default function SettingsPage() {
 
             {/* Change Password */}
             {user && (
-                <Card>
+                <Card className="order-3">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-3">
                             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -190,16 +188,16 @@ export default function SettingsPage() {
             )}
 
             {/* API Key */}
-            <Card>
+            <Card className="order-1 border-primary/30 bg-primary/5">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                             <Key className="h-5 w-5 text-primary" />
                         </div>
-                        API Key
+                        Jules Connection
                     </CardTitle>
                     <CardDescription>
-                        Your Jules API key is used to authenticate requests.{" "}
+                        Connect Jules first. This unlocks sessions, dashboard metrics, repositories, and new session creation.{" "}
                         <a
                             href="https://jules.google.com/settings"
                             target="_blank"
@@ -215,12 +213,26 @@ export default function SettingsPage() {
                         <div className="flex items-center justify-between rounded-xl border bg-muted/50 p-4">
                             <div className="flex items-center gap-3">
                                 <Check className="h-5 w-5 text-primary" />
-                                <span className="text-primary dark:text-primary font-medium">API Key configured</span>
+                                <span className="text-primary dark:text-primary font-medium">Jules API key configured</span>
                             </div>
-                            <Button variant="destructive" size="sm" onClick={handleClearApiKey}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Remove
-                            </Button>
+                            <div className="flex flex-wrap justify-end gap-2">
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href="/sessions">
+                                        <Bot className="mr-2 h-4 w-4" />
+                                        View sessions
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href="/sessions/new">
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        New session
+                                    </Link>
+                                </Button>
+                                <Button variant="destructive" size="sm" onClick={handleClearApiKey}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Remove
+                                </Button>
+                            </div>
                         </div>
                     ) : (
                         <>
@@ -282,7 +294,7 @@ export default function SettingsPage() {
                                 disabled={!apiKeyInput.trim() || isValidating}
                                 className="w-full"
                             >
-                                {isValidating ? "Validating..." : "Save API Key"}
+                                {isValidating ? "Validating Jules API key..." : "Validate and Save Jules API Key"}
                             </Button>
                         </>
                     )}
@@ -290,7 +302,7 @@ export default function SettingsPage() {
             </Card>
 
             {/* Data Management */}
-            <Card>
+            <Card className="order-4">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -319,14 +331,16 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
+            <div className="order-5">
             <SettingsAppearanceCard
               theme={theme}
               onThemeChange={handleThemeChange}
               onThemePickerKeyDown={handleThemePickerKeyDown}
             />
+            </div>
 
             {/* Danger Zone */}
-            <Card className="border-destructive/50">
+            <Card className="order-6 border-destructive/50">
                 <CardHeader>
                     <CardTitle className="text-destructive">Danger Zone</CardTitle>
                     <CardDescription>Irreversible actions</CardDescription>

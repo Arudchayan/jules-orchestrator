@@ -40,8 +40,8 @@ export function useSessionValidation() {
     } = params
 
     const errors: Record<string, string> = {}
-    if (!trimmedTitle && titleLength > 0) {
-      errors.title = "Title cannot be only whitespace."
+    if (!trimmedTitle) {
+      errors.title = titleLength > 0 ? "Title cannot be only whitespace." : "Title is required."
     } else if (trimmedTitle.length > 80) {
       errors.title = "Title must be 80 characters or fewer."
     }

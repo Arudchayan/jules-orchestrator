@@ -27,6 +27,14 @@ import {
 import type { JulesSessionsCatalogResult } from "@/lib/fetch-sessions-for-dashboard-chart"
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import { summarizeJulesSessionsForCatalog } from "@/lib/session-charts"
+import {
+  compareSessionsForTriage,
+  getSessionFilterCounts,
+  getSessionPresentation,
+  matchesSessionFilter,
+  SESSION_FILTER_OPTIONS,
+  type SessionFilterValue,
+} from "@/lib/session-state"
 
 import { SessionsBulkMessageDialog } from "./components/sessions-bulk-message-dialog"
 import { SessionsDeleteDialog } from "./components/sessions-delete-dialog"
@@ -40,7 +48,7 @@ import { SessionsMobileList } from "./components/sessions-mobile-list"
 import type { SearchableSession } from "./components/sessions-page-types"
 import { SessionsOverviewToolbar } from "./components/sessions-overview-toolbar"
 import { SessionsTableToolbar } from "./components/sessions-table-toolbar"
-import { ACTIVE_STATES, sessionsTourSteps } from "./sessions-constants"
+import { sessionsTourSteps } from "./sessions-constants"
 
 function AssistantPanelSkeleton() {
   return (
@@ -82,7 +90,7 @@ export default function SessionsPage() {
     () => (hasConfiguredApiKey ? getJulesClient() : null),
     [hasConfiguredApiKey],
   )
-  const [filter, setFilter] = useState<string>("all")
+  const [filter, setFilter] = useState<SessionFilterValue>("all")
   const [search, setSearch] = useState("")
   const [groupByRepo, setGroupByRepo] = useState(false)
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
@@ -260,10 +268,7 @@ export default function SessionsPage() {
     const searchLower = search.toLowerCase()
     const results = []
     for (const session of searchableSessions) {
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "active" && ACTIVE_STATES.has(session.state)) ||
-        session.state === filter
+      const matchesFilter = matchesSessionFilter(session, filter)
 
       if (!matchesFilter) continue
 
@@ -272,7 +277,7 @@ export default function SessionsPage() {
         results.push(session)
       }
     }
-    return results
+    return results.sort(compareSessionsForTriage)
   }, [searchableSessions, filter, search])
 
   const groupedSessions = useMemo(() => {
@@ -287,6 +292,9 @@ export default function SessionsPage() {
         groups.set(repoLabel, [session])
       }
     })
+    for (const group of groups.values()) {
+      group.sort(compareSessionsForTriage)
+    }
     return Array.from(groups.entries()).sort(([a], [b]) => {
       if (a === "Unknown repository") return 1
       if (b === "Unknown repository") return -1
@@ -294,12 +302,7 @@ export default function SessionsPage() {
     })
   }, [filteredSessions, groupByRepo])
 
-  const filterOptions = [
-    { value: "all", label: "All" },
-    { value: "active", label: "Active" },
-    { value: "COMPLETED", label: "Completed" },
-    { value: "FAILED", label: "Failed" },
-  ]
+  const filterOptions = SESSION_FILTER_OPTIONS
 
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
 
@@ -307,9 +310,13 @@ export default function SessionsPage() {
     () => summarizeJulesSessionsForCatalog(mergedSessions),
     [mergedSessions],
   )
+  const filterCounts = useMemo(
+    () => getSessionFilterCounts(mergedSessions),
+    [mergedSessions],
+  )
 
-  const activeSessionsCount = catalogSummary.activeCount
-  const awaitingReviewCount = catalogSummary.awaitingReviewCount
+  const needsFeedbackCount = filterCounts.needs_feedback
+  const runningSessionsCount = filterCounts.running
   const failedSessionsCount = catalogSummary.failedCount
 
   const waitingForFeedbackCount = waitingForFeedbackSessions.length
@@ -405,9 +412,10 @@ export default function SessionsPage() {
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
         <SessionsOverviewToolbar
           visibleCount={filteredSessions.length}
-          activeSessionsCount={activeSessionsCount}
-          awaitingReviewCount={awaitingReviewCount}
+          runningSessionsCount={runningSessionsCount}
+          needsFeedbackCount={needsFeedbackCount}
           failedSessionsCount={failedSessionsCount}
+          completedSessionsCount={filterCounts.completed}
           isCatalogLoading={isLoading}
           search={search}
           onSearchChange={setSearch}
@@ -441,18 +449,21 @@ export default function SessionsPage() {
                 groupedSessions={groupedSessions}
                 onFilterByRepoLabel={setSearch}
                 onRequestDelete={setSessionToDelete}
+                getSessionPresentation={getSessionPresentation}
               />
             ) : mounted && isMobile ? (
               <SessionsMobileList
                 sessions={filteredSessions}
                 getRepoLabel={getRepoLabelForSession}
                 onRequestDelete={setSessionToDelete}
+                getSessionPresentation={getSessionPresentation}
               />
             ) : (
               <SessionsDesktopTable
                 sessions={filteredSessions}
                 getRepoLabel={getRepoLabelForSession}
                 onRequestDelete={setSessionToDelete}
+                getSessionPresentation={getSessionPresentation}
               />
             )
           ) : (

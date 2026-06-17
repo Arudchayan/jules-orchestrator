@@ -18,7 +18,6 @@ interface SourceSelectionProps {
   setBranch: (value: string) => void
   setBranchMode: (value: "existing" | "new") => void
   setNewBranchName: (value: string) => void
-  setShowErrors: (value: boolean) => void
   showErrors: boolean
   validationErrors: Record<string, string>
   hasNextPage: boolean | undefined
@@ -43,7 +42,6 @@ export function SourceSelection({
   setBranch,
   setBranchMode,
   setNewBranchName,
-  setShowErrors,
   showErrors,
   validationErrors,
   hasNextPage,
@@ -94,7 +92,6 @@ export function SourceSelection({
                   setBranch(source.githubRepo?.defaultBranch?.displayName || "main")
                   setBranchMode("existing")
                   setNewBranchName("")
-                  setShowErrors(true)
                 }}
                 title={source.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${

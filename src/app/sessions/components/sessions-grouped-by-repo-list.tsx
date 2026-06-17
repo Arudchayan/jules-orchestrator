@@ -14,6 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { getSessionId } from "@/lib/jules-api"
+import type { getSessionPresentation } from "@/lib/session-state"
+import { cn } from "@/lib/utils"
 
 import { dateFormatter } from "../sessions-constants"
 import type { SearchableSession } from "./sessions-page-types"
@@ -23,12 +25,14 @@ type SessionsGroupedByRepoListProps = {
   groupedSessions: [string, SearchableSession[]][]
   onFilterByRepoLabel: (repoLabel: string) => void
   onRequestDelete: (sessionId: string) => void
+  getSessionPresentation: typeof getSessionPresentation
 }
 
 export const SessionsGroupedByRepoList = React.memo(function SessionsGroupedByRepoList({
   groupedSessions,
   onFilterByRepoLabel,
   onRequestDelete,
+  getSessionPresentation,
 }: SessionsGroupedByRepoListProps) {
   return (
     <div className="flex flex-col gap-4 p-1 md:p-2">
@@ -71,10 +75,17 @@ export const SessionsGroupedByRepoList = React.memo(function SessionsGroupedByRe
             <TableBody>
               {sessionsForRepo.map((session) => {
                 const id = getSessionId(session)
+                const presentation = getSessionPresentation(session.state)
                 return (
                   <TableRow
                     key={id}
-                    className="border-border/70 transition-colors hover:bg-muted/30"
+                    className={cn(
+                      "border-border/70 transition-colors hover:bg-muted/30",
+                      presentation.actionKind === "reply" &&
+                        "bg-amber-50/55 hover:bg-amber-50/80 dark:bg-amber-950/10 dark:hover:bg-amber-950/20",
+                      presentation.actionKind === "recover" &&
+                        "bg-destructive/5 hover:bg-destructive/10",
+                    )}
                   >
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {id.substring(0, 8)}
@@ -92,7 +103,12 @@ export const SessionsGroupedByRepoList = React.memo(function SessionsGroupedByRe
                       </div>
                     </TableCell>
                     <TableCell>
-                      <SessionStatus state={session.state} />
+                      <div className="flex flex-col items-start gap-1.5">
+                        <SessionStatus state={session.state} />
+                        <span className="text-[10px] font-medium text-muted-foreground">
+                          {presentation.actionLabel}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {dateFormatter.format(session._createTimeMs)}
