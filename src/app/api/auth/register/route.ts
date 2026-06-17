@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server"
 
-import { createSupabaseAuthClient } from "@/lib/supabase/server"
+import { createSupabaseAdminClient, createSupabaseAuthClient } from "@/lib/supabase/server"
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { env } from "@/env";
+import { logger } from "@/lib/logger";
 import prisma from "@/lib/db";
 
 
@@ -37,11 +38,17 @@ async function POST_HANDLER(request: NextRequest) {
                         id: data.user.id,
                         email: data.user.email!,
                         name: (data.user.user_metadata?.name as string | undefined) || data.user.email!,
+                        image: data.user.user_metadata?.avatar_url as string | undefined,
                     },
                 });
             } catch (dbError) {
-                // Rollback: delete the Supabase auth user
-                await supabase.auth.admin.deleteUser(data.user.id);
+                // Rollback: delete the Supabase auth user using the admin client
+                try {
+                    const adminClient = createSupabaseAdminClient();
+                    await adminClient.auth.admin.deleteUser(data.user.id);
+                } catch {
+                    logger.error({ userId: data.user.id }, "Failed to rollback Supabase auth user after Prisma create failure");
+                }
                 throw dbError;
             }
         }
