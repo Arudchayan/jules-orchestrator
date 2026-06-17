@@ -21,8 +21,9 @@ const MarkdownRenderer = dynamic(
 );
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' })
-const numberFormatter = new Intl.NumberFormat()
+// Using a stable locale string to prevent SSR/CSR hydration mismatches
+const timeFormatter = new Intl.DateTimeFormat("en-US", { hour: '2-digit', minute: '2-digit' })
+const numberFormatter = new Intl.NumberFormat("en-US")
 
 const ORIGINATOR_ICONS = {
     user: User,

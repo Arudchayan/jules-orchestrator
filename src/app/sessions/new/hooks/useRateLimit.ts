@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { useAppStore } from "@/lib/store"
 
 export function useRateLimit() {
@@ -9,13 +9,13 @@ export function useRateLimit() {
   const setRateLimit = useAppStore((s) => s.setRateLimit)
   const [cooldownExpired, setCooldownExpired] = useState(false)
   const [initialTime] = useState(() => Math.floor(Date.now() / 1000))
-  const [lastReset, setLastReset] = useState(rateLimitReset)
+  const lastResetRef = useRef(rateLimitReset)
 
   useEffect(() => {
-    if (rateLimitReset === lastReset) return
-    setLastReset(rateLimitReset)
+    if (rateLimitReset === lastResetRef.current) return
+    lastResetRef.current = rateLimitReset
     setCooldownExpired(false)
-  }, [rateLimitReset, lastReset])
+  }, [rateLimitReset])
 
   const isRateLimitedData = rateLimitRemaining === 0 && rateLimitReset !== null && initialTime < rateLimitReset
   const isCooldownActive = isRateLimitedData && !cooldownExpired

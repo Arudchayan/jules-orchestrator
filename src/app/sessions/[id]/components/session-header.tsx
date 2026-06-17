@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, Sparkles, Bug } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SessionStatus } from "@/components/session-status";
 import { getSessionId, type Session } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
-import { Bug } from "lucide-react";
 import { toast } from "sonner";
 import {
     copyTextToClipboard,
@@ -16,7 +15,8 @@ import {
 } from "../session-export";
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+// Using a stable locale string to prevent SSR/CSR hydration mismatches
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -36,7 +36,30 @@ interface SessionHeaderProps {
     pausePending: boolean;
 }
 
-export function SessionHeader({
+function SessionTitleSection({ session }: { session: Session }) {
+    return (
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
+            <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
+                <Link href="/sessions">
+                    <ArrowLeft className="h-5 w-5" />
+                </Link>
+            </Button>
+            <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <h1 className="min-w-0 max-w-full truncate text-xl font-bold sm:text-2xl">
+                        {session.title || "Untitled Session"}
+                    </h1>
+                    <SessionStatus state={session.state} />
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Created {dateTimeFormatter.format(Date.parse(session.createTime))}
+                </p>
+            </div>
+        </div>
+    )
+}
+
+function StateAwareActions({
     session,
     isPaused,
     canPause,
@@ -45,9 +68,22 @@ export function SessionHeader({
     onDelete,
     resumePending,
     pausePending,
-}: SessionHeaderProps) {
+}: {
+    session: Session
+    isPaused: boolean
+    canPause: boolean
+    onResume: () => void
+    onPause: () => void
+    onDelete: () => void
+    resumePending: boolean
+    pausePending: boolean
+}) {
     const debugMode = useAppStore((s) => s.debugMode);
     const setDebugMode = useAppStore((s) => s.setDebugMode);
+
+    const isFailed = session.state === "FAILED";
+    const isCompleted = session.state === "COMPLETED";
+    const isAwaitingFeedback = session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL";
 
     const handleExportJson = () => {
         const sessionId = getSessionId(session);
@@ -71,80 +107,123 @@ export function SessionHeader({
     };
 
     return (
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-                <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
-                    <Link href="/sessions">
-                        <ArrowLeft className="h-5 w-5" />
-                    </Link>
-                </Button>
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                        <h1 className="min-w-0 max-w-full truncate text-xl font-bold sm:text-2xl">
-                          {session.title || "Untitled Session"}
-                        </h1>
-                        <SessionStatus state={session.state} />
-                    </div>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Created {dateTimeFormatter.format(Date.parse(session.createTime))}
-                    </p>
-                </div>
-            </div>
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[55%] lg:justify-end">
-                {isPaused ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={onResume}
-                        disabled={resumePending}
-                    >
-                        <Play className="h-4 w-4 mr-2" />
-                        {resumePending ? "Resuming..." : "Resume"}
-                    </Button>
-                ) : canPause ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={onPause}
-                        disabled={pausePending}
-                    >
-                        <Pause className="h-4 w-4 mr-2" />
-                        {pausePending ? "Pausing..." : "Pause"}
-                    </Button>
-                ) : null}
+        <>
+            {/* State-aware primary actions */}
+            {isFailed && (
                 <Button
-                    variant={debugMode ? "default" : "outline"}
+                    variant="default"
                     size="sm"
-                    onClick={() => setDebugMode(!debugMode)}
-                    className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
-                    title="Toggle Debug Mode"
+                    className="bg-destructive/90 hover:bg-destructive"
+                    asChild
                 >
-                    <Bug className="h-4 w-4 mr-2" />
-                    {debugMode ? "Debug On" : "Debug"}
+                    <a
+                        href={`https://jules.arudchayan.com/sessions/new?retry=${getSessionId(session)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Retry Session
+                    </a>
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleExportJson}>
-                    <Download className="h-4 w-4 mr-2" />
-                    Export JSON
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copy Markdown
-                </Button>
-
-                <a href={session.url} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="sm">
+            )}
+            {isCompleted && session.outputs && session.outputs.length > 0 && (
+                <Button variant="default" size="sm" asChild>
+                    <a href={session.outputs[0]?.pullRequest?.url} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="h-4 w-4 mr-2" />
-                        Open in Jules
-                    </Button>
-                </a>
-                <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={onDelete}
-                    aria-label="Delete session"
-                >
-                    <Trash2 className="h-4 w-4" />
+                        View PR
+                    </a>
                 </Button>
+            )}
+            {isAwaitingFeedback && (
+                <Button variant="default" size="sm">
+                    <Send className="h-4 w-4 mr-2" />
+                    Reply
+                </Button>
+            )}
+
+            {/* Generic actions */}
+            {isPaused ? (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onResume}
+                    disabled={resumePending}
+                >
+                    <Play className="h-4 w-4 mr-2" />
+                    {resumePending ? "Resuming..." : "Resume"}
+                </Button>
+            ) : canPause ? (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onPause}
+                    disabled={pausePending}
+                >
+                    <Pause className="h-4 w-4 mr-2" />
+                    {pausePending ? "Pausing..." : "Pause"}
+                </Button>
+            ) : null}
+            <Button
+                variant={debugMode ? "default" : "outline"}
+                size="sm"
+                onClick={() => setDebugMode(!debugMode)}
+                className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
+                title="Toggle Debug Mode"
+            >
+                <Bug className="h-4 w-4 mr-2" />
+                {debugMode ? "Debug On" : "Debug"}
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleExportJson}>
+                <Download className="h-4 w-4 mr-2" />
+                Export JSON
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
+                <Copy className="h-4 w-4 mr-2" />
+                Copy Markdown
+            </Button>
+
+            <a href={session.url} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="sm">
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Open in Jules
+                </Button>
+            </a>
+            <Button
+                variant="destructive"
+                size="sm"
+                onClick={onDelete}
+                aria-label="Delete session"
+            >
+                <Trash2 className="h-4 w-4" />
+            </Button>
+        </>
+    )
+}
+
+export function SessionHeader({
+    session,
+    isPaused,
+    canPause,
+    onResume,
+    onPause,
+    onDelete,
+    resumePending,
+    pausePending,
+}: SessionHeaderProps) {
+    return (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <SessionTitleSection session={session} />
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:max-w-[65%] lg:justify-end">
+                <StateAwareActions
+                    session={session}
+                    isPaused={isPaused}
+                    canPause={canPause}
+                    onResume={onResume}
+                    onPause={onPause}
+                    pausePending={pausePending}
+                    resumePending={resumePending}
+                    onDelete={onDelete}
+                />
             </div>
         </div>
     );

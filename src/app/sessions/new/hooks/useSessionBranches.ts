@@ -17,16 +17,11 @@ export function useSessionBranches(selectedSourceObj: Source | undefined, source
   const showBranchDisclosure = branchCount > 8
   const defaultBranchName = defaultBranch ?? ""
   const existingBranchNames = branchOptions.map((item: { displayName: string }) => item.displayName)
-
   const trimmedNewBranch = newBranchName.trim()
 
-  const getBranchValidation = () => {
-    if (branchMode === "existing") {
-      return branch || defaultBranchName
-    }
-    return trimmedNewBranch
-  }
-  const branchValidation = getBranchValidation()
+  const branchValidation = branchMode === "existing"
+    ? branch || defaultBranchName
+    : trimmedNewBranch
 
   return {
     branch,

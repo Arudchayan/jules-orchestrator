@@ -20,6 +20,7 @@ export default function NewSessionPage() {
   const creation = useSessionCreation()
   const rateLimit = useRateLimit()
 
+  // Only validate fields that have been touched
   const validationErrors = validation.getValidationErrors({
     trimmedTitle: form.trimmedTitle,
     titleLength: form.title.length,
@@ -31,18 +32,35 @@ export default function NewSessionPage() {
     existingBranchNames: branches.existingBranchNames,
     autoCreatePR: form.autoCreatePR,
     defaultBranchName: branches.defaultBranchName,
+    touched: form.showErrors ? undefined : form.touched,
   })
-
-  const isFormValid = Object.keys(validationErrors).length === 0
 
   const handleSubmit = () => {
     form.setShowErrors(true)
-    if (!isFormValid) {
+    form.touchField("title")
+    form.touchField("prompt")
+    form.touchField("source")
+    form.touchField("branch")
+
+    const allErrors = validation.getValidationErrors({
+      trimmedTitle: form.trimmedTitle,
+      titleLength: form.title.length,
+      trimmedPrompt: form.trimmedPrompt,
+      selectedSource: sources.selectedSource,
+      branchMode: branches.branchMode,
+      branchValidation: branches.branchValidation,
+      trimmedNewBranch: branches.trimmedNewBranch,
+      existingBranchNames: branches.existingBranchNames,
+      autoCreatePR: form.autoCreatePR,
+      defaultBranchName: branches.defaultBranchName,
+    })
+
+    if (Object.keys(allErrors).length > 0) {
       const firstInvalidId =
-        validationErrors.title ? "session-title" :
-        validationErrors.prompt ? "session-prompt" :
-        validationErrors.source ? "session-source-filter" :
-        validationErrors.branch ? (branches.branchMode === "new" ? "session-new-branch" : "session-existing-branch") :
+        allErrors.title ? "session-title" :
+        allErrors.prompt ? "session-prompt" :
+        allErrors.source ? "session-source-filter" :
+        allErrors.branch ? (branches.branchMode === "new" ? "session-new-branch" : "session-existing-branch") :
         null
       if (firstInvalidId) {
         document.getElementById(firstInvalidId)?.focus()

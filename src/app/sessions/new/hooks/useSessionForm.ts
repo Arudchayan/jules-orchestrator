@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import { useAppStore } from "@/lib/store/app-store"
+import type { TouchedFields } from "./useSessionValidation"
 
 export function useSessionForm() {
   const templates = useAppStore((state) => state.templates)
@@ -11,17 +12,37 @@ export function useSessionForm() {
   const [requireApproval, setRequireApproval] = useState(true)
   const [autoCreatePR, setAutoCreatePR] = useState(true)
   const [showErrors, setShowErrors] = useState(false)
+  const [touched, setTouched] = useState<TouchedFields>({})
 
   const trimmedPrompt = prompt.trim()
   const trimmedTitle = title.trim()
 
+  const touchField = useCallback((field: keyof TouchedFields) => {
+    setTouched((prev) => ({ ...prev, [field]: true }))
+  }, [])
+
+  const handlePromptChange = useCallback((value: string) => {
+    setPrompt(value)
+    if (value) touchField("prompt")
+  }, [touchField])
+
+  const handleTitleChange = useCallback((value: string) => {
+    setTitle(value)
+    if (value) touchField("title")
+  }, [touchField])
+
+  const handleSourceChange = useCallback((source: string) => {
+    setSourceFilter(source)
+    if (source) touchField("source")
+  }, [touchField])
+
   return {
     prompt,
-    setPrompt,
+    setPrompt: handlePromptChange,
     title,
-    setTitle,
+    setTitle: handleTitleChange,
     sourceFilter,
-    setSourceFilter,
+    setSourceFilter: handleSourceChange,
     requireApproval,
     setRequireApproval,
     autoCreatePR,
@@ -31,5 +52,7 @@ export function useSessionForm() {
     trimmedPrompt,
     trimmedTitle,
     templates,
+    touched,
+    touchField,
   }
 }

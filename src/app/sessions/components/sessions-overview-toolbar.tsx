@@ -27,6 +27,54 @@ type SessionsOverviewToolbarProps = {
   isMobile: boolean
 }
 
+function FilterButtonBar({
+  filterOptions,
+  currentFilter,
+  onFilterChange,
+  groupByRepo,
+  onGroupByRepoToggle,
+  isMobile,
+}: {
+  filterOptions: FilterOption[]
+  currentFilter: SessionFilterValue
+  onFilterChange: (value: SessionFilterValue) => void
+  groupByRepo: boolean
+  onGroupByRepoToggle: () => void
+  isMobile: boolean
+}) {
+  return (
+    <div
+      className="relative min-w-0 max-w-full md:max-w-none"
+      data-tour="sessions-filters"
+    >
+      <div className="scrollbar-hide flex min-w-0 flex-nowrap gap-2 overflow-x-auto pb-1 pt-0.5 after:pointer-events-none after:absolute after:right-0 after:top-0 after:z-[1] after:h-full after:w-10 after:bg-gradient-to-l after:from-background after:to-transparent md:after:hidden">
+        {filterOptions.map((option) => (
+          <Button
+            key={option.value}
+            variant={currentFilter === option.value ? "default" : "outline"}
+            size="sm"
+            onClick={() => onFilterChange(option.value)}
+            aria-pressed={currentFilter === option.value}
+            className="shrink-0 rounded-full px-4"
+          >
+            {option.label}
+          </Button>
+        ))}
+        <Button
+          variant={groupByRepo ? "default" : "outline"}
+          size="sm"
+          onClick={onGroupByRepoToggle}
+          aria-pressed={groupByRepo}
+          disabled={isMobile}
+          className="shrink-0 rounded-full px-4"
+        >
+          {isMobile ? "Repo groups on desktop" : groupByRepo ? "Grouped by repo" : "Group by repo"}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function SessionsOverviewToolbar({
   visibleCount,
   runningSessionsCount,
@@ -140,35 +188,14 @@ export function SessionsOverviewToolbar({
             />
           </div>
 
-          <div
-            className="relative min-w-0 max-w-full md:max-w-none"
-            data-tour="sessions-filters"
-          >
-            <div className="scrollbar-hide flex min-w-0 flex-nowrap gap-2 overflow-x-auto pb-1 pt-0.5 after:pointer-events-none after:absolute after:right-0 after:top-0 after:z-[1] after:h-full after:w-10 after:bg-gradient-to-l after:from-background after:to-transparent md:after:hidden">
-              {filterOptions.map((option) => (
-                <Button
-                  key={option.value}
-                  variant={filter === option.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => onFilterChange(option.value)}
-                  aria-pressed={filter === option.value}
-                  className="shrink-0 rounded-full px-4"
-                >
-                  {option.label}
-                </Button>
-              ))}
-              <Button
-                variant={groupByRepo ? "default" : "outline"}
-                size="sm"
-                onClick={onGroupByRepoToggle}
-                aria-pressed={groupByRepo}
-                disabled={isMobile}
-                className="shrink-0 rounded-full px-4"
-              >
-                {isMobile ? "Repo groups on desktop" : groupByRepo ? "Grouped by repo" : "Group by repo"}
-              </Button>
-            </div>
-          </div>
+          <FilterButtonBar
+            filterOptions={filterOptions}
+            currentFilter={filter}
+            onFilterChange={onFilterChange}
+            groupByRepo={groupByRepo}
+            onGroupByRepoToggle={onGroupByRepoToggle}
+            isMobile={isMobile}
+          />
         </div>
       </div>
     </section>

@@ -79,7 +79,7 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
                 key={id}
                 aria-label={rowLabel}
                 className={cn(
-                  "group border-border/70 transition-colors hover:bg-muted/35",
+                  "group cursor-pointer border-border/70 transition-colors hover:bg-muted/35",
                   presentation.actionKind === "reply" &&
                     "bg-amber-50/55 hover:bg-amber-50/80 dark:bg-amber-950/10 dark:hover:bg-amber-950/20",
                   presentation.actionKind === "recover" &&
@@ -88,6 +88,9 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
                 style={{
                   height: `${virtualRow.size}px`,
                 }}
+                onClick={() => window.location.href = `/sessions/${id}`}
+                onKeyDown={(e) => { if (e.key === "Enter") window.location.href = `/sessions/${id}` }}
+                tabIndex={0}
               >
                   <TableCell className="font-mono text-xs text-muted-foreground w-[100px]">
                     {id.substring(0, 8)}
