@@ -7,20 +7,59 @@ export interface TouchedFields {
   branch?: boolean
 }
 
-export function useSessionValidation() {
-  const validateBranchName = (value: string) => {
-    if (!value) return "Enter a branch name."
-    if (value.length > 64) return "Branch names must be 64 characters or fewer."
-    if (value.startsWith("/") || value.endsWith("/")) {
-      return "Branch names cannot start or end with a slash."
-    }
-    if (value.includes("..")) return "Branch names cannot include consecutive dots."
-    if (/[~^:\s?*\[\]\\]/.test(value)) {
-      return "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters."
-    }
+function validateBranchName(value: string) {
+  if (!value) return "Enter a branch name."
+  if (value.length > 64) return "Branch names must be 64 characters or fewer."
+  if (value.startsWith("/") || value.endsWith("/")) {
+    return "Branch names cannot start or end with a slash."
+  }
+  if (value.includes("..")) return "Branch names cannot include consecutive dots."
+  if (/[~^:\\s?*[\]\\\\]/.test(value)) {
+    return "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters."
+  }
+  return ""
+}
+
+function validateBranchField(
+  branchMode: "existing" | "new",
+  branchValidation: string,
+  trimmedNewBranch: string,
+  existingBranchNames: string[],
+): string {
+  if (branchMode === "existing") {
+    if (!branchValidation) return "Select a branch."
     return ""
   }
+  const branchError = validateBranchName(trimmedNewBranch)
+  if (branchError) return branchError
+  if (
+    existingBranchNames.some(
+      (existing) => existing.toLowerCase() === trimmedNewBranch.toLowerCase(),
+    )
+  ) {
+    return "Branch name already exists. Choose a new name."
+  }
+  return ""
+}
 
+function validateAutoCreatePR(
+  autoCreatePR: boolean,
+  branchMode: "existing" | "new",
+  defaultBranchName: string,
+  branchValidation: string,
+): string {
+  if (
+    autoCreatePR &&
+    branchMode === "existing" &&
+    defaultBranchName &&
+    branchValidation === defaultBranchName
+  ) {
+    return "Auto-create PR requires working on a non-default branch."
+  }
+  return ""
+}
+
+export function useSessionValidation() {
   const getValidationErrors = (params: {
     trimmedTitle: string
     titleLength: number
@@ -50,7 +89,6 @@ export function useSessionValidation() {
 
     const errors: Record<string, string> = {}
 
-    // Only validate fields that have been touched (interacted with)
     if (touched.title) {
       if (!trimmedTitle && titleLength > 0) {
         errors.title = "Title cannot be only whitespace."
@@ -69,30 +107,24 @@ export function useSessionValidation() {
       }
     }
     if (touched.branch) {
-      if (branchMode === "existing") {
-        if (!branchValidation) {
-          errors.branch = "Select a branch."
-        }
-      } else {
-        const branchError = validateBranchName(trimmedNewBranch)
-        if (branchError) {
-          errors.branch = branchError
-        } else if (
-          existingBranchNames.some(
-            (existing) => existing.toLowerCase() === trimmedNewBranch.toLowerCase()
-          )
-        ) {
-          errors.branch = "Branch name already exists. Choose a new name."
-        }
+      const branchError = validateBranchField(
+        branchMode,
+        branchValidation,
+        trimmedNewBranch,
+        existingBranchNames,
+      )
+      if (branchError) {
+        errors.branch = branchError
       }
-      if (
-        autoCreatePR &&
-        branchMode === "existing" &&
-        defaultBranchName &&
-        branchValidation === defaultBranchName
-      ) {
-        errors.autoCreatePR =
-          "Auto-create PR requires working on a non-default branch."
+
+      const prError = validateAutoCreatePR(
+        autoCreatePR,
+        branchMode,
+        defaultBranchName,
+        branchValidation,
+      )
+      if (prError) {
+        errors.autoCreatePR = prError
       }
     }
 
