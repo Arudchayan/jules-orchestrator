@@ -35,32 +35,38 @@ export default function NewSessionPage() {
     touched: form.showErrors ? undefined : form.touched,
   })
 
-  const isFormValid = Object.keys(validationErrors).length === 0
-
   const handleSubmit = () => {
-    // Touch all fields on submit so all errors show
-    if (!form.showErrors) {
-      form.setShowErrors(true)
-      form.touchField("title")
-      form.touchField("prompt")
-      form.touchField("source")
-      form.touchField("branch")
-      // Re-check validity with all fields
-      const allErrors = validation.getValidationErrors({
-        trimmedTitle: form.trimmedTitle,
-        titleLength: form.title.length,
-        trimmedPrompt: form.trimmedPrompt,
-        selectedSource: sources.selectedSource,
-        branchMode: branches.branchMode,
-        branchValidation: branches.branchValidation,
-        trimmedNewBranch: branches.trimmedNewBranch,
-        existingBranchNames: branches.existingBranchNames,
-        autoCreatePR: form.autoCreatePR,
-        defaultBranchName: branches.defaultBranchName,
-      })
-      if (Object.keys(allErrors).length > 0) return
+    form.setShowErrors(true)
+    form.touchField("title")
+    form.touchField("prompt")
+    form.touchField("source")
+    form.touchField("branch")
+
+    const allErrors = validation.getValidationErrors({
+      trimmedTitle: form.trimmedTitle,
+      titleLength: form.title.length,
+      trimmedPrompt: form.trimmedPrompt,
+      selectedSource: sources.selectedSource,
+      branchMode: branches.branchMode,
+      branchValidation: branches.branchValidation,
+      trimmedNewBranch: branches.trimmedNewBranch,
+      existingBranchNames: branches.existingBranchNames,
+      autoCreatePR: form.autoCreatePR,
+      defaultBranchName: branches.defaultBranchName,
+    })
+
+    if (Object.keys(allErrors).length > 0) {
+      const firstInvalidId =
+        allErrors.title ? "session-title" :
+        allErrors.prompt ? "session-prompt" :
+        allErrors.source ? "session-source-filter" :
+        allErrors.branch ? (branches.branchMode === "new" ? "session-new-branch" : "session-existing-branch") :
+        null
+      if (firstInvalidId) {
+        document.getElementById(firstInvalidId)?.focus()
+      }
+      return
     }
-    if (!isFormValid && form.showErrors) return
     creation.createMutation.mutate({
       selectedSource: sources.selectedSource,
       trimmedPrompt: form.trimmedPrompt,
@@ -93,8 +99,6 @@ export default function NewSessionPage() {
       <SubmitButton
         onSubmit={handleSubmit}
         isPending={creation.createMutation.isPending}
-        isFormValid={isFormValid}
-        showErrors={form.showErrors}
         isCooldownActive={rateLimit.isCooldownActive}
         rateLimitReset={rateLimit.rateLimitReset}
         onRateLimitExpire={rateLimit.handleExpire}

@@ -88,7 +88,6 @@ export function SessionConfig({ form, sources, branches, validationErrors }: Ses
         setBranch={branches.setBranch}
         setBranchMode={branches.setBranchMode}
         setNewBranchName={branches.setNewBranchName}
-        setShowErrors={form.setShowErrors}
         showErrors={form.showErrors}
         validationErrors={validationErrors}
         hasNextPage={sources.hasNextPage}

@@ -84,29 +84,35 @@ export function useSessionValidation() {
       existingBranchNames,
       autoCreatePR,
       defaultBranchName,
-      touched = {},
+      touched,
     } = params
 
     const errors: Record<string, string> = {}
+    const fieldsToValidate = touched ?? {
+      title: true,
+      prompt: true,
+      source: true,
+      branch: true,
+    }
 
-    if (touched.title) {
-      if (!trimmedTitle && titleLength > 0) {
-        errors.title = "Title cannot be only whitespace."
+    if (fieldsToValidate.title) {
+      if (!trimmedTitle) {
+        errors.title = titleLength > 0 ? "Title cannot be only whitespace." : "Title is required."
       } else if (trimmedTitle.length > 80) {
         errors.title = "Title must be 80 characters or fewer."
       }
     }
-    if (touched.prompt) {
+    if (fieldsToValidate.prompt) {
       if (!trimmedPrompt) {
         errors.prompt = "Prompt is required."
       }
     }
-    if (touched.source) {
+    if (fieldsToValidate.source) {
       if (!selectedSource) {
         errors.source = "Repository is required."
       }
     }
-    if (touched.branch) {
+    if (fieldsToValidate.branch) {
       const branchError = validateBranchField(
         branchMode,
         branchValidation,

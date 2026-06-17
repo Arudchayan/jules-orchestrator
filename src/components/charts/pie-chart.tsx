@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LazyLoad } from "@/components/lazy-load";
 
 const DynamicPieChartComponent = dynamic(
   () => import("recharts").then((mod) => {
@@ -42,9 +42,29 @@ const DynamicPieChartComponent = dynamic(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function DynamicPieChart(props: { data: Record<string, any>[]; dataKey: string; nameKey: string; colors: string[]; }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const update = () => {
+      const rect = element.getBoundingClientRect();
+      setIsReady(rect.width > 0 && rect.height > 0);
+    };
+
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <LazyLoad className="h-full min-h-0 w-full min-w-0" placeholder={<Skeleton className="w-full h-full rounded-full" />}>
-      <DynamicPieChartComponent {...props} />
-    </LazyLoad>
+    <div ref={containerRef} className="h-full min-h-[220px] w-full min-w-0">
+      {isReady ? <DynamicPieChartComponent {...props} /> : <Skeleton className="h-full w-full rounded-full" />}
+    </div>
   );
 }

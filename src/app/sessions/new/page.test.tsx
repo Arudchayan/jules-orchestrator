@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/jules-api", () => ({
     getJulesClient: () => null,
     getSessionId: vi.fn(),
-    getSourceId: vi.fn(),
+    getSourceId: (source: { name: string }) => source.name,
 }));
 
 vi.mock("@/lib/store", () => {
@@ -97,5 +97,47 @@ describe("NewSessionPage character counters", () => {
 
         fireEvent.change(filterInput, { target: { value: "core" } });
         expect(screen.getByText("4 characters")).toBeInTheDocument();
+    });
+
+    it("selects a repository without showing unrelated prompt validation", () => {
+        useInfiniteQuery.mockImplementation(() => ({
+            data: {
+                pages: [{
+                    sources: [{
+                        name: "sources/github/acme/app",
+                        githubRepo: {
+                            owner: "acme",
+                            repo: "app",
+                            defaultBranch: { displayName: "main" },
+                            branches: [{ displayName: "main" }],
+                        },
+                    }],
+                }],
+            },
+            isLoading: false,
+            isFetching: false,
+            isFetchingNextPage: false,
+            hasNextPage: false,
+            fetchNextPage: vi.fn(),
+        }));
+
+        render(<NewSessionPage />);
+
+        fireEvent.click(screen.getByRole("button", { name: /app/i }));
+
+        expect(screen.getByText("selected")).toBeInTheDocument();
+        expect(screen.queryByText("Prompt is required.")).not.toBeInTheDocument();
+    });
+
+    it("keeps Start Session clickable so submit can reveal validation", () => {
+        render(<NewSessionPage />);
+
+        const startButton = screen.getByRole("button", { name: /start session/i });
+        expect(startButton).not.toBeDisabled();
+
+        fireEvent.click(startButton);
+
+        expect(screen.getByText("Title is required.")).toBeInTheDocument();
+        expect(screen.getByText("Prompt is required.")).toBeInTheDocument();
     });
 });

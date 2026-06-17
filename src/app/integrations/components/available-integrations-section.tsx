@@ -3,6 +3,7 @@
 import { Plug } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { CardContent } from "@/components/ui/card"
 
 import { CATEGORY_ICONS, getIntegrationIcon } from "../integration-catalog"
@@ -11,15 +12,30 @@ import type { Integration, IntegrationTypeDefinition } from "../types"
 type AvailableIntegrationsSectionProps = {
   groupedByCategory: Record<string, IntegrationTypeDefinition[]>
   integrations: Integration[]
+  categoryFilter: string
+  onClearFilters: () => void
   onChooseType: (type: string, defaultName: string) => void
 }
 
 export function AvailableIntegrationsSection({
   groupedByCategory,
   integrations,
+  categoryFilter,
+  onClearFilters,
   onChooseType,
 }: AvailableIntegrationsSectionProps) {
-  if (Object.keys(groupedByCategory).length === 0) return null
+  if (Object.keys(groupedByCategory).length === 0) {
+    if (categoryFilter === "all") return null
+
+    return (
+      <div className="rounded-lg border border-dashed p-6 text-center">
+        <p className="text-sm font-medium">No integrations in this category match the current search.</p>
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
+          Clear filters
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

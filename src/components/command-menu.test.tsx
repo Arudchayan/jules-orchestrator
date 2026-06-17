@@ -3,9 +3,11 @@ import { vi, describe, it, expect, beforeEach } from "vitest"
 import { CommandMenu } from "./command-menu"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
+const pushMock = vi.fn()
+
 // Mock imports
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: pushMock }),
 }))
 
 vi.mock("@/lib/store", () => {
@@ -34,6 +36,7 @@ vi.mock("@/lib/jules-api", () => ({
 
 // Mock DOM methods for cmdk
 beforeEach(() => {
+  pushMock.mockReset()
   window.HTMLElement.prototype.scrollIntoView = vi.fn()
   window.HTMLElement.prototype.releasePointerCapture = vi.fn()
   window.HTMLElement.prototype.hasPointerCapture = vi.fn()
@@ -76,5 +79,21 @@ describe("CommandMenu", () => {
     await waitFor(() => {
         expect(screen.getByText("Test Session")).toBeInTheDocument()
     })
+  })
+
+  it("does not navigate while typing a search query", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CommandMenu />
+      </QueryClientProvider>
+    )
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true })
+    const input = screen.getByPlaceholderText("Type a command or search...")
+
+    fireEvent.change(input, { target: { value: "settings" } })
+
+    expect(pushMock).not.toHaveBeenCalled()
+    expect(screen.getAllByText("Settings").length).toBeGreaterThan(0)
   })
 })

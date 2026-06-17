@@ -9,8 +9,6 @@ import { RateLimitCooldown } from "./RateLimitCooldown"
 interface SubmitButtonProps {
   onSubmit: () => void
   isPending: boolean
-  isFormValid: boolean
-  showErrors: boolean
   isCooldownActive: boolean
   rateLimitReset: number | null
   onRateLimitExpire: () => void
@@ -19,8 +17,6 @@ interface SubmitButtonProps {
 export function SubmitButton({
   onSubmit,
   isPending,
-  isFormValid,
-  showErrors,
   isCooldownActive,
   rateLimitReset,
   onRateLimitExpire,
@@ -49,11 +45,6 @@ export function SubmitButton({
           )}
         </Button>
       </div>
-      {showErrors && !isFormValid && !isPending && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-300">
-          Please fill in all required fields before starting a session.
-        </div>
-      )}
       {isCooldownActive && rateLimitReset !== null && (
         <RateLimitCooldown resetTime={rateLimitReset} onExpire={onRateLimitExpire} />
       )}

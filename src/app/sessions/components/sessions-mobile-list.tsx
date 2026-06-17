@@ -6,6 +6,8 @@ import { useVirtualizer } from "@tanstack/react-virtual"
 
 import { SessionStatus } from "@/components/session-status"
 import { getSessionId } from "@/lib/jules-api"
+import type { getSessionPresentation } from "@/lib/session-state"
+import { cn } from "@/lib/utils"
 
 import { dateFormatter } from "../sessions-constants"
 import type { SearchableSession } from "./sessions-page-types"
@@ -15,12 +17,14 @@ type SessionsMobileListProps = {
   sessions: SearchableSession[]
   getRepoLabel: (session: SearchableSession) => string
   onRequestDelete: (sessionId: string) => void
+  getSessionPresentation: typeof getSessionPresentation
 }
 
 export const SessionsMobileList = React.memo(function SessionsMobileList({
   sessions,
   getRepoLabel,
   onRequestDelete,
+  getSessionPresentation,
 }: SessionsMobileListProps) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
@@ -43,10 +47,17 @@ export const SessionsMobileList = React.memo(function SessionsMobileList({
         {rowVirtualizer.getVirtualItems().map((virtualRow) => {
           const session = sessions[virtualRow.index]
           const id = getSessionId(session)
+          const presentation = getSessionPresentation(session.state)
           return (
             <div
               key={id}
-              className="absolute top-0 left-0 w-full flex items-start gap-3 rounded-[1.5rem] border border-border/70 bg-background/80 p-4 shadow-token-sm transition-colors hover:bg-muted/35"
+              className={cn(
+                "absolute top-0 left-0 w-full flex items-start gap-3 rounded-[1.5rem] border border-border/70 bg-background/80 p-4 shadow-token-sm transition-colors hover:bg-muted/35",
+                presentation.actionKind === "reply" &&
+                  "border-amber-300/70 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/15",
+                presentation.actionKind === "recover" &&
+                  "border-destructive/35 bg-destructive/5",
+              )}
               style={{
                 height: `${virtualRow.size}px`,
                 transform: `translateY(${virtualRow.start}px)`,
@@ -70,6 +81,20 @@ export const SessionsMobileList = React.memo(function SessionsMobileList({
                     {dateFormatter.format(session._createTimeMs)}
                   </span>
                 </div>
+                {presentation.actionKind !== "none" ? (
+                  <p
+                    className={cn(
+                      "mt-2 text-xs font-medium",
+                      presentation.actionKind === "reply" && "text-amber-800 dark:text-amber-200",
+                      presentation.actionKind === "recover" && "text-destructive",
+                      presentation.actionKind !== "reply" &&
+                        presentation.actionKind !== "recover" &&
+                        "text-muted-foreground",
+                    )}
+                  >
+                    {presentation.actionLabel}
+                  </p>
+                ) : null}
               </div>
               <SessionsRowActionsMenu
                 sessionId={id}

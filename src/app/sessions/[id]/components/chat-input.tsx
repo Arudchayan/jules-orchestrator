@@ -12,9 +12,10 @@ interface ChatInputProps {
   onSend: () => void
   isPending?: boolean
   disabled?: boolean
+  mode?: "default" | "feedback"
 }
 
-export function ChatInput({ value, onChange, onSend, isPending, disabled }: ChatInputProps) {
+export function ChatInput({ value, onChange, onSend, isPending, disabled, mode = "default" }: ChatInputProps) {
   const { isListening, isSupported, toggleListening } = useSpeechRecognition({
     onResult: (transcript) => onChange(value ? `${value} ${transcript}` : transcript),
   })
@@ -25,7 +26,8 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
     <div className="shrink-0 border-t border-border/70 bg-background px-3 py-3 md:px-4 lg:px-6">
       <div className="mx-auto flex max-w-5xl gap-3 rounded-2xl border border-border/70 bg-muted/40 p-2 shadow-token-sm backdrop-blur-sm">
         <Input
-          placeholder="Ask Jules for changes or provide feedback..."
+          id="session-chat-composer"
+          placeholder={mode === "feedback" ? "Send feedback to continue this session..." : "Ask Jules for changes or provide feedback..."}
           aria-label="Chat message"
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -54,7 +56,7 @@ export function ChatInput({ value, onChange, onSend, isPending, disabled }: Chat
           onClick={onSend}
           disabled={!value || disabled || isPending}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-token-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
-          aria-label="Send message"
+          aria-label={mode === "feedback" ? "Send feedback to continue" : "Send message"}
         >
           {isPending ? (
             <Spinner className="h-4 w-4" label="Sending..." />
