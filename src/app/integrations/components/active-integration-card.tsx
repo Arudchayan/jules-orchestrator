@@ -99,11 +99,6 @@ export function ActiveIntegrationCard({
             size="sm"
             className="flex-1"
             aria-pressed={integration.isActive}
-            aria-label={
-              integration.isActive
-                ? "Integration is enabled. Click to disable"
-                : "Integration is disabled. Click to enable"
-            }
             onClick={() => onToggleActive(integration.id, !integration.isActive)}
           >
             {integration.isActive ? <X className="mr-2 h-3 w-3" /> : <Check className="mr-2 h-3 w-3" />}
