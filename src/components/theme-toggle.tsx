@@ -26,7 +26,6 @@ export function ThemeToggle() {
       size="icon"
       className="h-9 w-9 rounded-full border-border/70 bg-card/75 shadow-token-sm hover:bg-accent hover:text-foreground"
       onClick={cycleTheme}
-      aria-label="Toggle theme"
     >
       {theme === "light" ? (
         <Sun className="h-4 w-4" />
