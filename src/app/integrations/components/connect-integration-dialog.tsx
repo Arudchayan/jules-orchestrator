@@ -156,7 +156,6 @@ export function ConnectIntegrationDialog({
                       aria-pressed={secretScopes.includes(scope.value)}
                       aria-labelledby={`secret-scope-label-${scope.value}`}
                       aria-describedby={`secret-scope-desc-${scope.value}`}
-                      aria-label={`${scope.label} . Toggle state`}
                       onClick={() => onToggleSecretScope(scope.value)}
                     >
                       {secretScopes.includes(scope.value) ? "Enabled" : "Enable"}
