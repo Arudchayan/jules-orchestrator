@@ -218,15 +218,24 @@ export default function IntegrationsPage() {
   }, [])
 
   const categoryOptions = useMemo(() => {
-    const categories = Array.from(new Set(INTEGRATION_TYPES.map((type) => type.category)))
-    return [
+    const categoryCounts = new Map<string, number>()
+    for (const type of INTEGRATION_TYPES) {
+      categoryCounts.set(type.category, (categoryCounts.get(type.category) || 0) + 1)
+    }
+
+    const options = [
       { value: "all", label: "All", count: INTEGRATION_TYPES.length },
-      ...categories.map((category) => ({
+    ]
+
+    for (const [category, count] of categoryCounts.entries()) {
+      options.push({
         value: category,
         label: category.replace(/_/g, " "),
-        count: INTEGRATION_TYPES.filter((type) => type.category === category).length,
-      })),
-    ]
+        count,
+      })
+    }
+
+    return options
   }, [])
 
   const filteredIntegrationTypes = useMemo(() => {
