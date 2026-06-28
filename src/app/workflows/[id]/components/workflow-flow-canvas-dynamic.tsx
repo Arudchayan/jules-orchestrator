@@ -17,8 +17,8 @@ interface WorkflowFlowCanvasProps {
     onNodesChange: (changes: NodeChange[]) => void;
     onEdgesChange: (changes: EdgeChange[]) => void;
     onConnect: (params: Connection) => void;
-    onNodeDragStop: (event: MouseEvent, node: FlowNode, nodes: FlowNode[]) => void;
-    onNodeClick: (event: MouseEvent, node: FlowNode) => void;
+    onNodeDragStop: (event: React.MouseEvent | globalThis.MouseEvent | TouchEvent, node: FlowNode, nodes: FlowNode[]) => void;
+    onNodeClick: (event: React.MouseEvent, node: FlowNode) => void;
     onAddStep: () => void;
 }
 

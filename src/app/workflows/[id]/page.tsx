@@ -130,7 +130,7 @@ export default function WorkflowEditorPage() {
     );
 
     const onNodeDragStop = useCallback(
-        (_event: MouseEvent, _node: FlowNode, draggedNodes: FlowNode[]) => {
+        (_event: React.MouseEvent | globalThis.MouseEvent | TouchEvent, _node: FlowNode, draggedNodes: FlowNode[]) => {
             takeSnapshot(draggedNodes, edges);
         },
         [takeSnapshot, edges],
