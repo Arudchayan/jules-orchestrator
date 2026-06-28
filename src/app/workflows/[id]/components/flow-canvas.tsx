@@ -22,7 +22,7 @@ type FlowCanvasProps = {
     onNodesChange: (changes: NodeChange[]) => void;
     onEdgesChange: (changes: EdgeChange[]) => void;
     onConnect: (params: Connection) => void;
-    onNodeDragStop: (event: React.MouseEvent, node: FlowNode, nodes: FlowNode[]) => void;
+    onNodeDragStop: (event: React.MouseEvent | MouseEvent | TouchEvent, node: FlowNode, nodes: FlowNode[]) => void;
     onNodeClick: (event: React.MouseEvent, node: FlowNode) => void;
     onAddStep: () => void;
 };
