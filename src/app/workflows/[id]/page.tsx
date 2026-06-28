@@ -130,13 +130,13 @@ export default function WorkflowEditorPage() {
     );
 
     const onNodeDragStop = useCallback(
-        (_event: React.MouseEvent | globalThis.MouseEvent | TouchEvent, _node: FlowNode, draggedNodes: FlowNode[]) => {
+        (_event: any, _node: FlowNode, draggedNodes: FlowNode[]) => {
             takeSnapshot(draggedNodes, edges);
         },
         [takeSnapshot, edges],
     );
 
-    const onNodeClick = useCallback((_event: MouseEvent, node: FlowNode) => {
+    const onNodeClick = useCallback((_event: any, node: FlowNode) => {
         if (node.id === WORKFLOW_START_NODE_ID) return;
         setSelectedNodeId(node.id);
         setTempStepData((node.data.step as Partial<WorkflowStep>) || {});
