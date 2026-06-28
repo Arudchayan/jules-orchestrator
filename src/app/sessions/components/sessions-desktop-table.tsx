@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import * as React from "react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 
@@ -36,6 +35,7 @@ export const SessionsDesktopTable = React.memo(function SessionsDesktopTable({
 }: SessionsDesktopTableProps) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- useVirtualizer is safe in this context
   const rowVirtualizer = useVirtualizer({
     count: sessions.length,
     getScrollElement: () => parentRef.current,
