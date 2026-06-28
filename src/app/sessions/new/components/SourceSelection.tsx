@@ -1,7 +1,8 @@
 "use client"
 
-import { Github } from "lucide-react"
+import { Github, Search, Settings } from "lucide-react"
 import Link from "next/link"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -95,27 +96,27 @@ function SourceEmptyState({
   setSourceFilter: (value: string) => void
 }) {
   return (
-    <div className="space-y-3 rounded-lg border border-dashed bg-muted/20 p-4">
-      <div>
-        <p className="text-sm font-medium">
-          {sourceFilter ? "No repositories match your search." : "No repositories connected yet."}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {sourceFilter
-            ? "Try a different search term or clear the filter."
-            : "Connect a repo in Jules settings to start a session."}
-        </p>
-      </div>
-      {sourceFilter ? (
-        <Button variant="outline" size="sm" onClick={() => setSourceFilter("")}>
-          Clear search
-        </Button>
-      ) : (
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/settings">Go to Settings</Link>
-        </Button>
-      )}
-    </div>
+    <EmptyState
+      className="min-h-[220px] rounded-lg border-dashed bg-muted/20 px-4 py-8"
+      icon={sourceFilter ? Search : Settings}
+      title={sourceFilter ? "No repositories match your search." : "No repositories connected yet."}
+      description={
+        sourceFilter
+          ? "Try a different search term or clear the filter."
+          : "Connect a repo in Jules settings to start a session."
+      }
+      action={
+        sourceFilter ? (
+          <Button variant="outline" size="sm" onClick={() => setSourceFilter("")}>
+            Clear search
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/settings">Go to Settings</Link>
+          </Button>
+        )
+      }
+    />
   )
 }
 

@@ -16,13 +16,9 @@ export function FailureSummary({ activities, sessionId }: FailureSummaryProps) {
   const [expanded, setExpanded] = useState(false)
 
   // Find the failure activity — the last activity that has sessionFailed
-  let failureActivity = undefined;
-  for (let i = activities.length - 1; i >= 0; i--) {
-    if (activities[i].sessionFailed) {
-      failureActivity = activities[i];
-      break;
-    }
-  }
+  const failureActivity = [...activities]
+    .reverse()
+    .find((a) => a.sessionFailed)
 
   if (!failureActivity?.sessionFailed) return null
 
