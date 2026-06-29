@@ -117,14 +117,19 @@ export function matchesSessionFilter(session: Pick<Session, "state">, filter: Se
   return getSessionPresentation(session.state).filter === filter
 }
 
-export function compareSessionsForTriage<T extends Pick<Session, "state" | "createTime">>(
-  a: T,
-  b: T,
-) {
+/**
+ * Sorts sessions by priority. Falls back to recency.
+ * Uses `_createTimeMs` if available (e.g., on SearchableSession) to avoid redundant Date.parse overhead.
+ */
+export function compareSessionsForTriage<
+  T extends Pick<Session, "state" | "createTime"> & { _createTimeMs?: number },
+>(a: T, b: T) {
   const priorityDelta =
     getSessionPresentation(a.state).priority - getSessionPresentation(b.state).priority
   if (priorityDelta !== 0) return priorityDelta
-  return Date.parse(b.createTime) - Date.parse(a.createTime)
+  const aTime = a._createTimeMs ?? Date.parse(a.createTime)
+  const bTime = b._createTimeMs ?? Date.parse(b.createTime)
+  return bTime - aTime
 }
 
 export function getSessionFilterCounts(sessions: Pick<Session, "state">[]) {
