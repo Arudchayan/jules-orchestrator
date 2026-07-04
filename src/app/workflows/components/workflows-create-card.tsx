@@ -62,8 +62,8 @@ export function WorkflowsCreateCard({
             </Button>
             <Button
               className="rounded-xl"
-              onClick={!name ? undefined : onCreate}
-              aria-disabled={!name}
+              onClick={onCreate}
+              disabled={!name}
               title={!name ? "Enter a workflow name first" : undefined}
             >
               Create
