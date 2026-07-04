@@ -37,7 +37,10 @@ describe("session-state presentation", () => {
       { state: "FAILED", createTime: "2026-06-15T10:00:00.000Z" },
       { state: "AWAITING_USER_FEEDBACK", createTime: "2026-06-14T10:00:00.000Z" },
       { state: "IN_PROGRESS", createTime: "2026-06-16T10:00:00.000Z" },
-    ]
+    ].map(session => ({
+      ...session,
+      _createTimeMs: Date.parse(session.createTime)
+    }))
 
     sessions.sort(compareSessionsForTriage)
 
