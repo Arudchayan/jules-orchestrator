@@ -111,7 +111,7 @@ export const SessionsGroupedByRepoList = React.memo(function SessionsGroupedByRe
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {dateFormatter.format(session._createTimeMs)}
+                      {dateFormatter.format(Date.parse(session.createTime))}
                     </TableCell>
                     <TableCell className="text-right">
                       <SessionsRowActionsMenu

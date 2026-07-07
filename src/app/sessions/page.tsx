@@ -260,7 +260,6 @@ export default function SessionsPage() {
         " " +
         getRepoLabelForSession(session)
       ).toLowerCase(),
-      _createTimeMs: Date.parse(session.createTime),
     }))
   }, [mergedSessions])
 

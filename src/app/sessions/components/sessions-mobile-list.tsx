@@ -78,7 +78,7 @@ export const SessionsMobileList = React.memo(function SessionsMobileList({
                 <div className="mt-2 flex items-center gap-2">
                   <SessionStatus state={session.state} />
                   <span className="text-[10px] text-muted-foreground">
-                    {dateFormatter.format(session._createTimeMs)}
+                    {dateFormatter.format(Date.parse(session.createTime))}
                   </span>
                 </div>
                 {presentation.actionKind !== "none" ? (

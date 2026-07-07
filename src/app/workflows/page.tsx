@@ -121,7 +121,6 @@ export default function WorkflowsPage() {
     return workflows.map((workflow) => ({
       ...workflow,
       _searchIndex: (workflow.name + " " + (workflow.description || "")).toLowerCase(),
-      _updatedAtMs: Date.parse(workflow.updatedAt),
     }))
   }, [workflows])
 
@@ -134,7 +133,7 @@ export default function WorkflowsPage() {
           return a.name.localeCompare(b.name)
         }
         if (sortBy === "createdAt") {
-          return b._updatedAtMs - a._updatedAtMs
+          return a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0
         }
         if (sortBy === "stepsCount") {
           return b.steps.length - a.steps.length
