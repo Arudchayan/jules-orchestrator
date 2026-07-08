@@ -369,7 +369,8 @@ export default function SessionsPage() {
       })
       setPagerToken(nextPage.nextPageToken)
     } catch (err) {
-      setLoadMoreError(err instanceof Error ? err.message : "Unable to load more sessions.")
+      console.error("Failed to load more sessions:", err)
+      setLoadMoreError("Unable to load more sessions.")
     } finally {
       setIsLoadingMore(false)
     }

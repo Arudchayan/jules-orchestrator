@@ -59,7 +59,8 @@ export function useSignIn() {
                     ? "Email not verified. Check your inbox for a verification link."
                     : error.message.toLowerCase().includes("invalid")
                     ? "Invalid email or password."
-                    : error.message
+                    : "Unable to sign in. Please try again."
+            console.error("Sign in error:", error.message)
             setState({ loading: false, error: message })
             return { success: false, error: message }
         }

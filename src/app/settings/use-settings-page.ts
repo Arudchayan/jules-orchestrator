@@ -133,7 +133,7 @@ function usePasswordChange() {
         const supabase = createBrowserClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
         const { error } = await supabase.auth.updateUser({ password: newPassword })
         setIsChangingPassword(false)
-        if (error) { toast.error(error.message) } else {
+        if (error) { console.error("Password change error:", error); toast.error("Unable to update password. Please try again.") } else {
             toast.success("Password updated successfully.")
             setNewPassword("")
             setConfirmNewPassword("")

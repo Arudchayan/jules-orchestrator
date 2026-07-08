@@ -27,7 +27,8 @@ async function POST_HANDLER(request: NextRequest) {
         })
 
         if (error) {
-            return NextResponse.json({ error: error.message }, { status: 400 })
+            logger.error({ err: error }, "Registration failed:");
+            return NextResponse.json({ error: "Unable to create account. Please try again." }, { status: 400 })
         }
 
         // Create local Prisma user record
