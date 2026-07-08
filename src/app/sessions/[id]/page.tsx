@@ -30,6 +30,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
+import {
+  JULES_ACTIVE_SESSION_STATES,
+  SESSION_DETAIL_REFETCH_MS_ACTIVE,
+  SESSION_DETAIL_REFETCH_MS_IDLE,
+} from "@/lib/constants"
 import { getJulesClient, getSessionId, type Activity, type Session } from "@/lib/jules-api"
 
 function AssistantPanelFallback() {
@@ -191,7 +196,12 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     queryFn: () => client?.getSession(`sessions/${sessionId}`),
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: 10000,
+    refetchInterval: (query) => {
+      const data = query.state.data as Session | undefined
+      return data && JULES_ACTIVE_SESSION_STATES.has(data.state)
+        ? SESSION_DETAIL_REFETCH_MS_ACTIVE
+        : SESSION_DETAIL_REFETCH_MS_IDLE
+    },
     refetchIntervalInBackground: false,
   })
 
@@ -204,7 +214,11 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: 10000,
+    refetchInterval: () => {
+      return session && JULES_ACTIVE_SESSION_STATES.has(session.state)
+        ? SESSION_DETAIL_REFETCH_MS_ACTIVE
+        : SESSION_DETAIL_REFETCH_MS_IDLE
+    },
     refetchIntervalInBackground: false,
   })
 

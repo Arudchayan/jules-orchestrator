@@ -22,5 +22,11 @@ export const SESSIONS_LIST_REFETCH_MS_ACTIVE = 15_000
 /** Sessions list page when nothing is actively running. */
 export const SESSIONS_LIST_REFETCH_MS_IDLE = 60_000
 
+/** Session detail page auto-refresh when the session is in an active state. */
+export const SESSION_DETAIL_REFETCH_MS_ACTIVE = 30_000
+
+/** Session detail page when the session is terminal/completed. */
+export const SESSION_DETAIL_REFETCH_MS_IDLE = 60_000
+
 /** Default page size for Jules listSessions calls. */
 export const SESSIONS_PAGE_SIZE = 50

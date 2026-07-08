@@ -41,7 +41,7 @@ export function SettingsAppearanceCard(props: {
         <div
           className="grid gap-3 sm:grid-cols-3"
           role="radiogroup"
-          aria-label="Select a theme"
+          aria-label="Theme"
           onKeyDown={onThemePickerKeyDown}
         >
           {themeOptions.map(({ value, icon: Icon, label }) => {
