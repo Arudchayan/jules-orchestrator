@@ -62,7 +62,6 @@ export function NavMain({
                     <Link
                       href={item.url}
                       aria-current={itemIsActive ? "page" : undefined}
-                      aria-label={item.title}
                       className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
                     >
                       {item.icon && <item.icon />}
@@ -80,7 +79,6 @@ export function NavMain({
                         >
                           <Link
                             href={subItem.url}
-                            aria-label={subItem.title}
                             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
                           >
                             <span>{subItem.title}</span>
