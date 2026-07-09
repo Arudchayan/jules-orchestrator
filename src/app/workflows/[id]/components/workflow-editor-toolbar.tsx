@@ -55,31 +55,35 @@ export function WorkflowEditorToolbar({
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={onUndo}
-                                disabled={!canUndo}
-                                aria-label="Undo"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-                            >
-                                <Undo className="h-4 w-4" />
-                            </Button>
+                            <span className="inline-flex">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={onUndo}
+                                    disabled={!canUndo}
+                                    aria-label="Undo"
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
+                                >
+                                    <Undo className="h-4 w-4" />
+                                </Button>
+                            </span>
                         </TooltipTrigger>
                         <TooltipContent>Undo (Ctrl+Z)</TooltipContent>
                     </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={onRedo}
-                                disabled={!canRedo}
-                                aria-label="Redo"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-                            >
-                                <Redo className="h-4 w-4" />
-                            </Button>
+                            <span className="inline-flex">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={onRedo}
+                                    disabled={!canRedo}
+                                    aria-label="Redo"
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
+                                >
+                                    <Redo className="h-4 w-4" />
+                                </Button>
+                            </span>
                         </TooltipTrigger>
                         <TooltipContent>Redo (Ctrl+Y)</TooltipContent>
                     </Tooltip>
