@@ -109,7 +109,6 @@ export function ConnectIntegrationDialog({
                   />
                   <Button type="button" variant="outline" onClick={() => onToggleRevealField(field.key)}>
                     {revealedFields[field.key] ? "Hide" : "Show"}
-                    <span className="sr-only"> {field.label}</span>
                   </Button>
                 </div>
               ) : (
@@ -155,10 +154,10 @@ export function ConnectIntegrationDialog({
                       size="sm"
                       variant={secretScopes.includes(scope.value) ? "default" : "outline"}
                       aria-pressed={secretScopes.includes(scope.value)}
+                      aria-labelledby={`secret-scope-label-${scope.value}`}
                       aria-describedby={`secret-scope-desc-${scope.value}`}
                       onClick={() => onToggleSecretScope(scope.value)}
                     >
-                      <span className="sr-only">{scope.label} </span>
                       {secretScopes.includes(scope.value) ? "Enabled" : "Enable"}
                     </Button>
                   </div>
