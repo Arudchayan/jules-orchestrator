@@ -60,14 +60,18 @@ export function WorkflowsCreateCard({
             <Button variant="outline" className="rounded-xl" onClick={onCancel}>
               Cancel
             </Button>
-            <Button
-              className="rounded-xl"
-              onClick={!name ? undefined : onCreate}
-              aria-disabled={!name}
+            <span
+              className="inline-flex"
               title={!name ? "Enter a workflow name first" : undefined}
             >
-              Create
-            </Button>
+              <Button
+                className="rounded-xl"
+                onClick={onCreate}
+                disabled={!name}
+              >
+                Create
+              </Button>
+            </span>
           </div>
         </div>
       </CardContent>
