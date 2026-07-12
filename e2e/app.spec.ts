@@ -123,8 +123,8 @@ test.describe("Jules Orchestrator", () => {
             await page.getByText("New Workflow").click();
 
             // Fill in workflow details
-            await page.getByPlaceholder("Workflow name...").fill("Test Workflow");
-            await page.getByPlaceholder("Description (optional)...").fill("A test workflow");
+            await page.getByPlaceholder("Workflow name").fill("Test Workflow");
+            await page.getByPlaceholder("Describe the orchestration you want to automate").fill("A test workflow");
 
             // Create the workflow
             await page.getByRole("button", { name: "Create" }).click();
@@ -138,7 +138,7 @@ test.describe("Jules Orchestrator", () => {
             // First create a workflow
             await page.goto("/workflows");
             await page.getByText("New Workflow").click();
-            await page.getByPlaceholder("Workflow name...").fill("Step Workflow");
+            await page.getByPlaceholder("Workflow name").fill("Step Workflow");
             await page.getByRole("button", { name: "Create" }).click();
 
             // Open visual editor and add a step
