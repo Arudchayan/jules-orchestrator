@@ -178,10 +178,20 @@ export default function WorkflowsPage() {
     if (!workflow) return
 
     if (editingStep.type === "condition") {
-      const condition = String(editingStep.config?.condition ?? "").trim()
-      if (!condition) {
-        setValidationError("Condition expression is required.")
+      const left = String(editingStep.config?.left ?? "").trim()
+      const operator = String(editingStep.config?.operator ?? "truthy")
+
+      if (!left) {
+        setValidationError("Left value is required.")
         return
+      }
+
+      if (operator !== "truthy") {
+        const right = String(editingStep.config?.right ?? "").trim()
+        if (!right) {
+          setValidationError("Right value is required for this operator.")
+          return
+        }
       }
     }
 
