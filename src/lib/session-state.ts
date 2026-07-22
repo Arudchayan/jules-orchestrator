@@ -124,7 +124,7 @@ export function compareSessionsForTriage<T extends Pick<Session, "state" | "crea
   const priorityDelta =
     getSessionPresentation(a.state).priority - getSessionPresentation(b.state).priority
   if (priorityDelta !== 0) return priorityDelta
-  return Date.parse(b.createTime) - Date.parse(a.createTime)
+  return a.createTime < b.createTime ? 1 : a.createTime > b.createTime ? -1 : 0
 }
 
 export function getSessionFilterCounts(sessions: Pick<Session, "state">[]) {
