@@ -37,6 +37,10 @@ interface ActivityItemProps {
     approvePending?: boolean;
     canApprove?: boolean;
     onActivityClick: (id: string) => void;
+    /** Client-only optimistic send status (pending | error). */
+    optimisticStatus?: "pending" | "error";
+    optimisticErrorMessage?: string;
+    onOptimisticRetry?: () => void;
 }
 
 function getArtifactFingerprint(artifact: Artifact): string {
@@ -60,6 +64,9 @@ function arePropsEqual(prev: ActivityItemProps, next: ActivityItemProps) {
     if (prev.canApprove !== next.canApprove) return false;
     if (prev.onApprovePlan !== next.onApprovePlan) return false;
     if (prev.onActivityClick !== next.onActivityClick) return false;
+    if (prev.optimisticStatus !== next.optimisticStatus) return false;
+    if (prev.optimisticErrorMessage !== next.optimisticErrorMessage) return false;
+    if (prev.onOptimisticRetry !== next.onOptimisticRetry) return false;
 
     // Check mutable fields
     if (prev.activity.planApproved?.planId !== next.activity.planApproved?.planId) return false;
@@ -135,6 +142,9 @@ function ActivityBubble({
     debugMode,
     isUser,
     isSystem,
+    optimisticStatus,
+    optimisticErrorMessage,
+    onOptimisticRetry,
 }: {
     activity: Activity;
     canApprove?: boolean;
@@ -145,7 +155,11 @@ function ActivityBubble({
     debugMode: boolean;
     isUser: boolean;
     isSystem: boolean;
+    optimisticStatus?: "pending" | "error";
+    optimisticErrorMessage?: string;
+    onOptimisticRetry?: () => void;
 }) {
+    const hasOptimisticError = optimisticStatus === "error";
     return (
         <div
             className={cn(
@@ -154,7 +168,9 @@ function ActivityBubble({
                     ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
                     : isSystem
                         ? "bg-muted/50 border-muted-foreground/10 hover:bg-muted/80 text-muted-foreground text-xs py-2 px-6 backdrop-blur-sm"
-                        : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm"
+                        : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm",
+                hasOptimisticError && "border-destructive/60 bg-destructive/10",
+                optimisticStatus === "pending" && "opacity-80"
             )}
         >
             <MarkdownRenderer className={cn(isSystem && "text-center")}>
@@ -186,6 +202,24 @@ function ActivityBubble({
                 <Badge variant="destructive" className="mt-2">
                     Failed: {activity.sessionFailed.reason}
                 </Badge>
+            )}
+
+            {hasOptimisticError && (
+                <div className="mt-3 flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                    <Badge variant="destructive">Failed to send</Badge>
+                    {optimisticErrorMessage ? (
+                        <span className="text-[10px] text-destructive/80">{optimisticErrorMessage}</span>
+                    ) : null}
+                    {onOptimisticRetry ? (
+                        <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={onOptimisticRetry}>
+                            Retry
+                        </Button>
+                    ) : null}
+                </div>
+            )}
+
+            {optimisticStatus === "pending" && (
+                <p className="mt-2 text-[10px] uppercase tracking-wider text-muted-foreground">Sending…</p>
             )}
 
             {debugMode && (
@@ -274,6 +308,9 @@ export const ActivityItem = memo(function ActivityItem({
     approvePending,
     canApprove,
     onActivityClick,
+    optimisticStatus,
+    optimisticErrorMessage,
+    onOptimisticRetry,
 }: ActivityItemProps) {
     const isUser = activity.originator === "user";
     const isSystem = activity.originator === "system";
@@ -329,7 +366,20 @@ export const ActivityItem = memo(function ActivityItem({
                     )}
 
                     {/* Bubble */}
-                    <ActivityBubble activity={activity} canApprove={canApprove} approvePending={approvePending} onApprovePlan={onApprovePlan} forking={forking} handleFork={handleFork} debugMode={debugMode} isUser={isUser} isSystem={isSystem} />
+                    <ActivityBubble
+                        activity={activity}
+                        canApprove={canApprove}
+                        approvePending={approvePending}
+                        onApprovePlan={onApprovePlan}
+                        forking={forking}
+                        handleFork={handleFork}
+                        debugMode={debugMode}
+                        isUser={isUser}
+                        isSystem={isSystem}
+                        optimisticStatus={optimisticStatus}
+                        optimisticErrorMessage={optimisticErrorMessage}
+                        onOptimisticRetry={onOptimisticRetry}
+                    />
 
                     {/* Artifacts */}
                     <ActivityArtifacts artifacts={artifacts} isUser={isUser} />

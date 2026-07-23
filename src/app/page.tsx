@@ -16,6 +16,7 @@ import React, { useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
 
 import { SessionStatus } from "@/components/session-status"
+import { ErrorBoundary } from "@/components/error-boundary"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -205,6 +206,7 @@ function DashboardContent() {
             )}
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+                <ErrorBoundary variant="compact">
                 <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
                     <p className="text-sm text-muted-foreground">
                       Session totals match the Sessions page — same catalog fetch. Trend charts use the last 7 days.
@@ -254,10 +256,14 @@ function DashboardContent() {
                         </div>
                     </div>
                 </section>
+                </ErrorBoundary>
 
-                <AssistantPanel title="Assistant" contextLabel="Dashboard" />
+                <ErrorBoundary variant="compact">
+                  <AssistantPanel title="Assistant" contextLabel="Dashboard" />
+                </ErrorBoundary>
             </div>
 
+            <ErrorBoundary variant="compact">
             <div className="grid min-w-0 gap-4 lg:grid-cols-7">
                 <div className="min-w-0 lg:col-span-4">
                     <SessionsOverTimeChart
@@ -273,7 +279,9 @@ function DashboardContent() {
                     />
                 </div>
             </div>
+            </ErrorBoundary>
 
+            <ErrorBoundary variant="compact">
             <section className="rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm">
                 <div className="flex flex-col gap-4 border-b border-border/70 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6">
                     <div className="space-y-1">
@@ -353,6 +361,7 @@ function DashboardContent() {
                     )}
                 </div>
             </section>
+            </ErrorBoundary>
         </div>
     )
 }

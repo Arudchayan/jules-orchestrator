@@ -9,6 +9,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState, useRef, useCallback } from "react"
 
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
+import { ErrorBoundary } from "@/components/error-boundary"
 import { ChatFeed } from "./components/chat-feed"
 import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
@@ -28,14 +29,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
+import { usePageVisibility } from "@/hooks/use-page-visibility"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
 import {
   JULES_ACTIVE_SESSION_STATES,
   SESSION_DETAIL_REFETCH_MS_ACTIVE,
-  SESSION_DETAIL_REFETCH_MS_IDLE,
 } from "@/lib/constants"
 import { getJulesClient, getSessionId, type Activity, type Session } from "@/lib/jules-api"
+import {
+  createOptimisticActivity,
+  isOptimisticActivityId,
+  reconcileActivities,
+  rebuildSeenIds,
+  type OptimisticMeta,
+} from "./optimistic-activity"
 
 function AssistantPanelFallback() {
   return (
@@ -172,6 +179,7 @@ function SessionErrorState({
 function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter>) {
   const queryClient = useQueryClient()
   const client = getJulesClient()
+  const isPageVisible = usePageVisibility()
 
   const [message, setMessage] = useState("")
   const [activities, setActivities] = useState<Activity[]>([])
@@ -180,45 +188,57 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
   const [hasLoadedMore, setHasLoadedMore] = useState(false)
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+  const [optimisticMeta, setOptimisticMeta] = useState<Record<string, OptimisticMeta>>({})
   const seenActivityIdsRef = useRef<Set<string>>(new Set())
-  const pendingMessageRef = useRef<string>("")
+
+  const sessionRefetchInterval = useCallback(
+    (query: { state: { data: Session | undefined } }): number | false => {
+      if (!isPageVisible) return false
+      const state = query.state.data?.state
+      if (state && !JULES_ACTIVE_SESSION_STATES.has(state)) return false
+      return SESSION_DETAIL_REFETCH_MS_ACTIVE
+    },
+    [isPageVisible],
+  )
+
+  const activitiesRefetchInterval = useCallback((): number | false => {
+    if (!isPageVisible) return false
+    const current = queryClient.getQueryData<Session>(["session", sessionId])
+    if (current && !JULES_ACTIVE_SESSION_STATES.has(current.state)) return false
+    return SESSION_DETAIL_REFETCH_MS_ACTIVE
+  }, [isPageVisible, queryClient, sessionId])
 
   // Fetch session
   const {
     data: session,
     isLoading: sessionLoading,
-    isFetching: sessionFetching,
     isError: sessionIsError,
     error: sessionError,
     refetch: refetchSession,
   } = useQuery({
     queryKey: ["session", sessionId],
-    queryFn: () => client?.getSession(`sessions/${sessionId}`),
+    queryFn: async () => {
+      if (!client) throw new Error("Jules client unavailable")
+      return client.getSession(`sessions/${sessionId}`)
+    },
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: (query) => {
-      const data = query.state.data as Session | undefined
-      return data && JULES_ACTIVE_SESSION_STATES.has(data.state)
-        ? SESSION_DETAIL_REFETCH_MS_ACTIVE
-        : SESSION_DETAIL_REFETCH_MS_IDLE
-    },
+    refetchInterval: sessionRefetchInterval,
     refetchIntervalInBackground: false,
   })
 
   // Fetch activities
   const {
     data: activitiesData,
-    isFetching: activitiesFetching,
   } = useQuery({
     queryKey: ["activities", sessionId],
-    queryFn: () => client?.listActivities(`sessions/${sessionId}`, 50),
+    queryFn: async () => {
+      if (!client) throw new Error("Jules client unavailable")
+      return client.listActivities(`sessions/${sessionId}`, 50)
+    },
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: () => {
-      return session && JULES_ACTIVE_SESSION_STATES.has(session.state)
-        ? SESSION_DETAIL_REFETCH_MS_ACTIVE
-        : SESSION_DETAIL_REFETCH_MS_IDLE
-    },
+    refetchInterval: activitiesRefetchInterval,
     refetchIntervalInBackground: false,
   })
 
@@ -228,24 +248,17 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     setActivities([])
     setNextPageToken(undefined)
     setHasLoadedMore(false)
+    setOptimisticMeta({})
     seenActivityIdsRef.current.clear()
   }, [sessionId])
 
   useEffect(() => {
     if (!activitiesData) return
+    const fresh = activitiesData.activities ?? []
     setActivities((prev) => {
-      if (!hasLoadedMore) {
-        const fresh = activitiesData.activities ?? []
-        seenActivityIdsRef.current.clear()
-        for (const a of fresh) seenActivityIdsRef.current.add(a.id)
-        return fresh
-      }
-      const newActivities = activitiesData.activities.filter(
-        (activity) => !seenActivityIdsRef.current.has(activity.id)
-      )
-      if (newActivities.length === 0) return prev
-      for (const a of newActivities) seenActivityIdsRef.current.add(a.id)
-      return [...prev, ...newActivities]
+      const merged = reconcileActivities(fresh, prev, hasLoadedMore)
+      seenActivityIdsRef.current = rebuildSeenIds(merged)
+      return merged
     })
     if (!hasLoadedMore) {
       setNextPageToken(activitiesData.nextPageToken)
@@ -264,7 +277,8 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
         50,
         nextPageToken
       )
-      const newActivities = data.activities.filter(
+      const page = data.activities ?? []
+      const newActivities = page.filter(
         (a) => !seenActivityIdsRef.current.has(a.id)
       )
       if (newActivities.length > 0) {
@@ -277,37 +291,79 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     }
   }, [client, sessionId, nextPageToken, isLoadingMore])
 
+  const sendPrompt = useCallback(
+    async (prompt: string, existingOptimisticId?: string) => {
+      if (!client || !prompt.trim()) return
+
+      let optimisticId = existingOptimisticId
+      if (!optimisticId) {
+        const optimistic = createOptimisticActivity(prompt, sessionId)
+        optimisticId = optimistic.id
+        seenActivityIdsRef.current.add(optimisticId)
+        setActivities((prev) => [...prev, optimistic])
+        setOptimisticMeta((meta) => ({
+          ...meta,
+          [optimisticId!]: { status: "pending", prompt },
+        }))
+        setMessage("")
+      } else {
+        setOptimisticMeta((meta) => ({
+          ...meta,
+          [optimisticId!]: { status: "pending", prompt },
+        }))
+      }
+
+      try {
+        await client.sendMessage(`sessions/${sessionId}`, prompt)
+        // Remove optimistic bubble by id — server echo arrives via poll/invalidation
+        seenActivityIdsRef.current.delete(optimisticId)
+        setActivities((prev) => prev.filter((a) => a.id !== optimisticId))
+        setOptimisticMeta((meta) => {
+          const next = { ...meta }
+          delete next[optimisticId!]
+          return next
+        })
+        queryClient.invalidateQueries({ queryKey: ["activities", sessionId] })
+      } catch (error: unknown) {
+        setOptimisticMeta((meta) => ({
+          ...meta,
+          [optimisticId!]: {
+            status: "error",
+            prompt,
+            errorMessage: error instanceof Error ? error.message : "An unexpected error occurred",
+          },
+        }))
+        toast.error("Failed to send message", {
+          description: error instanceof Error ? error.message : "An unexpected error occurred",
+        })
+      }
+    },
+    [client, queryClient, sessionId],
+  )
+
+  const handleOptimisticRetry = useCallback(
+    (activityId: string) => {
+      const meta = optimisticMeta[activityId]
+      if (!meta) return
+      void sendPrompt(meta.prompt, activityId)
+    },
+    [optimisticMeta, sendPrompt],
+  )
+
   /* ---- Queries ---- */
 
   const { data: activityDetail, isLoading: activityLoading } = useQuery({
     queryKey: ["activity", sessionId, selectedActivityId],
     queryFn: () =>
       client?.getActivity(`sessions/${sessionId}`, selectedActivityId ?? ""),
-    enabled: !!client && !!sessionId && !!selectedActivityId,
+    enabled: !!client && !!sessionId && !!selectedActivityId && !isOptimisticActivityId(selectedActivityId ?? ""),
   })
 
   /* ---- Mutations ---- */
 
   const sendMutation = useMutation({
     mutationFn: async () => {
-      if (!client || !message) return
-      const msg = message
-      pendingMessageRef.current = msg
-      setMessage("")
-      await client.sendMessage(`sessions/${sessionId}`, msg)
-    },
-    onSuccess: () => {
-      pendingMessageRef.current = ""
-      queryClient.invalidateQueries({ queryKey: ["activities", sessionId] })
-    },
-    onError: (error: unknown) => {
-      if (pendingMessageRef.current) {
-        setMessage(pendingMessageRef.current)
-        pendingMessageRef.current = ""
-      }
-      toast.error("Failed to send message", {
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-      })
+      await sendPrompt(message)
     },
   })
 
@@ -376,11 +432,9 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
   return {
     session,
     sessionLoading,
-    sessionFetching,
     sessionIsError,
     sessionError,
     refetchSession,
-    activitiesFetching,
     message,
     setMessage,
     activities,
@@ -394,6 +448,8 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     activityDetail,
     activityLoading,
     sendMutation,
+    optimisticMeta,
+    handleOptimisticRetry,
     approvePlan,
     approvePending,
     pauseMutation,
@@ -409,13 +465,7 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
 function getSessionFlags(session: Session) {
   const needsApproval = session.state === "AWAITING_PLAN_APPROVAL"
   const isPaused = session.state === "PAUSED"
-  const isActive = [
-    "QUEUED",
-    "PLANNING",
-    "IN_PROGRESS",
-    "AWAITING_PLAN_APPROVAL",
-    "AWAITING_USER_FEEDBACK",
-  ].includes(session.state)
+  const isActive = JULES_ACTIVE_SESSION_STATES.has(session.state)
   const outputs = session.outputs ?? []
   return { needsApproval, isPaused, isActive, outputs }
 }
@@ -433,11 +483,9 @@ export default function SessionDetailPage() {
   const {
     session,
     sessionLoading,
-    sessionFetching,
     sessionIsError,
     sessionError,
     refetchSession,
-    activitiesFetching,
     message,
     setMessage,
     activities,
@@ -451,6 +499,8 @@ export default function SessionDetailPage() {
     activityDetail,
     activityLoading,
     sendMutation,
+    optimisticMeta,
+    handleOptimisticRetry,
     approvePlan,
     approvePending,
     pauseMutation,
@@ -478,7 +528,6 @@ export default function SessionDetailPage() {
   }
 
   const { needsApproval, isPaused, isActive, outputs } = getSessionFlags(session)
-  const isRefreshing = sessionFetching || activitiesFetching
   const handleTimelineJump = (activityId: string) => {
     const element = document.getElementById(`activity-${activityId}`)
     element?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -521,56 +570,61 @@ export default function SessionDetailPage() {
         </div>
       )}
 
-      {isRefreshing && (
-        <div className="shrink-0 px-3 pb-2 md:px-4 lg:px-6">
-          <div className="inline-flex items-center gap-2 rounded-full border bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
-            <Spinner className="h-3 w-3" />
-            Refreshing session data\u2026
-          </div>
-        </div>
-      )}
-
       <div className="flex min-h-0 flex-1 flex-col">
         {session.state === "COMPLETED" && (
           <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6">
-            <SessionStatePanel session={session} activities={activities} />
+            <ErrorBoundary variant="compact">
+              <SessionStatePanel session={session} activities={activities} />
+            </ErrorBoundary>
           </div>
         )}
         <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
-          <AssistantPanel
-            title="Assistant"
-            description="Summarize, explain, or suggest next steps."
-            contextLabel="Session"
-            sessionId={sessionId}
-            sessionTitle={session.title}
-            sessionState={session.state}
-          />
+          <ErrorBoundary variant="compact">
+            <AssistantPanel
+              title="Assistant"
+              description="Summarize, explain, or suggest next steps."
+              contextLabel="Session"
+              sessionId={sessionId}
+              sessionTitle={session.title}
+              sessionState={session.state}
+            />
+          </ErrorBoundary>
         </div>
         {outputs.length > 0 && (
           <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
-            <PullRequestOutputs outputs={outputs} />
+            <ErrorBoundary variant="compact">
+              <PullRequestOutputs outputs={outputs} />
+            </ErrorBoundary>
           </div>
         )}
-        <MiniTimeline activities={activities} onJump={handleTimelineJump} />
+        <ErrorBoundary variant="compact">
+          <MiniTimeline activities={activities} onJump={handleTimelineJump} />
+        </ErrorBoundary>
         <div className="flex min-h-0 flex-1 flex-col">
-          <ChatFeed
-            activities={activities}
-            isLoadingMore={isLoadingMore}
-            hasMore={!!nextPageToken}
-            onLoadMore={handleLoadMore}
-            onApprovePlan={approvePlan}
-            approvePending={approvePending}
-            canApprove={needsApproval}
-            onActivityClick={setSelectedActivityId}
-          />
-          {isActive ? (
-            <ChatInput
-              value={message}
-              onChange={setMessage}
-              onSend={() => sendMutation.mutate()}
-              isPending={sendMutation.isPending}
-              mode={session.state === "AWAITING_USER_FEEDBACK" ? "feedback" : "default"}
+          <ErrorBoundary variant="compact">
+            <ChatFeed
+              activities={activities}
+              isLoadingMore={isLoadingMore}
+              hasMore={!!nextPageToken}
+              onLoadMore={handleLoadMore}
+              onApprovePlan={approvePlan}
+              approvePending={approvePending}
+              canApprove={needsApproval}
+              onActivityClick={setSelectedActivityId}
+              optimisticMeta={optimisticMeta}
+              onOptimisticRetry={handleOptimisticRetry}
             />
+          </ErrorBoundary>
+          {isActive ? (
+            <ErrorBoundary variant="compact">
+              <ChatInput
+                value={message}
+                onChange={setMessage}
+                onSend={() => sendMutation.mutate()}
+                isPending={sendMutation.isPending}
+                mode={session.state === "AWAITING_USER_FEEDBACK" ? "feedback" : "default"}
+              />
+            </ErrorBoundary>
           ) : null}
         </div>
       </div>
