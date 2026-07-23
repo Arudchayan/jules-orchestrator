@@ -7,6 +7,8 @@ import { ActivityItem } from "./activity-item";
 import { Spinner } from "@/components/ui/spinner";
 import { MessageSquare } from "lucide-react";
 
+import type { OptimisticMeta } from "../optimistic-activity";
+
 interface ChatFeedProps {
     activities: Activity[];
     isLoadingMore: boolean;
@@ -16,6 +18,8 @@ interface ChatFeedProps {
     approvePending: boolean;
     canApprove: boolean;
     onActivityClick: (id: string) => void;
+    optimisticMeta?: Record<string, OptimisticMeta>;
+    onOptimisticRetry?: (activityId: string) => void;
 }
 
 export function ChatFeed({
@@ -27,6 +31,8 @@ export function ChatFeed({
     approvePending,
     canApprove,
     onActivityClick,
+    optimisticMeta,
+    onOptimisticRetry,
 }: ChatFeedProps) {
     const observerTarget = useRef<HTMLDivElement>(null);
     const scrollBottomRef = useRef<HTMLDivElement>(null);
@@ -87,7 +93,9 @@ export function ChatFeed({
 
                 {/* Activity List */}
                 <div className="flex flex-col">
-                    {sortedActivities.map((activity) => (
+                    {sortedActivities.map((activity) => {
+                        const meta = optimisticMeta?.[activity.id]
+                        return (
                         <div
                             key={activity.id}
                             style={{ contentVisibility: "auto", containIntrinsicSize: "0 200px" } as CSSProperties}
@@ -98,9 +106,17 @@ export function ChatFeed({
                                 approvePending={approvePending}
                                 canApprove={canApprove}
                                 onActivityClick={onActivityClick}
+                                optimisticStatus={meta?.status}
+                                optimisticErrorMessage={meta?.errorMessage}
+                                onOptimisticRetry={
+                                    meta?.status === "error" && onOptimisticRetry
+                                        ? () => onOptimisticRetry(activity.id)
+                                        : undefined
+                                }
                             />
                         </div>
-                    ))}
+                        )
+                    })}
                 </div>
 
                 {/* Empty State */}
