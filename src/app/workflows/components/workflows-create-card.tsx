@@ -66,7 +66,7 @@ export function WorkflowsCreateCard({
             >
               <Button
                 className="rounded-xl"
-                onClick={onCreate}
+                onClick={!name ? undefined : onCreate}
                 disabled={!name}
               >
                 Create
