@@ -5,7 +5,6 @@ import {
   MAX_WORKFLOWS,
   enqueueDebouncedStorageSizeCheck,
 } from "./storage-limits";
-import { createEntityCollectionsSlice } from "./slices/slice-entity-collections";
 import { createSessionsSourcesSlice } from "./slices/slice-sessions-sources";
 import { createUiSlice } from "./slices/slice-ui";
 import { createWorkflowsSlice } from "./slices/slice-workflows";
@@ -16,7 +15,6 @@ export const useAppStore = create<AppState>()(
       ...createUiSlice(...args),
       ...createSessionsSourcesSlice(...args),
       ...createWorkflowsSlice(...args),
-      ...createEntityCollectionsSlice(...args),
     }),
     {
       name: "jules-orchestrator-store",
@@ -30,22 +28,7 @@ export const useAppStore = create<AppState>()(
         return limitedState;
       },
       version: 3,
-      migrate: (persistedState: unknown, version: number) => {
-        const state = persistedState as Record<string, unknown>;
-        if (version < 3) {
-          return {
-            ...state,
-            templates: [],
-            scheduledJobs: [],
-            models: [],
-            skills: [],
-            runbooks: [],
-            agentGroups: [],
-            alertRules: [],
-          };
-        }
-        return state;
-      },
+      migrate: (persistedState: unknown) => persistedState,
     },
   ),
 );

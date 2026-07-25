@@ -18,7 +18,7 @@ import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
 import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
 import { getApiErrorMessage } from "@/lib/api-client"
-import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP, WEBHOOK_PATHS } from "./integration-catalog"
+import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP } from "./integration-catalog"
 import type { FormValue, Integration, IntegrationTypeDefinition } from "./types"
 
 export default function IntegrationsPage() {
@@ -33,6 +33,7 @@ export default function IntegrationsPage() {
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
   const [searchQuery, setSearchQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
+  const [connectedIntegrationId, setConnectedIntegrationId] = useState<string | null>(null)
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -52,6 +53,7 @@ export default function IntegrationsPage() {
     setRevealedFields({})
     setSecretScopes([])
     setRotationReminderDays("90")
+    setConnectedIntegrationId(null)
   }
 
   const createMutation = useMutation({
@@ -100,8 +102,8 @@ export default function IntegrationsPage() {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
     },
-    onSuccess: () => {
-      resetForm()
+    onSuccess: (result) => {
+      setConnectedIntegrationId(result.integration.id)
       toast.success("Integration connected")
     },
   })
@@ -174,6 +176,27 @@ export default function IntegrationsPage() {
     },
   })
 
+  const testConnectionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/integrations/${id}/test`, { method: "POST" })
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Connection test failed"))
+      return response.json() as Promise<{ ok: boolean; message: string }>
+    },
+    onSuccess: (result) => {
+      if (result.ok) {
+        toast.success("Connection test passed", { description: result.message })
+      } else {
+        toast.warning("Connection test needs attention", { description: result.message })
+      }
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Connection test failed")
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
+    },
+  })
+
   const handleCreate = () => {
     if (!selectedType || !integrationName) return
     const rotationDays = Number(rotationReminderDays)
@@ -190,7 +213,6 @@ export default function IntegrationsPage() {
   }
 
   const selectedTypeInfo = INTEGRATION_TYPES_MAP.get(selectedType ?? "")
-  const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
 
@@ -335,6 +357,8 @@ export default function IntegrationsPage() {
                 integration={integration}
                 onToggleActive={(id, isActive) => toggleMutation.mutate({ id, isActive })}
                 onRequestDelete={setIntegrationToDelete}
+            onTestConnection={(id) => testConnectionMutation.mutate(id)}
+            isTestingConnection={testConnectionMutation.variables === integration.id && testConnectionMutation.isPending}
               />
             ))}
           </div>
@@ -383,10 +407,14 @@ export default function IntegrationsPage() {
         }
         rotationReminderDays={rotationReminderDays}
         onRotationReminderDaysChange={setRotationReminderDays}
-        selectedWebhookPath={selectedWebhookPath}
         onCancel={resetForm}
         onConnect={handleCreate}
         isConnectPending={createMutation.isPending}
+        connectedIntegrationId={connectedIntegrationId}
+        onTestConnection={(id) => testConnectionMutation.mutate(id)}
+        isTestConnectionPending={
+          testConnectionMutation.variables === connectedIntegrationId && testConnectionMutation.isPending
+        }
       />
 
       <SelectIntegrationTypeDialog

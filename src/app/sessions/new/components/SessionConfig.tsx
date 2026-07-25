@@ -1,12 +1,10 @@
 import * as React from "react"
 import { TaskDetails } from "./TaskDetails"
-import { QuickStartTemplates } from "./QuickStartTemplates"
 import { SourceSelection } from "./SourceSelection"
 import { SourceDetails } from "./SourceDetails"
 import { BranchSelection } from "./BranchSelection"
 import { WorkflowSettings } from "./WorkflowSettings"
 import type { Source } from "@/lib/jules-api"
-import type { Template } from "@/lib/store/types"
 
 interface FormState {
   title: string;
@@ -15,7 +13,6 @@ interface FormState {
   setPrompt: (p: string) => void;
   showErrors: boolean;
   setShowErrors: (s: boolean) => void;
-  templates: Template[];
   sourceFilter: string;
   setSourceFilter: (f: string) => void;
   requireApproval: boolean;
@@ -70,11 +67,6 @@ export function SessionConfig({ form, sources, branches, validationErrors }: Ses
         showErrors={form.showErrors}
         validationErrors={validationErrors}
         setShowErrors={form.setShowErrors}
-      />
-
-      <QuickStartTemplates
-        templates={form.templates}
-        setPrompt={form.setPrompt}
       />
 
       <SourceSelection

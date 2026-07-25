@@ -1,0 +1,38 @@
+{
+  "sessions": [
+    {
+      "name": "users/me/sessions/sample-needs-reply",
+      "title": "Update CI dependencies",
+      "prompt": "Please update the CI dependency set and ask before changing lockfiles.",
+      "state": "AWAITING_USER_FEEDBACK",
+      "url": "https://jules.google.com/session/sample-needs-reply",
+      "createTime": "2026-07-25T04:00:00.000Z",
+      "updateTime": "2026-07-25T05:00:00.000Z",
+      "sourceContext": {
+        "source": "github/acme/platform"
+      },
+      "lastAgentQuestion": "Should I update the lockfile?"
+    },
+    {
+      "name": "users/me/sessions/sample-review",
+      "title": "Fix flaky inbox test",
+      "prompt": "Fix the flaky inbox Playwright smoke.",
+      "state": "COMPLETED",
+      "url": "https://jules.google.com/session/sample-review",
+      "createTime": "2026-07-25T03:00:00.000Z",
+      "updateTime": "2026-07-25T05:30:00.000Z",
+      "sourceContext": {
+        "source": "github/acme/platform"
+      },
+      "outputs": [
+        {
+          "pullRequest": {
+            "url": "https://github.com/acme/platform/pull/42",
+            "title": "Fix flaky inbox test"
+          }
+        }
+      ]
+    }
+  ],
+  "nextPageToken": null
+}

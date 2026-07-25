@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { AlertCircle } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SessionHeader } from "./components/SessionHeader"
 import { SessionConfig } from "./components/SessionConfig"
@@ -19,6 +20,8 @@ export default function NewSessionPage() {
   const validation = useSessionValidation()
   const creation = useSessionCreation()
   const rateLimit = useRateLimit()
+  const showEmptyRepoRemediation =
+    !sources.sourcesLoading && !sources.sourcesFetching && sources.sources.length === 0
 
   // Only validate fields that have been touched
   const validationErrors = validation.getValidationErrors({
@@ -87,6 +90,20 @@ export default function NewSessionPage() {
           <CardDescription>Describe what you want Jules to do</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {showEmptyRepoRemediation ? (
+            <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100">
+              <div className="flex gap-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-medium">No repositories found for this Jules key.</p>
+                  <p>
+                    Confirm the key can access repositories in Jules, clear the source filter, or
+                    reconnect the key from Settings before starting a new session.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : null}
           <SessionConfig
             form={form}
             sources={sources}

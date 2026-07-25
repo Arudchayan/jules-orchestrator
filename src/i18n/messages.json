@@ -1,0 +1,7 @@
+{
+  "analytics.title": "Analytics",
+  "inbox.empty.title": "No Jules sessions yet",
+  "inbox.staleBanner.title": "Jules data is stale",
+  "session.new.emptyRepo.title": "No repositories found",
+  "command.bulkNeedsYou": "Bulk note visible NeedsYou"
+}

@@ -39,6 +39,9 @@
   --sidebar-accent-foreground: 240 5.9% 10%;
   --sidebar-border: 220 13% 91%;
   --sidebar-ring: 217.2 91.2% 59.8%;
+  --ops-density-gap: 1rem;
+  --ops-density-card-padding: 0.875rem;
+  --ops-density-control-height: 2.25rem;
 }
 
 .dark {
@@ -75,6 +78,9 @@
   --sidebar-accent-foreground: 210 24% 96%;
   --sidebar-border: 222 16% 22%;
   --sidebar-ring: 206 90% 68%;
+  --ops-density-gap: 1rem;
+  --ops-density-card-padding: 0.875rem;
+  --ops-density-control-height: 2.25rem;
 }
 
 @theme inline {
@@ -185,6 +191,34 @@
   /** Design-token shadow (replaces shadow-black/5 stacks) */
   .shadow-token-sm {
     box-shadow: 0 1px 3px 0 hsl(0 0% 0% / 0.05);
+  }
+
+  .ops-dense,
+  .ops-dense-shell {
+    --ops-density-gap: 0.875rem;
+    --ops-density-card-padding: 0.75rem;
+    --ops-density-control-height: 2rem;
+  }
+
+  .ops-dense :where([data-slot="card"]),
+  .ops-dense-shell :where([data-slot="card"]) {
+    border-radius: 1rem;
+  }
+
+  .ops-dense :where(*),
+  .ops-dense-shell :where(*) {
+    transition-duration: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
   }
 }
 

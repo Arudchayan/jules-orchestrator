@@ -36,6 +36,16 @@ describe("formatSessionAsJson", () => {
             )
         );
     });
+
+    it("redacts secret-like values from exported artifacts", () => {
+        const formatted = formatSessionAsJson({
+            ...mockSession,
+            prompt: "Use token ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ for debugging.",
+        });
+
+        expect(formatted).toContain("[REDACTED_SECRET]");
+        expect(formatted).not.toContain("ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ");
+    });
 });
 
 describe("copyTextToClipboard", () => {

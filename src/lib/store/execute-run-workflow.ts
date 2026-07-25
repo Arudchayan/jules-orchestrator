@@ -1,3 +1,5 @@
+// Deprecated: ADR-001 makes the Prisma workflow engine the durable runner.
+// Keep this Zustand runner only for the legacy local workflow UI until it is migrated.
 import { toast } from "sonner";
 import { getJulesClient, getSessionId, type Source } from "../jules-api";
 import type { Workflow, WorkflowStep } from "./types";

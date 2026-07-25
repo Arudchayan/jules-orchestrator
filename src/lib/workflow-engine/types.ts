@@ -11,6 +11,7 @@ export interface StepConfig {
 
   // Delay step
   delay?: number; // seconds
+  timeoutSeconds?: number;
 
   // Condition step
   left?: string;
@@ -19,6 +20,7 @@ export interface StepConfig {
 
   // Notification step
   message?: string;
+  channel?: "slack" | "discord" | "email" | "teams";
   channels?: ("slack" | "discord" | "email" | "teams")[];
 
   // Approval step
@@ -49,7 +51,19 @@ export interface StepConfig {
 
 export interface WorkflowStep {
   id: string;
-  type: "session" | "condition" | "delay" | "notification" | "approval" | "retry" | "parallel" | "webhook" | "agent_group";
+  type:
+    | "create_session"
+    | "wait_state"
+    | "notify"
+    | "session"
+    | "condition"
+    | "delay"
+    | "notification"
+    | "approval"
+    | "retry"
+    | "parallel"
+    | "webhook"
+    | "agent_group";
   name?: string;
   config: StepConfig;
   nextStepId?: string;

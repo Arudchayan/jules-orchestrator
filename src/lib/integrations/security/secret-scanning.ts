@@ -104,10 +104,23 @@ const SECRET_PATTERNS: Array<{
   },
 ];
 
+const ARTIFACT_SECRET_REPLACEMENT = "[REDACTED_SECRET]";
+
 // Mask a secret value for display
 function maskSecret(value: string): string {
   if (value.length <= 8) return "****";
   return value.slice(0, 4) + "****" + value.slice(-4);
+}
+
+export function redactArtifactSecrets(content: string): string {
+  let redacted = content;
+
+  for (const { pattern } of SECRET_PATTERNS) {
+    const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+    redacted = redacted.replace(new RegExp(pattern.source, flags), ARTIFACT_SECRET_REPLACEMENT);
+  }
+
+  return redacted;
 }
 
 // Scan content for secrets

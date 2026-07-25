@@ -1,6 +1,7 @@
 "use client"
 
-import { GitBranch, Plus } from "lucide-react"
+import Link from "next/link"
+import { GitBranch, History, Plus } from "lucide-react"
 import { useState, useRef, useMemo, useCallback, type ChangeEvent } from "react"
 import { toast } from "sonner"
 import { useShallow } from "zustand/react/shallow"
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { importWorkflow, importWorkflowsFromArray, duplicateWorkflow } from "@/lib/data-management"
 import { logger } from "@/lib/client-logger"
+import { estimateWorkflowRunSeconds, formatWorkflowRunEstimate } from "@/modules/automation/pre-run-estimate"
 
 import { WorkflowsCreateCard } from "./components/workflows-create-card"
 import { WorkflowsDeleteDialog } from "./components/workflows-delete-dialog"
@@ -21,10 +23,9 @@ import { type SearchableWorkflow } from "./components/workflows-search-types"
 import { WorkflowsStatsSection } from "./components/workflows-stats-section"
 import { WorkflowsStepEditorDialog } from "./components/workflows-step-editor-dialog"
 import type { WorkflowRunState } from "./workflow-card"
-import { workflowsTimeFormatter } from "./workflows-page-utils"
 
 export default function WorkflowsPage() {
-  const { workflows, addWorkflow, setWorkflows, updateWorkflow, removeWorkflow, runWorkflow } =
+  const { workflows, addWorkflow, setWorkflows, updateWorkflow, removeWorkflow } =
     useAppStore(
       useShallow((state) => ({
         workflows: state.workflows,
@@ -32,7 +33,6 @@ export default function WorkflowsPage() {
         setWorkflows: state.setWorkflows,
         updateWorkflow: state.updateWorkflow,
         removeWorkflow: state.removeWorkflow,
-        runWorkflow: state.runWorkflow,
       })),
     )
 
@@ -50,10 +50,6 @@ export default function WorkflowsPage() {
   const [runStatuses, setRunStatuses] = useState<
     Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
   >({})
-  const [simulatedOutputByWorkflowId, setSimulatedOutputByWorkflowId] = useState<
-    Record<string, { lines: string[]; finishedAt: string }>
-  >({})
-
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleImportClick = () => {
@@ -63,12 +59,12 @@ export default function WorkflowsPage() {
   const handleBulkExport = () => {
     if (!workflows.length) return
     const blob = new Blob([JSON.stringify(workflows, null, 2)], {
-      type: "application/json",
+      type: "application/x-yaml",
     })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = "workflows.json"
+    link.download = "workflows.yaml"
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -164,7 +160,7 @@ export default function WorkflowsPage() {
     setValidationError(null)
     setEditingStep({
       id: crypto.randomUUID(),
-      type: "session",
+      type: "create_session",
       config: {},
     })
   }, [])
@@ -230,36 +226,49 @@ export default function WorkflowsPage() {
 
   const handleRunWorkflow = useCallback(
     async (workflowId: string) => {
+      const workflow = workflows.find((item) => item.id === workflowId)
+      const estimate = workflow
+        ? formatWorkflowRunEstimate(estimateWorkflowRunSeconds(workflow.steps))
+        : "runtime estimate unavailable"
       setRunStateByWorkflowId((prev) => ({
         ...prev,
         [workflowId]: { status: "running" },
       }))
       setRunStatuses((prev) => ({
         ...prev,
-        [workflowId]: { state: "running", message: "Starting workflow..." },
+        [workflowId]: { state: "running", message: `Starting workflow (${estimate})...` },
       }))
 
       try {
-        const result = await runWorkflow(workflowId)
-        const baseMessage = `Started ${result.sessionIds.length} session${result.sessionIds.length === 1 ? "" : "s"}.`
-        const skippedMessage =
-          result.skippedSteps.length > 0
-            ? ` Skipped ${result.skippedSteps.length} step${result.skippedSteps.length === 1 ? "" : "s"}.`
-            : ""
+        const response = await fetch(`/api/automation/workflows/${workflowId}/runs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            trigger: "manual",
+            payload: { source: "workflows-page" },
+          }),
+        })
+        const data = (await response.json().catch(() => ({}))) as {
+          run?: { id?: string; status?: string; startedAt?: string }
+          error?: string
+        }
+        if (!response.ok || !data.run) {
+          throw new Error(data.error ?? "Failed to create workflow run.")
+        }
+        const run = data.run
 
         setRunStateByWorkflowId((prev) => ({
           ...prev,
           [workflowId]: {
             status: "success",
-            lastRunAt: new Date().toISOString(),
-            lastSessionId: result.sessionIds[result.sessionIds.length - 1],
+            lastRunAt: run.startedAt ?? new Date().toISOString(),
           },
         }))
         setRunStatuses((prev) => ({
           ...prev,
           [workflowId]: {
             state: "success",
-            message: `${baseMessage}${skippedMessage}`,
+            message: `Durable run ${run.id ?? "created"} queued.`,
           },
         }))
       } catch (error) {
@@ -278,42 +287,43 @@ export default function WorkflowsPage() {
         }))
       }
     },
-    [runWorkflow],
+    [workflows],
   )
 
-  const handleSimulateWorkflow = useCallback((workflow: Workflow) => {
-    const now = new Date()
-    const formattedTime = workflowsTimeFormatter.format(now)
-    const lines =
-      workflow.steps.length > 0
-        ? workflow.steps.map((step, index) => {
-            const label = step.type.replace(/_/g, " ")
-            return `[${formattedTime}] Step ${index + 1}: ${label} ✓`
-          })
-        : [`[${formattedTime}] No steps defined. Nothing to simulate.`]
-
-    setRunStateByWorkflowId((prev) => ({
-      ...prev,
-      [workflow.id]: {
-        status: "success",
-        lastRunAt: now.toISOString(),
-        lastNotification: "Simulation complete",
-      },
-    }))
+  const handleDryRunWorkflow = useCallback(async (workflowId: string) => {
     setRunStatuses((prev) => ({
       ...prev,
-      [workflow.id]: {
-        state: "success",
-        message: `Simulation finished. ${workflow.steps.length} step${workflow.steps.length === 1 ? "" : "s"} processed.`,
-      },
+      [workflowId]: { state: "running", message: "Validating workflow graph..." },
     }))
-    setSimulatedOutputByWorkflowId((prev) => ({
-      ...prev,
-      [workflow.id]: {
-        lines,
-        finishedAt: now.toISOString(),
-      },
-    }))
+
+    try {
+      const response = await fetch(`/api/automation/workflows/${workflowId}/dry-run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payload: { source: "workflows-page" } }),
+      })
+      const data = (await response.json().catch(() => ({}))) as {
+        dryRun?: { valid: boolean; stepCount: number; errors: string[] }
+        error?: string
+      }
+      if (!response.ok || !data.dryRun?.valid) {
+        throw new Error(data.dryRun?.errors.join("; ") || data.error || "Dry run failed.")
+      }
+      const dryRun = data.dryRun
+      setRunStatuses((prev) => ({
+        ...prev,
+        [workflowId]: {
+          state: "success",
+          message: `Dry run passed: ${dryRun.stepCount} step${dryRun.stepCount === 1 ? "" : "s"} validated.`,
+        },
+      }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Dry run failed."
+      setRunStatuses((prev) => ({
+        ...prev,
+        [workflowId]: { state: "error", message },
+      }))
+    }
   }, [])
 
   const handleDuplicate = useCallback((workflow: Workflow) => {
@@ -359,6 +369,12 @@ export default function WorkflowsPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       <PageHeader title="Workflows" eyebrow="Automation">
+        <Button asChild variant="outline" size="sm" className="rounded-xl">
+          <Link href="/automation/runs">
+            <History className="mr-2 h-4 w-4" />
+            Run History
+          </Link>
+        </Button>
         <WorkflowsHeaderActions
           fileInputRef={fileInputRef}
           onImportClick={handleImportClick}
@@ -374,6 +390,22 @@ export default function WorkflowsPage() {
         configuredCount={automatedWorkflowCount}
         runningCount={runningWorkflowCount}
       />
+
+      {workflows.length > 0 && (
+        <div className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950 shadow-token-sm dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="font-semibold">Durable Prisma automation required</p>
+              <p className="mt-1 text-amber-900/85 dark:text-amber-100/80">
+                Local workflow definitions can be edited here, but Run and Dry run use the Prisma automation API only so execution history remains durable.
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm" className="w-fit rounded-xl border-amber-300 bg-background/70">
+              <Link href="/automation/runs">Review durable runs</Link>
+            </Button>
+          </div>
+        </div>
+      )}
 
       {isCreating && (
         <WorkflowsCreateCard
@@ -400,11 +432,10 @@ export default function WorkflowsPage() {
             filteredWorkflows={filteredWorkflows}
             runStateByWorkflowId={runStateByWorkflowId}
             runStatuses={runStatuses}
-            simulatedOutputByWorkflowId={simulatedOutputByWorkflowId}
             editingWorkflowId={editingWorkflowId}
             onClearSearch={() => setSearchQuery("")}
             onRun={handleRunWorkflow}
-            onSimulate={handleSimulateWorkflow}
+            onDryRun={handleDryRunWorkflow}
             onDelete={handleDeleteRequest}
             onDuplicate={handleDuplicate}
             onAddStep={handleAddStep}

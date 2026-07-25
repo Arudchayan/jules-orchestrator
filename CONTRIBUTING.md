@@ -48,6 +48,10 @@ npm run typecheck       # TypeScript compilation check
 
 New features should be gated behind feature flags. See `src/lib/feature-flags.ts` for the system. Add the key to `NEXT_PUBLIC_FEATURES_DISABLED` or `BUILTIN_DISABLED_FEATURES` to keep it hidden until ready.
 
+## Cut list / do not reintroduce
+
+Month 1 is the Jules fleet triage console. Do not reintroduce shipped-feature claims or UI affordances for runbooks, the alertRules product, workflow Simulate, or phantom integration webhooks unless the corresponding roadmap work lands with real implementation and tests.
+
 ## Testing
 
 - **Unit tests**: Vitest + Testing Library. Run `npm run test:unit`
@@ -104,4 +108,3 @@ E2E tests target port **3100** by default (set in `playwright.config.ts`). Overr
 
 ### Feature flags
 - Built-in disabled features are defined in `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`.
-- Inbound webhooks under `/api/integrations/*/webhook` are never blocked by feature flags.

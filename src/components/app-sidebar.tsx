@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Bot, Settings2, SquareTerminal, Workflow } from "lucide-react"
+import { Bot, Inbox, PlusCircle, Workflow, Zap } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -31,26 +31,28 @@ type NavSection = {
 
 const navSections: NavSection[] = [
   {
-    title: "Dashboard",
-    url: "/",
-    icon: SquareTerminal,
-    items: [{ title: "Overview", url: "/" }],
+    title: "Inbox",
+    url: "/inbox",
+    icon: Inbox,
+    items: [],
   },
   {
-    title: "Jules",
-    url: "/sessions",
-    icon: Workflow,
-    items: [
-      { title: "Sessions", url: "/sessions", feature: "sessions" },
-      { title: "Running", url: "/sessions?status=running", feature: "sessions" },
-      { title: "Workflows", url: "/workflows", feature: "workflows" },
-    ],
+    title: "New Session",
+    url: "/sessions/new",
+    icon: PlusCircle,
+    items: [],
   },
   {
     title: "Automation",
+    url: "/automation/runs",
+    icon: Workflow,
+    items: [{ title: "Automation", url: "/automation/runs", feature: "workflows" }],
+  },
+  {
+    title: "Triggers",
     url: "/integrations",
-    icon: Settings2,
-    items: [{ title: "Integrations", url: "/integrations", feature: "integrations" }],
+    icon: Zap,
+    items: [{ title: "Triggers", url: "/integrations", feature: "integrations" }],
   },
 ]
 
@@ -66,7 +68,7 @@ function filterNavForFeatures(
         items.push({ title: sub.title, url: sub.url })
       }
     }
-    if (items.length > 0) {
+    if (section.items.length === 0 || items.length > 0) {
       result.push({
         title: section.title,
         url: section.url,
@@ -105,7 +107,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <Bot className="size-4" />
           </div>
           <span className="min-w-0 truncate text-sm font-semibold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
-            Jules Orchestrator
+            Jules Fleet
           </span>
         </div>
       </SidebarHeader>

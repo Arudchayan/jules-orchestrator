@@ -10,9 +10,10 @@ import { toast } from "sonner"
 interface FailureSummaryProps {
   activities: Activity[]
   sessionId: string
+  onFollowUp?: (message: string) => void
 }
 
-export function FailureSummary({ activities, sessionId }: FailureSummaryProps) {
+export function FailureSummary({ activities, sessionId, onFollowUp }: FailureSummaryProps) {
   const [expanded, setExpanded] = useState(false)
 
   // Find the failure activity — the last activity that has sessionFailed
@@ -24,13 +25,19 @@ export function FailureSummary({ activities, sessionId }: FailureSummaryProps) {
 
   const reason = failureActivity.sessionFailed.reason
 
-  const handleCopyId = async () => {
+  const failureContext = `Session ${sessionId} failed:\n\n${reason}`
+
+  const handleCopyContext = async () => {
     try {
-      await navigator.clipboard.writeText(sessionId)
-      toast.success("Session ID copied", { description: sessionId.substring(0, 12) + "…" })
+      await navigator.clipboard.writeText(failureContext)
+      toast.success("Failure context copied", { description: sessionId.substring(0, 12) + "…" })
     } catch {
       toast.error("Copy failed")
     }
+  }
+
+  const handleFollowUp = () => {
+    onFollowUp?.(`Please follow up on this failure and suggest the smallest retry path:\n\n${reason}`)
   }
 
   return (
@@ -69,10 +76,20 @@ export function FailureSummary({ activities, sessionId }: FailureSummaryProps) {
                   variant="outline"
                   size="sm"
                   className="h-7 text-xs"
-                  onClick={handleCopyId}
+                  onClick={handleFollowUp}
+                  disabled={!onFollowUp}
+                >
+                  <ExternalLink className="mr-1 h-3 w-3" />
+                  Follow-up
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={handleCopyContext}
                 >
                   <Copy className="mr-1 h-3 w-3" />
-                  Copy ID
+                  Copy context
                 </Button>
                 <Button
                   variant="ghost"

@@ -27,7 +27,7 @@ export function graphToWorkflowSteps(nodes: FlowNode[], edges: Edge[]): Workflow
 
             return {
                 id: node.id,
-                type: (node.data.stepType as WorkflowStep["type"]) || "session",
+                type: (node.data.stepType as WorkflowStep["type"]) || "create_session",
                 name: (node.data.label as string) || "New Step",
                 config: stepData?.config || {},
                 nextStepId: edgeInfo.nextStepId,
