@@ -60,6 +60,7 @@ type PageRule = { prefix: string; feature: FeatureKey };
 
 const PAGE_RULES_RAW: PageRule[] = [
   { prefix: "/sessions", feature: "sessions" },
+  { prefix: "/automation", feature: "workflows" },
   { prefix: "/workflows", feature: "workflows" },
   { prefix: "/integrations", feature: "integrations" },
 ];
@@ -70,6 +71,7 @@ const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
 type ApiRule = { prefix: string; feature: FeatureKey };
 
 const API_RULES_RAW: ApiRule[] = [
+  { prefix: "/api/automation", feature: "workflows" },
   { prefix: "/api/workflows", feature: "workflows" },
   { prefix: "/api/integrations", feature: "integrations" },
 ];

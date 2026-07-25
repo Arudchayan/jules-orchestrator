@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  AutomationRunCreateRequestSchema,
   AutomationRunRequestSchema,
+  AutomationWorkflowCreateRequestSchema,
+  AutomationWorkflowUpdateRequestSchema,
   InboxCardSchema,
   IntegrationWebhookIngressSchema,
   IntegrationWebhookProviderSchema,
@@ -40,6 +43,39 @@ describe("module contracts", () => {
     });
 
     expect(result.trigger).toBe("manual");
+  });
+
+  it("parses a valid automation workflow create request with defaults", () => {
+    const result = AutomationWorkflowCreateRequestSchema.parse({
+      name: "Nightly triage",
+      steps: [
+        {
+          type: "session",
+          config: { prompt: "Fix failing tests" },
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      name: "Nightly triage",
+      isActive: true,
+      steps: [
+        {
+          type: "session",
+          config: { prompt: "Fix failing tests" },
+        },
+      ],
+    });
+  });
+
+  it("rejects empty automation workflow updates", () => {
+    expect(() => AutomationWorkflowUpdateRequestSchema.parse({})).toThrow();
+  });
+
+  it("defaults run creation trigger and payload for workflow run routes", () => {
+    const result = AutomationRunCreateRequestSchema.parse({});
+
+    expect(result).toEqual({ trigger: "manual", payload: {} });
   });
 
   it("rejects an invalid webhook envelope", () => {

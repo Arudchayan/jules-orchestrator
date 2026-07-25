@@ -17,8 +17,10 @@ describe("feature-flags", () => {
   it("maps page and API paths to core features only", () => {
     expect(getFeatureForPagePath("/templates")).toBeNull()
     expect(getFeatureForPagePath("/sessions/foo")).toBe("sessions")
+    expect(getFeatureForPagePath("/automation/runs")).toBe("workflows")
     expect(getFeatureForPagePath("/")).toBeNull()
     expect(getFeatureForApiPath("/api/analytics")).toBeNull()
+    expect(getFeatureForApiPath("/api/automation/workflows")).toBe("workflows")
     expect(getFeatureForApiPath("/api/integrations/github/events")).toBe("integrations")
     expect(getFeatureForApiPath("/api/workflows/runs")).toBe("workflows")
   })
