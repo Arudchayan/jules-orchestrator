@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { auth } from "@/auth"
 import { env } from "@/env"
 import prisma from "@/lib/db"
 
 import { GET } from "./route"
+
+vi.mock("@/auth", () => ({
+  auth: vi.fn(),
+}))
 
 vi.mock("@/env", () => ({
   env: {
@@ -32,6 +37,20 @@ describe("GET /api/inbox/cards", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     env.DATABASE_URL = "postgres://mock"
+    vi.mocked(auth).mockResolvedValue({
+      user: { id: "user-1", email: "operator@example.com", name: null, image: null },
+    })
+  })
+
+  it("requires authentication", async () => {
+    vi.mocked(auth).mockResolvedValue(null)
+
+    const response = await GET()
+    const body = await response.json()
+
+    expect(response.status).toBe(401)
+    expect(body).toEqual({ error: "Unauthorized" })
+    expect(prisma.julesSessionSnapshot.findMany).not.toHaveBeenCalled()
   })
 
   it("returns projected inbox cards from Jules snapshots", async () => {

@@ -3,11 +3,16 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
-import { integrationListAccessWhere } from "@/lib/integrations/api-helpers"
+import {
+  integrationListAccessWhere,
+  integrationWriteAccessWhere,
+} from "@/lib/integrations/api-helpers"
 import { logger } from "@/lib/logger"
 import {
   resolveAutomationUserWithTeams,
+  type AutomationUserWithTeams,
   workflowListAccessWhere,
+  workflowWriteAccessWhere,
 } from "@/modules/automation"
 import { buildBackupPayload, configForRestore, type BackupPayload } from "@/modules/ops"
 
@@ -34,6 +39,81 @@ function isBackupPayload(value: unknown): value is BackupPayload {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false
   const candidate = value as Partial<BackupPayload>
   return candidate.version === 1 && Array.isArray(candidate.workflows) && Array.isArray(candidate.integrations)
+}
+
+function writableTeamIdsFor(user: AutomationUserWithTeams): Set<string> {
+  return new Set(
+    user.teamMemberships
+      .filter((membership) => membership.role === "admin" || membership.role === "operator")
+      .map((membership) => membership.teamId),
+  )
+}
+
+function restoredOwnership(user: AutomationUserWithTeams, teamId: string | null, writableTeamIds: Set<string>) {
+  if (teamId && writableTeamIds.has(teamId)) {
+    return { userId: null, teamId }
+  }
+
+  return { userId: user.id, teamId: null }
+}
+
+function forbiddenResponse() {
+  return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+}
+
+async function workflowRestorePermissionError(
+  user: AutomationUserWithTeams,
+  writableTeamIds: Set<string>,
+  workflow: BackupPayload["workflows"][number],
+) {
+  if (workflow.teamId && !writableTeamIds.has(workflow.teamId)) return forbiddenResponse()
+
+  const accessible = await prisma.workflow.findFirst({
+    where: { id: workflow.id, ...workflowWriteAccessWhere(user) },
+    select: { id: true },
+  })
+  if (accessible) return null
+
+  const existing = await prisma.workflow.findUnique({
+    where: { id: workflow.id },
+    select: { id: true },
+  })
+  return existing ? forbiddenResponse() : null
+}
+
+async function integrationRestorePermissionError(
+  user: AutomationUserWithTeams,
+  writableTeamIds: Set<string>,
+  integration: BackupPayload["integrations"][number],
+) {
+  if (integration.teamId && !writableTeamIds.has(integration.teamId)) return forbiddenResponse()
+
+  const accessible = await prisma.integration.findFirst({
+    where: { id: integration.id, ...integrationWriteAccessWhere(user) },
+    select: { id: true },
+  })
+  if (accessible) return null
+
+  const existing = await prisma.integration.findUnique({
+    where: { id: integration.id },
+    select: { id: true },
+  })
+  return existing ? forbiddenResponse() : null
+}
+
+async function restorePermissionError(user: AutomationUserWithTeams, payload: BackupPayload) {
+  const writableTeamIds = writableTeamIdsFor(user)
+
+  for (const workflow of payload.workflows) {
+    const error = await workflowRestorePermissionError(user, writableTeamIds, workflow)
+    if (error) return error
+  }
+
+  for (const integration of payload.integrations) {
+    const error = await integrationRestorePermissionError(user, writableTeamIds, integration)
+    if (error) return error
+  }
+  return null
 }
 
 async function GET_HANDLER() {
@@ -66,8 +146,15 @@ async function POST_HANDLER(request: NextRequest) {
     return NextResponse.json({ error: "Invalid backup payload" }, { status: 400 })
   }
 
+  const permissionError = await restorePermissionError(user, body)
+  if (permissionError) return permissionError
+
+  const writableTeamIds = writableTeamIdsFor(user)
+
   try {
     for (const workflow of body.workflows) {
+      const ownership = restoredOwnership(user, workflow.teamId, writableTeamIds)
+
       await prisma.workflow.upsert({
         where: { id: workflow.id },
         update: {
@@ -93,8 +180,8 @@ async function POST_HANDLER(request: NextRequest) {
           name: workflow.name,
           description: workflow.description,
           isActive: workflow.isActive,
-          userId: user.id,
-          teamId: workflow.teamId,
+          userId: ownership.userId,
+          teamId: ownership.teamId,
           steps: {
             create: workflow.steps.map((step, index) => ({
               id: step.id,
@@ -112,6 +199,8 @@ async function POST_HANDLER(request: NextRequest) {
     }
 
     for (const integration of body.integrations) {
+      const ownership = restoredOwnership(user, integration.teamId, writableTeamIds)
+
       await prisma.integration.upsert({
         where: { id: integration.id },
         update: {
@@ -128,8 +217,8 @@ async function POST_HANDLER(request: NextRequest) {
           config: configForRestore(integration.config),
           isActive: integration.isActive,
           lastSyncAt: integration.lastSyncAt ? new Date(integration.lastSyncAt) : null,
-          userId: user.id,
-          teamId: integration.teamId,
+          userId: ownership.userId,
+          teamId: ownership.teamId,
         },
       })
     }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 
+import { auth } from "@/auth"
 import { env } from "@/env"
 import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
@@ -13,6 +14,11 @@ export const dynamic = "force-dynamic"
 const SNAPSHOT_CARD_LIMIT = 500
 
 async function GET_HANDLER() {
+  const session = await auth()
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
   if (!env.DATABASE_URL) {
     return NextResponse.json(
       {
