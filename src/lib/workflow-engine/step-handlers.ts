@@ -5,7 +5,6 @@ import { notify } from "../integrations/notifications";
 import { safeFetch } from "@/lib/security";
 import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
-import { useAppStore } from "../store";
 
 async function persistSession(
   session: Session,
@@ -196,72 +195,16 @@ export async function executeWebhookStep(
   return { status: response.status, body: responseBody };
 }
 
-function interpolateRpcParams(
-  config: WorkflowStep["config"],
-  context: WorkflowContext,
-): Record<string, unknown> {
-  const rpcParams: Record<string, unknown> = {};
-  if (config.rpcParams) {
-    for (const [key, value] of Object.entries(config.rpcParams)) {
-      if (typeof value === "string") {
-        rpcParams[key] = interpolate(value, context);
-      } else {
-        rpcParams[key] = value;
-      }
-    }
-  }
-  return rpcParams;
-}
-
-function findAgentGroupById(agentGroupId: string) {
-  const store = useAppStore.getState();
-  for (const g of store.agentGroups) {
-    if (g.id === agentGroupId) {
-      return g;
-    }
-  }
-  return undefined;
-}
-
 export async function executeAgentGroupStep(
   step: WorkflowStep,
   context: WorkflowContext
 ): Promise<unknown> {
   const config = step.config;
   const agentGroupId = interpolate(config.agentGroupId ?? "", context);
-  const rpcMethod = interpolate(config.rpcMethod ?? "handoff", context);
-  const rpcParams = interpolateRpcParams(config, context);
 
   if (!agentGroupId) {
     throw new Error("Agent Group step requires an agentGroupId");
   }
 
-  const agentGroup = findAgentGroupById(agentGroupId);
-
-  if (!agentGroup) {
-    throw new Error(`Agent Group not found: ${agentGroupId}`);
-  }
-
-  const requestPayload = { method: rpcMethod, params: rpcParams };
-
-  const response = await safeFetch(agentGroup.endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(requestPayload),
-  });
-
-  let responseBody: unknown;
-  try {
-    responseBody = await response.json();
-  } catch {
-    responseBody = await response.text();
-  }
-
-  if (!response.ok) {
-    throw new Error(`Agent Group RPC failed with status ${response.status}: ${JSON.stringify(responseBody)}`);
-  }
-
-  return responseBody;
+  throw new Error("Agent Group steps are not available in the Month 1 triage console.");
 }

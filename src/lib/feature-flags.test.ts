@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
 import {
   apiFeatureGateDenied,
+  getDisabledFeatures,
   getFeatureForApiPath,
   getFeatureForPagePath,
   isPathAllowedByFeatureFlags,
@@ -18,7 +19,7 @@ describe("feature-flags", () => {
     expect(getFeatureForPagePath("/sessions/foo")).toBe("sessions")
     expect(getFeatureForPagePath("/")).toBeNull()
     expect(getFeatureForApiPath("/api/analytics")).toBeNull()
-    expect(getFeatureForApiPath("/api/integrations/vercel/webhook")).toBe("integrations")
+    expect(getFeatureForApiPath("/api/integrations/github/events")).toBe("integrations")
     expect(getFeatureForApiPath("/api/workflows/runs")).toBe("workflows")
   })
 
@@ -29,20 +30,31 @@ describe("feature-flags", () => {
     expect(parseFeaturesEnabledList("SESSIONS").has("sessions")).toBe(true)
   })
 
-  it("allows integration webhooks when integrations feature is disabled", () => {
+  it("keeps sessions enabled while disabling M2/M3 surfaces by default", () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "")
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_ENABLED", "")
+
+    const disabled = getDisabledFeatures()
+
+    expect(disabled.has("sessions")).toBe(false)
+    expect(disabled.has("workflows")).toBe(true)
+    expect(disabled.has("integrations")).toBe(true)
+  })
+
+  it("gates integration API paths when integrations feature is disabled", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "integrations")
     vi.stubEnv("NEXT_PUBLIC_FEATURES_ENABLED", "")
     expect(
-      isPathAllowedByFeatureFlags("/api/integrations/vercel/webhook"),
-    ).toBe(true)
+      isPathAllowedByFeatureFlags("/api/integrations/github/events"),
+    ).toBe(false)
     expect(isPathAllowedByFeatureFlags("/api/integrations")).toBe(false)
   })
 
-  it("apiFeatureGateDenied skips webhooks and returns key for gated API prefixes", () => {
+  it("apiFeatureGateDenied returns key for gated API prefixes", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "integrations")
     vi.stubEnv("NEXT_PUBLIC_FEATURES_ENABLED", "")
     expect(apiFeatureGateDenied("/api/integrations")).toBe("integrations")
-    expect(apiFeatureGateDenied("/api/integrations/vercel/webhook")).toBeNull()
+    expect(apiFeatureGateDenied("/api/integrations/github/events")).toBe("integrations")
     expect(apiFeatureGateDenied("/api/ping")).toBeNull()
   })
 

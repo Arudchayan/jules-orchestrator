@@ -364,7 +364,7 @@ export default function SettingsPage() {
                 Data Management
               </CardTitle>
               <CardDescription>
-                Backup and restore your configuration
+                Backup and restore local workflows and preferences
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 sm:flex-row">
@@ -377,7 +377,7 @@ export default function SettingsPage() {
                 }}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export Data
+                Export local workflows & preferences
               </Button>
               <Button
                 variant="outline"
@@ -426,8 +426,8 @@ export default function SettingsPage() {
           <DialogHeader>
             <DialogTitle>Import Data?</DialogTitle>
             <DialogDescription>
-              This will overwrite your current configuration (workflows, skills,
-              settings). This action cannot be undone.
+              This will overwrite your local workflows and preferences. This
+              action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

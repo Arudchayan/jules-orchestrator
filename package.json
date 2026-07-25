@@ -2,7 +2,7 @@
   "name": "jules-orchestrator",
   "version": "0.1.0",
   "private": true,
-  "description": "Self-hosted dashboard to manage Jules AI coding sessions, workflows, and integrations",
+  "description": "Self-hosted fleet command center for Jules AI coding session triage",
   "keywords": [
     "jules",
     "ai",
@@ -39,6 +39,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:vitals": "playwright test e2e/user-flows-web-vitals.spec.ts --project=chromium",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
+    "inventory:honesty": "node scripts/ban-false-claims.mjs",
     "inventory:loc": "node scripts/loc-inventory.mjs"
   },
   "dependencies": {

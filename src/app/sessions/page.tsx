@@ -2,7 +2,6 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { AlertCircle, Bot, Plus, Search, Send } from "lucide-react"
-import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
@@ -49,40 +48,6 @@ import type { SearchableSession } from "./components/sessions-page-types"
 import { SessionsOverviewToolbar } from "./components/sessions-overview-toolbar"
 import { SessionsTableToolbar } from "./components/sessions-table-toolbar"
 import { sessionsTourSteps } from "./sessions-constants"
-
-function AssistantPanelSkeleton() {
-  return (
-    <div className="hidden min-w-0 md:block">
-      <div className="rounded-[1.75rem] border border-border/70 bg-card-gradient-muted shadow-token-sm">
-        <div className="flex flex-col gap-4 p-4 md:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-3">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-10 w-10 shrink-0 rounded-2xl" />
-                <div className="min-w-0 space-y-2">
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                  <Skeleton className="h-6 w-36" />
-                </div>
-              </div>
-            </div>
-            <Skeleton className="h-9 w-9 rounded-full" />
-          </div>
-          <Skeleton className="h-9 w-52 rounded-full" />
-          <div className="grid gap-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-11 rounded-2xl" />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const AssistantPanel = dynamic(
-  () => import("@/components/assistant-panel").then((mod) => mod.AssistantPanel),
-  { ssr: false, loading: () => <AssistantPanelSkeleton /> }
-)
 
 export default function SessionsPage() {
   const hasConfiguredApiKey = useJulesApiKeyConfigured()
@@ -410,7 +375,7 @@ export default function SessionsPage() {
         <SessionsErrorBanner message={errorMessage} onRetry={() => refetch()} />
       )}
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+      <div className="grid min-w-0 gap-4">
         <SessionsOverviewToolbar
           visibleCount={filteredSessions.length}
           runningSessionsCount={runningSessionsCount}
@@ -427,8 +392,6 @@ export default function SessionsPage() {
           onGroupByRepoToggle={() => setGroupByRepo((prev) => !prev)}
           isMobile={isMobile}
         />
-
-        <AssistantPanel title="Assistant" contextLabel="Sessions" />
       </div>
 
       <section className="overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm" data-tour="sessions-table">

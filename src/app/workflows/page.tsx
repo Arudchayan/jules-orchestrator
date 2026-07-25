@@ -21,7 +21,6 @@ import { type SearchableWorkflow } from "./components/workflows-search-types"
 import { WorkflowsStatsSection } from "./components/workflows-stats-section"
 import { WorkflowsStepEditorDialog } from "./components/workflows-step-editor-dialog"
 import type { WorkflowRunState } from "./workflow-card"
-import { workflowsTimeFormatter } from "./workflows-page-utils"
 
 export default function WorkflowsPage() {
   const { workflows, addWorkflow, setWorkflows, updateWorkflow, removeWorkflow, runWorkflow } =
@@ -50,10 +49,6 @@ export default function WorkflowsPage() {
   const [runStatuses, setRunStatuses] = useState<
     Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
   >({})
-  const [simulatedOutputByWorkflowId, setSimulatedOutputByWorkflowId] = useState<
-    Record<string, { lines: string[]; finishedAt: string }>
-  >({})
-
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleImportClick = () => {
@@ -281,41 +276,6 @@ export default function WorkflowsPage() {
     [runWorkflow],
   )
 
-  const handleSimulateWorkflow = useCallback((workflow: Workflow) => {
-    const now = new Date()
-    const formattedTime = workflowsTimeFormatter.format(now)
-    const lines =
-      workflow.steps.length > 0
-        ? workflow.steps.map((step, index) => {
-            const label = step.type.replace(/_/g, " ")
-            return `[${formattedTime}] Step ${index + 1}: ${label} ✓`
-          })
-        : [`[${formattedTime}] No steps defined. Nothing to simulate.`]
-
-    setRunStateByWorkflowId((prev) => ({
-      ...prev,
-      [workflow.id]: {
-        status: "success",
-        lastRunAt: now.toISOString(),
-        lastNotification: "Simulation complete",
-      },
-    }))
-    setRunStatuses((prev) => ({
-      ...prev,
-      [workflow.id]: {
-        state: "success",
-        message: `Simulation finished. ${workflow.steps.length} step${workflow.steps.length === 1 ? "" : "s"} processed.`,
-      },
-    }))
-    setSimulatedOutputByWorkflowId((prev) => ({
-      ...prev,
-      [workflow.id]: {
-        lines,
-        finishedAt: now.toISOString(),
-      },
-    }))
-  }, [])
-
   const handleDuplicate = useCallback((workflow: Workflow) => {
     const result = duplicateWorkflow(workflow)
     if (result.success) {
@@ -400,11 +360,9 @@ export default function WorkflowsPage() {
             filteredWorkflows={filteredWorkflows}
             runStateByWorkflowId={runStateByWorkflowId}
             runStatuses={runStatuses}
-            simulatedOutputByWorkflowId={simulatedOutputByWorkflowId}
             editingWorkflowId={editingWorkflowId}
             onClearSearch={() => setSearchQuery("")}
             onRun={handleRunWorkflow}
-            onSimulate={handleSimulateWorkflow}
             onDelete={handleDeleteRequest}
             onDuplicate={handleDuplicate}
             onAddStep={handleAddStep}

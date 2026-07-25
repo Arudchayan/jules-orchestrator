@@ -45,11 +45,6 @@ const SessionStatusChart = dynamic(
   { ssr: false }
 )
 
-const AssistantPanel = dynamic(
-  () => import("@/components/assistant-panel").then((mod) => mod.AssistantPanel),
-  { ssr: false }
-)
-
 function MetricCard({
   title,
   value,
@@ -205,7 +200,7 @@ function DashboardContent() {
                 </div>
             )}
 
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+            <div className="grid gap-4">
                 <ErrorBoundary variant="compact">
                 <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
                     <p className="text-sm text-muted-foreground">
@@ -256,10 +251,6 @@ function DashboardContent() {
                         </div>
                     </div>
                 </section>
-                </ErrorBoundary>
-
-                <ErrorBoundary variant="compact">
-                  <AssistantPanel title="Assistant" contextLabel="Dashboard" />
                 </ErrorBoundary>
             </div>
 

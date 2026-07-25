@@ -22,29 +22,6 @@ const createTemplateActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
     })),
 });
 
-const createModelActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
-  models: [] as AppState["models"],
-  setModels: (models: AppState["models"]) => set({ models }),
-  addModel: (model: AppState["models"][number]) =>
-    set((state: AppState) => ({ models: [...state.models, model] })),
-  updateModel: (id: string, updates: Partial<AppState["models"][number]>) =>
-    set((state: AppState) => ({
-      models: state.models.map((m) => (m.id === id ? { ...m, ...updates } : m)),
-    })),
-  removeModel: (id: string) =>
-    set((state: AppState) => ({
-      models: state.models.filter((m) => m.id !== id),
-    })),
-  setDefaultModel: (id: string) =>
-    set((state: AppState) => ({
-      models: state.models.map((m) => ({
-        ...m,
-        isDefault: m.id === id,
-        isEnabled: m.id === id ? true : m.isEnabled,
-      })),
-    })),
-});
-
 const createScheduledJobActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
   scheduledJobs: [] as AppState["scheduledJobs"],
   setScheduledJobs: (jobs: AppState["scheduledJobs"]) => set({ scheduledJobs: jobs }),
@@ -86,66 +63,6 @@ const createScheduledJobActions = (set: Parameters<StateCreator<AppState>>[0]) =
     }),
 });
 
-const createAlertRuleActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
-  alertRules: [] as AppState["alertRules"],
-  setAlertRules: (rules: AppState["alertRules"]) => set({ alertRules: rules }),
-  addAlertRule: (rule: AppState["alertRules"][number]) =>
-    set((state: AppState) => ({ alertRules: [...state.alertRules, rule] })),
-  updateAlertRule: (id: string, updates: Partial<AppState["alertRules"][number]>) =>
-    set((state: AppState) => ({
-      alertRules: state.alertRules.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-    })),
-  removeAlertRule: (id: string) =>
-    set((state: AppState) => ({
-      alertRules: state.alertRules.filter((r) => r.id !== id),
-    })),
-});
-
-const createSkillActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
-  skills: [] as AppState["skills"],
-  setSkills: (skills: AppState["skills"]) => set({ skills }),
-  addSkill: (skill: AppState["skills"][number]) =>
-    set((state: AppState) => ({ skills: [skill, ...state.skills] })),
-  updateSkill: (id: string, updates: Partial<AppState["skills"][number]>) =>
-    set((state: AppState) => ({
-      skills: state.skills.map((s) => (s.id === id ? { ...s, ...updates } : s)),
-    })),
-  removeSkill: (id: string) =>
-    set((state: AppState) => ({
-      skills: state.skills.filter((s) => s.id !== id),
-    })),
-});
-
-const createRunbookActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
-  runbooks: [] as AppState["runbooks"],
-  setRunbooks: (runbooks: AppState["runbooks"]) => set({ runbooks }),
-  addRunbook: (runbook: AppState["runbooks"][number]) =>
-    set((state: AppState) => ({ runbooks: [runbook, ...state.runbooks] })),
-  updateRunbook: (id: string, updates: Partial<AppState["runbooks"][number]>) =>
-    set((state: AppState) => ({
-      runbooks: state.runbooks.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-    })),
-  removeRunbook: (id: string) =>
-    set((state: AppState) => ({
-      runbooks: state.runbooks.filter((r) => r.id !== id),
-    })),
-});
-
-const createAgentGroupActions = (set: Parameters<StateCreator<AppState>>[0]) => ({
-  agentGroups: [] as AppState["agentGroups"],
-  setAgentGroups: (groups: AppState["agentGroups"]) => set({ agentGroups: groups }),
-  addAgentGroup: (group: AppState["agentGroups"][number]) =>
-    set((state: AppState) => ({ agentGroups: [group, ...state.agentGroups] })),
-  updateAgentGroup: (id: string, updates: Partial<AppState["agentGroups"][number]>) =>
-    set((state: AppState) => ({
-      agentGroups: state.agentGroups.map((g) => (g.id === id ? { ...g, ...updates } : g)),
-    })),
-  removeAgentGroup: (id: string) =>
-    set((state: AppState) => ({
-      agentGroups: state.agentGroups.filter((g) => g.id !== id),
-    })),
-});
-
 type EntityCollectionsSlice = Pick<
   AppState,
   | "templates"
@@ -153,38 +70,12 @@ type EntityCollectionsSlice = Pick<
   | "addTemplate"
   | "updateTemplate"
   | "removeTemplate"
-  | "models"
-  | "setModels"
-  | "addModel"
-  | "updateModel"
-  | "removeModel"
-  | "setDefaultModel"
   | "scheduledJobs"
   | "setScheduledJobs"
   | "addScheduledJob"
   | "updateScheduledJob"
   | "removeScheduledJob"
   | "recalculateScheduledJobs"
-  | "alertRules"
-  | "setAlertRules"
-  | "addAlertRule"
-  | "updateAlertRule"
-  | "removeAlertRule"
-  | "skills"
-  | "setSkills"
-  | "addSkill"
-  | "updateSkill"
-  | "removeSkill"
-  | "runbooks"
-  | "setRunbooks"
-  | "addRunbook"
-  | "updateRunbook"
-  | "removeRunbook"
-  | "agentGroups"
-  | "setAgentGroups"
-  | "addAgentGroup"
-  | "updateAgentGroup"
-  | "removeAgentGroup"
 >;
 
 export const createEntityCollectionsSlice: StateCreator<
@@ -194,10 +85,5 @@ export const createEntityCollectionsSlice: StateCreator<
   EntityCollectionsSlice
 > = (set) => ({
   ...createTemplateActions(set),
-  ...createModelActions(set),
   ...createScheduledJobActions(set),
-  ...createAlertRuleActions(set),
-  ...createSkillActions(set),
-  ...createRunbookActions(set),
-  ...createAgentGroupActions(set),
 });

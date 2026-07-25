@@ -58,7 +58,7 @@ const queryClient = new QueryClient({
 })
 
 describe("CommandMenu", () => {
-  it("opens on Cmd+K and displays sessions/workflows", async () => {
+  it("opens on Cmd+K and displays sessions without disabled workflow items", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <CommandMenu />
@@ -72,8 +72,8 @@ describe("CommandMenu", () => {
     expect(screen.getByPlaceholderText("Type a command or search...")).toBeInTheDocument()
     expect(screen.getByText("Dashboard")).toBeInTheDocument()
 
-    // Check dynamic workflows (from store mock)
-    expect(screen.getByText("Test Workflow")).toBeInTheDocument()
+    // Workflows are built-in disabled for Month 1.
+    expect(screen.queryByText("Test Workflow")).not.toBeInTheDocument()
 
     // Check dynamic sessions (from query mock)
     await waitFor(() => {

@@ -32,7 +32,6 @@ type ConnectIntegrationDialogProps = {
   onToggleSecretScope: (value: string) => void
   rotationReminderDays: string
   onRotationReminderDaysChange: (value: string) => void
-  selectedWebhookPath: string | undefined
   onCancel: () => void
   onConnect: () => void
   isConnectPending: boolean
@@ -53,7 +52,6 @@ export function ConnectIntegrationDialog({
   onToggleSecretScope,
   rotationReminderDays,
   onRotationReminderDaysChange,
-  selectedWebhookPath,
   onCancel,
   onConnect,
   isConnectPending,
@@ -181,16 +179,6 @@ export function ConnectIntegrationDialog({
             </div>
           )}
 
-          {selectedTypeInfo?.type && selectedWebhookPath && (
-            <div className="p-3 rounded-lg bg-muted border">
-              <p className="text-xs text-muted-foreground">
-                <strong>Webhook URL:</strong>
-              </p>
-              <code className="text-xs text-primary">
-                {`${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/webhook`}
-              </code>
-            </div>
-          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>

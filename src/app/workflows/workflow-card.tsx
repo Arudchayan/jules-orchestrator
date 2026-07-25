@@ -2,7 +2,7 @@
 
 import React, { memo } from "react"
 import Link from "next/link"
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, Sparkles } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,19 +30,12 @@ type WorkflowCardStatus = {
   message?: string
 }
 
-type WorkflowCardSimulatedOutput = {
-  lines: string[]
-  finishedAt: string
-}
-
 interface WorkflowCardProps {
   workflow: Workflow
   runState?: WorkflowRunState
   runStatus?: WorkflowCardStatus
-  simulatedOutput?: WorkflowCardSimulatedOutput
   isEditing: boolean
   onRun: (workflowId: string) => void
-  onSimulate: (workflow: Workflow) => void
   onDelete: (workflowId: string) => void
   onExport: (workflow: Workflow) => void
   onDuplicate: (workflow: Workflow) => void
@@ -55,10 +48,8 @@ export const WorkflowCard = memo(function WorkflowCard({
   workflow,
   runState,
   runStatus,
-  simulatedOutput,
   isEditing,
   onRun,
-  onSimulate,
   onDelete,
   onExport,
   onDuplicate,
@@ -146,15 +137,6 @@ export const WorkflowCard = memo(function WorkflowCard({
                 )}
                 {runStatus?.state === "running" ? "Running..." : "Run workflow"}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-11 rounded-xl px-4"
-                onClick={() => onSimulate(workflow)}
-              >
-                <Sparkles className="mr-2 h-4 w-4" />
-                Simulate
-              </Button>
               <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4">
                 <Link href={`/workflows/${workflow.id}`}>
                   <Settings2 className="mr-2 h-4 w-4" />
@@ -194,22 +176,6 @@ export const WorkflowCard = memo(function WorkflowCard({
             </Button>
           </div>
         </div>
-
-        {simulatedOutput?.lines && (
-          <div className="border-t border-border/70 bg-muted/10 px-5 pb-5 md:px-6">
-            <div className="flex items-center justify-between py-4">
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Simulated Output
-              </h4>
-              <span className="text-xs text-muted-foreground">
-                {timeFormatter.format(Date.parse(simulatedOutput.finishedAt))}
-              </span>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
-              {simulatedOutput.lines.join("\n")}
-            </div>
-          </div>
-        )}
 
         {isEditing && (
           <div className="animate-in slide-in-from-top-4 border-t border-border/70 bg-muted/20 px-5 pb-5 duration-200 md:px-6">

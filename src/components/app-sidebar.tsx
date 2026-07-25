@@ -42,8 +42,7 @@ const navSections: NavSection[] = [
     icon: Workflow,
     items: [
       { title: "Sessions", url: "/sessions", feature: "sessions" },
-      { title: "Running", url: "/sessions?status=running", feature: "sessions" },
-      { title: "Workflows", url: "/workflows", feature: "workflows" },
+      { title: "New Session", url: "/sessions/new", feature: "sessions" },
     ],
   },
   {
@@ -105,7 +104,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <Bot className="size-4" />
           </div>
           <span className="min-w-0 truncate text-sm font-semibold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
-            Jules Orchestrator
+            Jules Fleet
           </span>
         </div>
       </SidebarHeader>

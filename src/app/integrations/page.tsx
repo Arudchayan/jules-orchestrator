@@ -18,7 +18,7 @@ import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
 import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
 import { getApiErrorMessage } from "@/lib/api-client"
-import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP, WEBHOOK_PATHS } from "./integration-catalog"
+import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP } from "./integration-catalog"
 import type { FormValue, Integration, IntegrationTypeDefinition } from "./types"
 
 export default function IntegrationsPage() {
@@ -190,7 +190,6 @@ export default function IntegrationsPage() {
   }
 
   const selectedTypeInfo = INTEGRATION_TYPES_MAP.get(selectedType ?? "")
-  const selectedWebhookPath = selectedTypeInfo ? WEBHOOK_PATHS[selectedTypeInfo.type] : undefined
 
   const integrations = useMemo(() => data?.integrations ?? [], [data?.integrations])
 
@@ -383,7 +382,6 @@ export default function IntegrationsPage() {
         }
         rotationReminderDays={rotationReminderDays}
         onRotationReminderDaysChange={setRotationReminderDays}
-        selectedWebhookPath={selectedWebhookPath}
         onCancel={resetForm}
         onConnect={handleCreate}
         isConnectPending={createMutation.isPending}

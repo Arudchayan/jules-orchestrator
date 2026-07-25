@@ -1,5 +1,5 @@
 /**
- * Feature flags for the **core** product surface only (sessions, workflows, integrations).
+ * Feature flags for the product surface (sessions now; workflows/integrations later).
  * Optional env:
  * - `NEXT_PUBLIC_FEATURES_DISABLED` — comma-separated keys to disable further
  * - `NEXT_PUBLIC_FEATURES_ENABLED` — subtract from the disabled set (opt-in)
@@ -8,9 +8,10 @@
 export const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
 
 /**
- * Built-in disabled list (empty = all core features on). Use env to narrow in prod if needed.
+ * Month 1 ships the sessions triage console. Workflows and integrations stay off
+ * by default until the M2/M3 roadmap work makes those surfaces real.
  */
-export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
+export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = ["workflows", "integrations"];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -80,7 +81,6 @@ export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/ping")) return true;
   if (pathname.startsWith("/login")) return true;
-  if (pathname.includes("/integrations/") && pathname.includes("/webhook")) return true;
   return false;
 }
 

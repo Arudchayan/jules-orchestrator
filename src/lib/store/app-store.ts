@@ -37,11 +37,6 @@ export const useAppStore = create<AppState>()(
             ...state,
             templates: [],
             scheduledJobs: [],
-            models: [],
-            skills: [],
-            runbooks: [],
-            agentGroups: [],
-            alertRules: [],
           };
         }
         return state;

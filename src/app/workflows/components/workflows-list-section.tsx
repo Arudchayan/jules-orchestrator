@@ -15,17 +15,13 @@ type RunStatusState = {
   message?: string
 }
 
-type SimulatedOutput = { lines: string[]; finishedAt: string }
-
 type WorkflowsListSectionProps = {
   filteredWorkflows: SearchableWorkflow[]
   runStateByWorkflowId: Record<string, WorkflowRunState>
   runStatuses: Record<string, RunStatusState>
-  simulatedOutputByWorkflowId: Record<string, SimulatedOutput>
   editingWorkflowId: string | null
   onClearSearch: () => void
   onRun: (workflowId: string) => void
-  onSimulate: (workflow: Workflow) => void
   onDelete: (workflowId: string) => void
   onDuplicate: (workflow: Workflow) => void
   onAddStep: (workflowId: string) => void
@@ -37,11 +33,9 @@ export function WorkflowsListSection({
   filteredWorkflows,
   runStateByWorkflowId,
   runStatuses,
-  simulatedOutputByWorkflowId,
   editingWorkflowId,
   onClearSearch,
   onRun,
-  onSimulate,
   onDelete,
   onDuplicate,
   onAddStep,
@@ -72,10 +66,8 @@ export function WorkflowsListSection({
           workflow={workflow}
           runState={runStateByWorkflowId[workflow.id]}
           runStatus={runStatuses[workflow.id]}
-          simulatedOutput={simulatedOutputByWorkflowId[workflow.id]}
           isEditing={editingWorkflowId === workflow.id}
           onRun={onRun}
-          onSimulate={onSimulate}
           onDelete={onDelete}
           onExport={exportWorkflow}
           onDuplicate={onDuplicate}

@@ -19,19 +19,13 @@ import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-
 import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
+  inbox: { label: "Inbox", section: "Dashboard" },
   sessions: { label: "Sessions", section: "Delivery" },
   workflows: { label: "Workflows", section: "Delivery" },
   integrations: { label: "Integrations", section: "Configuration" },
   settings: { label: "Settings", section: "Configuration" },
-  scheduler: { label: "Scheduler", section: "Delivery" },
-  analytics: { label: "Analytics", section: "Dashboard" },
-  activity: { label: "Activity", section: "Dashboard" },
-  audit: { label: "Audit Log", section: "Operations" },
-  templates: { label: "Templates", section: "Operations" },
-  search: { label: "Search", section: "Operations" },
-  sources: { label: "Sources", section: "Configuration" },
-  models: { label: "Models", section: "Configuration" },
-  skills: { label: "Skills", section: "Configuration" },
+  setup: { label: "Setup", section: "Configuration" },
+  automation: { label: "Automation", section: "Configuration" },
   new: { label: "New" },
 }
 
