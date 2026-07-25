@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   AutomationRunRequestSchema,
   InboxCardSchema,
+  IntegrationWebhookIngressSchema,
+  IntegrationWebhookProviderSchema,
   WebhookEnvelopeSchema,
 } from "./index";
 
@@ -49,5 +51,19 @@ describe("module contracts", () => {
         payload: {},
       }),
     ).toThrow();
+  });
+
+  it("parses a supported integration webhook provider", () => {
+    expect(IntegrationWebhookProviderSchema.parse("github")).toBe("github");
+  });
+
+  it("parses a normalized integration webhook ingress payload", () => {
+    const result = IntegrationWebhookIngressSchema.parse({
+      provider: "linear",
+      eventType: "Issue.create",
+      payload: { data: { id: "issue-1" } },
+    });
+
+    expect(result.provider).toBe("linear");
   });
 });

@@ -58,9 +58,11 @@ describe("feature-flags", () => {
     expect(apiFeatureGateDenied("/api/ping")).toBeNull()
   })
 
-  it("allows ping and auth routes regardless of flags", () => {
+  it("allows ping, auth, and real webhook routes regardless of flags", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "workflows,integrations")
     expect(isPathAllowedByFeatureFlags("/api/ping")).toBe(true)
     expect(isPathAllowedByFeatureFlags("/api/auth/signin")).toBe(true)
+    expect(isPathAllowedByFeatureFlags("/api/webhooks/slack")).toBe(true)
+    expect(apiFeatureGateDenied("/api/webhooks/github")).toBeNull()
   })
 })

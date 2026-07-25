@@ -80,6 +80,7 @@ const API_RULES: ApiRule[] = [...API_RULES_RAW].sort(
 export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/ping")) return true;
+  if (pathname.startsWith("/api/webhooks/")) return true;
   if (pathname.startsWith("/login")) return true;
   return false;
 }

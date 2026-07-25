@@ -23,7 +23,6 @@ export interface IntegrationTypeDefinition {
   name: string
   description: string
   category: string
-  webhookUrl?: string
   fields: IntegrationFieldConfig[]
 }
 

@@ -13,15 +13,5 @@ export const WebhookEnvelopeSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
 });
 
-export const IntegrationWebhookProviderSchema = z.enum(["slack", "github", "linear"]);
-
-export const IntegrationWebhookIngressSchema = z.object({
-  provider: IntegrationWebhookProviderSchema,
-  eventType: z.string().min(1),
-  payload: z.record(z.string(), z.unknown()),
-});
-
 export type WebhookEventTypeContract = z.infer<typeof WebhookEventTypeSchema>;
 export type WebhookEnvelopeContract = z.infer<typeof WebhookEnvelopeSchema>;
-export type IntegrationWebhookProviderContract = z.infer<typeof IntegrationWebhookProviderSchema>;
-export type IntegrationWebhookIngressContract = z.infer<typeof IntegrationWebhookIngressSchema>;

@@ -51,7 +51,6 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
     name: "Slack",
     description: "Receive notifications and interact with Jules",
     category: "notification",
-    webhookUrl: "/api/webhooks/slack",
     fields: [
       { key: "botToken", label: "Bot Token", type: "password", required: true },
       { key: "defaultChannel", label: "Default Channel", type: "text", required: true },
@@ -63,7 +62,6 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
     name: "GitHub Actions",
     description: "Monitor CI runs and coordinate Jules follow-up",
     category: "ci",
-    webhookUrl: "/api/webhooks/github",
     fields: [
       { key: "token", label: "Personal Access Token", type: "password", required: true },
       { key: "webhookSecret", label: "Webhook Secret", type: "password" },
@@ -74,7 +72,6 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
     name: "Linear",
     description: "Create sessions from Linear issues",
     category: "issue",
-    webhookUrl: "/api/webhooks/linear",
     fields: [
       { key: "apiKey", label: "API Key", type: "password", required: true },
       { key: "webhookSecret", label: "Webhook Secret", type: "password" },

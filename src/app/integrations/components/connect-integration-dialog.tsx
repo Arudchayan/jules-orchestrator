@@ -87,21 +87,6 @@ export function ConnectIntegrationDialog({
             />
           </div>
 
-          {selectedTypeInfo?.webhookUrl && (
-            <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
-              <Label htmlFor="integration-webhook-url">Webhook URL</Label>
-              <Input
-                id="integration-webhook-url"
-                readOnly
-                value={selectedTypeInfo.webhookUrl}
-                aria-describedby="integration-webhook-url-help"
-              />
-              <p id="integration-webhook-url-help" className="text-xs text-muted-foreground">
-                Configure this endpoint in {selectedTypeInfo.name} to send signed events to Jules.
-              </p>
-            </div>
-          )}
-
           {selectedTypeInfo?.fields.map((field) => (
             <div key={field.key} className="space-y-2">
               <Label htmlFor={`config-${field.key}`}>
