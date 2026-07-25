@@ -7,6 +7,8 @@ import {
   Settings,
   LayoutDashboard,
   Bot,
+  Inbox,
+  KeyRound,
   Workflow,
   Zap,
   Moon,
@@ -155,7 +157,11 @@ export function CommandMenu() {
         )}
 
         <CommandGroup heading="Navigation">
-          <CommandItem onSelect={() => runCommand(() => router.push("/"))}>
+          <CommandItem onSelect={() => runCommand(() => router.push("/inbox"))}>
+            <Inbox className="mr-2 h-4 w-4" />
+            <span>Inbox</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/dashboard"))}>
             <LayoutDashboard className="mr-2 h-4 w-4" />
             <span>Dashboard</span>
           </CommandItem>
@@ -177,6 +183,10 @@ export function CommandMenu() {
               <span>Integrations</span>
             </CommandItem>
           )}
+          <CommandItem onSelect={() => runCommand(() => router.push("/setup"))}>
+            <KeyRound className="mr-2 h-4 w-4" />
+            <span>Setup</span>
+          </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />

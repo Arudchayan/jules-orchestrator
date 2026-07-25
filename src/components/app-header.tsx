@@ -20,6 +20,7 @@ import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   inbox: { label: "Inbox", section: "Dashboard" },
+  dashboard: { label: "Dashboard", section: "Dashboard" },
   sessions: { label: "Sessions", section: "Delivery" },
   workflows: { label: "Workflows", section: "Delivery" },
   integrations: { label: "Integrations", section: "Configuration" },

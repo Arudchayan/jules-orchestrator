@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Bot, Settings2, SquareTerminal, Workflow } from "lucide-react"
+import { Bot, Inbox, Settings2, Workflow } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -32,9 +32,9 @@ type NavSection = {
 const navSections: NavSection[] = [
   {
     title: "Dashboard",
-    url: "/",
-    icon: SquareTerminal,
-    items: [{ title: "Overview", url: "/" }],
+    url: "/inbox",
+    icon: Inbox,
+    items: [{ title: "Inbox", url: "/inbox" }],
   },
   {
     title: "Jules",

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
   Bot,
+  Inbox,
   GitBranch,
   Plug,
   Menu,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/feature-flags"
 
 const navItems: { href: string; label: string; icon: typeof LayoutDashboard; feature?: FeatureKey }[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/sessions", label: "Sessions", icon: Bot, feature: "sessions" },
   { href: "/workflows", label: "Workflows", icon: GitBranch, feature: "workflows" },
   { href: "/integrations", label: "Integrations", icon: Plug, feature: "integrations" },
@@ -33,7 +34,7 @@ export function MobileNav() {
   )
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/"
+    if (href === "/inbox") return pathname === "/" || pathname.startsWith("/inbox")
     return pathname.startsWith(href)
   }
 
