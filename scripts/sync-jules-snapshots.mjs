@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 
+import {
+  computeNextCursor,
+  filterSessionsUpdatedAfter,
+} from "../src/modules/telemetry/delta-sync.mjs"
+
 const JULES_API_BASE = "https://jules.googleapis.com/v1alpha"
 const CURSOR_KEY = "jules-sessions"
 const WAITING_STATES = new Set(["AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"])
@@ -214,15 +219,19 @@ async function syncSnapshots({ prisma, apiKey, pageSize }) {
     where: { key: CURSOR_KEY },
   })
 
-  let pageToken = existingCursor?.cursor ?? undefined
+  const previousUpdateCursor = nullableString(existingCursor?.cursor)
+  let nextUpdateCursor = previousUpdateCursor
+  let pageToken
   let synced = 0
   let transitions = 0
 
   do {
     const page = await fetchSessions({ apiKey, pageSize, pageToken })
     const sessions = Array.isArray(page.sessions) ? page.sessions : []
+    const changedSessions = filterSessionsUpdatedAfter(sessions, previousUpdateCursor)
+    nextUpdateCursor = computeNextCursor(changedSessions, nextUpdateCursor)
 
-    for (const session of sessions) {
+    for (const session of changedSessions) {
       const julesSessionId = sessionIdFor(session)
       const previous = await prisma.julesSessionSnapshot.findUnique({
         where: { julesSessionId },
@@ -250,14 +259,10 @@ async function syncSnapshots({ prisma, apiKey, pageSize }) {
     }
 
     pageToken = nullableString(page.nextPageToken) ?? undefined
-    await updateCursor(prisma, {
-      cursor: pageToken ?? null,
-      lastError: null,
-    })
   } while (pageToken)
 
   await updateCursor(prisma, {
-    cursor: null,
+    cursor: nextUpdateCursor,
     lastSuccessAt: startedAt,
     lastError: null,
   })

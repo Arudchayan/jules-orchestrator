@@ -139,7 +139,7 @@ Status legend: DONE | PARTIAL | OPEN
 |----|--------|----------|
 | J1 | DONE | `src/app/sessions/[id]/page.tsx` gates detail/activity polling on page visibility and `JULES_ACTIVE_SESSION_STATES`; `/inbox` reads `/api/inbox/cards` snapshots before live fallback. |
 | J2 | DONE | `src/app/api/inbox/stream/route.ts` emits real `SessionStateTransition` SSE events and sync cursor events; `src/modules/inbox/use-inbox-stream.ts` invalidates inbox/session caches. |
-| J3 | PARTIAL | `src/modules/telemetry/delta-sync.ts` has `updateTime` cursor helpers, but `scripts/sync-jules-snapshots.mjs` does not use them. |
+| J3 | DONE | `src/modules/telemetry/delta-sync.ts` and `.mjs` expose updateTime cursor helpers, and `scripts/sync-jules-snapshots.mjs` uses them to filter changed sessions and persist the next updateTime cursor. |
 | J4 | DONE | `src/app/inbox/page.tsx` prefetches the first visible NeedsYou card and prefetches detail on row hover/focus. |
 | J5 | DONE | `src/app/inbox/page.tsx` virtualizes large list and kanban renders with `@tanstack/react-virtual`. |
 | J6 | DONE | `src/app/sessions/[id]/page.tsx` and `activity-item.tsx` dynamically split heavy detail/chat/markdown paths. |
