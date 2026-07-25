@@ -1,6 +1,7 @@
 "use client"
 
-import { GitBranch, Plus } from "lucide-react"
+import Link from "next/link"
+import { GitBranch, History, Plus } from "lucide-react"
 import { useState, useRef, useMemo, useCallback, type ChangeEvent } from "react"
 import { toast } from "sonner"
 import { useShallow } from "zustand/react/shallow"
@@ -319,6 +320,12 @@ export default function WorkflowsPage() {
   return (
     <div className="flex flex-col gap-6 p-0">
       <PageHeader title="Workflows" eyebrow="Automation">
+        <Button asChild variant="outline" size="sm" className="rounded-xl">
+          <Link href="/automation/runs">
+            <History className="mr-2 h-4 w-4" />
+            Run History
+          </Link>
+        </Button>
         <WorkflowsHeaderActions
           fileInputRef={fileInputRef}
           onImportClick={handleImportClick}

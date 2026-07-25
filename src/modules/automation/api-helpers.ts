@@ -1,0 +1,188 @@
+import { NextResponse } from "next/server";
+
+import prisma from "@/lib/db";
+import type { AutomationWorkflowStepInputContract } from "@/modules/contracts/automation";
+
+export type AutomationUserWithTeams = {
+  id: string;
+  email: string;
+  teamMemberships: { teamId: string }[];
+};
+
+export type WorkflowStepRow = {
+  id: string;
+  type: string;
+  name: string | null;
+  config: string;
+  order: number;
+  nextStepId: string | null;
+  conditionTrueStepId: string | null;
+  conditionFalseStepId: string | null;
+};
+
+export type WorkflowRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  userId: string | null;
+  teamId: string | null;
+  steps?: WorkflowStepRow[];
+};
+
+export type WorkflowRunRow = {
+  id: string;
+  workflowId: string;
+  status: string;
+  startedAt: Date;
+  completedAt: Date | null;
+  error: string | null;
+  context: string | null;
+  triggeredBy: string | null;
+  triggerData: string | null;
+  workflow?: { id: string; name: string };
+};
+
+export function automationErrorResponse(
+  message: string,
+  status: number,
+  headers?: HeadersInit,
+) {
+  return NextResponse.json({ error: message }, { status, headers });
+}
+
+export async function resolveAutomationUserWithTeams(
+  email: string,
+): Promise<AutomationUserWithTeams | null> {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: {
+      teamMemberships: {
+        select: { teamId: true },
+      },
+    },
+  });
+
+  return user as AutomationUserWithTeams | null;
+}
+
+export function workflowListAccessWhere(user: AutomationUserWithTeams) {
+  const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+
+  return {
+    OR: [
+      { userId: user.id },
+      { AND: [{ userId: null }, { teamId: null }] },
+      { teamId: { in: teamIds } },
+    ],
+  };
+}
+
+export function workflowWriteAccessWhere(user: AutomationUserWithTeams) {
+  const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+
+  return {
+    OR: [
+      { userId: user.id },
+      { teamId: { in: teamIds } },
+    ],
+  };
+}
+
+export function workflowRunListAccessWhere(user: AutomationUserWithTeams) {
+  return {
+    workflow: workflowListAccessWhere(user),
+  };
+}
+
+export function canReadWorkflow(
+  workflow: { userId: string | null; teamId: string | null },
+  user: AutomationUserWithTeams,
+): boolean {
+  if (workflow.userId === user.id) return true;
+  if (
+    workflow.teamId &&
+    user.teamMemberships.some((membership) => membership.teamId === workflow.teamId)
+  ) {
+    return true;
+  }
+  return !workflow.userId && !workflow.teamId;
+}
+
+export function parseJsonObject(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw) return {};
+
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+export function stringifyJsonObject(value: Record<string, unknown> | undefined, label: string): string {
+  try {
+    return JSON.stringify(value ?? {});
+  } catch {
+    throw new Error(`${label} is not JSON-serializable`);
+  }
+}
+
+export function buildWorkflowStepCreateData(
+  step: AutomationWorkflowStepInputContract,
+  index: number,
+) {
+  return {
+    id: step.id,
+    type: step.type,
+    name: step.name ?? null,
+    config: stringifyJsonObject(step.config, `Workflow step ${step.id ?? index} config`),
+    order: step.order ?? index,
+    nextStepId: step.nextStepId ?? null,
+    conditionTrueStepId: step.conditionTrueStepId ?? null,
+    conditionFalseStepId: step.conditionFalseStepId ?? null,
+  };
+}
+
+export function serializeWorkflow(workflow: WorkflowRow) {
+  return {
+    id: workflow.id,
+    name: workflow.name,
+    description: workflow.description,
+    isActive: workflow.isActive,
+    createdAt: workflow.createdAt.toISOString(),
+    updatedAt: workflow.updatedAt.toISOString(),
+    userId: workflow.userId,
+    teamId: workflow.teamId,
+    steps: (workflow.steps ?? []).map((step) => ({
+      id: step.id,
+      type: step.type,
+      name: step.name,
+      config: parseJsonObject(step.config),
+      order: step.order,
+      nextStepId: step.nextStepId,
+      conditionTrueStepId: step.conditionTrueStepId,
+      conditionFalseStepId: step.conditionFalseStepId,
+    })),
+  };
+}
+
+export function serializeWorkflowRun(run: WorkflowRunRow) {
+  return {
+    id: run.id,
+    workflowId: run.workflowId,
+    workflow: run.workflow,
+    status: run.status,
+    startedAt: run.startedAt.toISOString(),
+    completedAt: run.completedAt?.toISOString() ?? null,
+    error: run.error,
+    context: parseJsonObject(run.context),
+    triggeredBy: run.triggeredBy,
+    triggerData: parseJsonObject(run.triggerData),
+  };
+}

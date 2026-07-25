@@ -62,6 +62,7 @@ describe("WorkflowsPage", () => {
         expect(screen.getByRole("button", { name: "Delete workflow" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Duplicate workflow" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Visual editor" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Run History" })).toHaveAttribute("href", "/automation/runs");
         expect(screen.getByRole("button", { name: "Run workflow" })).toBeInTheDocument();
     });
 
