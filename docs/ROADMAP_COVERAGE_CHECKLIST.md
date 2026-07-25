@@ -1,0 +1,259 @@
+# Roadmap Coverage Checklist
+
+Status legend: DONE | PARTIAL | OPEN
+
+## Month 1
+
+### A Honesty
+| ID | Status | Evidence |
+|----|--------|----------|
+| A1 | DONE | `README.md` describes a self-hosted fleet command center and flags workflows/integrations as unfinished. |
+| A2 | DONE | `src/app/workflows/workflow-card.test.tsx` asserts no Simulate button/output remains. |
+| A3 | DONE | `src/app/integrations/components/connect-integration-dialog.tsx` shows webhook URLs only for catalog entries backed by real `/api/webhooks/*` routes. |
+| A4 | DONE | `src/app/integrations/integration-catalog.ts` only declares Slack, GitHub Actions, and Linear. |
+| A5 | DONE | `src/components/app-header.tsx` route metadata is limited to actual top-level app routes, not scheduler/templates/sources/models/skills. |
+| A6 | DONE | `src/components/app-sidebar.tsx` no longer links to `/sessions?status=running`. |
+| A7 | PARTIAL | `src/lib/store/slices/slice-entity-collections.ts` still keeps store-only `templates` and `scheduledJobs`. |
+| A8 | DONE | `src/lib/feature-flags.ts` built-in disables `workflows` and `integrations`. |
+| A9 | DONE | `src/lib/data-management/backup.ts` exports only workflows/theme/debugMode and Settings copy says local workflows/preferences. |
+| A10 | PARTIAL | `scripts/ban-false-claims.mjs` exists, but `.github/workflows/ci.yml` does not run `npm run inventory:honesty`. |
+| A11 | DONE | `src/app/page.tsx` redirects to `/inbox`; `src/app/sessions/page.tsx` has no Assistant import or panel. |
+| A12 | OPEN | Missing: `src/components/app-shell.tsx` still imports and renders `GlobalDropzone`. |
+| A13 | DONE | `CONTRIBUTING.md` has a cut list forbidding runbooks, alertRules, workflow Simulate, and phantom webhooks. |
+
+### B Strangler scaffolding
+| ID | Status | Evidence |
+|----|--------|----------|
+| B1 | DONE | `src/modules/*/index.ts` public indexes exist for inbox, telemetry, automation, integrations, session-ops, contracts, shell, and jules-bridge. |
+| B2 | PARTIAL | `src/modules/jules-bridge/index.ts` re-exports `@/lib/jules-api`, but new inbox/detail code still imports `@/lib/jules-api` directly. |
+| B3 | DONE | `docs/adr/001-prisma-sole-workflow-engine.md` exists and `src/lib/store/execute-run-workflow.ts` is explicitly deprecated. |
+| B4 | DONE | `docs/adr/002-browser-key-vs-server-vault.md` documents browser key vs server vault. |
+| B5 | PARTIAL | `src/modules/contracts/*` has Zod contracts, but no OpenAPI pack and no full `/api/inbox` contract surface. |
+| B6 | PARTIAL | `src/app/settings/team/page.tsx` and `/api/teams` create/list teams, but there is no invite flow or <=20 enforcement. |
+| B7 | DONE | `src/lib/integrations/api-helpers.ts` scopes integration reads/writes through user team memberships. |
+| B8 | OPEN | Missing: no ESLint/knip rule forbids new app code from importing `@/lib/store`. |
+
+### C First-run & shell
+| ID | Status | Evidence |
+|----|--------|----------|
+| C1 | DONE | `src/app/setup/page.tsx` is a Jules API-key-only first-run surface. |
+| C2 | PARTIAL | `src/components/app-sidebar.tsx` still groups Dashboard/Jules/Automation and lacks the requested Inbox/New/Automation*/Triggers*/Settings shell. |
+| C3 | PARTIAL | `src/components/command-menu.tsx` has navigation/help, but no jump NeedsYou or approve-focused command. |
+| C4 | PARTIAL | `src/app/inbox/page.tsx` is denser than the old dashboard, but ops-density is not completed across shell/workflows/settings. |
+| C5 | PARTIAL | `src/app/settings/page.tsx` has only Jules Connection and Account & Data tabs, not Account/Jules key/Data/Appearance/Danger IA. |
+| C6 | PARTIAL | `src/components/mobile-nav.tsx` still shows Inbox/Sessions/Workflows/Integrations, not Inbox/New/Settings. |
+
+### D Inbox v1
+| ID | Status | Evidence |
+|----|--------|----------|
+| D1 | DONE | `src/app/inbox/page.tsx` exists and `src/app/page.tsx` redirects `/` to `/inbox`. |
+| D2 | DONE | `src/modules/inbox/index.ts` defines NeedsYou, Running, Review, and Done columns. |
+| D3 | DONE | `src/app/inbox/page.tsx` implements list/kanban toggles plus URL-backed `view` and `column` filters. |
+| D4 | PARTIAL | `src/modules/inbox/index.ts` sorts by column/triage score/time, not the exact NeedsYou aging -> Failed -> Running stale order. |
+| D5 | DONE | `src/app/inbox/page.tsx` header chips are Needs reply and Failed. |
+| D6 | PARTIAL | `src/app/inbox/page.tsx` has full-row click, but lacks row hover Reply/Open/Open Jules actions. |
+| D7 | DONE | `src/app/inbox/page.tsx` bulk selection uses `visibleReplyableCards` and "Select visible NeedsYou". |
+| D8 | DONE | `src/app/inbox/page.tsx` includes setup empty, empty filter, error, and skeleton states. |
+| D9 | OPEN | Missing: no `inbox_view`, `session_opened`, or `bulk_reply` emission in `src/app/inbox/page.tsx`. |
+| D10 | PARTIAL | `src/modules/inbox/saved-views.ts` can encode saved views, but the inbox UI has no saved repo view feature. |
+| D11 | OPEN | Missing: no React Query prefetch/on-hover detail behavior in `src/app/inbox/page.tsx`. |
+| D12 | OPEN | Missing: inbox does not use `@tanstack/react-virtual`; virtualization is only in session list components. |
+
+### E Data plane foundation
+| ID | Status | Evidence |
+|----|--------|----------|
+| E1 | DONE | `prisma/schema.prisma` defines `JulesSessionSnapshot`, `SessionStateTransition`, `OperatorEvent`, and `IngestCursor`. |
+| E2 | PARTIAL | `scripts/sync-jules-snapshots.mjs` incrementally syncs pages, but it throws on 429 without backoff/respect handling. |
+| E3 | PARTIAL | `src/modules/telemetry/project-inbox-card.ts` projects cards, but `/inbox` still renders live Jules catalog data. |
+| E4 | DONE | `prisma/schema.prisma` snapshot fields include `minutesWaiting`, `lastAgentQuestion`, `hasPr`, and `failReasonRaw`. |
+| E5 | OPEN | Missing: no retention policy/default for raw activities 30d or aggregates 1y. |
+| E6 | PARTIAL | `src/app/settings/page.tsx` shows sync cursor success/error, but not computed lag. |
+| E7 | OPEN | Missing: no Jules payload fixture recorder; only hand-written unit fixtures exist. |
+| E8 | OPEN | Missing: no data-quality script for null `updateTime` or orphan transitions. |
+
+### F Perf baseline
+| ID | Status | Evidence |
+|----|--------|----------|
+| F1 | PARTIAL | `perf.budgets.json` and `docs/PERF_BASELINE_M1.md` exist, but docs call targets placeholders and do not capture LCP/INP/poll bytes. |
+| F2 | DONE | `e2e/inbox-setup.spec.ts` covers `/inbox`, `/setup`, redirect, and axe serious/critical checks. |
+| F3 | DONE | `src/modules/inbox/query-policy.ts` documents `staleTime` and `gcTime` for inbox card lists. |
+| F4 | DONE | `src/app/page.tsx` makes `/inbox` default while old charts live under `src/app/dashboard/page.tsx`. |
+| F5 | PARTIAL | `next.config.ts` and `package.json` include bundle analyzer, but there is no inbox-route CI gate. |
+
+## Month 2
+
+### G Session Ops v2
+| ID | Status | Evidence |
+|----|--------|----------|
+| G1 | DONE | `src/modules/session-ops/heroes.tsx` implements NeedsFeedback, Failed, PlanApproval, and Completed heroes. |
+| G2 | PARTIAL | `src/app/sessions/[id]/page.tsx` extracts latest agent message into heroes, but composer stickiness/copy is incomplete. |
+| G3 | PARTIAL | `src/app/sessions/[id]/components/failure-summary.tsx` has Retry/Copy ID/details; full Retry/Follow-up/Copy context is split/incomplete. |
+| G4 | OPEN | Missing: `src/app/sessions/[id]/components/chat-feed.tsx` renders activity expanded by default. |
+| G5 | PARTIAL | `src/app/sessions/[id]/components/session-header.tsx` Reply focuses composer, but Debug is still a primary header button. |
+| G6 | OPEN | Missing: `src/app/sessions/[id]/components/session-header.tsx` still shows Export JSON, Copy Markdown, and Delete as header buttons. |
+| G7 | DONE | `src/app/sessions/[id]/page.tsx` creates optimistic activities and supports retry after send failure. |
+| G8 | DONE | `src/app/sessions/[id]/page.tsx` calls `client.approvePlan` from hero/keyboard/chat actions. |
+| G9 | PARTIAL | `src/modules/session-ops/heroes.tsx` makes PR primary on completed sessions, but no diff peek without modal maze. |
+| G10 | DONE | `src/modules/session-ops/KeyboardHelpOverlay.tsx` and `keyboard-map.ts` provide the in-product `?` overlay. |
+| G11 | OPEN | Missing: `src/app/sessions/[id]/components/chat-input.tsx` still has voice input and "v1-alpha" footer. |
+| G12 | OPEN | Missing: no CI/browser repro gate for React hydration error #418. |
+| G13 | OPEN | Missing: no reply template suggestions from past unblocks. |
+| G14 | OPEN | Missing: `src/app/sessions/[id]/page.tsx` still renders `MiniTimeline`. |
+| G15 | OPEN | Missing: `src/app/sessions/[id]/components/activity-item.tsx` still labels an action "Jump". |
+
+### H Durable automation
+| ID | Status | Evidence |
+|----|--------|----------|
+| H1 | PARTIAL | `/api/automation/workflows/*` supports CRUD/runs/cancel records, but not actual durable step execution. |
+| H2 | PARTIAL | `src/modules/automation/migrate-local-workflows.ts` migrates data shapes, but no one-shot runner or UI banner exists. |
+| H3 | OPEN | Missing: `src/app/workflows/page.tsx` still runs workflows through Zustand `runWorkflow`. |
+| H4 | PARTIAL | `src/app/automation/runs/page.tsx` lists run records, but lacks step detail, Jules links, and rich errors. |
+| H5 | PARTIAL | `src/modules/contracts/automation.ts` accepts arbitrary step type strings, not only create_session/wait_state/notify/condition. |
+| H6 | PARTIAL | `src/app/workflows/[id]` has graph edges, but `workflow-card.tsx` still exposes raw step IDs. |
+| H7 | OPEN | Missing: `src/app/workflows/[id]/components/workflow-editor-toolbar.tsx` still has Save Layout and Save Now. |
+| H8 | OPEN | Missing: Prisma `ScheduledJob` exists, but no cron worker wires it to triggers. |
+| H9 | OPEN | Missing: no workflow run idempotency key or trigger fingerprint. |
+| H10 | OPEN | Missing: no telemetry join from workflow runs to Jules outcomes. |
+| H11 | PARTIAL | `src/modules/automation/workflow-graph-validator.ts` validates graphs without Jules, but no dry-run API/UI exists. |
+| H12 | OPEN | Missing: no worker uses `SKIP LOCKED` for workflow runs. |
+
+### I Real integrations
+| ID | Status | Evidence |
+|----|--------|----------|
+| I1 | DONE | `src/app/api/webhooks/slack/route.ts` implements POST with Slack signature verification. |
+| I2 | DONE | `src/app/api/webhooks/github/route.ts` implements POST with GitHub signature verification. |
+| I3 | DONE | `src/app/api/webhooks/linear/route.ts` implements POST with Linear signature verification. |
+| I4 | PARTIAL | `src/modules/integrations/handle-ingress.ts` persists `IntegrationEvent`/`OperatorEvent`, but does not trigger automation or create sessions. |
+| I5 | PARTIAL | `src/app/api/webhooks/slack/route.ts` parses slash commands and returns deep links, but does not create sessions or update Slack threads. |
+| I6 | OPEN | Missing: no documentation/product copy for `jules-orchestrator` label coexistence with native `jules`. |
+| I7 | OPEN | Missing: Linear webhook persists events only; no label/status to session or PR comment flow. |
+| I8 | DONE | `src/app/integrations/integration-catalog.ts` webhook URLs point only to implemented Slack/GitHub/Linear routes. |
+| I9 | OPEN | Missing: no test-connection probe button in integrations UI. |
+| I10 | PARTIAL | `src/lib/rate-limit.ts` and Slack timestamp tolerance exist, but no provider delivery-id replay protection. |
+| I11 | PARTIAL | `src/modules/integrations/verify-*.test.ts` use signed fixtures, but there is no signed fixture e2e. |
+| I12 | PARTIAL | `docs/OPERATOR_MANUAL.md` and `docs/THREAT_MODEL_M3.md` mention rotation, but no provider-specific secret rotation runbook. |
+| I13 | OPEN | Missing: `src/lib/feature-flags.ts` still disables `integrations` by default. |
+
+### J Sync & speed
+| ID | Status | Evidence |
+|----|--------|----------|
+| J1 | PARTIAL | Snapshot store and visibility-aware polling exist, but `/inbox` still fetches live Jules catalog instead of snapshot store. |
+| J2 | DONE | `src/app/api/inbox/stream/route.ts` implements SSE for sync cursor updates. |
+| J3 | PARTIAL | `src/modules/telemetry/delta-sync.ts` has `updateTime` cursor helpers, but `scripts/sync-jules-snapshots.mjs` does not use them. |
+| J4 | OPEN | Missing: no prefetch-next-NeedsYou behavior on hover in inbox. |
+| J5 | PARTIAL | `src/app/sessions/components/*` virtualizes session lists, but inbox list/kanban are not virtualized. |
+| J6 | DONE | `src/app/sessions/[id]/page.tsx` and `activity-item.tsx` dynamically split heavy detail/chat/markdown paths. |
+| J7 | OPEN | Missing: no measured polling-bytes -40% gate or artifact. |
+
+### K Intelligence v1
+| ID | Status | Evidence |
+|----|--------|----------|
+| K1 | DONE | `src/modules/telemetry/triage-score.ts` implements rule-based triage scoring. |
+| K2 | DONE | `src/modules/telemetry/failure-taxonomy.ts` classifies deps/tests/permissions/ambiguous/timeout failures. |
+| K3 | DONE | `src/modules/telemetry/stuck.ts` detects stale running/planning/paused sessions. |
+| K4 | PARTIAL | `src/modules/telemetry/analytics.ts` forecasts quota, but there are no manual quota settings or Jules header scrape. |
+| K5 | OPEN | Missing: no weekly operator digest email transport or opt-in setting. |
+| K6 | OPEN | Missing: no Admin ranking debug panel. |
+
+## Month 3
+
+### L Team & multi-user
+| ID | Status | Evidence |
+|----|--------|----------|
+| L1 | PARTIAL | `src/modules/shell/team-types.ts` defines a `Space` type, but no repo-set/label/watch inbox UI exists. |
+| L2 | PARTIAL | `src/modules/inbox/saved-views.ts` handles local saved views, not saved team views. |
+| L3 | PARTIAL | `src/app/api/inbox/claim/route.ts` records claim events, but no visible assign/presence UI exists. |
+| L4 | PARTIAL | `src/app/audit/page.tsx` lists ActivityLog/OperatorEvent rows, but automation/webhook/operator audit coverage is incomplete. |
+| L5 | PARTIAL | `prisma/schema.prisma` and `/api/teams/[id]/members` support roles, but role enforcement is narrow. |
+| L6 | OPEN | Missing: no per-user server Jules key vault. |
+| L7 | PARTIAL | `docs/THREAT_MODEL_M3.md`, `next.config.ts`, and redaction utilities exist, but SSRF/secrets/security pass is not complete. |
+| L8 | PARTIAL | `docs/OPERATOR_MANUAL.md` names setup/team/webhooks, but no invite -> key -> first webhook onboarding checklist. |
+
+### M UX polish marathon
+| ID | Status | Evidence |
+|----|--------|----------|
+| M1 | PARTIAL | Ops-dense styling exists in inbox/session pages, but no completed visual refresh pass or motion audit. |
+| M2 | OPEN | Missing: no mobile swipe Reply/Open Jules actions. |
+| M3 | OPEN | Missing: `src/app/sessions/page.tsx` still uses `OnboardingTour`; no 3-step empty-inbox checklist. |
+| M4 | OPEN | Missing: no competitor gap-close scorecard for NeedsYou column. |
+| M5 | PARTIAL | Many empty/error states exist, but copy deck coverage is not systematic across disabled/error states. |
+| M6 | PARTIAL | `e2e/a11y.spec.ts` and inbox/setup axe checks exist, but not WCAG 2.2 AA proof for inbox + detail + setup. |
+| M7 | OPEN | Missing: `perf.budgets.json` targets 2.5s/3s LCP, not inbox FMP <1.5s and detail <1s warm. |
+| M8 | OPEN | Missing: `/sessions` still renders its own list in `src/app/sessions/page.tsx`, not an alias to `/inbox`. |
+| M9 | PARTIAL | `src/app/sessions/[id]/page.tsx` still renders live `AssistantPanel`, not clearly cut or read-only summarize. |
+| M10 | DONE | `src/app/sessions/new/hooks/useSessionValidation.ts` validates touched fields and blocks missing repository/branch. |
+
+### N Automation v2
+| ID | Status | Evidence |
+|----|--------|----------|
+| N1 | PARTIAL | `prisma/schema.prisma` has `parallelGroupId`/`waitForAll`, but no durable executor uses them. |
+| N2 | OPEN | Missing: no approval step that surfaces in inbox or Slack button. |
+| N3 | PARTIAL | `src/modules/automation/templates.ts` defines five metadata-only starter templates. |
+| N4 | PARTIAL | `src/modules/automation/workflow-document.ts` serializes versioned JSON with `.yaml` filename; no real YAML UI import/export. |
+| N5 | OPEN | Missing: no dry-run mode in automation UI. |
+| N6 | PARTIAL | `/api/automation/workflows/[id]/runs/[runId]/cancel` cancels runs, but retry from history is absent. |
+| N7 | OPEN | Missing: no pre-run time estimate from priors. |
+| N8 | OPEN | Missing: leftover Zustand workflow UI remains in `src/app/workflows/page.tsx`. |
+
+### O Data products
+| ID | Status | Evidence |
+|----|--------|----------|
+| O1 | DONE | `src/modules/telemetry/transforms/` contains SQL transforms for MTTU and inbox funnel. |
+| O2 | PARTIAL | `src/app/analytics/page.tsx` shows MTTU/unblock/failure/quota, but not workflow health or webhook volume. |
+| O3 | OPEN | Missing: no repo cohorts or PR merge lag analytics. |
+| O4 | PARTIAL | `src/modules/telemetry/analytics.ts` detects failure spikes, but no Notification or Slack emission. |
+| O5 | PARTIAL | `src/modules/telemetry/ranking-v2.ts` adjusts weights from operator events, but no local tuner UI/integration. |
+| O6 | OPEN | Missing: no `tsvector` similar-failure search or pgvector decision. |
+| O7 | PARTIAL | `forecastQuotaBurn` exists in `src/modules/telemetry/analytics.ts`, but no team-week quota input/settings. |
+| O8 | OPEN | Missing: no data-quality monitors for Jules schema drift. |
+| O9 | PARTIAL | `src/lib/integrations/security/secret-scanning.ts` and logger redaction exist, but artifact redaction extension is not proven. |
+| O10 | OPEN | Missing: no server backup/restore for integrations metadata + workflows. |
+| O11 | OPEN | Missing: no sync load test at 5k sessions / 20 users. |
+| O12 | DONE | `src/app/api/analytics/export/route.ts` returns `metrics.csv`. |
+| O13 | OPEN | Missing: no notebook-derived insight cards. |
+| O14 | OPEN | Missing: no sync lag SLO dashboard. |
+
+### P Platform hardening
+| ID | Status | Evidence |
+|----|--------|----------|
+| P1 | DONE | `src/app/api/inbox/stream/route.test.ts` covers Last-Event-ID duplicate suppression. |
+| P2 | PARTIAL | `src/modules/inbox/degrade.ts` builds stale-data banners, but Jules 429/5xx chaos handling is not wired. |
+| P3 | PARTIAL | `src/lib/feature-flags.test.ts` exists, but there is no feature-flag matrix e2e. |
+| P4 | OPEN | Missing: no Playwright visual snapshots for session heroes. |
+| P5 | PARTIAL | `perf.budgets.json` exists, but `.github/workflows/ci.yml` does not fail on perf budget regression. |
+| P6 | PARTIAL | `docs/OPERATOR_MANUAL.md` and `docs/THREAT_MODEL_M3.md` exist, but self-host/webhook docs are incomplete. |
+| P7 | PARTIAL | `package.json` has `inventory:knip`, but no dead Prisma path audit with migration notes. |
+| P8 | PARTIAL | `.github/dependabot.yml` and CI exist, but keep-green-under-load is not proven. |
+
+## §9 Fillers
+
+### FE fillers
+| Area | Status | Evidence |
+|------|--------|----------|
+| FE filler pool | PARTIAL | `src/components/onboarding-tour.tsx`, `src/app/sessions/[id]/components/diff-viewer.tsx`, and `src/components/command-menu.tsx` cover pieces, but no full reduced-motion/density/i18n/Storybook filler sweep. |
+
+### BE fillers
+| Area | Status | Evidence |
+|------|--------|----------|
+| BE filler pool | PARTIAL | Signature fixture tests and audit/event foundations exist, but Slack outbox, per-team encryption keys, Jules recorded fixtures, and idempotency matrix are missing. |
+
+### DE fillers
+| Area | Status | Evidence |
+|------|--------|----------|
+| DE filler pool | PARTIAL | `src/modules/telemetry/transforms/inbox_funnel.sql` and analytics helpers exist, but sampling, Great-Expectations-style checks, repo risk, and prompt/failure correlation are missing. |
+
+## Spikes
+| Spike | Status | Evidence |
+|-------|--------|----------|
+| Verify pause/resume/delete vs public Jules REST | PARTIAL | `src/lib/jules-api.ts` supports session pause/resume/delete calls, but no spike document records supported surface. |
+| Native `jules` label vs our trigger coexistence | OPEN | Missing: no doc/product copy for native label coexistence. |
+| pgvector worth requiring for self-host? | OPEN | Missing: no pgvector/tsvector decision record. |
+| Monthly competitor teardown scorecard | OPEN | Missing: no competitor teardown scorecard artifact. |
+
+## Phase exit gates
+| Gate | Status | Evidence |
+|------|--------|----------|
+| Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | PARTIAL | `README.md`, `/inbox`, sync schema/script, and flags exist, but global dropzone and store-only collections remain. |
+| Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | PARTIAL | Session heroes, run records, and SSE exist, but no lab metric, Slack-to-Jules execution, PR thread, or polling-byte gate. |
+| Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | PARTIAL | Analytics summary/export exist, but dogfood report and perf-budget green evidence are missing. |
+| Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | PARTIAL | Many unit/e2e checks exist, but this audit shows multiple false/incomplete affordances and unproven perf/a11y gates. |
