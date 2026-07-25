@@ -56,6 +56,7 @@ export type MergeSnapshotOptions = {
 export type TelemetryInboxCard = {
   id: string
   title: string
+  prompt: string
   column: InboxColumn
   state: string
   hasPullRequest: boolean
@@ -64,6 +65,8 @@ export type TelemetryInboxCard = {
   updatedAtMs: number
   minutesWaiting: number | null
   url: string | null
+  source: string | null
+  repoLabel: string
   failReasonRaw: string | null
   lastAgentQuestion: string | null
 }

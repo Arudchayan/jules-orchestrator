@@ -48,37 +48,37 @@ Status legend: DONE | PARTIAL | OPEN
 |----|--------|----------|
 | D1 | DONE | `src/app/inbox/page.tsx` exists and `src/app/page.tsx` redirects `/` to `/inbox`. |
 | D2 | DONE | `src/modules/inbox/index.ts` defines NeedsYou, Running, Review, and Done columns. |
-| D3 | DONE | `src/app/inbox/page.tsx` implements list/kanban toggles plus URL-backed `view` and `column` filters. |
-| D4 | PARTIAL | `src/modules/inbox/index.ts` sorts by column/triage score/time, not the exact NeedsYou aging -> Failed -> Running stale order. |
+| D3 | DONE | `src/app/inbox/page.tsx` implements list/kanban toggles plus URL-backed `view`, `column`, and `repo` filters. |
+| D4 | DONE | `src/modules/inbox/index.ts` sorts by NeedsYou aging, then Failed, then stale Running, then Review/Done; `src/modules/inbox/inbox.test.ts` covers the order. |
 | D5 | DONE | `src/app/inbox/page.tsx` header chips are Needs reply and Failed. |
-| D6 | PARTIAL | `src/app/inbox/page.tsx` has full-row click, but lacks row hover Reply/Open/Open Jules actions. |
+| D6 | DONE | `src/app/inbox/page.tsx` rows expose hover/focus Reply, Open, and Open Jules actions with test coverage in `src/app/inbox/page.test.tsx`. |
 | D7 | DONE | `src/app/inbox/page.tsx` bulk selection uses `visibleReplyableCards` and "Select visible NeedsYou". |
 | D8 | DONE | `src/app/inbox/page.tsx` includes setup empty, empty filter, error, and skeleton states. |
-| D9 | OPEN | Missing: no `inbox_view`, `session_opened`, or `bulk_reply` emission in `src/app/inbox/page.tsx`. |
-| D10 | PARTIAL | `src/modules/inbox/saved-views.ts` can encode saved views, but the inbox UI has no saved repo view feature. |
-| D11 | OPEN | Missing: no React Query prefetch/on-hover detail behavior in `src/app/inbox/page.tsx`. |
-| D12 | OPEN | Missing: inbox does not use `@tanstack/react-virtual`; virtualization is only in session list components. |
+| D9 | DONE | `src/app/api/telemetry/events/route.ts` persists OperatorEvent rows for `inbox_view`, `session_opened`, and `bulk_reply`; `src/app/inbox/page.tsx` emits them. |
+| D10 | DONE | `src/modules/inbox/saved-views.ts` encodes `repo`, and `src/app/inbox/page.tsx` provides URL-backed repo groups plus Save repo view. |
+| D11 | DONE | `src/app/inbox/page.tsx` prefetches `["session", id]` with React Query on row hover/focus. |
+| D12 | DONE | `src/app/inbox/page.tsx` uses `@tanstack/react-virtual` for list rendering when more than 100 cards are visible. |
 
 ### E Data plane foundation
 | ID | Status | Evidence |
 |----|--------|----------|
 | E1 | DONE | `prisma/schema.prisma` defines `JulesSessionSnapshot`, `SessionStateTransition`, `OperatorEvent`, and `IngestCursor`. |
-| E2 | PARTIAL | `scripts/sync-jules-snapshots.mjs` incrementally syncs pages, but it throws on 429 without backoff/respect handling. |
-| E3 | PARTIAL | `src/modules/telemetry/project-inbox-card.ts` projects cards, but `/inbox` still renders live Jules catalog data. |
+| E2 | DONE | `scripts/sync-jules-snapshots.mjs` no-ops without env, fetches Jules sessions with `DATABASE_URL`/`JULES_API_KEY`, upserts snapshots/transitions, updates `IngestCursor`, and backs off on 429. |
+| E3 | DONE | `src/app/api/inbox/cards/route.ts` reads `JulesSessionSnapshot`, and `src/app/inbox/page.tsx` loads snapshot cards before falling back to the live Jules catalog. |
 | E4 | DONE | `prisma/schema.prisma` snapshot fields include `minutesWaiting`, `lastAgentQuestion`, `hasPr`, and `failReasonRaw`. |
-| E5 | OPEN | Missing: no retention policy/default for raw activities 30d or aggregates 1y. |
-| E6 | PARTIAL | `src/app/settings/page.tsx` shows sync cursor success/error, but not computed lag. |
-| E7 | OPEN | Missing: no Jules payload fixture recorder; only hand-written unit fixtures exist. |
-| E8 | OPEN | Missing: no data-quality script for null `updateTime` or orphan transitions. |
+| E5 | DONE | `scripts/telemetry-retention.mjs` applies 30d raw OperatorEvent/SessionStateTransition cleanup and clears stale snapshot `rawJson`; `docs/PERF_BASELINE_M1.md` documents the policy. |
+| E6 | DONE | `/api/telemetry/sync-status` returns `lagSeconds`, and `src/app/settings/page.tsx` displays Sync lag. |
+| E7 | DONE | `scripts/record-jules-fixtures.mjs` records Jules fixtures; `fixtures/jules/sessions-list.sample.json` and `src/modules/telemetry/jules-fixture-contract.test.ts` cover the contract. |
+| E8 | DONE | `scripts/telemetry-dq.mjs` checks null snapshot `updateTime` and orphan `SessionStateTransition` rows. |
 
 ### F Perf baseline
 | ID | Status | Evidence |
 |----|--------|----------|
-| F1 | PARTIAL | `perf.budgets.json` and `docs/PERF_BASELINE_M1.md` exist, but docs call targets placeholders and do not capture LCP/INP/poll bytes. |
+| F1 | DONE | `perf.budgets.json` and `docs/PERF_BASELINE_M1.md` capture `/inbox` LCP/INP/poll-byte targets and large-list virtualization behavior. |
 | F2 | DONE | `e2e/inbox-setup.spec.ts` covers `/inbox`, `/setup`, redirect, and axe serious/critical checks. |
-| F3 | DONE | `src/modules/inbox/query-policy.ts` documents `staleTime` and `gcTime` for inbox card lists. |
+| F3 | DONE | `src/modules/inbox/query-policy.ts` documents `staleTime`/`gcTime`, and `src/app/inbox/page.tsx` applies that policy to snapshot/live inbox card queries. |
 | F4 | DONE | `src/app/page.tsx` makes `/inbox` default while old charts live under `src/app/dashboard/page.tsx`. |
-| F5 | PARTIAL | `next.config.ts` and `package.json` include bundle analyzer, but there is no inbox-route CI gate. |
+| F5 | DONE | `scripts/inbox-bundle-gate.mjs`, `npm run inventory:bundle-inbox`, and `docs/PERF_BASELINE_M1.md` define the inbox route bundle gate. |
 
 ## Month 2
 

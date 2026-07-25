@@ -29,7 +29,7 @@ class MemoryStorage implements Pick<Storage, "getItem" | "setItem" | "removeItem
 describe("inbox saved views", () => {
   it("decodes inbox query params into a normalized saved view", () => {
     expect(
-      decodeInboxQueryToSavedView("view=kanban&column=needs_you", {
+      decodeInboxQueryToSavedView("view=kanban&column=needs_you&repo=acme%2Fapp", {
         id: "mine",
         name: "Needs review",
       }),
@@ -38,6 +38,7 @@ describe("inbox saved views", () => {
       name: "Needs review",
       view: "kanban",
       column: "needs_you",
+      repo: "acme/app",
     })
   })
 
@@ -47,6 +48,7 @@ describe("inbox saved views", () => {
       name: "Current inbox",
       view: "list",
       column: null,
+      repo: null,
     })
   })
 
@@ -57,8 +59,9 @@ describe("inbox saved views", () => {
         name: "Running",
         view: "list",
         column: "running",
+        repo: "acme/app",
       }),
-    ).toBe("column=running")
+    ).toBe("column=running&repo=acme%2Fapp")
 
     expect(
       encodeSavedViewToInboxQuery({
@@ -66,6 +69,7 @@ describe("inbox saved views", () => {
         name: "Kanban",
         view: "kanban",
         column: null,
+        repo: null,
       }),
     ).toBe("view=kanban")
   })
@@ -77,6 +81,7 @@ describe("inbox saved views", () => {
       name: "Needs you",
       view: "list",
       column: "needs_you",
+      repo: null,
     }
     const updated: SavedView = {
       ...first,

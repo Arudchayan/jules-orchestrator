@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 
 import { mapSessionToColumn, sortInboxCards } from "./index"
 
@@ -57,7 +57,7 @@ describe("mapSessionToColumn", () => {
 })
 
 describe("sortInboxCards", () => {
-  it("orders cards by triage column priority and newest update within each column", () => {
+  it("orders cards by NeedsYou aging, failed, stale running, review, and done", () => {
     const cards = [
       session({ id: "done", state: "COMPLETED", updateTime: "2024-01-10T00:00:00.000Z" }),
       session({ id: "running-old", state: "QUEUED", updateTime: "2024-01-03T00:00:00.000Z" }),
@@ -82,6 +82,11 @@ describe("sortInboxCards", () => {
         updateTime: "2024-01-05T00:00:00.000Z",
       }),
       session({
+        id: "needs-old",
+        state: "AWAITING_PLAN_APPROVAL",
+        updateTime: "2024-01-01T00:00:00.000Z",
+      }),
+      session({
         id: "running-new",
         state: "IN_PROGRESS",
         updateTime: "2024-01-04T00:00:00.000Z",
@@ -89,10 +94,11 @@ describe("sortInboxCards", () => {
     ]
 
     expect(sortInboxCards(cards).map((item) => item.id)).toEqual([
+      "needs-old",
       "needs-new",
       "failed",
-      "running-new",
       "running-old",
+      "running-new",
       "review",
       "done",
     ])
@@ -104,7 +110,7 @@ describe("sortInboxCards", () => {
       session({ id: "new", state: "IN_PROGRESS", createTime: "2024-01-02T00:00:00.000Z", updateTime: "" }),
     ]
 
-    expect(sortInboxCards(cards).map((item) => item.id)).toEqual(["new", "old"])
+    expect(sortInboxCards(cards).map((item) => item.id)).toEqual(["old", "new"])
   })
 
   it("orders same-column cards by triage score before recency", () => {

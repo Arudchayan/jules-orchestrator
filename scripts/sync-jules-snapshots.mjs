@@ -3,6 +3,8 @@
 const JULES_API_BASE = "https://jules.googleapis.com/v1alpha"
 const CURSOR_KEY = "jules-sessions"
 const WAITING_STATES = new Set(["AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"])
+const MAX_429_RETRIES = 5
+const DEFAULT_429_BACKOFF_MS = 1_000
 
 function usage() {
   return [
@@ -117,6 +119,27 @@ function rawJsonFor(session) {
   }
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function retryAfterMs(response, attempt) {
+  const retryAfter = response.headers.get("retry-after")
+  if (retryAfter) {
+    const seconds = Number(retryAfter)
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return seconds * 1000
+    }
+
+    const dateMs = Date.parse(retryAfter)
+    if (Number.isFinite(dateMs)) {
+      return Math.max(0, dateMs - Date.now())
+    }
+  }
+
+  return DEFAULT_429_BACKOFF_MS * 2 ** attempt
+}
+
 function mergeSnapshot(previous, session, now) {
   const snapshot = {
     julesSessionId: sessionIdFor(session),
@@ -149,18 +172,29 @@ async function fetchSessions({ apiKey, pageSize, pageToken }) {
   const params = new URLSearchParams({ pageSize: String(pageSize) })
   if (pageToken) params.set("pageToken", pageToken)
 
-  const response = await fetch(`${JULES_API_BASE}/sessions?${params}`, {
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-  })
+  for (let attempt = 0; attempt <= MAX_429_RETRIES; attempt += 1) {
+    const response = await fetch(`${JULES_API_BASE}/sessions?${params}`, {
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+    })
 
-  if (!response.ok) {
-    throw new Error(`Jules API ${response.status}: ${await response.text()}`)
+    if (response.status === 429 && attempt < MAX_429_RETRIES) {
+      const waitMs = retryAfterMs(response, attempt)
+      console.warn(`Jules API 429; retrying page in ${waitMs}ms (attempt ${attempt + 1}/${MAX_429_RETRIES}).`)
+      await sleep(waitMs)
+      continue
+    }
+
+    if (!response.ok) {
+      throw new Error(`Jules API ${response.status}: ${await response.text()}`)
+    }
+
+    return response.json()
   }
 
-  return response.json()
+  throw new Error("Jules API 429: exhausted retry budget")
 }
 
 async function updateCursor(prisma, data) {

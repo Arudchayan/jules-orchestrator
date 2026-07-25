@@ -44,6 +44,20 @@ import { clearApiKey } from "@/lib/jules-api";
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
 import { useSettingsPage } from "./use-settings-page";
 
+function formatSyncLag(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return "Unknown"
+  if (seconds < 60) return `${seconds}s`
+
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${minutes % 60}m`
+
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h`
+}
+
 export default function SettingsPage() {
   const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("");
   const {
@@ -464,6 +478,14 @@ export default function SettingsPage() {
                       </dt>
                       <dd className="font-medium">
                         {syncStatus.data?.cursor?.cursor || "Idle"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Sync lag
+                      </dt>
+                      <dd className="font-medium">
+                        {formatSyncLag(syncStatus.data?.lagSeconds)}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">

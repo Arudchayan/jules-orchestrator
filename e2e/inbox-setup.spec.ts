@@ -4,6 +4,18 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 const EMPTY_JULES_CATALOG = { sessions: [], nextPageToken: undefined };
 
 async function mockEmptyJulesCatalog(page: Page) {
+  await page.route("**/api/inbox/cards", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        configured: false,
+        snapshotAvailable: false,
+        cards: [],
+      }),
+    });
+  });
   await page.route("https://jules.googleapis.com/v1alpha/**", async (route) => {
     await route.fulfill({
       status: 200,

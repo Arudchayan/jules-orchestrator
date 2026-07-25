@@ -1,7 +1,7 @@
-import { getSessionId, type Session } from "@/lib/jules-api"
+import { getSessionId, type Session } from "@/modules/jules-bridge"
 import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
-import { INBOX_COLUMNS, type InboxCard, type InboxColumn, type InboxColumnMeta } from "./types"
+import type { InboxCard, InboxColumn, InboxColumnMeta } from "./types"
 
 export { buildStaleBanner } from "./degrade"
 export type { StaleBanner, StaleBannerInput } from "./degrade"
@@ -29,14 +29,6 @@ export const INBOX_COLUMN_META: readonly InboxColumnMeta[] = [
     description: "Completed sessions without a pull request.",
   },
 ] as const
-
-const COLUMN_PRIORITY: Record<InboxColumn, number> = INBOX_COLUMNS.reduce(
-  (result, column, index) => {
-    result[column] = index
-    return result
-  },
-  {} as Record<InboxColumn, number>,
-)
 
 function hasPullRequest(session: Pick<Session, "outputs">): boolean {
   return Boolean(
@@ -104,12 +96,41 @@ export function toInboxCard(session: Session): InboxCard {
   }
 }
 
+function sortGroupForCard(card: InboxCard): number {
+  switch (card.session.state) {
+    case "AWAITING_USER_FEEDBACK":
+    case "AWAITING_PLAN_APPROVAL":
+      return 0
+    case "FAILED":
+      return 1
+    case "QUEUED":
+    case "PLANNING":
+    case "IN_PROGRESS":
+    case "PAUSED":
+      return 2
+    case "COMPLETED":
+      return card.hasPullRequest ? 3 : 4
+    case "STATE_UNSPECIFIED":
+      return 4
+    default: {
+      const _exhaustive: never = card.session.state
+      return _exhaustive
+    }
+  }
+}
+
 export function sortInboxCards(sessions: readonly Session[]): InboxCard[] {
   return sessions
     .map(toInboxCard)
     .sort((a, b) => {
-      const columnDelta = COLUMN_PRIORITY[a.column] - COLUMN_PRIORITY[b.column]
-      if (columnDelta !== 0) return columnDelta
+      const groupDelta = sortGroupForCard(a) - sortGroupForCard(b)
+      if (groupDelta !== 0) return groupDelta
+
+      const sortGroup = sortGroupForCard(a)
+      if (sortGroup === 0 || sortGroup === 2) {
+        const staleDelta = a.updatedAtMs - b.updatedAtMs
+        if (staleDelta !== 0) return staleDelta
+      }
 
       const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
       if (scoreDelta !== 0) return scoreDelta

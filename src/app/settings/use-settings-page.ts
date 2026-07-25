@@ -31,6 +31,7 @@ type TelemetrySyncCursor = {
 type TelemetrySyncStatus = {
     configured: boolean
     cursor: TelemetrySyncCursor | null
+    lagSeconds: number | null
     message: string
 }
 

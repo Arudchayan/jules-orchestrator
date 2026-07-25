@@ -14,6 +14,7 @@ export const JULES_SESSIONS_CATALOG_QUERY_KEY = ["jules", "sessions", "catalog"]
 export type JulesSessionsCatalogOptions = {
   refetchActiveMs?: number
   refetchIdleMs?: number
+  enabled?: boolean
 }
 
 export function useJulesSessionsCatalog(
@@ -31,7 +32,7 @@ export function useJulesSessionsCatalog(
       }
       return fetchSessionsForDashboardCatalog(client)
     },
-    enabled: !!client,
+    enabled: (options?.enabled ?? true) && !!client,
     refetchInterval: (query) => {
       const list = query.state.data?.sessions ?? []
       const hasActive = list.some((s) => JULES_ACTIVE_SESSION_STATES.has(s.state))

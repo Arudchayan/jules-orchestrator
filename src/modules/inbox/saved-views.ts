@@ -7,6 +7,7 @@ export type SavedView = {
   name: string
   view: InboxView
   column: InboxColumn | null
+  repo: string | null
 }
 
 type SavedViewOptions = {
@@ -47,8 +48,16 @@ function isSavedView(value: unknown): value is SavedView {
     typeof candidate.name === "string" &&
     candidate.name.trim().length > 0 &&
     (candidate.view === "list" || candidate.view === "kanban") &&
-    (candidate.column === null || INBOX_COLUMNS.includes(candidate.column as InboxColumn))
+    (candidate.column === null || INBOX_COLUMNS.includes(candidate.column as InboxColumn)) &&
+    (candidate.repo === undefined || candidate.repo === null || typeof candidate.repo === "string")
   )
+}
+
+function normalizeSavedView(savedView: SavedView): SavedView {
+  return {
+    ...savedView,
+    repo: savedView.repo?.trim() || null,
+  }
 }
 
 export function decodeInboxQueryToSavedView(
@@ -58,12 +67,14 @@ export function decodeInboxQueryToSavedView(
   const params = parseQuery(query)
   const viewParam = params.get("view")
   const columnParam = params.get("column")
+  const repoParam = params.get("repo")
 
   return {
     id: options.id ?? "current",
     name: options.name ?? "Current inbox",
     view: isInboxView(viewParam) ? viewParam : "list",
     column: isInboxColumn(columnParam) ? columnParam : null,
+    repo: repoParam?.trim() || null,
   }
 }
 
@@ -74,6 +85,9 @@ export function encodeSavedViewToInboxQuery(savedView: SavedView): string {
   }
   if (savedView.column) {
     params.set("column", savedView.column)
+  }
+  if (savedView.repo) {
+    params.set("repo", savedView.repo)
   }
   return params.toString()
 }
@@ -88,7 +102,7 @@ export function loadSavedViews(storage?: SavedViewStorage): SavedView[] {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
-    return parsed.filter(isSavedView)
+    return parsed.filter(isSavedView).map(normalizeSavedView)
   } catch {
     return []
   }
@@ -99,7 +113,7 @@ export function saveSavedViews(
   storage?: SavedViewStorage,
 ): SavedView[] {
   const resolvedStorage = resolveStorage(storage)
-  const normalized = savedViews.filter(isSavedView)
+  const normalized = savedViews.filter(isSavedView).map(normalizeSavedView)
   if (!resolvedStorage) return normalized
 
   if (normalized.length === 0) {

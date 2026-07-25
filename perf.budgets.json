@@ -26,15 +26,19 @@
         "performance": 85,
         "accessibility": 90,
         "lcpMs": 2500,
+        "inpMs": 200,
         "cls": 0.1,
-        "tbtMs": 300
+        "tbtMs": 300,
+        "pollBytesPerMinute": 51200
       },
       "mobile": {
         "performance": 70,
         "accessibility": 90,
         "lcpMs": 3000,
+        "inpMs": 200,
         "cls": 0.1,
-        "tbtMs": 500
+        "tbtMs": 500,
+        "pollBytesPerMinute": 51200
       }
     },
     "/setup": {

@@ -1,10 +1,11 @@
 "use client"
 
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { AlertCircle, Columns3, Inbox, List, Send, Sparkles } from "lucide-react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useVirtualizer } from "@tanstack/react-virtual"
+import { AlertCircle, Columns3, ExternalLink, Inbox, List, MessageSquare, Send, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
@@ -18,7 +19,7 @@ import {
   JULES_SESSIONS_CATALOG_QUERY_KEY,
   useJulesSessionsCatalog,
 } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, type Session } from "@/lib/jules-api"
+import { getJulesClient, type Session } from "@/modules/jules-bridge"
 import {
   INBOX_COLUMN_META,
   INBOX_COLUMNS,
@@ -27,7 +28,16 @@ import {
   type InboxColumn,
   type InboxView,
 } from "@/modules/inbox"
+import { INBOX_CARD_QUERY_POLICY } from "@/modules/inbox/query-policy"
+import {
+  decodeInboxQueryToSavedView,
+  encodeSavedViewToInboxQuery,
+  loadSavedViews,
+  upsertSavedView,
+  type SavedView,
+} from "@/modules/inbox/saved-views"
 import { useInboxStream } from "@/modules/inbox/use-inbox-stream"
+import type { TelemetryInboxCard } from "@/modules/telemetry"
 
 import { SessionsBulkMessageDialog } from "../sessions/components/sessions-bulk-message-dialog"
 import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo-label"
@@ -40,12 +50,107 @@ function isInboxColumn(value: string | null): value is InboxColumn {
   return INBOX_COLUMNS.includes(value as InboxColumn)
 }
 
+const INBOX_CARDS_QUERY_KEY = ["inbox", "cards"] as const
+
+const SESSION_STATES = [
+  "STATE_UNSPECIFIED",
+  "QUEUED",
+  "PLANNING",
+  "AWAITING_PLAN_APPROVAL",
+  "AWAITING_USER_FEEDBACK",
+  "IN_PROGRESS",
+  "PAUSED",
+  "COMPLETED",
+  "FAILED",
+] as const
+
+type InboxCardsResponse = {
+  ok: boolean
+  configured: boolean
+  snapshotAvailable: boolean
+  cards: TelemetryInboxCard[]
+}
+
+type OperatorEventType = "inbox_view" | "session_opened" | "bulk_reply"
+
+function normalizeColumnParam(value: string | null): InboxColumn | null {
+  if (isInboxColumn(value)) return value
+  if (value === "NeedsYou") return "needs_you"
+  return null
+}
+
 function canBulkReply(session: Pick<Session, "state">): boolean {
   return session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL"
 }
 
 function sessionTitle(card: InboxCard): string {
   return card.session.title?.trim() || `Session ${card.id}`
+}
+
+function isSessionState(value: string): value is Session["state"] {
+  return SESSION_STATES.includes(value as Session["state"])
+}
+
+function dateStringFromMs(value: number): string {
+  return value > 0 ? new Date(value).toISOString() : new Date(0).toISOString()
+}
+
+function sessionFromTelemetryCard(card: TelemetryInboxCard): Session {
+  const updateTime = dateStringFromMs(card.updatedAtMs)
+  return {
+    id: card.id,
+    name: `sessions/${card.id}`,
+    title: card.title,
+    prompt: card.prompt,
+    state: isSessionState(card.state) ? card.state : "STATE_UNSPECIFIED",
+    url: card.url ?? `/sessions/${card.id}`,
+    createTime: updateTime,
+    updateTime,
+    sourceContext: card.source ? { source: card.source } : undefined,
+  }
+}
+
+function inboxCardFromTelemetry(card: TelemetryInboxCard): InboxCard {
+  return {
+    id: card.id,
+    session: sessionFromTelemetryCard(card),
+    column: card.column,
+    hasPullRequest: card.hasPullRequest,
+    isFailed: card.isFailed,
+    triageScore: card.triageScore,
+    updatedAtMs: card.updatedAtMs,
+  }
+}
+
+function repoLabelForCard(card: InboxCard): string {
+  return getRepoLabelForSession(card.session)
+}
+
+async function fetchInboxCards(): Promise<InboxCardsResponse> {
+  const response = await fetch("/api/inbox/cards")
+  if (!response.ok) {
+    throw new Error("Failed to fetch inbox snapshot cards")
+  }
+  return response.json() as Promise<InboxCardsResponse>
+}
+
+function recordOperatorEvent(
+  type: OperatorEventType,
+  payload: Record<string, unknown>,
+  sessionId?: string | null,
+) {
+  void fetch("/api/telemetry/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type,
+      sessionId: sessionId ?? null,
+      payload,
+    }),
+    keepalive: true,
+  }).catch(() => {
+    // Telemetry must never block inbox triage.
+  })
 }
 
 function NoApiKeyState() {
@@ -98,6 +203,9 @@ function InboxCardRow({
   selectable,
   onToggleSelected,
   onOpen,
+  onReply,
+  onOpenJules,
+  onPrefetch,
 }: {
   card: InboxCard
   dateFormatter: Intl.DateTimeFormat
@@ -105,6 +213,9 @@ function InboxCardRow({
   selectable: boolean
   onToggleSelected: (checked: boolean) => void
   onOpen: () => void
+  onReply: () => void
+  onOpenJules: () => void
+  onPrefetch: () => void
 }) {
   const title = sessionTitle(card)
 
@@ -117,6 +228,8 @@ function InboxCardRow({
       onKeyDown={(event) => {
         if (event.key === "Enter") onOpen()
       }}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       className="group grid cursor-pointer gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm transition-colors hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto]"
     >
       <div className="flex items-start gap-3">
@@ -150,15 +263,62 @@ function InboxCardRow({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:justify-end">
-        <SessionStatus state={card.session.state} />
-        <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
-          {INBOX_COLUMN_META.find((column) => column.id === card.column)?.label}
-        </span>
-        <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
-          {getRepoLabelForSession(card.session)}
-        </span>
-        <span>{dateFormatter.format(card.updatedAtMs)}</span>
+      <div className="flex flex-col gap-3 md:items-end">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:justify-end">
+          <SessionStatus state={card.session.state} />
+          <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
+            {INBOX_COLUMN_META.find((column) => column.id === card.column)?.label}
+          </span>
+          <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
+            {repoLabelForCard(card)}
+          </span>
+          <span>{dateFormatter.format(card.updatedAtMs)}</span>
+        </div>
+        <div className="flex flex-wrap gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+          {selectable ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="h-8 rounded-lg px-2.5 text-xs"
+              aria-label={`Reply to ${title}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                onReply()
+              }}
+            >
+              <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
+              Reply
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 rounded-lg px-2.5 text-xs"
+            aria-label={`Open ${title} details`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpen()
+            }}
+          >
+            Open
+          </Button>
+          <a
+            href={card.session.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-muted"
+            aria-label={`Open ${title} in Jules`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpenJules()
+            }}
+          >
+            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+            Open Jules
+          </a>
+        </div>
       </div>
     </div>
   )
@@ -171,6 +331,9 @@ function InboxKanbanColumn({
   selectedIds,
   onToggleSelected,
   onOpenCard,
+  onReplyCard,
+  onOpenJulesCard,
+  onPrefetchCard,
 }: {
   column: (typeof INBOX_COLUMN_META)[number]
   cards: InboxCard[]
@@ -178,6 +341,9 @@ function InboxKanbanColumn({
   selectedIds: Set<string>
   onToggleSelected: (id: string, checked: boolean) => void
   onOpenCard: (id: string) => void
+  onReplyCard: (id: string) => void
+  onOpenJulesCard: (id: string) => void
+  onPrefetchCard: (id: string) => void
 }) {
   return (
     <section className="min-w-0 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 shadow-token-sm">
@@ -202,6 +368,9 @@ function InboxKanbanColumn({
               selectable={canBulkReply(card.session)}
               onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
               onOpen={() => onOpenCard(card.id)}
+              onReply={() => onReplyCard(card.id)}
+              onOpenJules={() => onOpenJulesCard(card.id)}
+              onPrefetch={() => onPrefetchCard(card.id)}
             />
           ))
         ) : (
@@ -214,13 +383,118 @@ function InboxKanbanColumn({
   )
 }
 
+function InboxList({
+  cards,
+  dateFormatter,
+  selectedIds,
+  onToggleSelected,
+  onOpenCard,
+  onReplyCard,
+  onOpenJulesCard,
+  onPrefetchCard,
+}: {
+  cards: InboxCard[]
+  dateFormatter: Intl.DateTimeFormat
+  selectedIds: Set<string>
+  onToggleSelected: (id: string, checked: boolean) => void
+  onOpenCard: (id: string) => void
+  onReplyCard: (id: string) => void
+  onOpenJulesCard: (id: string) => void
+  onPrefetchCard: (id: string) => void
+}) {
+  const parentRef = useRef<HTMLDivElement>(null)
+  const shouldVirtualize = cards.length > 100
+  const rowVirtualizer = useVirtualizer({
+    count: cards.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 116,
+    overscan: 8,
+    enabled: shouldVirtualize,
+  })
+
+  const renderRow = (card: InboxCard) => (
+    <InboxCardRow
+      key={card.id}
+      card={card}
+      dateFormatter={dateFormatter}
+      selected={selectedIds.has(card.id)}
+      selectable={canBulkReply(card.session)}
+      onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
+      onOpen={() => onOpenCard(card.id)}
+      onReply={() => onReplyCard(card.id)}
+      onOpenJules={() => onOpenJulesCard(card.id)}
+      onPrefetch={() => onPrefetchCard(card.id)}
+    />
+  )
+
+  if (!shouldVirtualize) {
+    return (
+      <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm">
+        {cards.map(renderRow)}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      ref={parentRef}
+      className="h-[70vh] overflow-auto rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm"
+      data-virtualized="true"
+    >
+      <div
+        className="relative"
+        style={{
+          height: `${rowVirtualizer.getTotalSize()}px`,
+        }}
+      >
+        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+          const card = cards[virtualRow.index]
+          if (!card) return null
+
+          return (
+            <div
+              key={card.id}
+              className="absolute left-0 w-full"
+              style={{
+                height: `${virtualRow.size}px`,
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              {renderRow(card)}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function InboxPage() {
   const hasConfiguredApiKey = useJulesApiKeyConfigured()
   const client = useMemo(
     () => (hasConfiguredApiKey ? getJulesClient() : null),
     [hasConfiguredApiKey],
   )
-  const { data, isLoading, isError, error, refetch } = useJulesSessionsCatalog(client)
+  const snapshotCardsQuery = useQuery({
+    queryKey: INBOX_CARDS_QUERY_KEY,
+    queryFn: fetchInboxCards,
+    enabled: hasConfiguredApiKey,
+    ...INBOX_CARD_QUERY_POLICY,
+  })
+  const hasSnapshotCards = Boolean(
+    snapshotCardsQuery.data?.snapshotAvailable && snapshotCardsQuery.data.cards.length > 0,
+  )
+  const liveCatalogEnabled = hasConfiguredApiKey && !hasSnapshotCards
+  const {
+    data,
+    isLoading: isLiveLoading,
+    isError,
+    error,
+    refetch,
+  } = useJulesSessionsCatalog(client, {
+    enabled: liveCatalogEnabled,
+    ...INBOX_CARD_QUERY_POLICY,
+  })
   const queryClient = useQueryClient()
   const router = useRouter()
   const pathname = usePathname()
@@ -228,12 +502,18 @@ export default function InboxPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkMessage, setBulkMessage] = useState("")
   const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
   useInboxStream({ enabled: hasConfiguredApiKey })
 
   const viewParam = searchParams.get("view")
   const columnParam = searchParams.get("column")
+  const repoFilter = searchParams.get("repo")?.trim() || null
   const view: InboxView = isInboxView(viewParam) ? viewParam : "list"
-  const columnFilter = isInboxColumn(columnParam) ? columnParam : null
+  const columnFilter = normalizeColumnParam(columnParam)
+
+  useEffect(() => {
+    setSavedViews(loadSavedViews())
+  }, [])
 
   const dateFormatter = useMemo(
     () =>
@@ -246,13 +526,29 @@ export default function InboxPage() {
     [],
   )
 
-  const cards = useMemo(
-    () => sortInboxCards(data?.sessions ?? []),
-    [data?.sessions],
-  )
+  const cards = useMemo(() => {
+    if (hasSnapshotCards) {
+      return [...(snapshotCardsQuery.data?.cards ?? [])]
+        .map(inboxCardFromTelemetry)
+        .sort((a, b) => {
+          const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
+          if (scoreDelta !== 0) return scoreDelta
+          const timeDelta = b.updatedAtMs - a.updatedAtMs
+          if (timeDelta !== 0) return timeDelta
+          return a.id.localeCompare(b.id)
+        })
+    }
+
+    return sortInboxCards(data?.sessions ?? [])
+  }, [data?.sessions, hasSnapshotCards, snapshotCardsQuery.data?.cards])
   const visibleCards = useMemo(
-    () => (columnFilter ? cards.filter((card) => card.column === columnFilter) : cards),
-    [cards, columnFilter],
+    () =>
+      cards.filter((card) => {
+        if (columnFilter && card.column !== columnFilter) return false
+        if (repoFilter && repoLabelForCard(card) !== repoFilter) return false
+        return true
+      }),
+    [cards, columnFilter, repoFilter],
   )
   const visibleColumns = useMemo(
     () =>
@@ -280,8 +576,26 @@ export default function InboxPage() {
     () => visibleCards.filter((card) => canBulkReply(card.session)),
     [visibleCards],
   )
+  const repoOptions = useMemo(
+    () => [...new Set(cards.map(repoLabelForCard))].filter(Boolean).sort(),
+    [cards],
+  )
+  const isLoading =
+    cards.length === 0 && (snapshotCardsQuery.isLoading || (!hasSnapshotCards && isLiveLoading))
 
-  const updateUrl = (next: { view?: InboxView; column?: InboxColumn | null }) => {
+  useEffect(() => {
+    if (!hasConfiguredApiKey) return
+
+    recordOperatorEvent("inbox_view", {
+      view,
+      column: columnFilter,
+      repo: repoFilter,
+      source: hasSnapshotCards ? "snapshot" : "live",
+      visibleCount: visibleCards.length,
+    })
+  }, [columnFilter, hasConfiguredApiKey, hasSnapshotCards, repoFilter, view, visibleCards.length])
+
+  const updateUrl = (next: { view?: InboxView; column?: InboxColumn | null; repo?: string | null }) => {
     const params = new URLSearchParams(searchParams.toString())
     const nextView = next.view ?? view
     if (nextView === "list") {
@@ -298,7 +612,33 @@ export default function InboxPage() {
       }
     }
 
+    if ("repo" in next) {
+      if (next.repo) {
+        params.set("repo", next.repo)
+      } else {
+        params.delete("repo")
+      }
+    }
+
     const query = params.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  const saveCurrentRepoView = () => {
+    if (!repoFilter) return
+
+    const savedView = decodeInboxQueryToSavedView(searchParams, {
+      id: `repo:${repoFilter}`,
+      name: `Repo: ${repoFilter}`,
+    })
+    setSavedViews(upsertSavedView(savedView))
+    toast.success("Repo view saved", {
+      description: `${repoFilter} is available from saved views.`,
+    })
+  }
+
+  const applySavedView = (savedView: SavedView) => {
+    const query = encodeSavedViewToInboxQuery(savedView)
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
   }
 
@@ -346,7 +686,15 @@ export default function InboxPage() {
         failureCount: results.length - successCount,
       }
     },
-    onSuccess: ({ successCount, failureCount }) => {
+    onSuccess: ({ successCount, failureCount }, variables) => {
+      recordOperatorEvent("bulk_reply", {
+        sessionIds: variables.sessionIds,
+        sessionCount: variables.sessionIds.length,
+        messageLength: variables.message.length,
+        successCount,
+        failureCount,
+      })
+
       if (successCount > 0 && failureCount === 0) {
         toast.success("Replies sent", {
           description: `Sent your reply to ${successCount} session${successCount === 1 ? "" : "s"}.`,
@@ -374,6 +722,7 @@ export default function InboxPage() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
+      queryClient.invalidateQueries({ queryKey: INBOX_CARDS_QUERY_KEY })
     },
   })
 
@@ -395,12 +744,42 @@ export default function InboxPage() {
     })
   }
 
+  const openCard = useCallback(
+    (id: string, source: "row" | "hover_action" = "row") => {
+      recordOperatorEvent("session_opened", { source, target: "detail" }, id)
+      router.push(`/sessions/${id}`)
+    },
+    [router],
+  )
+
+  const replyToCard = (id: string) => {
+    setSelectedIds(new Set([id]))
+    setIsBulkMessageDialogOpen(true)
+  }
+
+  const openJulesCard = (id: string) => {
+    recordOperatorEvent("session_opened", { source: "hover_action", target: "jules" }, id)
+  }
+
+  const prefetchCard = useCallback(
+    (id: string) => {
+      if (!client) return
+
+      void queryClient.prefetchQuery({
+        queryKey: ["session", id],
+        queryFn: () => client.getSession(`sessions/${id}`),
+        staleTime: 5000,
+      })
+    },
+    [client, queryClient],
+  )
+
   if (!hasConfiguredApiKey) {
     return <NoApiKeyState />
   }
 
   return (
-    <div className="flex flex-col gap-6" aria-busy={isLoading}>
+    <div className="ops-dense flex flex-col gap-[var(--ops-density-gap)]" aria-busy={isLoading}>
       <PageHeader title="Inbox" eyebrow="Command Center">
         <Badge variant="secondary" className="h-9 gap-2 rounded-xl px-3 py-0 text-xs font-normal">
           <Send className="h-3.5 w-3.5 opacity-60" />
@@ -479,6 +858,62 @@ export default function InboxPage() {
           </div>
         </div>
 
+        {repoOptions.length > 0 ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border/70 bg-background/60 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ui-label-caps mr-1 text-[0.65rem] text-muted-foreground">
+                Repo group
+              </span>
+              <Button
+                variant={!repoFilter ? "default" : "outline"}
+                size="sm"
+                className="rounded-xl"
+                onClick={() => updateUrl({ repo: null })}
+              >
+                All repos
+              </Button>
+              {repoOptions.map((repo) => (
+                <Button
+                  key={repo}
+                  variant={repoFilter === repo ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-xl"
+                  onClick={() => updateUrl({ repo })}
+                >
+                  {repo}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={saveCurrentRepoView}
+                disabled={!repoFilter}
+              >
+                Save repo view
+              </Button>
+            </div>
+            {savedViews.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="ui-label-caps mr-1 text-[0.65rem] text-muted-foreground">
+                  Saved
+                </span>
+                {savedViews.map((savedView) => (
+                  <Button
+                    key={savedView.id}
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 rounded-lg px-2.5 text-xs"
+                    onClick={() => applySavedView(savedView)}
+                  >
+                    {savedView.name}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border/70 bg-background/60 p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             {selectedReplyCount > 0
@@ -525,7 +960,10 @@ export default function InboxPage() {
             ))}
           </div>
         ) : visibleCards.length === 0 ? (
-          <EmptyInboxState hasFilter={Boolean(columnFilter)} onClearFilter={() => updateUrl({ column: null })} />
+          <EmptyInboxState
+            hasFilter={Boolean(columnFilter || repoFilter)}
+            onClearFilter={() => updateUrl({ column: null, repo: null })}
+          />
         ) : view === "kanban" ? (
           <div className="grid gap-4 xl:grid-cols-4">
             {visibleColumns.map((column) => (
@@ -536,24 +974,24 @@ export default function InboxPage() {
                 dateFormatter={dateFormatter}
                 selectedIds={selectedIds}
                 onToggleSelected={toggleSelected}
-                onOpenCard={(id) => router.push(`/sessions/${id}`)}
+                onOpenCard={(id) => openCard(id)}
+                onReplyCard={replyToCard}
+                onOpenJulesCard={openJulesCard}
+                onPrefetchCard={prefetchCard}
               />
             ))}
           </div>
         ) : (
-          <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm">
-            {visibleCards.map((card) => (
-              <InboxCardRow
-                key={card.id}
-                card={card}
-                dateFormatter={dateFormatter}
-                selected={selectedIds.has(card.id)}
-                selectable={canBulkReply(card.session)}
-                onToggleSelected={(checked) => toggleSelected(card.id, checked)}
-                onOpen={() => router.push(`/sessions/${card.id}`)}
-              />
-            ))}
-          </div>
+          <InboxList
+            cards={visibleCards}
+            dateFormatter={dateFormatter}
+            selectedIds={selectedIds}
+            onToggleSelected={toggleSelected}
+            onOpenCard={(id) => openCard(id)}
+            onReplyCard={replyToCard}
+            onOpenJulesCard={openJulesCard}
+            onPrefetchCard={prefetchCard}
+          />
         )}
       </section>
 

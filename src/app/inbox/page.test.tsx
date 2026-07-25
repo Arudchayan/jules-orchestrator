@@ -8,11 +8,14 @@ import InboxPage from "./page"
 const replaceMock = vi.fn()
 const pushMock = vi.fn()
 const sendMessageMock = vi.fn()
+const getSessionMock = vi.fn()
+const searchParamsState = { value: new URLSearchParams() }
+const fetchMock = vi.fn()
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/inbox",
   useRouter: () => ({ push: pushMock, replace: replaceMock }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParamsState.value,
 }))
 
 vi.mock("next/link", () => ({
@@ -47,6 +50,7 @@ vi.mock("@/hooks/use-jules-sessions-catalog", () => ({
           url: "https://example.com/needs-1",
           createTime: "2024-01-01T00:00:00.000Z",
           updateTime: "2024-01-05T00:00:00.000Z",
+          sourceContext: { source: "github/acme/app" },
         },
         {
           id: "failed-1",
@@ -57,6 +61,7 @@ vi.mock("@/hooks/use-jules-sessions-catalog", () => ({
           url: "https://example.com/failed-1",
           createTime: "2024-01-01T00:00:00.000Z",
           updateTime: "2024-01-04T00:00:00.000Z",
+          sourceContext: { source: "github/acme/app" },
         },
         {
           id: "done-1",
@@ -67,6 +72,7 @@ vi.mock("@/hooks/use-jules-sessions-catalog", () => ({
           url: "https://example.com/done-1",
           createTime: "2024-01-01T00:00:00.000Z",
           updateTime: "2024-01-03T00:00:00.000Z",
+          sourceContext: { source: "github/acme/docs" },
         },
       ],
     },
@@ -77,12 +83,13 @@ vi.mock("@/hooks/use-jules-sessions-catalog", () => ({
   }),
 }))
 
-vi.mock("@/lib/jules-api", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/jules-api")>("@/lib/jules-api")
+vi.mock("@/modules/jules-bridge", async () => {
+  const actual = await vi.importActual<typeof import("@/modules/jules-bridge")>("@/modules/jules-bridge")
   return {
     ...actual,
     getJulesClient: () => ({
       sendMessage: sendMessageMock,
+      getSession: getSessionMock,
     }),
     getSessionId: (session: { id?: string; name: string }) =>
       session.id || session.name.split("/").pop() || session.name,
@@ -105,6 +112,20 @@ describe("InboxPage", () => {
     replaceMock.mockReset()
     pushMock.mockReset()
     sendMessageMock.mockReset()
+    getSessionMock.mockReset()
+    getSessionMock.mockResolvedValue({ id: "needs-1", name: "sessions/needs-1" })
+    searchParamsState.value = new URLSearchParams()
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        configured: true,
+        snapshotAvailable: false,
+        cards: [],
+      }),
+    })
+    vi.stubGlobal("fetch", fetchMock)
   })
 
   it("renders list view with needs-reply and failed chips", () => {
@@ -123,5 +144,57 @@ describe("InboxPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /kanban/i }))
 
     expect(replaceMock).toHaveBeenCalledWith("/inbox?view=kanban", { scroll: false })
+  })
+
+  it("applies ops density styling to the inbox shell", () => {
+    const { container } = renderWithClient()
+
+    expect(container.querySelector(".ops-dense")).toBeInTheDocument()
+  })
+
+  it("filters by URL-backed repo group", () => {
+    searchParamsState.value = new URLSearchParams("repo=acme%2Fdocs")
+
+    renderWithClient()
+
+    expect(screen.getByText("Completed Session")).toBeInTheDocument()
+    expect(screen.queryByText("Needs Feedback")).not.toBeInTheDocument()
+  })
+
+  it("emits inbox view telemetry", async () => {
+    renderWithClient()
+
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/telemetry/events",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining("inbox_view"),
+        }),
+      )
+    })
+  })
+
+  it("prefetches session detail when hovering a row", async () => {
+    renderWithClient()
+
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Needs Feedback" }))
+
+    await vi.waitFor(() => {
+      expect(getSessionMock).toHaveBeenCalledWith("sessions/needs-1")
+    })
+  })
+
+  it("shows hover actions for reply, detail, and Jules", () => {
+    renderWithClient()
+
+    expect(screen.getByRole("button", { name: "Reply to Needs Feedback" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Open Needs Feedback in Jules" })).toHaveAttribute(
+      "href",
+      "https://example.com/needs-1",
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Open Needs Feedback details" }))
+
+    expect(pushMock).toHaveBeenCalledWith("/sessions/needs-1")
   })
 })
