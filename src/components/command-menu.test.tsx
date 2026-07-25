@@ -73,6 +73,7 @@ describe("CommandMenu", () => {
     expect(screen.getByPlaceholderText("Type a command or search...")).toBeInTheDocument()
     expect(screen.getByText("Inbox")).toBeInTheDocument()
     expect(screen.getByText("Jump to NeedsYou")).toBeInTheDocument()
+    expect(screen.getByText("Bulk note visible NeedsYou")).toBeInTheDocument()
 
     // Workflows are built-in disabled for Month 1.
     expect(screen.queryByText("Test Workflow")).not.toBeInTheDocument()
@@ -94,6 +95,10 @@ describe("CommandMenu", () => {
 
     fireEvent.click(screen.getByText("Jump to NeedsYou"))
     expect(pushMock).toHaveBeenCalledWith("/inbox?column=NeedsYou")
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true })
+    fireEvent.click(screen.getByText("Bulk note visible NeedsYou"))
+    expect(pushMock).toHaveBeenCalledWith("/inbox?column=NeedsYou&bulk=note")
 
     fireEvent.keyDown(document, { key: "k", metaKey: true })
     await waitFor(() => {

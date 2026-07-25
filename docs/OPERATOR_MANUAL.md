@@ -25,6 +25,8 @@ This is a starter runbook for operators using Jules Fleet.
 - Rotate secrets after ownership changes or suspected exposure.
 - Use `docs/SECRET_ROTATION.md` for Slack, GitHub, Linear, and Jules server key rotation.
 - Review `docs/THREAT_MODEL_M3.md` before adding new webhook providers.
+- Use `docs/WEBHOOKS.md` and `docs/WEBHOOK_IDEMPOTENCY.md` for provider setup and replay behavior.
+- Use `docs/SELF_HOST.md` for server startup, backup/restore, and telemetry scripts.
 
 ## Feature Flags
 
@@ -58,6 +60,15 @@ OPERATOR_DIGEST_ENABLED=true
 OPERATOR_DIGEST_WEBHOOK_URL=https://...
 node scripts/send-operator-digest.mjs
 ```
+
+## Quality Gates
+
+- `npm run inventory:knip` is the dead-code/dependency audit entry point.
+- Current retained knip residuals are operational scripts (`scripts/lab-unblock-p50.mjs`,
+  `scripts/measure-poll-bytes.mjs`, `scripts/run-scheduled-jobs.mjs`,
+  `scripts/send-operator-digest.mjs`) plus test-only `src/modules/telemetry/delta-sync.ts`.
+- CI runs honesty, boundary, lint, typecheck, unit, benchmark, build, and perf snapshot gates.
+- Dependabot is configured under `.github/dependabot.yml`; keep CI green before accepting updates.
 
 ## Escalation Checklist
 

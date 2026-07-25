@@ -40,8 +40,10 @@
     "test:e2e:inbox": "playwright test e2e/inbox-setup.spec.ts --project=chromium",
     "test:e2e:vitals": "playwright test e2e/user-flows-web-vitals.spec.ts --project=chromium",
     "sync:jules": "node scripts/sync-jules-snapshots.mjs",
+    "telemetry:anomaly": "node scripts/analytics-anomaly-cron.mjs",
     "telemetry:retention": "node scripts/telemetry-retention.mjs",
     "telemetry:dq": "node scripts/telemetry-dq.mjs",
+    "telemetry:load-test": "node scripts/load-test-sync.mjs",
     "fixtures:record-jules": "node scripts/record-jules-fixtures.mjs",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
     "inventory:honesty": "node scripts/ban-false-claims.mjs",
@@ -52,7 +54,6 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@radix-ui/react-avatar": "^1.2.2",
-    "@radix-ui/react-collapsible": "^1.1.14",
     "@radix-ui/react-dialog": "^1.1.17",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-label": "^2.1.11",

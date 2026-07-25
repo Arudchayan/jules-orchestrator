@@ -59,6 +59,10 @@ function formatSyncLag(seconds: number | null | undefined): string {
   return `${days}d ${hours % 24}h`
 }
 
+function isSyncLagSloBreached(seconds: number | null | undefined): boolean {
+  return typeof seconds === "number" && seconds > 15 * 60
+}
+
 const OPS_SETTINGS_STORAGE_KEY = "jules-operator-ops-settings";
 
 type OpsSettings = {
@@ -601,6 +605,16 @@ export default function SettingsPage() {
                       </dt>
                       <dd className="font-medium">
                         {formatSyncLag(syncStatus.data?.lagSeconds)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Sync lag SLO
+                      </dt>
+                      <dd className="font-medium">
+                        {isSyncLagSloBreached(syncStatus.data?.lagSeconds)
+                          ? "Breached (>15m)"
+                          : "Within 15m target"}
                       </dd>
                     </div>
                     <div className="sm:col-span-2">

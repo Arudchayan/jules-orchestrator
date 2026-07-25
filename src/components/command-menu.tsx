@@ -15,6 +15,7 @@ import {
   Monitor,
   PlusCircle,
   CheckCircle2,
+  MessageSquare,
 } from "lucide-react"
 
 import {
@@ -113,6 +114,11 @@ export function CommandMenu() {
               <Inbox className="mr-2 h-4 w-4" />
               <span>Jump to NeedsYou</span>
               <CommandShortcut>g i</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou&bulk=note"))}>
+              <MessageSquare className="mr-2 h-4 w-4" />
+              <span>Bulk note visible NeedsYou</span>
+              <CommandShortcut>b n</CommandShortcut>
             </CommandItem>
             {on("sessions") && awaitingPlanSession ? (
               <CommandItem

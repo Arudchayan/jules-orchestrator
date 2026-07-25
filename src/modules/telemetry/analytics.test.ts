@@ -5,7 +5,11 @@ import {
   detectFailureSpike,
   failureMix,
   forecastQuotaBurn,
+  promptFailureInsights,
+  repoCohorts,
   unblockRate,
+  webhookVolume,
+  workflowHealth,
 } from "./analytics"
 
 const fixtures = [
@@ -103,5 +107,104 @@ describe("forecastQuotaBurn", () => {
       remaining: 0,
       isOverLimit: true,
     })
+  })
+})
+
+describe("repoCohorts", () => {
+  it("groups snapshots by repository and computes failure/PR rates", () => {
+    expect(
+      repoCohorts([
+        {
+          julesSessionId: "a",
+          state: "FAILED",
+          source: "github.com/acme/app",
+          hasPr: false,
+        },
+        {
+          julesSessionId: "b",
+          state: "COMPLETED",
+          source: "github.com/acme/app",
+          hasPr: true,
+        },
+        {
+          julesSessionId: "c",
+          state: "COMPLETED",
+          source: "github.com/acme/api",
+          hasPr: true,
+        },
+      ]),
+    ).toEqual([
+      {
+        repo: "acme/app",
+        total: 2,
+        failed: 1,
+        completed: 1,
+        withPr: 1,
+        failureRate: 0.5,
+      },
+      {
+        repo: "acme/api",
+        total: 1,
+        failed: 0,
+        completed: 1,
+        withPr: 1,
+        failureRate: 0,
+      },
+    ])
+  })
+})
+
+describe("workflowHealth", () => {
+  it("computes durable workflow run health from statuses", () => {
+    expect(
+      workflowHealth([
+        { status: "completed" },
+        { status: "failed" },
+        { status: "cancelled" },
+        { status: "running" },
+        { status: "pending" },
+      ]),
+    ).toEqual({
+      totalRuns: 5,
+      running: 2,
+      completed: 1,
+      failed: 1,
+      cancelled: 1,
+      successRate: 0.2,
+    })
+  })
+})
+
+describe("webhookVolume", () => {
+  it("combines integration events and webhook invocations into volume counts", () => {
+    expect(
+      webhookVolume(
+        [{ status: "received" }, { status: "failed" }],
+        [{ status: "success" }, { status: "ignored" }],
+      ),
+    ).toEqual({
+      totalEvents: 2,
+      totalInvocations: 2,
+      received: 3,
+      failed: 1,
+    })
+  })
+})
+
+describe("promptFailureInsights", () => {
+  it("buckets prompt length and computes failure rates", () => {
+    const longPrompt = "x".repeat(1200)
+
+    expect(
+      promptFailureInsights([
+        { julesSessionId: "short-fail", state: "FAILED", prompt: "fix tests" },
+        { julesSessionId: "short-ok", state: "COMPLETED", prompt: "ship docs" },
+        { julesSessionId: "long-fail", state: "FAILED", prompt: longPrompt },
+      ]),
+    ).toEqual([
+      { bucket: "short", total: 2, failed: 1, failureRate: 0.5 },
+      { bucket: "medium", total: 0, failed: 0, failureRate: 0 },
+      { bucket: "long", total: 1, failed: 1, failureRate: 1 },
+    ])
   })
 })

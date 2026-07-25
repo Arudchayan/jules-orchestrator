@@ -22,7 +22,26 @@ vi.mock("@/lib/db", () => ({
     julesSessionSnapshot: {
       findMany: vi.fn(),
     },
+    workflowRun: {
+      findMany: vi.fn(),
+    },
+    integrationEvent: {
+      findMany: vi.fn(),
+    },
+    webhookInvocation: {
+      findMany: vi.fn(),
+    },
+    ingestCursor: {
+      findUnique: vi.fn(),
+    },
+    notification: {
+      create: vi.fn(),
+    },
   },
+}))
+
+vi.mock("@/modules/telemetry/github-pr-merge-lag", () => ({
+  fetchPrMergeLagFromGitHub: vi.fn().mockResolvedValue({ count: 0, averageHours: 0 }),
 }))
 
 vi.mock("@/lib/logger", () => ({
@@ -40,6 +59,11 @@ describe("GET /api/analytics/summary", () => {
       user: { id: "user-1", email: "operator@example.com", name: null, image: null },
     })
     env.DATABASE_URL = "postgres://mock"
+    vi.mocked(prisma.workflowRun.findMany).mockResolvedValue([])
+    vi.mocked(prisma.integrationEvent.findMany).mockResolvedValue([])
+    vi.mocked(prisma.webhookInvocation.findMany).mockResolvedValue([])
+    vi.mocked(prisma.ingestCursor.findUnique).mockResolvedValue(null)
+    vi.mocked(prisma.notification.create).mockResolvedValue({ id: "notification-1" } as never)
   })
 
   it("requires authentication", async () => {
@@ -77,18 +101,38 @@ describe("GET /api/analytics/summary", () => {
         state: "FAILED",
         failReasonRaw: "npm ERR peer dep",
         minutesWaiting: null,
+        prompt: "Fix dependency install",
+        source: "github.com/acme/app",
+        url: null,
+        rawJson: null,
         createTime: new Date("2026-07-24T00:00:00.000Z"),
         updateTime: new Date("2026-07-24T01:00:00.000Z"),
+        syncedAt: new Date("2026-07-24T01:00:00.000Z"),
       },
       {
         julesSessionId: "waiting-1",
         state: "AWAITING_USER_FEEDBACK",
         failReasonRaw: null,
         minutesWaiting: 45,
+        prompt: "Add docs",
+        source: "github.com/acme/app",
+        url: null,
+        rawJson: null,
         createTime: new Date("2026-07-24T02:00:00.000Z"),
         updateTime: new Date("2026-07-24T03:00:00.000Z"),
+        syncedAt: new Date("2026-07-24T03:00:00.000Z"),
       },
     ] as never)
+    vi.mocked(prisma.workflowRun.findMany).mockResolvedValue([
+      { status: "completed" },
+      { status: "failed" },
+    ] as never)
+    vi.mocked(prisma.integrationEvent.findMany).mockResolvedValue([{ status: "received" }] as never)
+    vi.mocked(prisma.webhookInvocation.findMany).mockResolvedValue([{ status: "success" }] as never)
+    vi.mocked(prisma.ingestCursor.findUnique).mockResolvedValue({
+      lastSuccessAt: new Date(),
+      lastError: null,
+    } as never)
 
     const response = await GET()
     const body = await response.json()
@@ -98,12 +142,18 @@ describe("GET /api/analytics/summary", () => {
     expect(body.configured).toBe(true)
     expect(body.metrics.totalSessions).toBe(2)
     expect(body.metrics.failureMix.categories.deps).toBe(1)
+    expect(body.metrics.repoCohorts[0]).toMatchObject({ repo: "acme/app", total: 2 })
+    expect(body.metrics.workflowHealth).toMatchObject({ totalRuns: 2, completed: 1, failed: 1 })
+    expect(body.metrics.webhookVolume).toMatchObject({ totalEvents: 1, totalInvocations: 1 })
+    expect(body.metrics.promptFailureInsights).toHaveLength(3)
     expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith({
       orderBy: { updateTime: "asc" },
       select: expect.objectContaining({
         julesSessionId: true,
         state: true,
         failReasonRaw: true,
+        prompt: true,
+        source: true,
       }),
     })
   })

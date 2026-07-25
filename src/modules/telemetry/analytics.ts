@@ -37,6 +37,55 @@ export type QuotaForecast = {
   isOverLimit: boolean
 }
 
+export type RepoCohort = {
+  repo: string
+  total: number
+  failed: number
+  completed: number
+  withPr: number
+  failureRate: number
+}
+
+export type WorkflowHealth = {
+  totalRuns: number
+  running: number
+  completed: number
+  failed: number
+  cancelled: number
+  successRate: number
+}
+
+export type WebhookVolume = {
+  totalEvents: number
+  totalInvocations: number
+  received: number
+  failed: number
+}
+
+export type PromptFailureInsight = {
+  bucket: "short" | "medium" | "long"
+  total: number
+  failed: number
+  failureRate: number
+}
+
+type RepoObservation = AnalyticsObservation & {
+  source?: string | null
+  hasPr?: boolean | null
+}
+
+type PromptObservation = AnalyticsObservation & {
+  prompt?: string | null
+}
+
+type WorkflowRunObservation = {
+  status: string
+}
+
+type WebhookEventObservation = {
+  status: string
+}
+
 function timestampForObservation(observation: AnalyticsObservation): number {
   const value = observation.observedAt ?? observation.updateTime ?? observation.createTime
   if (value instanceof Date) return value.getTime()
@@ -170,4 +219,130 @@ export function forecastQuotaBurn(input: QuotaForecastInput): QuotaForecast {
     percentUsed,
     isOverLimit: rawRemaining < 0,
   }
+}
+
+function repoLabel(source: string | null | undefined): string {
+  if (!source?.trim()) return "Unknown repository"
+
+  const parts = source.split("/").filter(Boolean)
+  if (parts.length >= 2) return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`
+  return source
+}
+
+export function repoCohorts(snapshots: readonly RepoObservation[]): RepoCohort[] {
+  const cohorts = new Map<string, RepoCohort>()
+
+  for (const snapshot of snapshots) {
+    const repo = repoLabel(snapshot.source)
+    const cohort =
+      cohorts.get(repo) ??
+      {
+        repo,
+        total: 0,
+        failed: 0,
+        completed: 0,
+        withPr: 0,
+        failureRate: 0,
+      }
+
+    cohort.total += 1
+    if (snapshot.state === "FAILED") cohort.failed += 1
+    if (snapshot.state === "COMPLETED") cohort.completed += 1
+    if (snapshot.hasPr) cohort.withPr += 1
+    cohort.failureRate = cohort.total === 0 ? 0 : cohort.failed / cohort.total
+    cohorts.set(repo, cohort)
+  }
+
+  return [...cohorts.values()].sort((a, b) => b.total - a.total || a.repo.localeCompare(b.repo))
+}
+
+export function workflowHealth(runs: readonly WorkflowRunObservation[]): WorkflowHealth {
+  const health: WorkflowHealth = {
+    totalRuns: runs.length,
+    running: 0,
+    completed: 0,
+    failed: 0,
+    cancelled: 0,
+    successRate: 0,
+  }
+
+  for (const run of runs) {
+    switch (run.status) {
+      case "running":
+      case "pending":
+      case "paused":
+        health.running += 1
+        break
+      case "completed":
+        health.completed += 1
+        break
+      case "failed":
+        health.failed += 1
+        break
+      case "cancelled":
+        health.cancelled += 1
+        break
+      default: {
+        const _exhaustive: never = run.status as never
+        void _exhaustive
+        health.running += 1
+      }
+    }
+  }
+
+  health.successRate = health.totalRuns === 0 ? 0 : health.completed / health.totalRuns
+  return health
+}
+
+export function webhookVolume(
+  integrationEvents: readonly WebhookEventObservation[],
+  invocations: readonly WebhookEventObservation[],
+): WebhookVolume {
+  const all = [...integrationEvents, ...invocations]
+  let failed = 0
+  let received = 0
+
+  for (const event of all) {
+    const normalized = event.status.toLowerCase()
+    if (normalized === "failed" || normalized === "error") {
+      failed += 1
+    } else {
+      received += 1
+    }
+  }
+
+  return {
+    totalEvents: integrationEvents.length,
+    totalInvocations: invocations.length,
+    received,
+    failed,
+  }
+}
+
+function promptBucket(prompt: string | null | undefined): PromptFailureInsight["bucket"] {
+  const length = prompt?.trim().length ?? 0
+  if (length < 250) return "short"
+  if (length < 1000) return "medium"
+  return "long"
+}
+
+export function promptFailureInsights(
+  observations: readonly PromptObservation[],
+): PromptFailureInsight[] {
+  const buckets = new Map<PromptFailureInsight["bucket"], PromptFailureInsight>([
+    ["short", { bucket: "short", total: 0, failed: 0, failureRate: 0 }],
+    ["medium", { bucket: "medium", total: 0, failed: 0, failureRate: 0 }],
+    ["long", { bucket: "long", total: 0, failed: 0, failureRate: 0 }],
+  ])
+
+  for (const observation of observations) {
+    const bucket = buckets.get(promptBucket(observation.prompt))
+    if (!bucket) continue
+
+    bucket.total += 1
+    if (observation.state === "FAILED") bucket.failed += 1
+    bucket.failureRate = bucket.total === 0 ? 0 : bucket.failed / bucket.total
+  }
+
+  return [...buckets.values()]
 }
