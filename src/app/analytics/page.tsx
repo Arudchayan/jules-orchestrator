@@ -1,6 +1,16 @@
 "use client"
 
-import { AlertTriangle, BarChart3, Download, Gauge, TimerReset } from "lucide-react"
+import {
+  AlertTriangle,
+  BarChart3,
+  Download,
+  Gauge,
+  GitPullRequest,
+  Search,
+  TimerReset,
+  Webhook,
+  Workflow,
+} from "lucide-react"
 import Link from "next/link"
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
@@ -38,6 +48,44 @@ type AnalyticsSummary = {
       allowedPerDay: number
       percentUsed: number
       isOverLimit: boolean
+    }
+    repoCohorts: Array<{
+      repo: string
+      total: number
+      failed: number
+      completed: number
+      withPr: number
+      failureRate: number
+    }>
+    prMergeLag: {
+      count: number
+      averageHours: number
+    }
+    workflowHealth: {
+      totalRuns: number
+      running: number
+      completed: number
+      failed: number
+      cancelled: number
+      successRate: number
+    }
+    webhookVolume: {
+      totalEvents: number
+      totalInvocations: number
+      received: number
+      failed: number
+    }
+    promptFailureInsights: Array<{
+      bucket: "short" | "medium" | "long"
+      total: number
+      failed: number
+      failureRate: number
+    }>
+    syncLagSlo: {
+      lagSeconds: number | null
+      targetSeconds: number
+      isBreached: boolean
+      lastError: string | null
     }
   }
 }
@@ -124,6 +172,7 @@ export default function AnalyticsPage() {
   }, [summary])
 
   const metrics = summary?.metrics
+  const topRepo = metrics?.repoCohorts?.[0]
   const rankingWeights = adjustRankingWeights({
     claims: metrics?.totalSessions ?? 0,
     skips: metrics?.failureMix.total ?? 0,
@@ -186,6 +235,38 @@ export default function AnalyticsPage() {
               icon={AlertTriangle}
               description={`${metrics?.quotaForecast.remaining ?? 0} quota units remain in the forecast window.`}
             />
+            <MetricCard
+              title="Workflow health"
+              value={`${Math.round((metrics?.workflowHealth?.successRate ?? 0) * 100)}%`}
+              icon={Workflow}
+              description={`${metrics?.workflowHealth?.completed ?? 0}/${metrics?.workflowHealth?.totalRuns ?? 0} durable workflow runs completed.`}
+            />
+            <MetricCard
+              title="Webhook volume"
+              value={(metrics?.webhookVolume?.totalEvents ?? 0) + (metrics?.webhookVolume?.totalInvocations ?? 0)}
+              icon={Webhook}
+              description={`${metrics?.webhookVolume?.failed ?? 0} failed ingress records across webhooks and integrations.`}
+            />
+            <MetricCard
+              title="PR merge lag"
+              value={`${metrics?.prMergeLag?.averageHours ?? 0}h`}
+              icon={GitPullRequest}
+              description={`${metrics?.prMergeLag?.count ?? 0} GitHub PRs measured when GITHUB_TOKEN is configured.`}
+            />
+            <MetricCard
+              title="Sync lag SLO"
+              value={
+                metrics?.syncLagSlo?.lagSeconds === null || metrics?.syncLagSlo?.lagSeconds === undefined
+                  ? "n/a"
+                  : `${Math.round((metrics?.syncLagSlo.lagSeconds ?? 0) / 60)}m`
+              }
+              icon={Gauge}
+              description={
+                metrics?.syncLagSlo?.isBreached
+                  ? "Snapshot sync is outside the 15 minute SLO."
+                  : "Snapshot sync is within the configured 15 minute SLO."
+              }
+            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -209,6 +290,51 @@ export default function AnalyticsPage() {
                 ) : (
                   <p className="text-muted-foreground">No failed snapshots in the current summary.</p>
                 )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/70 bg-card/85 shadow-token-sm">
+              <CardHeader>
+                <CardTitle>Repo cohorts</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {topRepo ? (
+                  (metrics?.repoCohorts ?? []).slice(0, 5).map((cohort) => (
+                    <div
+                      key={cohort.repo}
+                      className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3 py-2"
+                    >
+                      <span>{cohort.repo}</span>
+                      <span className="text-muted-foreground">
+                        {cohort.total} sessions · {Math.round(cohort.failureRate * 100)}% failed ·{" "}
+                        {cohort.withPr} PRs
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-muted-foreground">No repository cohorts available yet.</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="border-border/70 bg-card/85 shadow-token-sm">
+              <CardHeader>
+                <CardTitle>Insight cards</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {(metrics?.promptFailureInsights ?? []).map((insight) => (
+                  <div
+                    key={insight.bucket}
+                    className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3 py-2"
+                  >
+                    <span>{insight.bucket} prompts</span>
+                    <span className="text-muted-foreground">
+                      {insight.failed}/{insight.total} failed · {Math.round(insight.failureRate * 100)}%
+                    </span>
+                  </div>
+                ))}
               </CardContent>
             </Card>
 
@@ -250,6 +376,24 @@ export default function AnalyticsPage() {
                   </span>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card className="border-dashed border-border/80 bg-card/75 shadow-token-sm">
+            <CardHeader>
+              <CardTitle>Similar failure search</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Search className="h-4 w-4" />
+                <code className="rounded bg-muted px-2 py-1">
+                  /api/analytics/similar-failures?q=npm%20peer%20dep
+                </code>
+              </div>
+              <p>
+                Uses the generated PostgreSQL tsvector column on <code>failReasonRaw</code> for O6
+                similar-failure lookup.
+              </p>
             </CardContent>
           </Card>
         </>

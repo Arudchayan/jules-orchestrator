@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { importWorkflow, importWorkflowsFromArray, duplicateWorkflow } from "@/lib/data-management"
 import { logger } from "@/lib/client-logger"
+import { estimateWorkflowRunSeconds, formatWorkflowRunEstimate } from "@/modules/automation/pre-run-estimate"
 
 import { WorkflowsCreateCard } from "./components/workflows-create-card"
 import { WorkflowsDeleteDialog } from "./components/workflows-delete-dialog"
@@ -58,12 +59,12 @@ export default function WorkflowsPage() {
   const handleBulkExport = () => {
     if (!workflows.length) return
     const blob = new Blob([JSON.stringify(workflows, null, 2)], {
-      type: "application/json",
+      type: "application/x-yaml",
     })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = "workflows.json"
+    link.download = "workflows.yaml"
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -225,13 +226,17 @@ export default function WorkflowsPage() {
 
   const handleRunWorkflow = useCallback(
     async (workflowId: string) => {
+      const workflow = workflows.find((item) => item.id === workflowId)
+      const estimate = workflow
+        ? formatWorkflowRunEstimate(estimateWorkflowRunSeconds(workflow.steps))
+        : "runtime estimate unavailable"
       setRunStateByWorkflowId((prev) => ({
         ...prev,
         [workflowId]: { status: "running" },
       }))
       setRunStatuses((prev) => ({
         ...prev,
-        [workflowId]: { state: "running", message: "Starting workflow..." },
+        [workflowId]: { state: "running", message: `Starting workflow (${estimate})...` },
       }))
 
       try {
@@ -282,7 +287,7 @@ export default function WorkflowsPage() {
         }))
       }
     },
-    [],
+    [workflows],
   )
 
   const handleDryRunWorkflow = useCallback(async (workflowId: string) => {
@@ -390,9 +395,9 @@ export default function WorkflowsPage() {
         <div className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950 shadow-token-sm dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="font-semibold">Migrate local workflows to durable automation</p>
+              <p className="font-semibold">Durable Prisma automation required</p>
               <p className="mt-1 text-amber-900/85 dark:text-amber-100/80">
-                Local workflow definitions are still editable here; Run and Dry run now use the Prisma automation API so execution history is durable.
+                Local workflow definitions can be edited here, but Run and Dry run use the Prisma automation API only so execution history remains durable.
               </p>
             </div>
             <Button asChild variant="outline" size="sm" className="w-fit rounded-xl border-amber-300 bg-background/70">

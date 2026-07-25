@@ -6,6 +6,7 @@ export const AutomationWorkflowStepTypeSchema = z.enum([
   "wait_state",
   "notify",
   "condition",
+  "approval",
 ]);
 
 export const AutomationWorkflowStepInputSchema = z.object({
@@ -17,6 +18,8 @@ export const AutomationWorkflowStepInputSchema = z.object({
   nextStepId: z.string().min(1).nullable().optional(),
   conditionTrueStepId: z.string().min(1).nullable().optional(),
   conditionFalseStepId: z.string().min(1).nullable().optional(),
+  parallelGroupId: z.string().min(1).nullable().optional(),
+  waitForAll: z.boolean().optional(),
 });
 
 export const AutomationWorkflowCreateRequestSchema = z.object({

@@ -21,7 +21,7 @@ const httpsAgent = new https.Agent({
 });
 
 function getConfigEncryptionKey(): Buffer {
-  const secret = env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
+  const secret = process.env.INTEGRATION_CONFIG_ENCRYPTION_KEY ?? env.INTEGRATION_CONFIG_ENCRYPTION_KEY;
 
   if (!secret) {
     throw new Error("Missing integration config encryption secret");

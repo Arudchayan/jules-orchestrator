@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useVirtualizer } from "@tanstack/react-virtual"
-import { AlertCircle, Columns3, ExternalLink, Inbox, List, MessageSquare, Send, Sparkles } from "lucide-react"
+import { AlertCircle, Columns3, ExternalLink, Inbox, List, MessageSquare, Send, Sparkles, UserCheck } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -28,13 +28,17 @@ import {
   type InboxColumn,
   type InboxView,
 } from "@/modules/inbox"
+import { buildStaleBanner, type StaleBanner } from "@/modules/inbox/degrade"
 import { INBOX_CARD_QUERY_POLICY } from "@/modules/inbox/query-policy"
 import {
   decodeInboxQueryToSavedView,
   encodeSavedViewToInboxQuery,
+  loadTeamSpaces,
   loadSavedViews,
+  upsertTeamSpace,
   upsertSavedView,
   type SavedView,
+  type TeamSpace,
 } from "@/modules/inbox/saved-views"
 import { useInboxStream } from "@/modules/inbox/use-inbox-stream"
 import type { TelemetryInboxCard } from "@/modules/telemetry"
@@ -72,6 +76,13 @@ type InboxCardsResponse = {
 }
 
 type OperatorEventType = "inbox_view" | "session_opened" | "bulk_reply"
+
+type SyncStatusResponse = {
+  cursor: {
+    lastSuccessAt: string | null
+  } | null
+  lagSeconds: number | null
+}
 
 function normalizeColumnParam(value: string | null): InboxColumn | null {
   if (isInboxColumn(value)) return value
@@ -125,6 +136,10 @@ function inboxCardFromTelemetry(card: TelemetryInboxCard): InboxCard {
 
 function repoLabelForCard(card: InboxCard): string {
   return getRepoLabelForSession(card.session)
+}
+
+function spaceIdFromName(name: string): string {
+  return `space:${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "team"}`
 }
 
 async function fetchInboxCards(): Promise<InboxCardsResponse> {
@@ -181,12 +196,12 @@ function EmptyInboxState({ hasFilter, onClearFilter }: { hasFilter: boolean; onC
     <div className="rounded-[1.5rem] border border-dashed border-border/80 bg-muted/20 p-8 text-center">
       <Inbox className="mx-auto h-10 w-10 text-muted-foreground" />
       <h2 className="mt-4 text-lg font-semibold">
-        {hasFilter ? "No sessions in this column" : "No Jules sessions yet"}
+        {hasFilter ? "No sessions match this view" : "Inbox is clear"}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
         {hasFilter
-          ? "Clear the column filter to see every loaded session."
-          : "New and existing Jules sessions will appear here once the catalog syncs."}
+          ? "Clear filters or switch team spaces to widen the queue."
+          : "1. Connect Jules. 2. Add Slack or repo webhooks. 3. Save a team space for the repos you watch."}
       </p>
       {hasFilter ? (
         <Button variant="outline" className="mt-4 rounded-xl" onClick={onClearFilter}>
@@ -206,7 +221,9 @@ function InboxCardRow({
   onOpen,
   onReply,
   onOpenJules,
+  onClaim,
   onPrefetch,
+  claimedBy,
 }: {
   card: InboxCard
   dateFormatter: Intl.DateTimeFormat
@@ -216,9 +233,12 @@ function InboxCardRow({
   onOpen: () => void
   onReply: () => void
   onOpenJules: () => void
+  onClaim: () => void
   onPrefetch: () => void
+  claimedBy?: string
 }) {
   const title = sessionTitle(card)
+  const touchStartX = useRef<number | null>(null)
 
   return (
     <div
@@ -229,9 +249,27 @@ function InboxCardRow({
       onKeyDown={(event) => {
         if (event.key === "Enter") onOpen()
       }}
+      onTouchStart={(event) => {
+        touchStartX.current = event.touches[0]?.clientX ?? null
+      }}
+      onTouchEnd={(event) => {
+        const startX = touchStartX.current
+        touchStartX.current = null
+        if (startX === null) return
+        const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX
+        if (Math.abs(deltaX) < 64) return
+        event.stopPropagation()
+        if (deltaX < 0 && selectable) {
+          onReply()
+        } else if (deltaX > 0 && card.session.url) {
+          onOpenJules()
+          window.open(card.session.url, "_blank", "noopener,noreferrer")
+        }
+      }}
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
-      className="group grid cursor-pointer gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm transition-colors hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto]"
+      className="group grid cursor-pointer touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm transition-colors hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto]"
+      data-mobile-swipe-actions="reply-open-jules"
     >
       <div className="flex items-start gap-3">
         {selectable ? (
@@ -264,8 +302,17 @@ function InboxCardRow({
                 Stuck
               </Badge>
             ) : null}
+            {claimedBy ? (
+              <Badge variant="outline" className="rounded-full border-emerald-400/70 text-emerald-700">
+                <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                {claimedBy}
+              </Badge>
+            ) : null}
           </div>
           <p className="line-clamp-2 text-sm text-muted-foreground">{card.session.prompt}</p>
+          <p className="text-[11px] text-muted-foreground md:hidden">
+            Swipe left to reply; swipe right to open Jules.
+          </p>
         </div>
       </div>
 
@@ -310,6 +357,20 @@ function InboxCardRow({
           >
             Open
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 rounded-lg px-2.5 text-xs"
+            aria-label={`Claim ${title}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onClaim()
+            }}
+          >
+            <UserCheck className="mr-1.5 h-3.5 w-3.5" />
+            Claim
+          </Button>
           <a
             href={card.session.url}
             target="_blank"
@@ -339,7 +400,9 @@ function InboxKanbanColumn({
   onOpenCard,
   onReplyCard,
   onOpenJulesCard,
+  onClaimCard,
   onPrefetchCard,
+  claimedByById,
 }: {
   column: (typeof INBOX_COLUMN_META)[number]
   cards: InboxCard[]
@@ -349,7 +412,9 @@ function InboxKanbanColumn({
   onOpenCard: (id: string) => void
   onReplyCard: (id: string) => void
   onOpenJulesCard: (id: string) => void
+  onClaimCard: (id: string) => void
   onPrefetchCard: (id: string) => void
+  claimedByById: Record<string, string>
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const shouldVirtualize = cards.length > 50
@@ -372,7 +437,9 @@ function InboxKanbanColumn({
       onOpen={() => onOpenCard(card.id)}
       onReply={() => onReplyCard(card.id)}
       onOpenJules={() => onOpenJulesCard(card.id)}
+      onClaim={() => onClaimCard(card.id)}
       onPrefetch={() => onPrefetchCard(card.id)}
+      claimedBy={claimedByById[card.id]}
     />
   )
 
@@ -434,7 +501,9 @@ function InboxList({
   onOpenCard,
   onReplyCard,
   onOpenJulesCard,
+  onClaimCard,
   onPrefetchCard,
+  claimedByById,
 }: {
   cards: InboxCard[]
   dateFormatter: Intl.DateTimeFormat
@@ -443,7 +512,9 @@ function InboxList({
   onOpenCard: (id: string) => void
   onReplyCard: (id: string) => void
   onOpenJulesCard: (id: string) => void
+  onClaimCard: (id: string) => void
   onPrefetchCard: (id: string) => void
+  claimedByById: Record<string, string>
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const shouldVirtualize = cards.length > 100
@@ -466,7 +537,9 @@ function InboxList({
       onOpen={() => onOpenCard(card.id)}
       onReply={() => onReplyCard(card.id)}
       onOpenJules={() => onOpenJulesCard(card.id)}
+      onClaim={() => onClaimCard(card.id)}
       onPrefetch={() => onPrefetchCard(card.id)}
+      claimedBy={claimedByById[card.id]}
     />
   )
 
@@ -546,6 +619,11 @@ export default function InboxPage() {
   const [bulkMessage, setBulkMessage] = useState("")
   const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
   const [savedViews, setSavedViews] = useState<SavedView[]>([])
+  const [teamSpaces, setTeamSpaces] = useState<TeamSpace[]>([])
+  const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null)
+  const [spaceName, setSpaceName] = useState("")
+  const [claimedByById, setClaimedByById] = useState<Record<string, string>>({})
+  const [staleBanner, setStaleBanner] = useState<StaleBanner | null>(null)
   useInboxStream({ enabled: hasConfiguredApiKey })
 
   const viewParam = searchParams.get("view")
@@ -556,7 +634,38 @@ export default function InboxPage() {
 
   useEffect(() => {
     setSavedViews(loadSavedViews())
+    setTeamSpaces(loadTeamSpaces())
   }, [])
+
+  useEffect(() => {
+    if (!hasConfiguredApiKey) return
+
+    let cancelled = false
+    async function loadSyncStatus() {
+      const response = await fetch("/api/telemetry/sync-status", { cache: "no-store" })
+      if (!response.ok) return
+      const data = (await response.json()) as SyncStatusResponse
+      const banner = buildStaleBanner({
+        lastSuccessAt: data.cursor?.lastSuccessAt ?? null,
+        maxLagMs: 15 * 60 * 1000,
+      })
+      if (!cancelled && banner) setStaleBanner(banner)
+    }
+
+    void loadSyncStatus().catch(() => {
+      if (!cancelled) {
+        setStaleBanner({
+          stale: true,
+          lagMs: null,
+          message: "Jules data may be stale; sync status is unavailable.",
+        })
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [hasConfiguredApiKey])
 
   const dateFormatter = useMemo(
     () =>
@@ -585,13 +694,32 @@ export default function InboxPage() {
     return sortInboxCards(data?.sessions ?? [])
   }, [data?.sessions, hasSnapshotCards, snapshotCardsQuery.data?.cards])
   const visibleCards = useMemo(
-    () =>
-      cards.filter((card) => {
+    () => {
+      const activeSpace = teamSpaces.find((space) => space.id === activeSpaceId)
+      const watchedColumns = new Set(
+        activeSpace?.watches
+          .map((watch) => {
+            if (watch === "NeedsYou") return "needs_you"
+            if (isInboxColumn(watch)) return watch
+            return null
+          })
+          .filter((watch): watch is InboxColumn => Boolean(watch)) ?? [],
+      )
+      return cards.filter((card) => {
         if (columnFilter && card.column !== columnFilter) return false
+        if (watchedColumns.size > 0 && !watchedColumns.has(card.column)) return false
         if (repoFilter && repoLabelForCard(card) !== repoFilter) return false
+        if (
+          activeSpace &&
+          activeSpace.repoFilters.length > 0 &&
+          !activeSpace.repoFilters.includes(repoLabelForCard(card))
+        ) {
+          return false
+        }
         return true
-      }),
-    [cards, columnFilter, repoFilter],
+      })
+    },
+    [activeSpaceId, cards, columnFilter, repoFilter, teamSpaces],
   )
   const visibleColumns = useMemo(
     () =>
@@ -682,7 +810,27 @@ export default function InboxPage() {
 
   const applySavedView = (savedView: SavedView) => {
     const query = encodeSavedViewToInboxQuery(savedView)
+    setActiveSpaceId(null)
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  const saveCurrentTeamSpace = () => {
+    const repos = repoFilter ? [repoFilter] : repoOptions
+    if (repos.length === 0) return
+    const name = spaceName.trim() || (repoFilter ? `Space: ${repoFilter}` : "All repos space")
+    const space: TeamSpace = {
+      id: spaceIdFromName(name),
+      name,
+      repoFilters: repos,
+      watches: columnFilter ? [columnFilter] : ["NeedsYou", "failed", "review"],
+    }
+    const next = upsertTeamSpace(space)
+    setTeamSpaces(next)
+    setActiveSpaceId(space.id)
+    setSpaceName("")
+    toast.success("Team space saved", {
+      description: `${name} is stored locally for this browser.`,
+    })
   }
 
   const toggleSelected = (id: string, checked: boolean) => {
@@ -769,6 +917,32 @@ export default function InboxPage() {
     },
   })
 
+  const claimMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      const response = await fetch("/api/inbox/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId }),
+      })
+      const data = (await response.json().catch(() => ({}))) as { error?: string }
+      if (!response.ok) {
+        throw new Error(data.error ?? "Unable to claim session.")
+      }
+      return sessionId
+    },
+    onSuccess: (sessionId) => {
+      setClaimedByById((current) => ({ ...current, [sessionId]: "Claimed by you" }))
+      toast.success("Session claimed", {
+        description: "Your presence is now visible on the inbox card.",
+      })
+    },
+    onError: (error) => {
+      toast.error("Session not claimed", {
+        description: error instanceof Error ? error.message : "Unable to claim session.",
+      })
+    },
+  })
+
   const trimmedBulkMessage = bulkMessage.trim()
   const selectedReplyCount = selectedReplyableCards.length
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
@@ -802,6 +976,10 @@ export default function InboxPage() {
 
   const openJulesCard = (id: string) => {
     recordOperatorEvent("session_opened", { source: "hover_action", target: "jules" }, id)
+  }
+
+  const claimCard = (id: string) => {
+    claimMutation.mutate(id)
   }
 
   const prefetchCard = useCallback(
@@ -858,6 +1036,16 @@ export default function InboxPage() {
           <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
             Retry
           </Button>
+        </div>
+      ) : null}
+
+      {staleBanner ? (
+        <div className="rounded-xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100">
+          <div className="flex items-center gap-2 font-medium">
+            <AlertCircle className="h-4 w-4" />
+            Sync degradation
+          </div>
+          <p className="mt-1 opacity-90">{staleBanner.message}</p>
         </div>
       ) : null}
 
@@ -941,6 +1129,53 @@ export default function InboxPage() {
               >
                 Save repo view
               </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ui-label-caps mr-1 text-[0.65rem] text-muted-foreground">
+                Team spaces
+              </span>
+              <input
+                aria-label="Team space name"
+                value={spaceName}
+                onChange={(event) => setSpaceName(event.target.value)}
+                placeholder="Space name"
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={saveCurrentTeamSpace}
+                disabled={repoOptions.length === 0}
+              >
+                Save team space
+              </Button>
+              {teamSpaces.length > 0 ? (
+                <Button
+                  variant={!activeSpaceId ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-xl"
+                  onClick={() => setActiveSpaceId(null)}
+                >
+                  All spaces
+                </Button>
+              ) : null}
+              {teamSpaces.map((space) => (
+                <Button
+                  key={space.id}
+                  variant={activeSpaceId === space.id ? "default" : "outline"}
+                  size="sm"
+                  className="rounded-xl"
+                  onClick={() => {
+                    setActiveSpaceId(space.id)
+                    if (space.repoFilters.length === 1) updateUrl({ repo: space.repoFilters[0] })
+                    if (space.repoFilters.length !== 1 && repoFilter) updateUrl({ repo: null })
+                  }}
+                >
+                  {space.name}
+                  <span className="ml-1 text-[10px] opacity-70">({space.repoFilters.length})</span>
+                </Button>
+              ))}
             </div>
             {savedViews.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -1026,7 +1261,9 @@ export default function InboxPage() {
                 onOpenCard={(id) => openCard(id)}
                 onReplyCard={replyToCard}
                 onOpenJulesCard={openJulesCard}
+                onClaimCard={claimCard}
                 onPrefetchCard={prefetchCard}
+                claimedByById={claimedByById}
               />
             ))}
           </div>
@@ -1039,7 +1276,9 @@ export default function InboxPage() {
             onOpenCard={(id) => openCard(id)}
             onReplyCard={replyToCard}
             onOpenJulesCard={openJulesCard}
+            onClaimCard={claimCard}
             onPrefetchCard={prefetchCard}
+            claimedByById={claimedByById}
           />
         )}
       </section>

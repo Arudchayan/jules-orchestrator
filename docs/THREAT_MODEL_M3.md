@@ -26,6 +26,8 @@ This model covers webhook ingress, integration secrets, Jules API keys, and oper
 | Replay attack | Duplicate automation runs or stale incident handling | Store delivery IDs where providers supply them; keep short replay windows for timestamped signatures. |
 | Secret leakage in logs/UI | Credential compromise | Redact known secret fields before logging or returning integration config. |
 | Cross-user team access | Data exposure or unauthorized member changes | Scope team reads to memberships; require `admin` role for member writes. |
+| Viewer role mutation | Read-only users changing team workflows/integrations | Team write filters include only `admin` and `operator`; viewers retain read-only list/detail access. |
+| Per-user Jules server key exposure | Credential compromise or wrong-user automation | Store per-user Jules keys encrypted in `UserJulesKey`; never return key material from `/api/settings/jules-key`; webhook session creation resolves the integration owner's key before env fallback. |
 | Operator action repudiation | Weak auditability | Write `OperatorEvent` records for claim/action foundations and keep ActivityLog visible in audit. |
 | Oversized payload DoS | API latency and storage pressure | Apply body-size limits at the platform edge and validate parsed payload shape. |
 

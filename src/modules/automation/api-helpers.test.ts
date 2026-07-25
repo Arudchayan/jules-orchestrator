@@ -13,7 +13,13 @@ import {
 const user = {
   id: "user-1",
   email: "operator@example.com",
-  teamMemberships: [{ teamId: "team-1" }],
+  teamMemberships: [{ teamId: "team-1", role: "operator" }],
+};
+
+const viewer = {
+  id: "viewer-1",
+  email: "viewer@example.com",
+  teamMemberships: [{ teamId: "team-1", role: "viewer" }],
 };
 
 describe("automation api helpers", () => {
@@ -35,6 +41,19 @@ describe("automation api helpers", () => {
     expect(canReadWorkflow({ userId: null, teamId: "team-1" }, user)).toBe(true);
     expect(canReadWorkflow({ userId: null, teamId: null }, user)).toBe(true);
     expect(canReadWorkflow({ userId: "other-user", teamId: "other-team" }, user)).toBe(false);
+  });
+
+  it("keeps viewers read-only for team workflows", () => {
+    expect(workflowListAccessWhere(viewer)).toEqual({
+      OR: [
+        { userId: "viewer-1" },
+        { AND: [{ userId: null }, { teamId: null }] },
+        { teamId: { in: ["team-1"] } },
+      ],
+    });
+    expect(workflowWriteAccessWhere(viewer)).toEqual({
+      OR: [{ userId: "viewer-1" }, { teamId: { in: [] } }],
+    });
   });
 
   it("serializes workflows and parses step config JSON", () => {
@@ -88,6 +107,8 @@ describe("automation api helpers", () => {
           nextStepId: null,
           conditionTrueStepId: null,
           conditionFalseStepId: null,
+          parallelGroupId: null,
+          waitForAll: false,
         },
       ],
     });
@@ -144,6 +165,8 @@ describe("automation api helpers", () => {
       nextStepId: null,
       conditionTrueStepId: "step-2",
       conditionFalseStepId: null,
+      parallelGroupId: null,
+      waitForAll: false,
     });
   });
 

@@ -10,7 +10,16 @@ import {
 const user: UserWithTeams = {
   id: "user-1",
   email: "operator@example.com",
-  teamMemberships: [{ teamId: "team-1" }, { teamId: "team-2" }],
+  teamMemberships: [
+    { teamId: "team-1", role: "operator" },
+    { teamId: "team-2", role: "admin" },
+  ],
+};
+
+const viewer: UserWithTeams = {
+  id: "viewer-1",
+  email: "viewer@example.com",
+  teamMemberships: [{ teamId: "team-1", role: "viewer" }],
 };
 
 describe("integration API team membership helpers", () => {
@@ -33,5 +42,18 @@ describe("integration API team membership helpers", () => {
   it("allows reads for member-team integrations and rejects other teams", () => {
     expect(canReadIntegration({ userId: null, teamId: "team-1" }, user)).toBe(true);
     expect(canReadIntegration({ userId: null, teamId: "team-3" }, user)).toBe(false);
+  });
+
+  it("keeps viewers read-only for team integrations", () => {
+    expect(integrationListAccessWhere(viewer)).toEqual({
+      OR: [
+        { userId: "viewer-1" },
+        { AND: [{ userId: null }, { teamId: null }] },
+        { teamId: { in: ["team-1"] } },
+      ],
+    });
+    expect(integrationWriteAccessWhere(viewer)).toEqual({
+      OR: [{ userId: "viewer-1" }, { teamId: { in: [] } }],
+    });
   });
 });

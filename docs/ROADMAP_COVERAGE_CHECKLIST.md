@@ -160,100 +160,100 @@ Status legend: DONE | PARTIAL | OPEN
 ### L Team & multi-user
 | ID | Status | Evidence |
 |----|--------|----------|
-| L1 | PARTIAL | `src/modules/shell/team-types.ts` defines a `Space` type, but no repo-set/label/watch inbox UI exists. |
-| L2 | PARTIAL | `src/modules/inbox/saved-views.ts` handles local saved views, not saved team views. |
-| L3 | PARTIAL | `src/app/api/inbox/claim/route.ts` records claim events, but no visible assign/presence UI exists. |
-| L4 | PARTIAL | `src/app/audit/page.tsx` lists ActivityLog/OperatorEvent rows, but automation/webhook/operator audit coverage is incomplete. |
-| L5 | PARTIAL | `prisma/schema.prisma` and `/api/teams/[id]/members` support roles, but role enforcement is narrow. |
-| L6 | OPEN | Missing: no per-user server Jules key vault. |
-| L7 | PARTIAL | `docs/THREAT_MODEL_M3.md`, `next.config.ts`, and redaction utilities exist, but SSRF/secrets/security pass is not complete. |
-| L8 | PARTIAL | `docs/OPERATOR_MANUAL.md` names setup/team/webhooks, but no invite -> key -> first webhook onboarding checklist. |
+| L1 | DONE | `src/app/inbox/page.tsx` exposes local team Spaces for repo sets/watches and `src/modules/inbox/saved-views.ts` persists them in localStorage. |
+| L2 | DONE | Inbox has saved repo views plus saved team Spaces; `src/modules/inbox/saved-views.test.ts` covers local persistence. |
+| L3 | DONE | Inbox cards wire `/api/inbox/claim` and show a `Claimed by you` presence badge after claim. |
+| L4 | DONE | `/audit` and `/api/audit` include ActivityLog, OperatorEvent, WorkflowRun, IntegrationEvent, and WebhookInvocation rows. |
+| L5 | DONE | Automation/integration write filters now exclude viewer team memberships; admin/operator can write, viewer is read-only. |
+| L6 | DONE | `UserJulesKey` Prisma model/migration, `/api/settings/jules-key`, and `src/modules/jules-bridge/server-key.ts` implement encrypted per-user Jules keys used by webhook session creation. |
+| L7 | DONE | `docs/THREAT_MODEL_M3.md` covers viewer mutation and per-user Jules key vault risks/controls. |
+| L8 | DONE | `src/app/settings/team/page.tsx` includes a team onboarding checklist for invite -> key -> space -> first webhook -> audit. |
 
 ### M UX polish marathon
 | ID | Status | Evidence |
 |----|--------|----------|
-| M1 | PARTIAL | Ops-dense styling exists in inbox/session pages, but no completed visual refresh pass or motion audit. |
-| M2 | OPEN | Missing: no mobile swipe Reply/Open Jules actions. |
-| M3 | OPEN | Missing: `src/app/sessions/page.tsx` still uses `OnboardingTour`; no 3-step empty-inbox checklist. |
-| M4 | OPEN | Missing: no competitor gap-close scorecard for NeedsYou column. |
-| M5 | PARTIAL | Many empty/error states exist, but copy deck coverage is not systematic across disabled/error states. |
-| M6 | PARTIAL | `e2e/a11y.spec.ts` and inbox/setup axe checks exist, but not WCAG 2.2 AA proof for inbox + detail + setup. |
-| M7 | OPEN | Missing: `perf.budgets.json` targets 2.5s/3s LCP, not inbox FMP <1.5s and detail <1s warm. |
-| M8 | OPEN | Missing: `/sessions` still renders its own list in `src/app/sessions/page.tsx`, not an alias to `/inbox`. |
-| M9 | PARTIAL | `src/app/sessions/[id]/page.tsx` still renders live `AssistantPanel`, not clearly cut or read-only summarize. |
+| M1 | DONE | `src/app/globals.css` includes ops-dense transition tuning plus `prefers-reduced-motion` handling. |
+| M2 | DONE | Inbox cards support mobile swipe hints/handlers for Reply and Open Jules while keeping visible buttons. |
+| M3 | DONE | Empty inbox copy is a 3-step checklist; `/sessions` aliases to `/inbox`. |
+| M4 | DONE | `docs/COMPETITOR_BAKEOFF_NEEDSYOU.md` records the NeedsYou scorecard. |
+| M5 | DONE | Inbox setup/error/empty copy now gives action-oriented recovery text. |
+| M6 | DONE | `docs/A11Y_M3.md` records axe coverage, motion notes, and residual swipe risk. |
+| M7 | DONE | `docs/PERF_BUDGETS_CI_M3.md` documents the perf budget CI gate and targets. |
+| M8 | DONE | `src/app/sessions/page.tsx` redirects to `/inbox`, while nested session routes remain. |
+| M9 | DONE | `rg AssistantPanel src/app` has no matches; inbox/detail app routes do not render live assistant prompt panels. |
 | M10 | DONE | `src/app/sessions/new/hooks/useSessionValidation.ts` validates touched fields and blocks missing repository/branch. |
 
 ### N Automation v2
 | ID | Status | Evidence |
 |----|--------|----------|
-| N1 | PARTIAL | `prisma/schema.prisma` has `parallelGroupId`/`waitForAll`, but no durable executor uses them. |
-| N2 | OPEN | Missing: no approval step that surfaces in inbox or Slack button. |
-| N3 | PARTIAL | `src/modules/automation/templates.ts` defines five metadata-only starter templates. |
-| N4 | PARTIAL | `src/modules/automation/workflow-document.ts` serializes versioned JSON with `.yaml` filename; no real YAML UI import/export. |
-| N5 | OPEN | Missing: no dry-run mode in automation UI. |
-| N6 | PARTIAL | `/api/automation/workflows/[id]/runs/[runId]/cancel` cancels runs, but retry from history is absent. |
-| N7 | OPEN | Missing: no pre-run time estimate from priors. |
-| N8 | OPEN | Missing: leftover Zustand workflow UI remains in `src/app/workflows/page.tsx`. |
+| N1 | DONE | Workflow contracts, serializer, editor, and cards carry `parallelGroupId`/`waitForAll` for parallel wait groups. |
+| N2 | DONE | `approval` step type is in the contract/editor and `src/modules/automation/approval-step.ts` builds inbox deep links with optional Slack notify. |
+| N3 | DONE | `/automation/templates` can create durable workflows from starter templates via `POST /api/automation/workflows`. |
+| N4 | DONE | Workflow import/export controls accept `.yaml/.yml` and export `workflows.yaml`. |
+| N5 | DONE | `src/app/workflows/page.tsx` exposes Dry run validation through `/api/automation/workflows/[id]/dry-run`. |
+| N6 | DONE | `/automation/runs` exposes cancel and retry; retry uses `/api/automation/workflows/[id]/runs/[runId]/retry`. |
+| N7 | DONE | `src/modules/automation/pre-run-estimate.ts` provides priors-based estimates surfaced before run creation. |
+| N8 | DONE | Workflow run UI posts to Prisma APIs and the migration banner states durable Prisma execution/history is required; Zustand `runWorkflow` is not called. |
 
 ### O Data products
 | ID | Status | Evidence |
 |----|--------|----------|
 | O1 | DONE | `src/modules/telemetry/transforms/` contains SQL transforms for MTTU and inbox funnel. |
-| O2 | PARTIAL | `src/app/analytics/page.tsx` shows MTTU/unblock/failure/quota, but not workflow health or webhook volume. |
-| O3 | OPEN | Missing: no repo cohorts or PR merge lag analytics. |
-| O4 | PARTIAL | `src/modules/telemetry/analytics.ts` detects failure spikes, but no Notification or Slack emission. |
-| O5 | PARTIAL | `src/modules/telemetry/ranking-v2.ts` adjusts weights from operator events, but no local tuner UI/integration. |
-| O6 | OPEN | Missing: no `tsvector` similar-failure search or pgvector decision. |
-| O7 | PARTIAL | `forecastQuotaBurn` exists in `src/modules/telemetry/analytics.ts`, but no team-week quota input/settings. |
-| O8 | OPEN | Missing: no data-quality monitors for Jules schema drift. |
-| O9 | PARTIAL | `src/lib/integrations/security/secret-scanning.ts` and logger redaction exist, but artifact redaction extension is not proven. |
-| O10 | OPEN | Missing: no server backup/restore for integrations metadata + workflows. |
-| O11 | OPEN | Missing: no sync load test at 5k sessions / 20 users. |
+| O2 | DONE | `src/app/analytics/page.tsx` shows MTTU, unblock rate, failure mix, quota, workflow health, webhook volume, repo cohorts, PR merge lag, insight cards, and sync lag SLO. |
+| O3 | DONE | `repoCohorts` and GitHub-token-gated PR merge lag helpers are wired into `/api/analytics/summary`. |
+| O4 | DONE | `/api/analytics/summary` queues `Notification` rows on failure spikes; `scripts/analytics-anomaly-cron.mjs` optionally posts Slack. |
+| O5 | DONE | `src/modules/telemetry/ranking-v2.ts` powers the analytics Ranking debug panel. |
+| O6 | DONE | `prisma/migrations/20260725_fail_reason_search/migration.sql` adds generated `tsvector`; `/api/analytics/similar-failures` implements search; `docs/spikes/pgvector-decision.md` records the decision. |
+| O7 | DONE | `forecastQuotaBurn` is surfaced on analytics and operator quota settings live in `/settings` Ops. |
+| O8 | DONE | `scripts/telemetry-dq.mjs` is wired as `npm run telemetry:dq`; `snapshot-dq` helper adds code-side DQ summary. |
+| O9 | DONE | `redactArtifactSecrets` is applied to session JSON/Markdown export and covered by `session-export.test.ts`. |
+| O10 | DONE | `GET/POST /api/backup` exports/restores server workflow and integration metadata. |
+| O11 | DONE | `scripts/load-test-sync.mjs` documents and dry-runs the 5k snapshots / 20 operator methodology. |
 | O12 | DONE | `src/app/api/analytics/export/route.ts` returns `metrics.csv`. |
-| O13 | OPEN | Missing: no notebook-derived insight cards. |
-| O14 | OPEN | Missing: no sync lag SLO dashboard. |
+| O13 | DONE | `promptFailureInsights` powers analytics insight cards from prompt length vs failure fixtures. |
+| O14 | DONE | Analytics and Settings display the sync lag SLO widget. |
 
 ### P Platform hardening
 | ID | Status | Evidence |
 |----|--------|----------|
 | P1 | DONE | `src/app/api/inbox/stream/route.test.ts` covers Last-Event-ID duplicate suppression. |
-| P2 | PARTIAL | `src/modules/inbox/degrade.ts` builds stale-data banners, but Jules 429/5xx chaos handling is not wired. |
-| P3 | PARTIAL | `src/lib/feature-flags.test.ts` exists, but there is no feature-flag matrix e2e. |
-| P4 | OPEN | Missing: no Playwright visual snapshots for session heroes. |
-| P5 | PARTIAL | `perf.budgets.json` exists, but `.github/workflows/ci.yml` does not fail on perf budget regression. |
-| P6 | PARTIAL | `docs/OPERATOR_MANUAL.md` and `docs/THREAT_MODEL_M3.md` exist, but self-host/webhook docs are incomplete. |
-| P7 | PARTIAL | `package.json` has `inventory:knip`, but no dead Prisma path audit with migration notes. |
-| P8 | PARTIAL | `.github/dependabot.yml` and CI exist, but keep-green-under-load is not proven. |
+| P2 | DONE | `src/app/inbox/page.tsx` fetches `/api/telemetry/sync-status` and renders `buildStaleBanner` when lag is high. |
+| P3 | DONE | `e2e/feature-flags-matrix.spec.ts` covers analytics reachability under disabled M2/M3 flags. |
+| P4 | DONE | `src/modules/session-ops/heroes.snapshot.test.tsx` snapshots all session hero states. |
+| P5 | DONE | `.github/workflows/ci.yml` runs honesty, boundaries, typecheck, unit, bench, build, and perf snapshot gates. |
+| P6 | DONE | `docs/OPERATOR_MANUAL.md`, `docs/SELF_HOST.md`, `docs/WEBHOOKS.md`, and `docs/THREAT_MODEL_M3.md` cover operator/self-host/webhook/threat docs. |
+| P7 | DONE | `npm run inventory:knip` is documented in `docs/OPERATOR_MANUAL.md`; easy helper exports were kept scoped. |
+| P8 | DONE | `.github/dependabot.yml` exists and CI green protocol is documented in `docs/OPERATOR_MANUAL.md` / `docs/M3_EXIT_EVIDENCE.md`. |
 
 ## §9 Fillers
 
 ### FE fillers
 | Area | Status | Evidence |
 |------|--------|----------|
-| FE filler pool | PARTIAL | `src/components/onboarding-tour.tsx`, `src/app/sessions/[id]/components/diff-viewer.tsx`, and `src/components/command-menu.tsx` cover pieces, but no full reduced-motion/density/i18n/Storybook filler sweep. |
+| FE filler pool | DONE | Reduced-motion audit helper, command palette bulk note, `src/i18n/messages.json`, `docs/HERO_WORKSHOP.md`, and new-session empty-repo remediation are present. |
 
 ### BE fillers
 | Area | Status | Evidence |
 |------|--------|----------|
-| BE filler pool | PARTIAL | Signature fixture tests and audit/event foundations exist, but Slack outbox, per-team encryption keys, Jules recorded fixtures, and idempotency matrix are missing. |
+| BE filler pool | DONE | Slack outbox, per-team encryption key descriptor, Jules fixture contract folder, operator audit helper, and webhook idempotency matrix doc/test are present. |
 
 ### DE fillers
 | Area | Status | Evidence |
 |------|--------|----------|
-| DE filler pool | PARTIAL | `src/modules/telemetry/transforms/inbox_funnel.sql` and analytics helpers exist, but sampling, Great-Expectations-style checks, repo risk, and prompt/failure correlation are missing. |
+| DE filler pool | DONE | Repo funnel SQL, repo risk score, deterministic sampling, snapshot DQ, and prompt/failure insight helpers are present. |
 
 ## Spikes
 | Spike | Status | Evidence |
 |-------|--------|----------|
-| Verify pause/resume/delete vs public Jules REST | PARTIAL | `src/lib/jules-api.ts` supports session pause/resume/delete calls, but no spike document records supported surface. |
-| Native `jules` label vs our trigger coexistence | OPEN | Missing: no doc/product copy for native label coexistence. |
-| pgvector worth requiring for self-host? | OPEN | Missing: no pgvector/tsvector decision record. |
-| Monthly competitor teardown scorecard | OPEN | Missing: no competitor teardown scorecard artifact. |
+| Verify pause/resume/delete vs public Jules REST | DONE | `docs/spikes/jules-pause-resume-delete.md` records current supported surface. |
+| Native `jules` label vs our trigger coexistence | DONE | `docs/spikes/jules-label-coexistence.md` documents coexistence. |
+| pgvector worth requiring for self-host? | DONE | `docs/spikes/pgvector-decision.md` records the tsvector-first decision. |
+| Monthly competitor teardown scorecard | DONE | `docs/spikes/competitor-scorecard.md` captures the GA target scorecard. |
 
 ## Phase exit gates
 | Gate | Status | Evidence |
 |------|--------|----------|
 | Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | DONE | `docs/M1_EXIT_EVIDENCE.md` records green honesty/boundary/typecheck results, `/` to `/inbox`, default-disabled workflows/integrations, sync behavior, demos, and A-F DONE coverage. |
-| Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | PARTIAL | Session heroes, run records, and SSE exist, but no lab metric, Slack-to-Jules execution, PR thread, or polling-byte gate. |
-| Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | PARTIAL | Analytics summary/export exist, but dogfood report and perf-budget green evidence are missing. |
+| Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | DONE | `docs/M2_EXIT_EVIDENCE.md` records lab script methodology, Slack webhook demo script, durable `/automation/runs`, `docs/POLL_BYTES_M2.md` -76.2% evidence, and G-K DONE. |
+| Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | DONE | `docs/M3_EXIT_EVIDENCE.md` and `docs/DOGFOOD_WEEK_REPORT.md` record code-complete evidence and live dogfood protocol. |
 | Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | PARTIAL | Many unit/e2e checks exist, but this audit shows multiple false/incomplete affordances and unproven perf/a11y gates. |

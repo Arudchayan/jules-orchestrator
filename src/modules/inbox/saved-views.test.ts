@@ -4,10 +4,14 @@ import {
   decodeInboxQueryToSavedView,
   deleteSavedView,
   encodeSavedViewToInboxQuery,
+  loadTeamSpaces,
   loadSavedViews,
   saveSavedViews,
+  saveTeamSpaces,
+  upsertTeamSpace,
   upsertSavedView,
   type SavedView,
+  type TeamSpace,
 } from "./saved-views"
 
 class MemoryStorage implements Pick<Storage, "getItem" | "setItem" | "removeItem"> {
@@ -104,5 +108,43 @@ describe("inbox saved views", () => {
     storage.setItem("jules-orchestrator-inbox-saved-views", "{")
 
     expect(loadSavedViews(storage)).toEqual([])
+  })
+
+  it("loads, saves, and upserts team spaces with repo sets and watches", () => {
+    const storage = new MemoryStorage()
+    const space: TeamSpace = {
+      id: "space-acme",
+      name: "Acme app",
+      repoFilters: ["acme/app", " acme/api "],
+      watches: ["NeedsYou", "failed"],
+    }
+
+    expect(saveTeamSpaces([space], storage)).toEqual([
+      {
+        id: "space-acme",
+        name: "Acme app",
+        repoFilters: ["acme/app", "acme/api"],
+        watches: ["NeedsYou", "failed"],
+      },
+    ])
+    expect(loadTeamSpaces(storage)).toHaveLength(1)
+
+    expect(
+      upsertTeamSpace(
+        {
+          ...space,
+          repoFilters: ["acme/docs"],
+          watches: ["review"],
+        },
+        storage,
+      ),
+    ).toEqual([
+      {
+        id: "space-acme",
+        name: "Acme app",
+        repoFilters: ["acme/docs"],
+        watches: ["review"],
+      },
+    ])
   })
 })

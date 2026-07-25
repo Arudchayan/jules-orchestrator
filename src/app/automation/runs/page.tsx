@@ -14,6 +14,7 @@ import {
   serializeWorkflowRun,
   workflowRunListAccessWhere,
 } from "@/modules/automation";
+import { RunHistoryActions } from "./run-history-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,7 @@ export default async function AutomationRunsPage() {
                     <th className="px-5 py-4 font-medium">Triggered by</th>
                     <th className="px-5 py-4 font-medium">Started</th>
                     <th className="px-5 py-4 font-medium">Completed</th>
+                    <th className="px-5 py-4 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
@@ -112,6 +114,13 @@ export default async function AutomationRunsPage() {
                       </td>
                       <td className="px-5 py-4 text-muted-foreground">
                         {run.completedAt ? formatDate(run.completedAt) : "Not completed"}
+                      </td>
+                      <td className="px-5 py-4">
+                        <RunHistoryActions
+                          workflowId={run.workflowId}
+                          runId={run.id}
+                          status={run.status}
+                        />
                       </td>
                     </tr>
                   ))}

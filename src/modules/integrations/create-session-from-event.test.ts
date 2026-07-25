@@ -7,6 +7,7 @@ const prisma = {
     create: vi.fn(),
   },
   integrationEvent: {
+    findUnique: vi.fn(),
     update: vi.fn(),
   },
 };
@@ -17,6 +18,9 @@ describe("createSessionFromIntegrationEvent", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     prisma.session.create.mockResolvedValue({ id: "local-session-1" });
+    prisma.integrationEvent.findUnique.mockResolvedValue({
+      integration: { userId: "user-1" },
+    });
     prisma.integrationEvent.update.mockResolvedValue({ id: "event-1" });
   });
 

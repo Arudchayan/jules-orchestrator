@@ -16,7 +16,7 @@ export function integrationErrorResponse(
 export type UserWithTeams = {
   id: string;
   email: string;
-  teamMemberships: { teamId: string }[];
+  teamMemberships: { teamId: string; role: string }[];
 };
 
 export async function resolveUserWithTeams(
@@ -26,7 +26,7 @@ export async function resolveUserWithTeams(
     where: { email },
     include: {
       teamMemberships: {
-        select: { teamId: true },
+        select: { teamId: true, role: true },
       },
     },
   });
@@ -47,7 +47,9 @@ export function integrationListAccessWhere(user: UserWithTeams) {
 }
 
 export function integrationWriteAccessWhere(user: UserWithTeams) {
-  const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+  const teamIds = user.teamMemberships
+    .filter((membership) => membership.role === "admin" || membership.role === "operator")
+    .map((membership) => membership.teamId);
 
   return {
     OR: [

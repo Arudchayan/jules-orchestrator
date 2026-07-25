@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 
 import type { IntegrationWebhookProviderContract } from "@/modules/contracts/webhooks";
-import { getServerJulesClient, type ServerJulesClient } from "@/modules/jules-bridge/server-key";
+import { getServerJulesClientForUser, type ServerJulesClient } from "@/modules/jules-bridge/server-key";
 
 const ORCHESTRATOR_LABEL = "jules-orchestrator";
 
@@ -28,6 +28,10 @@ export interface CreateSessionFromEventPrisma {
     create(args: { data: SessionCreateData; select: { id: true } }): Promise<SessionRow>;
   };
   integrationEvent: {
+    findUnique(args: {
+      where: { id: string };
+      select: { integration: { select: { userId: true } } };
+    }): Promise<{ integration: { userId: string | null } } | null>;
     update(args: {
       where: { id: string };
       data: {
@@ -225,6 +229,18 @@ async function postLinearComment(issueId: string | undefined, appUrl: string | u
   return response.ok;
 }
 
+async function resolveEventOwnerUserId(
+  prisma: CreateSessionFromEventPrisma,
+  eventId: string | undefined,
+): Promise<string | null> {
+  if (!eventId) return null;
+  const event = await prisma.integrationEvent.findUnique({
+    where: { id: eventId },
+    select: { integration: { select: { userId: true } } },
+  });
+  return event?.integration.userId ?? null;
+}
+
 export async function createSessionFromIntegrationEvent({
   prisma,
   provider,
@@ -244,7 +260,8 @@ export async function createSessionFromIntegrationEvent({
   try {
     const triggerPayload = JSON.stringify({ provider, eventType, payload });
     const canCreateJules = process.env.USE_JULES_CREATE === "true";
-    const client = julesClient ?? (canCreateJules ? getServerJulesClient() : null);
+    const ownerUserId = await resolveEventOwnerUserId(prisma, eventId);
+    const client = julesClient ?? (canCreateJules ? await getServerJulesClientForUser(ownerUserId) : null);
 
     if (canCreateJules && client && intent.source) {
       const julesSession = await client.createSession({

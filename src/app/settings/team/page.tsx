@@ -50,6 +50,37 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function TeamOnboardingChecklist() {
+  const items = [
+    "Create or join a team with admin/operator/viewer roles.",
+    "Store your server Jules key through PUT /api/settings/jules-key.",
+    "Save a team space from Inbox for watched repo sets.",
+    "Send a first Slack webhook to /api/webhooks/slack.",
+    "Confirm automation, webhook, and operator events on Audit.",
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Team onboarding checklist</CardTitle>
+        <CardDescription>Use this before the first team dogfood run.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="space-y-2 text-sm text-muted-foreground">
+          {items.map((item, index) => (
+            <li key={item} className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                {index + 1}
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function TeamSettingsPage() {
   const [teams, setTeams] = useState<TeamSummary[]>([]);
   const [name, setName] = useState("");
@@ -191,6 +222,8 @@ export default function TeamSettingsPage() {
         eyebrow="Settings"
         description="Create shared teams and confirm your role for multi-user operations."
       />
+
+      <TeamOnboardingChecklist />
 
       <Card>
         <CardHeader>

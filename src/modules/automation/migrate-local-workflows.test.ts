@@ -54,6 +54,8 @@ describe("migrate local workflows", () => {
             nextStepId: "step-2",
             conditionTrueStepId: null,
             conditionFalseStepId: null,
+            parallelGroupId: null,
+            waitForAll: false,
           },
           {
             id: "step-2",
@@ -64,6 +66,8 @@ describe("migrate local workflows", () => {
             nextStepId: null,
             conditionTrueStepId: null,
             conditionFalseStepId: null,
+            parallelGroupId: null,
+            waitForAll: false,
           },
         ],
       },

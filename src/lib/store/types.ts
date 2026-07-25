@@ -7,6 +7,7 @@ export interface WorkflowStep {
         | "wait_state"
         | "notify"
         | "condition"
+        | "approval"
         | "session"
         | "delay"
         | "notification"
@@ -15,6 +16,8 @@ export interface WorkflowStep {
     nextStepId?: string;
     conditionTrueStepId?: string;
     conditionFalseStepId?: string;
+    parallelGroupId?: string;
+    waitForAll?: boolean;
 }
 
 export interface Workflow {

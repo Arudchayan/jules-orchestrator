@@ -36,11 +36,38 @@ type OperatorEventItem = {
 type AuditResponse = {
   activityLogs: ActivityLogItem[];
   operatorEvents: OperatorEventItem[];
+  workflowRuns: {
+    id: string;
+    status: string;
+    workflowId: string;
+    triggeredBy: string | null;
+    startedAt: string;
+    completedAt: string | null;
+    error: string | null;
+    workflow: { name: string } | null;
+  }[];
+  integrationEvents: {
+    id: string;
+    eventType: string;
+    status: string;
+    sessionId: string | null;
+    workflowRunId: string | null;
+    createdAt: string;
+    integration: { id: string; name: string; type: string };
+  }[];
+  webhookInvocations: {
+    id: string;
+    source: string | null;
+    status: string;
+    response: string | null;
+    createdAt: string;
+    webhook: { id: string; name: string };
+  }[];
 }
 
 type AuditRow = {
   id: string;
-  source: "ActivityLog" | "OperatorEvent";
+  source: "ActivityLog" | "OperatorEvent" | "WorkflowRun" | "IntegrationEvent" | "WebhookInvocation";
   label: string;
   detail: string;
   sessionId: string | null;
@@ -55,7 +82,13 @@ function formatDate(value: string): string {
 }
 
 export default function AuditPage() {
-  const [data, setData] = useState<AuditResponse>({ activityLogs: [], operatorEvents: [] });
+  const [data, setData] = useState<AuditResponse>({
+    activityLogs: [],
+    operatorEvents: [],
+    workflowRuns: [],
+    integrationEvents: [],
+    webhookInvocations: [],
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -103,18 +136,48 @@ export default function AuditPage() {
       sessionId: event.sessionId,
       createdAt: event.createdAt,
     }));
+    const workflowRows = data.workflowRuns.map((run) => ({
+      id: run.id,
+      source: "WorkflowRun" as const,
+      label: `${run.workflow?.name ?? "Workflow"}:${run.status}`,
+      detail: `trigger ${run.triggeredBy ?? "unknown"}${run.error ? `; ${run.error}` : ""}`,
+      sessionId: null,
+      createdAt: run.startedAt,
+    }));
+    const integrationRows = data.integrationEvents.map((event) => ({
+      id: event.id,
+      source: "IntegrationEvent" as const,
+      label: `${event.integration.type}:${event.eventType}`,
+      detail: `${event.integration.name} ${event.status}`,
+      sessionId: event.sessionId,
+      createdAt: event.createdAt,
+    }));
+    const webhookRows = data.webhookInvocations.map((invocation) => ({
+      id: invocation.id,
+      source: "WebhookInvocation" as const,
+      label: `${invocation.webhook.name}:${invocation.status}`,
+      detail: invocation.response ?? invocation.source ?? invocation.webhook.id,
+      sessionId: null,
+      createdAt: invocation.createdAt,
+    }));
 
-    return [...activityRows, ...operatorRows].sort(
+    return [...activityRows, ...operatorRows, ...workflowRows, ...integrationRows, ...webhookRows].sort(
       (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
     );
-  }, [data.activityLogs, data.operatorEvents]);
+  }, [
+    data.activityLogs,
+    data.integrationEvents,
+    data.operatorEvents,
+    data.webhookInvocations,
+    data.workflowRuns,
+  ]);
 
   return (
     <div className="flex flex-col gap-6 p-0">
       <PageHeader
         title="Audit"
         eyebrow="Operations"
-        description="Recent ActivityLog and OperatorEvent records for operator visibility."
+        description="Recent automation, webhook, integration, and operator audit records."
       />
 
       {error ? (

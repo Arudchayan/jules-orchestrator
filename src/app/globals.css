@@ -204,6 +204,22 @@
   .ops-dense-shell :where([data-slot="card"]) {
     border-radius: 1rem;
   }
+
+  .ops-dense :where(*),
+  .ops-dense-shell :where(*) {
+    transition-duration: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 
 /* Mobile dialog full-screen */

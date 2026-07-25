@@ -83,7 +83,7 @@ describe("WorkflowsPage", () => {
     it("surfaces migration and dry-run actions for local workflows", () => {
         render(<WorkflowsPage />);
 
-        expect(screen.getByText(/migrate local workflows to durable automation/i)).toBeInTheDocument();
+        expect(screen.getByText(/durable prisma automation required/i)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Dry run validation" })).toBeInTheDocument();
     });
 

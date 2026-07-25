@@ -227,6 +227,8 @@ export const WorkflowCard = memo(function WorkflowCard({
                         {step.nextStepId ? <span>Next: {stepLabelById.get(step.nextStepId) ?? "missing step"}</span> : null}
                         {step.conditionTrueStepId ? <span>True: {stepLabelById.get(step.conditionTrueStepId) ?? "missing step"}</span> : null}
                         {step.conditionFalseStepId ? <span>False: {stepLabelById.get(step.conditionFalseStepId) ?? "missing step"}</span> : null}
+                        {step.parallelGroupId ? <span>Parallel: {step.parallelGroupId}</span> : null}
+                        {step.waitForAll ? <span>waitForAll</span> : null}
                       </div>
                     </div>
                     <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/step:opacity-100 transition-opacity">

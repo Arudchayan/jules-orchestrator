@@ -18,14 +18,15 @@ async function GET_HANDLER() {
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { id: true },
+    select: { id: true, teamMemberships: { select: { teamId: true } } },
   });
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [activityLogs, operatorEvents] = await Promise.all([
+  const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+  const [activityLogs, operatorEvents, workflowRuns, integrationEvents, webhookInvocations] = await Promise.all([
     prisma.activityLog.findMany({
       where: {
         OR: [{ userId: user.id }, { userId: null }],
@@ -59,6 +60,64 @@ async function GET_HANDLER() {
         createdAt: true,
       },
     }),
+    prisma.workflowRun.findMany({
+      where: {
+        workflow: {
+          OR: [
+            { userId: user.id },
+            { teamId: { in: teamIds } },
+            { AND: [{ userId: null }, { teamId: null }] },
+          ],
+        },
+      },
+      orderBy: { startedAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        status: true,
+        workflowId: true,
+        triggeredBy: true,
+        startedAt: true,
+        completedAt: true,
+        error: true,
+        workflow: { select: { name: true } },
+      },
+    }),
+    prisma.integrationEvent.findMany({
+      where: {
+        integration: {
+          OR: [{ userId: user.id }, { teamId: { in: teamIds } }],
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        eventType: true,
+        status: true,
+        sessionId: true,
+        workflowRunId: true,
+        createdAt: true,
+        integration: { select: { id: true, name: true, type: true } },
+      },
+    }),
+    prisma.webhookInvocation.findMany({
+      where: {
+        webhook: {
+          OR: [{ userId: user.id }, { userId: null }],
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        source: true,
+        status: true,
+        response: true,
+        createdAt: true,
+        webhook: { select: { id: true, name: true } },
+      },
+    }),
   ]);
 
   return NextResponse.json(
@@ -70,6 +129,19 @@ async function GET_HANDLER() {
       operatorEvents: operatorEvents.map((event) => ({
         ...event,
         createdAt: serializeDate(event.createdAt),
+      })),
+      workflowRuns: workflowRuns.map((run) => ({
+        ...run,
+        startedAt: serializeDate(run.startedAt),
+        completedAt: run.completedAt ? serializeDate(run.completedAt) : null,
+      })),
+      integrationEvents: integrationEvents.map((event) => ({
+        ...event,
+        createdAt: serializeDate(event.createdAt),
+      })),
+      webhookInvocations: webhookInvocations.map((invocation) => ({
+        ...invocation,
+        createdAt: serializeDate(invocation.createdAt),
       })),
     },
     { headers: { "Cache-Control": "private, no-store" } },

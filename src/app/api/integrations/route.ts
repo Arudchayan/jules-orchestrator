@@ -107,7 +107,10 @@ function resolveActiveRateLimit(
  */
 async function resolveRequestUser(
   session: Awaited<ReturnType<typeof auth>>,
-): Promise<{ user: { id: string; email: string; teamMemberships: { teamId: string }[] }; error?: never } | { user: null; error: Response }> {
+): Promise<
+  | { user: { id: string; email: string; teamMemberships: { teamId: string; role: string }[] }; error?: never }
+  | { user: null; error: Response }
+> {
   if (isE2EBypassWithoutSession(session)) {
     return { user: null, error: NextResponse.json({ integrations: [] }, { headers: {} }) };
   }

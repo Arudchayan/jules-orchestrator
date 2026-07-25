@@ -6,7 +6,7 @@ import type { AutomationWorkflowStepInputContract } from "@/modules/contracts/au
 export type AutomationUserWithTeams = {
   id: string;
   email: string;
-  teamMemberships: { teamId: string }[];
+  teamMemberships: { teamId: string; role: string }[];
 };
 
 export type WorkflowStepRow = {
@@ -18,6 +18,8 @@ export type WorkflowStepRow = {
   nextStepId: string | null;
   conditionTrueStepId: string | null;
   conditionFalseStepId: string | null;
+  parallelGroupId: string | null;
+  waitForAll: boolean;
 };
 
 export type WorkflowRow = {
@@ -60,7 +62,7 @@ export async function resolveAutomationUserWithTeams(
     where: { email },
     include: {
       teamMemberships: {
-        select: { teamId: true },
+        select: { teamId: true, role: true },
       },
     },
   });
@@ -81,7 +83,9 @@ export function workflowListAccessWhere(user: AutomationUserWithTeams) {
 }
 
 export function workflowWriteAccessWhere(user: AutomationUserWithTeams) {
-  const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+  const teamIds = user.teamMemberships
+    .filter((membership) => membership.role === "admin" || membership.role === "operator")
+    .map((membership) => membership.teamId);
 
   return {
     OR: [
@@ -176,6 +180,8 @@ export function buildWorkflowStepCreateData(
     nextStepId: step.nextStepId ?? null,
     conditionTrueStepId: step.conditionTrueStepId ?? null,
     conditionFalseStepId: step.conditionFalseStepId ?? null,
+    parallelGroupId: step.parallelGroupId ?? null,
+    waitForAll: step.waitForAll ?? false,
   };
 }
 
@@ -198,6 +204,8 @@ export function serializeWorkflow(workflow: WorkflowRow) {
       nextStepId: step.nextStepId,
       conditionTrueStepId: step.conditionTrueStepId,
       conditionFalseStepId: step.conditionFalseStepId,
+      parallelGroupId: step.parallelGroupId,
+      waitForAll: step.waitForAll,
     })),
   };
 }
