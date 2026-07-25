@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 import {
   CompletedHero,
   FailedHero,

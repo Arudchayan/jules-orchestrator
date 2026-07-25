@@ -5,8 +5,11 @@ import {
   AutomationWorkflowCreateRequestSchema,
   AutomationWorkflowUpdateRequestSchema,
   InboxCardSchema,
+  InboxCardsResponseSchema,
+  InboxClaimRequestSchema,
   IntegrationWebhookIngressSchema,
   IntegrationWebhookProviderSchema,
+  OPENAPI_PACK,
   WebhookEnvelopeSchema,
 } from "./index";
 
@@ -14,13 +17,35 @@ describe("module contracts", () => {
   it("parses a valid inbox card", () => {
     const result = InboxCardSchema.parse({
       id: "card-1",
-      sessionId: "session-1",
       prompt: "Fix the dashboard",
       state: "QUEUED",
-      column: "queued",
+      column: "needs_you",
+      updatedAtMs: 1000,
     });
 
     expect(result.id).toBe("card-1");
+  });
+
+  it("parses the /api/inbox cards response and claim request contracts", () => {
+    expect(
+      InboxCardsResponseSchema.parse({
+        ok: true,
+        configured: true,
+        snapshotAvailable: true,
+        cards: [
+          {
+            id: "card-1",
+            prompt: "Fix the dashboard",
+            state: "AWAITING_USER_FEEDBACK",
+            column: "needs_you",
+            updatedAtMs: 1000,
+          },
+        ],
+      }).cards,
+    ).toHaveLength(1);
+    expect(InboxClaimRequestSchema.parse({ sessionId: "session-1" })).toEqual({
+      sessionId: "session-1",
+    });
   });
 
   it("rejects an invalid inbox card column", () => {
@@ -101,5 +126,21 @@ describe("module contracts", () => {
     });
 
     expect(result.provider).toBe("linear");
+  });
+
+  it("exports an OpenAPI pack for inbox, automation, and real webhook paths", () => {
+    expect(Object.keys(OPENAPI_PACK.paths)).toEqual(
+      expect.arrayContaining([
+        "/api/inbox/cards",
+        "/api/inbox/claim",
+        "/api/automation/workflows",
+        "/api/automation/workflows/{id}",
+        "/api/automation/workflows/{id}/runs",
+        "/api/automation/workflows/{id}/runs/{runId}/cancel",
+        "/api/webhooks/slack",
+        "/api/webhooks/github",
+        "/api/webhooks/linear",
+      ]),
+    );
   });
 });

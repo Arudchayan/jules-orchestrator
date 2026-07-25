@@ -51,21 +51,6 @@ import {
   type OptimisticMeta,
 } from "./optimistic-activity"
 
-function AssistantPanelFallback() {
-  return (
-    <Card className="border-dashed bg-card/60">
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between gap-4">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-3 w-20" />
-        </div>
-        <Skeleton className="h-3 w-full max-w-md" />
-        <Skeleton className="h-24 w-full rounded-xl" />
-      </CardContent>
-    </Card>
-  )
-}
-
 function ChatInputFallback() {
   return (
     <div className="border-t bg-background px-3 py-3 md:px-4 lg:px-6">
@@ -84,11 +69,6 @@ function ActivityDetailFallback() {
     </div>
   )
 }
-
-const AssistantPanel = dynamic(
-  () => import("@/components/assistant-panel").then((module) => module.AssistantPanel),
-  { ssr: false, loading: () => <AssistantPanelFallback /> }
-)
 
 const ChatInput = dynamic(
   () => import("./components/chat-input").then((module) => module.ChatInput),
@@ -660,18 +640,6 @@ export default function SessionDetailPage() {
             </ErrorBoundary>
           </div>
         )}
-        <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
-          <ErrorBoundary variant="compact">
-            <AssistantPanel
-              title="Assistant"
-              description="Summarize, explain, or suggest next steps."
-              contextLabel="Session"
-              sessionId={sessionId}
-              sessionTitle={session.title}
-              sessionState={session.state}
-            />
-          </ErrorBoundary>
-        </div>
         {outputs.length > 0 && (
           <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
             <ErrorBoundary variant="compact">

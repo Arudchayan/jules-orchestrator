@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import {
   Settings,
-  LayoutDashboard,
   Bot,
   Inbox,
   KeyRound,
@@ -15,6 +14,7 @@ import {
   Sun,
   Monitor,
   PlusCircle,
+  CheckCircle2,
 } from "lucide-react"
 
 import {
@@ -28,7 +28,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { useAppStore } from "@/lib/store"
-import { getJulesClient, getSessionId } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Session } from "@/modules/jules-bridge"
 import {
   type FeatureKey,
   getDisabledFeatures,
@@ -82,6 +82,9 @@ export function CommandMenu() {
   }, [])
 
   const sessions = sessionsData?.sessions || []
+  const awaitingPlanSession = sessions.find(
+    (session: Session) => session.state === "AWAITING_PLAN_APPROVAL",
+  )
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
@@ -106,6 +109,23 @@ export function CommandMenu() {
                 <span>Create New Session</span>
               </CommandItem>
             )}
+            <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou"))}>
+              <Inbox className="mr-2 h-4 w-4" />
+              <span>Jump to NeedsYou</span>
+              <CommandShortcut>g i</CommandShortcut>
+            </CommandItem>
+            {on("sessions") && awaitingPlanSession ? (
+              <CommandItem
+                onSelect={() =>
+                  runCommand(() => router.push(`/sessions/${getSessionId(awaitingPlanSession)}`))
+                }
+                value={`approve awaiting plan ${awaitingPlanSession.title || ""} ${getSessionId(awaitingPlanSession)}`}
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                <span>Approve awaiting plan</span>
+                <CommandShortcut>a</CommandShortcut>
+              </CommandItem>
+            ) : null}
             {on("workflows") && (
               <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -161,14 +181,10 @@ export function CommandMenu() {
             <Inbox className="mr-2 h-4 w-4" />
             <span>Inbox</span>
           </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/dashboard"))}>
-            <LayoutDashboard className="mr-2 h-4 w-4" />
-            <span>Dashboard</span>
-          </CommandItem>
           {on("sessions") && (
-            <CommandItem onSelect={() => runCommand(() => router.push("/sessions"))}>
+            <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
               <Bot className="mr-2 h-4 w-4" />
-              <span>All Sessions</span>
+              <span>New Session</span>
             </CommandItem>
           )}
           {on("workflows") && (

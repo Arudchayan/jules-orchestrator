@@ -1,11 +1,9 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { useAppStore } from "@/lib/store/app-store"
 import type { TouchedFields } from "./useSessionValidation"
 
 export function useSessionForm() {
-  const templates = useAppStore((state) => state.templates)
   const [prompt, setPrompt] = useState("")
   const [title, setTitle] = useState("")
   const [sourceFilter, setSourceFilter] = useState("")
@@ -51,7 +49,6 @@ export function useSessionForm() {
     setShowErrors,
     trimmedPrompt,
     trimmedTitle,
-    templates,
     touched,
     touchField,
   }

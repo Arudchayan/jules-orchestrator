@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { exportData } from "@/lib/data-management";
 import { clearApiKey } from "@/lib/jules-api";
 
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
@@ -112,14 +113,17 @@ export default function SettingsPage() {
       </div>
       <PageHeader title="Settings" />
 
-      <Tabs defaultValue="jules-connection" className="w-full">
-        <TabsList className="mb-4 grid w-full grid-cols-2">
-          <TabsTrigger value="jules-connection">Jules Connection</TabsTrigger>
-          <TabsTrigger value="account-data">Account & Data</TabsTrigger>
+      <Tabs defaultValue="jules-key" className="w-full">
+        <TabsList className="mb-4 grid w-full grid-cols-2 sm:grid-cols-5">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="jules-key">Jules key</TabsTrigger>
+          <TabsTrigger value="data">Data</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="danger">Danger</TabsTrigger>
         </TabsList>
 
         <TabsContent
-          value="jules-connection"
+          value="jules-key"
           className="space-y-4 sm:space-y-6"
         >
           <Card className="border-primary/30 bg-primary/5">
@@ -128,7 +132,7 @@ export default function SettingsPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                   <Key className="h-5 w-5 text-primary" />
                 </div>
-                Jules Connection
+                Jules key
               </CardTitle>
               <CardDescription>
                 Connect Jules first. This unlocks sessions, dashboard metrics,
@@ -247,7 +251,7 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="account-data" className="space-y-4 sm:space-y-6">
+        <TabsContent value="account" className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
@@ -393,6 +397,9 @@ export default function SettingsPage() {
             </Card>
           )}
 
+        </TabsContent>
+
+        <TabsContent value="data" className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
@@ -409,8 +416,7 @@ export default function SettingsPage() {
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={async () => {
-                  const { exportData } = await import("@/lib/data-management");
+                onClick={() => {
                   exportData();
                 }}
               >
@@ -510,12 +516,18 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+        </TabsContent>
+
+        <TabsContent value="appearance" className="space-y-4 sm:space-y-6">
           <SettingsAppearanceCard
             theme={theme}
             onThemeChange={handleThemeChange}
             onThemePickerKeyDown={handleThemePickerKeyDown}
           />
 
+        </TabsContent>
+
+        <TabsContent value="danger" className="space-y-4 sm:space-y-6">
           <Card className="border-destructive/50">
             <CardHeader>
               <CardTitle className="text-destructive">Danger Zone</CardTitle>

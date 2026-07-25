@@ -1,10 +1,5 @@
 import type { Session, Source } from "../jules-api";
-import type {
-  ScheduledJob,
-  Template,
-  Workflow,
-  WorkflowStep,
-} from "./types";
+import type { Workflow, WorkflowStep } from "./types";
 
 export interface WorkflowRunResult {
   sessionIds: string[];
@@ -34,19 +29,6 @@ export interface AppState {
   updateWorkflow: (id: string, workflow: Partial<Workflow>) => void;
   removeWorkflow: (id: string) => void;
   runWorkflow: (id: string) => Promise<WorkflowRunResult>;
-
-  templates: Template[];
-  setTemplates: (templates: Template[]) => void;
-  addTemplate: (template: Template) => void;
-  updateTemplate: (id: string, template: Partial<Template>) => void;
-  removeTemplate: (id: string) => void;
-
-  scheduledJobs: ScheduledJob[];
-  setScheduledJobs: (jobs: ScheduledJob[]) => void;
-  addScheduledJob: (job: ScheduledJob) => void;
-  updateScheduledJob: (id: string, job: Partial<ScheduledJob>) => void;
-  removeScheduledJob: (id: string) => void;
-  recalculateScheduledJobs: () => void;
 
   rateLimitRemaining: number | null;
   rateLimitReset: number | null;

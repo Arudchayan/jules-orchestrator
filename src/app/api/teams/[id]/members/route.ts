@@ -99,6 +99,23 @@ async function PATCH_HANDLER(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
+  const [memberCount, existingMember] = await Promise.all([
+    prisma.teamMember.count({ where: { teamId: id } }),
+    prisma.teamMember.findUnique({
+      where: {
+        userId_teamId: {
+          userId: targetUser.id,
+          teamId: id,
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!existingMember && memberCount >= 20) {
+    return NextResponse.json({ error: "Teams are limited to 20 members" }, { status: 409 });
+  }
+
   const member = await prisma.teamMember.upsert({
     where: {
       userId_teamId: {

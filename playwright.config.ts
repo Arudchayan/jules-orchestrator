@@ -39,8 +39,8 @@ export default defineConfig({
     webServer: {
         command:
             process.platform === "win32"
-                ? `set E2E_BYPASS_AUTH=true&& npx next dev --turbopack -p ${e2ePort}`
-                : `E2E_BYPASS_AUTH=true npx next dev --turbopack -p ${e2ePort}`,
+                ? `set E2E_BYPASS_AUTH=true&& set NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321&& set NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-placeholder&& npx next dev --turbopack -p ${e2ePort}`
+                : `E2E_BYPASS_AUTH=true NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-placeholder npx next dev --turbopack -p ${e2ePort}`,
         url: e2eBaseUrl,
         reuseExistingServer: !process.env.CI,
         timeout: 120 * 1000,

@@ -29,3 +29,7 @@ export interface TeamMemberSummary {
     name: string | null;
   };
 }
+
+export interface TeamMembersResponse {
+  members: TeamMemberSummary[];
+}

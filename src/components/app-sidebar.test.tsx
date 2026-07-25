@@ -33,14 +33,17 @@ vi.mock("@/lib/supabase/auth-hooks", () => ({
 }))
 
 describe("AppSidebar", () => {
-  it("keeps analytics visible under the Dashboard section", () => {
+  it("keeps the inbox-first shell navigation visible", () => {
     render(
       <SidebarProvider>
         <AppSidebar />
       </SidebarProvider>,
     )
 
-    expect(screen.getAllByText("Dashboard").length).toBeGreaterThan(0)
-    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/analytics")
+    expect(screen.getByRole("link", { name: "Inbox" })).toHaveAttribute("href", "/inbox")
+    expect(screen.getByRole("link", { name: "New Session" })).toHaveAttribute(
+      "href",
+      "/sessions/new",
+    )
   })
 })

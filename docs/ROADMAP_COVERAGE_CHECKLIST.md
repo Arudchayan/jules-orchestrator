@@ -13,35 +13,35 @@ Status legend: DONE | PARTIAL | OPEN
 | A4 | DONE | `src/app/integrations/integration-catalog.ts` only declares Slack, GitHub Actions, and Linear. |
 | A5 | DONE | `src/components/app-header.tsx` route metadata is limited to actual top-level app routes, not scheduler/templates/sources/models/skills. |
 | A6 | DONE | `src/components/app-sidebar.tsx` no longer links to `/sessions?status=running`. |
-| A7 | PARTIAL | `src/lib/store/slices/slice-entity-collections.ts` still keeps store-only `templates` and `scheduledJobs`. |
+| A7 | DONE | Store-only `templates` and `scheduledJobs` were removed from `src/lib/store/app-state-types.ts`, `src/lib/store/app-store.ts`, and `src/lib/store.test.ts`; the dead slice/helper files were deleted. |
 | A8 | DONE | `src/lib/feature-flags.ts` built-in disables `workflows` and `integrations`. |
 | A9 | DONE | `src/lib/data-management/backup.ts` exports only workflows/theme/debugMode and Settings copy says local workflows/preferences. |
-| A10 | PARTIAL | `scripts/ban-false-claims.mjs` exists, but `.github/workflows/ci.yml` does not run `npm run inventory:honesty`. |
-| A11 | DONE | `src/app/page.tsx` redirects to `/inbox`; `src/app/sessions/page.tsx` has no Assistant import or panel. |
-| A12 | OPEN | Missing: `src/components/app-shell.tsx` still imports and renders `GlobalDropzone`. |
+| A10 | DONE | `package.json` wires `npm run inventory:honesty` into `npm run test:all`; focused verification ran `npm run inventory:honesty`. |
+| A11 | DONE | `src/app/page.tsx` redirects to `/inbox`; app routes no longer import or render `AssistantPanel` (`rg AssistantPanel src/app` has no matches). |
+| A12 | DONE | `src/components/app-shell.tsx` no longer imports or renders `GlobalDropzone` (`rg GlobalDropzone src/components/app-shell.tsx` has no matches). |
 | A13 | DONE | `CONTRIBUTING.md` has a cut list forbidding runbooks, alertRules, workflow Simulate, and phantom webhooks. |
 
 ### B Strangler scaffolding
 | ID | Status | Evidence |
 |----|--------|----------|
 | B1 | DONE | `src/modules/*/index.ts` public indexes exist for inbox, telemetry, automation, integrations, session-ops, contracts, shell, and jules-bridge. |
-| B2 | PARTIAL | `src/modules/jules-bridge/index.ts` re-exports `@/lib/jules-api`, but new inbox/detail code still imports `@/lib/jules-api` directly. |
+| B2 | DONE | `src/modules/inbox/*`, `src/modules/session-ops/*`, and `src/app/inbox/page.tsx` import Jules APIs through `@/modules/jules-bridge`; setup has no direct `@/lib/jules-api` imports. |
 | B3 | DONE | `docs/adr/001-prisma-sole-workflow-engine.md` exists and `src/lib/store/execute-run-workflow.ts` is explicitly deprecated. |
 | B4 | DONE | `docs/adr/002-browser-key-vs-server-vault.md` documents browser key vs server vault. |
-| B5 | PARTIAL | `src/modules/contracts/*` has Zod contracts, but no OpenAPI pack and no full `/api/inbox` contract surface. |
-| B6 | PARTIAL | `src/app/settings/team/page.tsx` and `/api/teams` create/list teams, but there is no invite flow or <=20 enforcement. |
-| B7 | DONE | `src/lib/integrations/api-helpers.ts` scopes integration reads/writes through user team memberships. |
-| B8 | OPEN | Missing: no ESLint/knip rule forbids new app code from importing `@/lib/store`. |
+| B5 | DONE | `src/modules/contracts/inbox.ts` covers `/api/inbox/cards` and `/api/inbox/claim`; `src/modules/contracts/openapi.ts` exports an OpenAPI pack for inbox, automation, and Slack/GitHub/Linear webhooks; `src/modules/contracts/contracts.test.ts` verifies it. |
+| B6 | DONE | `src/app/settings/team/page.tsx` supports create team + add existing member by email/role; `/api/teams/[id]/members` enforces the 20-member cap; `e2e/team-settings.spec.ts` verifies create + add-member UI. |
+| B7 | DONE | `src/lib/integrations/api-helpers.ts` scopes integration reads/writes through user team memberships; `src/lib/integrations/api-helpers.test.ts` verifies list/write/read membership filters. |
+| B8 | DONE | `scripts/check-module-boundaries.mjs` fails on `src/app/inbox` or `src/modules/inbox` imports from `@/lib/store`; `package.json` wires `npm run inventory:boundaries` and `test:all`. |
 
 ### C First-run & shell
 | ID | Status | Evidence |
 |----|--------|----------|
 | C1 | DONE | `src/app/setup/page.tsx` is a Jules API-key-only first-run surface. |
-| C2 | PARTIAL | `src/components/app-sidebar.tsx` still groups Dashboard/Jules/Automation and lacks the requested Inbox/New/Automation*/Triggers*/Settings shell. |
-| C3 | PARTIAL | `src/components/command-menu.tsx` has navigation/help, but no jump NeedsYou or approve-focused command. |
-| C4 | PARTIAL | `src/app/inbox/page.tsx` is denser than the old dashboard, but ops-density is not completed across shell/workflows/settings. |
-| C5 | PARTIAL | `src/app/settings/page.tsx` has only Jules Connection and Account & Data tabs, not Account/Jules key/Data/Appearance/Danger IA. |
-| C6 | PARTIAL | `src/components/mobile-nav.tsx` still shows Inbox/Sessions/Workflows/Integrations, not Inbox/New/Settings. |
+| C2 | DONE | `src/components/app-sidebar.tsx` shows Inbox and New Session by default, Automation/Triggers only when flags are enabled, and Settings remains in the user menu. |
+| C3 | DONE | `src/components/command-menu.tsx` adds Jump to NeedsYou (`/inbox?column=NeedsYou`) and an approve-focused command that navigates to the first awaiting-plan session; `src/components/command-menu.test.tsx` verifies both. |
+| C4 | DONE | `src/app/globals.css` defines `ops-dense`/`ops-dense-shell` variables/classes; `src/components/app-shell.tsx` and `src/app/inbox/page.tsx` apply them. |
+| C5 | DONE | `src/app/settings/page.tsx` is split into Account, Jules key, Data, Appearance, and Danger tabs. |
+| C6 | DONE | `src/components/mobile-nav.tsx` is reduced to Inbox, New, and Settings. |
 
 ### D Inbox v1
 | ID | Status | Evidence |
@@ -253,7 +253,7 @@ Status legend: DONE | PARTIAL | OPEN
 ## Phase exit gates
 | Gate | Status | Evidence |
 |------|--------|----------|
-| Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | PARTIAL | `README.md`, `/inbox`, sync schema/script, and flags exist, but global dropzone and store-only collections remain. |
+| Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | PARTIAL | `README.md`, `/inbox`, sync schema/script, flags, honesty/boundary inventories, and A/B/C shell cuts exist; remaining Month 1 partials are tracked under D/E/F. |
 | Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | PARTIAL | Session heroes, run records, and SSE exist, but no lab metric, Slack-to-Jules execution, PR thread, or polling-byte gate. |
 | Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | PARTIAL | Analytics summary/export exist, but dogfood report and perf-budget green evidence are missing. |
 | Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | PARTIAL | Many unit/e2e checks exist, but this audit shows multiple false/incomplete affordances and unproven perf/a11y gates. |

@@ -26,7 +26,6 @@ vi.mock("@/lib/jules-api", () => ({
 
 vi.mock("@/lib/store", () => {
     const state = {
-        templates: [],
         rateLimitRemaining: null as number | null,
         rateLimitReset: null as number | null,
         setRateLimit: vi.fn(),

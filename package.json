@@ -31,7 +31,7 @@
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
     "test:bench": "vitest bench --run -c vitest.bench.config.ts",
-    "test:all": "npm run lint && npm run typecheck && npm run test:unit && npm run test:bench && npm run build",
+    "test:all": "npm run inventory:honesty && npm run inventory:boundaries && npm run lint && npm run typecheck && npm run test:unit && npm run test:bench && npm run build",
     "perf:ping": "npm run build && node scripts/perf-ping.mjs",
     "perf:snapshot": "node scripts/perf-snapshot.mjs",
     "perf:snapshot:full": "node scripts/perf-snapshot.mjs --all --pretty",
@@ -45,6 +45,7 @@
     "fixtures:record-jules": "node scripts/record-jules-fixtures.mjs",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
     "inventory:honesty": "node scripts/ban-false-claims.mjs",
+    "inventory:boundaries": "node scripts/check-module-boundaries.mjs",
     "inventory:bundle-inbox": "node scripts/inbox-bundle-gate.mjs",
     "inventory:loc": "node scripts/loc-inventory.mjs"
   },
