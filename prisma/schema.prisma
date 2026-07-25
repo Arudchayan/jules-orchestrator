@@ -101,6 +101,58 @@ model Session {
   @@index([createdAt])
 }
 
+model JulesSessionSnapshot {
+  id                String    @id @default(cuid())
+  julesSessionId    String    @unique
+  title             String?
+  state             String
+  prompt            String?
+  source            String?
+  url               String?
+  hasPr             Boolean   @default(false)
+  failReasonRaw     String?
+  lastAgentQuestion String?
+  minutesWaiting    Int?
+  createTime        DateTime?
+  updateTime        DateTime?
+  rawJson           String?   // JSON string of last snapshot
+  syncedAt          DateTime  @default(now())
+  userId            String?
+
+  @@index([state, updateTime])
+  @@index([userId, state])
+}
+
+model SessionStateTransition {
+  id             String   @id @default(cuid())
+  julesSessionId String
+  fromState      String?
+  toState        String
+  observedAt     DateTime @default(now())
+
+  @@index([julesSessionId, observedAt])
+}
+
+model OperatorEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String
+  sessionId String?
+  payload   String?  // JSON
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+}
+
+model IngestCursor {
+  id            String    @id @default(cuid())
+  key           String    @unique // e.g. "jules-sessions"
+  cursor        String?
+  lastSuccessAt DateTime?
+  lastError     String?
+  updatedAt     DateTime  @updatedAt
+}
+
 model Workflow {
   id          String   @id @default(cuid())
   name        String

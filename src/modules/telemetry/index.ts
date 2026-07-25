@@ -1,9 +1,18 @@
-export const TELEMETRY_MODULE = "telemetry" as const;
+export const TELEMETRY_MODULE = "telemetry" as const
 
-export type TelemetrySnapshotMetric = string | number | boolean | null;
-
-export interface TelemetrySnapshot {
-  id: string;
-  capturedAt: string;
-  metrics: Record<string, TelemetrySnapshotMetric>;
-}
+export { projectInboxCard } from "./project-inbox-card"
+export {
+  computeMinutesWaiting,
+  detectTransition,
+  extractFailReason,
+  mergeSnapshot,
+} from "./sync-sessions"
+export type {
+  JulesSessionSnapshotRecord,
+  JulesSessionSnapshotSource,
+  MergeSnapshotOptions,
+  SessionStateTransitionInput,
+  TelemetryInboxCard,
+  TelemetrySnapshot,
+  TelemetrySnapshotMetric,
+} from "./types"

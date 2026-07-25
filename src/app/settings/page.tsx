@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Bot,
   Check,
+  Database,
   Download,
   Key,
   Loader2,
@@ -75,6 +76,7 @@ export default function SettingsPage() {
     confirmImport,
     isClearDataModalOpen,
     setIsClearDataModalOpen,
+    syncStatus,
   } = useSettingsPage({
     onApiKeySaved: () => {
       toast.success("Jules API key saved", {
@@ -394,6 +396,73 @@ export default function SettingsPage() {
                 accept=".json"
                 onChange={handleFileChange}
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                  <Database className="h-5 w-5 text-primary" />
+                </div>
+                Jules Snapshot Sync
+              </CardTitle>
+              <CardDescription>
+                Data plane ingestion status for Jules session snapshots.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {syncStatus.isLoading ? (
+                <p className="text-muted-foreground">Loading sync status...</p>
+              ) : syncStatus.error ? (
+                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-destructive">
+                  {syncStatus.error}
+                </div>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    {syncStatus.data?.message ?? "Sync status is unavailable."}
+                  </p>
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Last success
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.lastSuccessAt
+                          ? new Date(
+                              syncStatus.data.cursor.lastSuccessAt,
+                            ).toLocaleString()
+                          : "Never"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Cursor
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.cursor || "Idle"}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Last error
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.lastError || "None"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-xs text-muted-foreground">
+                    Run{" "}
+                    <code className="rounded bg-muted px-1 py-0.5">
+                      npm run sync:jules
+                    </code>{" "}
+                    from a server environment with DATABASE_URL and
+                    JULES_API_KEY configured.
+                  </p>
+                </>
+              )}
             </CardContent>
           </Card>
 
