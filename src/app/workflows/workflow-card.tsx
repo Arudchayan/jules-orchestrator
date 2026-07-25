@@ -69,9 +69,11 @@ export const WorkflowCard = memo(function WorkflowCard({
       ? "secondary"
       : "secondary"
 
+  const labelForStepType = (type: unknown) =>
+    typeof type === "string" && type.trim() ? type.replace(/_/g, " ") : "step"
   const stepLabelById = new Map(workflow.steps.map((step, index) => [
     step.id,
-    step.name || `${index + 1}. ${step.type.replace(/_/g, " ")}`,
+    step.name || `${index + 1}. ${labelForStepType(step.type)}`,
   ]))
 
   return (
@@ -156,7 +158,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                 className="h-11 rounded-xl px-4"
                 onClick={() => onDryRun(workflow.id)}
                 disabled={runStatus?.state === "running"}
-                aria-label="Dry run workflow"
+                aria-label="Dry run validation"
               >
                 <ListChecks className="mr-2 h-4 w-4" />
                 Dry run
@@ -214,7 +216,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                     </div>
                     <div className="flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-sm capitalize">{step.type.replace(/_/g, " ")}</span>
+                        <span className="font-medium text-sm capitalize">{labelForStepType(step.type)}</span>
                         {step.name ? (
                           <Badge variant="secondary" className="text-[10px] py-0">
                             {step.name}

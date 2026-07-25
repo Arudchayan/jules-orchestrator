@@ -1,4 +1,5 @@
 import { getSessionId, type Session } from "@/modules/jules-bridge"
+import { isStuck } from "@/modules/telemetry/stuck"
 import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
 import type { InboxCard, InboxColumn, InboxColumnMeta } from "./types"
@@ -87,6 +88,10 @@ export function toInboxCard(session: Session): InboxCard {
     column: mapSessionToColumn(session),
     hasPullRequest: hasPullRequestValue,
     isFailed: session.state === "FAILED",
+    isStuck: isStuck({
+      state: session.state,
+      minutesSinceActivity: minutesSinceTimestamp(updatedAtMs) ?? 0,
+    }),
     triageScore: computeTriageScore({
       state: session.state,
       minutesWaiting: minutesSinceTimestamp(updatedAtMs),

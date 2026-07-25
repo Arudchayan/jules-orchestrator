@@ -14,6 +14,7 @@ import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getSessionId, type Session } from "@/modules/jules-bridge"
+import { classifyFailure } from "@/modules/telemetry/failure-taxonomy"
 
 interface SessionOpsHeroProps {
   session: Session
@@ -32,6 +33,7 @@ interface HeroShellProps {
   title: string
   description: string
   detail?: string
+  meta?: ReactNode
   actions: ReactNode
 }
 
@@ -54,6 +56,7 @@ function HeroShell({
   title,
   description,
   detail,
+  meta,
   actions,
 }: HeroShellProps) {
   return (
@@ -78,6 +81,7 @@ function HeroShell({
                 {detail}
               </p>
             ) : null}
+            {meta}
           </div>
         </div>
         <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>
@@ -155,6 +159,8 @@ export function PlanApprovalHero({
 }
 
 export function FailedHero({ session, failReason }: SessionOpsHeroProps) {
+  const failureCategory = classifyFailure(failReason ?? "")
+
   return (
     <HeroShell
       tone="destructive"
@@ -163,6 +169,11 @@ export function FailedHero({ session, failReason }: SessionOpsHeroProps) {
       title="Session failed"
       description="Review the failure, then retry or open the Jules run for more context."
       detail={failReason}
+      meta={
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] opacity-75">
+          Taxonomy: {failureCategory}
+        </p>
+      }
       actions={
         <>
           <Button variant="destructive" asChild>

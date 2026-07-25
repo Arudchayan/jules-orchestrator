@@ -197,4 +197,40 @@ describe("InboxPage", () => {
 
     expect(pushMock).toHaveBeenCalledWith("/sessions/needs-1")
   })
+
+  it("surfaces stuck running sessions with a badge", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        configured: true,
+        snapshotAvailable: true,
+        cards: [
+          {
+            id: "stuck-1",
+            title: "Long running job",
+            prompt: "Investigate the migration.",
+            column: "running",
+            state: "IN_PROGRESS",
+            hasPullRequest: false,
+            isFailed: false,
+            triageScore: 40,
+            updatedAtMs: Date.parse("2024-01-01T03:00:00.000Z"),
+            minutesWaiting: 330,
+            url: "https://example.com/stuck-1",
+            source: "github/acme/app",
+            repoLabel: "acme/app",
+            failReasonRaw: null,
+            lastAgentQuestion: null,
+            isStuck: true,
+          },
+        ],
+      }),
+    })
+
+    renderWithClient()
+
+    expect(await screen.findByText("Long running job")).toBeInTheDocument()
+    expect(screen.getByText("Stuck")).toBeInTheDocument()
+  })
 })

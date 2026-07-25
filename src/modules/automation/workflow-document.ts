@@ -25,7 +25,20 @@ const WorkflowDocumentSchema = z.object({
   workflow: z.object({
     name: z.string().trim().min(1),
     description: z.string().nullable().optional(),
-    steps: z.array(AutomationWorkflowStepInputSchema),
+    steps: z.array(
+      AutomationWorkflowStepInputSchema.or(
+        z.object({
+          id: z.string().min(1).optional(),
+          type: z.string().min(1),
+          name: z.string().min(1).nullable().optional(),
+          config: z.record(z.string(), z.unknown()).default({}),
+          order: z.number().int().nonnegative().optional(),
+          nextStepId: z.string().min(1).nullable().optional(),
+          conditionTrueStepId: z.string().min(1).nullable().optional(),
+          conditionFalseStepId: z.string().min(1).nullable().optional(),
+        }),
+      ),
+    ),
   }),
 })
 
@@ -53,7 +66,7 @@ function parseWorkflowDocument(raw: string): WorkflowDocument {
     throw new Error("Unsupported workflow document schema")
   }
 
-  return WorkflowDocumentSchema.parse(parsed)
+  return WorkflowDocumentSchema.parse(parsed) as WorkflowDocument
 }
 
 export function serializeWorkflowDocument(input: WorkflowDocumentInput): string {

@@ -9,6 +9,10 @@ import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  adjustRankingWeights,
+  DEFAULT_RANKING_V2_WEIGHTS,
+} from "@/modules/telemetry/ranking-v2"
 
 type AnalyticsSummary = {
   ok: boolean
@@ -120,6 +124,11 @@ export default function AnalyticsPage() {
   }, [summary])
 
   const metrics = summary?.metrics
+  const rankingWeights = adjustRankingWeights({
+    claims: metrics?.totalSessions ?? 0,
+    skips: metrics?.failureMix.total ?? 0,
+    openInJules: metrics?.failureSpike.latest ?? 0,
+  })
 
   return (
     <div className="flex flex-col gap-6">
@@ -221,6 +230,28 @@ export default function AnalyticsPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card className="border-dashed border-border/80 bg-card/75 shadow-token-sm">
+            <CardHeader>
+              <CardTitle>Ranking debug</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-2 text-sm md:grid-cols-2">
+              {Object.entries(rankingWeights).map(([key, value]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3 py-2"
+                >
+                  <span>{key}</span>
+                  <span className="font-mono">
+                    {value}{" "}
+                    <span className="text-muted-foreground">
+                      base {DEFAULT_RANKING_V2_WEIGHTS[key as keyof typeof DEFAULT_RANKING_V2_WEIGHTS]}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

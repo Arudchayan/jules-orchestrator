@@ -8,6 +8,11 @@ import {
   handleIntegrationIngress,
   type IntegrationIngressPrisma,
 } from "@/modules/integrations/handle-ingress";
+import {
+  createSessionFromIntegrationEvent,
+  type CreateSessionFromEventPrisma,
+  verifyWebhookReplay,
+} from "@/modules/integrations";
 import { verifySlackSignature } from "@/modules/integrations/verify-slack";
 
 export const runtime = "nodejs";
@@ -52,15 +57,26 @@ export async function POST(request: NextRequest) {
   }
 
   const rawBody = await request.text();
+  const slackTimestamp = request.headers.get("x-slack-request-timestamp");
+  const slackSignature = request.headers.get("x-slack-signature");
   const verified = verifySlackSignature({
     rawBody,
     signingSecret: env.SLACK_SIGNING_SECRET,
-    signature: request.headers.get("x-slack-signature"),
-    timestamp: request.headers.get("x-slack-request-timestamp"),
+    signature: slackSignature,
+    timestamp: slackTimestamp,
   });
 
   if (!verified) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
+  }
+
+  const replay = verifyWebhookReplay({
+    provider: "slack",
+    nonce: slackSignature,
+    timestampSeconds: Number(slackTimestamp),
+  });
+  if (!replay.ok) {
+    return NextResponse.json({ error: "Webhook replay rejected", reason: replay.reason }, { status: 409, headers });
   }
 
   let payload: Record<string, unknown> | null;
@@ -91,12 +107,38 @@ export async function POST(request: NextRequest) {
     appUrl: env.NEXT_PUBLIC_APP_URL,
   });
 
+  const sessionResult =
+    result.persisted === "integrationEvent"
+      ? await createSessionFromIntegrationEvent({
+          prisma: prisma as unknown as CreateSessionFromEventPrisma,
+          provider: "slack",
+          eventType: slackEventType(payload),
+          payload,
+          eventId: result.eventId,
+          appUrl: env.NEXT_PUBLIC_APP_URL,
+        })
+      : null;
+
   if (result.persisted === "none") {
     logger.warn({ error: result.error }, "Slack webhook ingress was not persisted");
   }
 
+  const text = result.deepLink
+    ? `Jules Orchestrator received this and queued follow-up at ${result.deepLink}`
+    : "Jules Orchestrator received this event.";
+  if (typeof payload.command === "string") {
+    return NextResponse.json(
+      { response_type: "ephemeral", text, sessionAction: sessionResult?.action ?? "skipped" },
+      { headers },
+    );
+  }
+
   return NextResponse.json(
-    { ok: true, ...(result.deepLink ? { deepLink: result.deepLink } : {}) },
+    {
+      ok: true,
+      ...(result.deepLink ? { deepLink: result.deepLink, text } : {}),
+      ...(sessionResult ? { sessionAction: sessionResult.action } : {}),
+    },
     { headers },
   );
 }

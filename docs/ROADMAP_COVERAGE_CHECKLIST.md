@@ -123,37 +123,37 @@ Status legend: DONE | PARTIAL | OPEN
 | I1 | DONE | `src/app/api/webhooks/slack/route.ts` implements POST with Slack signature verification. |
 | I2 | DONE | `src/app/api/webhooks/github/route.ts` implements POST with GitHub signature verification. |
 | I3 | DONE | `src/app/api/webhooks/linear/route.ts` implements POST with Linear signature verification. |
-| I4 | PARTIAL | `src/modules/integrations/handle-ingress.ts` persists `IntegrationEvent`/`OperatorEvent`, but does not trigger automation or create sessions. |
-| I5 | PARTIAL | `src/app/api/webhooks/slack/route.ts` parses slash commands and returns deep links, but does not create sessions or update Slack threads. |
-| I6 | OPEN | Missing: no documentation/product copy for `jules-orchestrator` label coexistence with native `jules`. |
-| I7 | OPEN | Missing: Linear webhook persists events only; no label/status to session or PR comment flow. |
+| I4 | DONE | `src/modules/integrations/handle-ingress.ts` persists `IntegrationEvent`/`OperatorEvent`, and `src/modules/integrations/create-session-from-event.ts` creates local stubs or real Jules sessions behind `USE_JULES_CREATE=true`. |
+| I5 | DONE | `src/app/api/webhooks/slack/route.ts` handles app mentions and slash commands, persists ingress, invokes session creation/stub logic, and returns a Slack deep-link response. |
+| I6 | DONE | `docs/SECRET_ROTATION.md` and `docs/OPERATOR_MANUAL.md` document `jules-orchestrator` label coexistence with native `jules`; `src/modules/integrations/create-session-from-event.ts` implements the label gate. |
+| I7 | DONE | `src/modules/integrations/create-session-from-event.ts` maps Linear labels/statuses to session stubs and comments through the Linear API when `LINEAR_API_KEY` is configured. |
 | I8 | DONE | `src/app/integrations/integration-catalog.ts` webhook URLs point only to implemented Slack/GitHub/Linear routes. |
-| I9 | OPEN | Missing: no test-connection probe button in integrations UI. |
-| I10 | PARTIAL | `src/lib/rate-limit.ts` and Slack timestamp tolerance exist, but no provider delivery-id replay protection. |
-| I11 | PARTIAL | `src/modules/integrations/verify-*.test.ts` use signed fixtures, but there is no signed fixture e2e. |
-| I12 | PARTIAL | `docs/OPERATOR_MANUAL.md` and `docs/THREAT_MODEL_M3.md` mention rotation, but no provider-specific secret rotation runbook. |
-| I13 | OPEN | Missing: `src/lib/feature-flags.ts` still disables `integrations` by default. |
+| I9 | DONE | `src/app/api/integrations/[id]/test/route.ts`, `src/app/integrations/components/connect-integration-dialog.tsx`, and `active-integration-card.tsx` implement Test connection via `POST /api/integrations/[id]/test`. |
+| I10 | DONE | `src/modules/integrations/replay-protection.ts` adds timestamp skew and nonce replay protection, wired into Slack/GitHub/Linear webhook routes. |
+| I11 | DONE | `src/modules/integrations/webhooks-signed-fixtures.test.ts` covers signed Slack/GitHub/Linear fixtures, alongside provider verifier tests. |
+| I12 | DONE | `docs/SECRET_ROTATION.md` provides provider-specific secret rotation and Jules server key guidance. |
+| I13 | DONE | `src/lib/feature-flags.ts` keeps integrations default-off while supporting `NEXT_PUBLIC_FEATURES_ENABLED`; `docs/OPERATOR_MANUAL.md` documents enabling integrations. |
 
 ### J Sync & speed
 | ID | Status | Evidence |
 |----|--------|----------|
-| J1 | PARTIAL | Snapshot store and visibility-aware polling exist, but `/inbox` still fetches live Jules catalog instead of snapshot store. |
-| J2 | DONE | `src/app/api/inbox/stream/route.ts` implements SSE for sync cursor updates. |
+| J1 | DONE | `src/app/sessions/[id]/page.tsx` gates detail/activity polling on page visibility and `JULES_ACTIVE_SESSION_STATES`; `/inbox` reads `/api/inbox/cards` snapshots before live fallback. |
+| J2 | DONE | `src/app/api/inbox/stream/route.ts` emits real `SessionStateTransition` SSE events and sync cursor events; `src/modules/inbox/use-inbox-stream.ts` invalidates inbox/session caches. |
 | J3 | PARTIAL | `src/modules/telemetry/delta-sync.ts` has `updateTime` cursor helpers, but `scripts/sync-jules-snapshots.mjs` does not use them. |
-| J4 | OPEN | Missing: no prefetch-next-NeedsYou behavior on hover in inbox. |
-| J5 | PARTIAL | `src/app/sessions/components/*` virtualizes session lists, but inbox list/kanban are not virtualized. |
+| J4 | DONE | `src/app/inbox/page.tsx` prefetches the first visible NeedsYou card and prefetches detail on row hover/focus. |
+| J5 | DONE | `src/app/inbox/page.tsx` virtualizes large list and kanban renders with `@tanstack/react-virtual`. |
 | J6 | DONE | `src/app/sessions/[id]/page.tsx` and `activity-item.tsx` dynamically split heavy detail/chat/markdown paths. |
-| J7 | OPEN | Missing: no measured polling-bytes -40% gate or artifact. |
+| J7 | DONE | `scripts/measure-poll-bytes.mjs` and `docs/POLL_BYTES_M2.md` document the baseline/after methodology and a 76.2% estimated reduction against the -40% target. |
 
 ### K Intelligence v1
 | ID | Status | Evidence |
 |----|--------|----------|
-| K1 | DONE | `src/modules/telemetry/triage-score.ts` implements rule-based triage scoring. |
-| K2 | DONE | `src/modules/telemetry/failure-taxonomy.ts` classifies deps/tests/permissions/ambiguous/timeout failures. |
-| K3 | DONE | `src/modules/telemetry/stuck.ts` detects stale running/planning/paused sessions. |
-| K4 | PARTIAL | `src/modules/telemetry/analytics.ts` forecasts quota, but there are no manual quota settings or Jules header scrape. |
-| K5 | OPEN | Missing: no weekly operator digest email transport or opt-in setting. |
-| K6 | OPEN | Missing: no Admin ranking debug panel. |
+| K1 | DONE | `src/modules/telemetry/triage-score.ts` implements rule-based triage scoring and `src/modules/inbox/index.ts`/`src/app/inbox/page.tsx` sort inbox cards by triage score. |
+| K2 | DONE | `src/modules/telemetry/failure-taxonomy.ts` classifies deps/tests/permissions/ambiguous/timeout failures and `src/modules/session-ops/heroes.tsx` shows the taxonomy on FailedHero. |
+| K3 | DONE | `src/modules/telemetry/stuck.ts` detects stale running/planning/paused sessions and `src/app/inbox/page.tsx` surfaces the Stuck badge. |
+| K4 | DONE | `src/app/settings/page.tsx` adds manual daily and concurrent Jules limits in the Ops tab, while analytics retains quota forecasting. |
+| K5 | DONE | `scripts/send-operator-digest.mjs` implements the weekly digest sender and `/settings` Ops stores an opt-in preference. |
+| K6 | DONE | `src/app/analytics/page.tsx` includes a Ranking debug panel using `src/modules/telemetry/ranking-v2.ts`. |
 
 ## Month 3
 

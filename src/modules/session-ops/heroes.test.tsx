@@ -58,6 +58,7 @@ describe("session-ops heroes", () => {
     render(<FailedHero session={session} failReason="Tests failed after retrying." />)
 
     expect(screen.getByRole("heading", { name: /session failed/i })).toBeInTheDocument()
+    expect(screen.getByText(/taxonomy: tests/i)).toBeInTheDocument()
     expect(screen.getByText("Tests failed after retrying.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /retry session/i })).toHaveAttribute(
       "href",
@@ -80,10 +81,6 @@ describe("session-ops heroes", () => {
     expect(screen.getByRole("link", { name: /open pull request/i })).toHaveAttribute(
       "href",
       "https://github.com/example/repo/pull/42",
-    )
-    expect(screen.getByRole("link", { name: /diff peek/i })).toHaveAttribute(
-      "href",
-      "https://github.com/example/repo/pull/42/files",
     )
   })
 })

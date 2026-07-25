@@ -55,6 +55,8 @@ describe("AnalyticsPage", () => {
     expect(screen.getByText("75%")).toBeInTheDocument()
     expect(screen.getByText("12")).toBeInTheDocument()
     expect(screen.getByText("deps: 2")).toBeInTheDocument()
+    expect(screen.getByText("Ranking debug")).toBeInTheDocument()
+    expect(screen.getByText(/needsYou/i)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /export csv/i })).toHaveAttribute(
       "href",
       "/api/analytics/export",

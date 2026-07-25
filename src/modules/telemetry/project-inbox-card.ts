@@ -1,5 +1,6 @@
 import type { InboxColumn } from "@/modules/inbox"
 
+import { isStuck } from "./stuck"
 import { computeTriageScore } from "./triage-score"
 import type { JulesSessionSnapshotRecord, TelemetryInboxCard } from "./types"
 
@@ -51,6 +52,10 @@ function repoLabelForSource(source: string | null): string {
 }
 
 export function projectInboxCard(snapshot: JulesSessionSnapshotRecord): TelemetryInboxCard {
+  const updatedAtMs = timestampForSnapshot(snapshot)
+  const minutesSinceActivity =
+    updatedAtMs > 0 ? Math.floor(Math.max(0, Date.now() - updatedAtMs) / 60_000) : 0
+
   return {
     id: snapshot.julesSessionId,
     title: snapshot.title || snapshot.prompt || snapshot.julesSessionId,
@@ -59,12 +64,13 @@ export function projectInboxCard(snapshot: JulesSessionSnapshotRecord): Telemetr
     state: snapshot.state,
     hasPullRequest: snapshot.hasPr,
     isFailed: snapshot.state === "FAILED",
+    isStuck: isStuck({ state: snapshot.state, minutesSinceActivity }),
     triageScore: computeTriageScore({
       state: snapshot.state,
       minutesWaiting: snapshot.minutesWaiting,
       hasPr: snapshot.hasPr,
     }),
-    updatedAtMs: timestampForSnapshot(snapshot),
+    updatedAtMs,
     minutesWaiting: snapshot.minutesWaiting,
     url: snapshot.url,
     source: snapshot.source,

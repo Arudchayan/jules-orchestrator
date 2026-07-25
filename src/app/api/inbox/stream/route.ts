@@ -15,6 +15,14 @@ type SyncEventPayload = {
   lastSuccessAt: string
 }
 
+type TransitionEventPayload = {
+  id: string
+  julesSessionId: string
+  fromState: string | null
+  toState: string
+  observedAt: string
+}
+
 function sseComment(comment: string): string {
   return `: ${comment}\n\n`
 }
@@ -36,6 +44,31 @@ async function latestSyncSuccessIso(): Promise<string | null> {
   return cursor?.lastSuccessAt?.toISOString() ?? null
 }
 
+async function transitionsAfter(observedAfter: Date | null): Promise<TransitionEventPayload[]> {
+  if (!env.DATABASE_URL) return []
+
+  const rows = await prisma.sessionStateTransition.findMany({
+    where: observedAfter ? { observedAt: { gt: observedAfter } } : {},
+    orderBy: { observedAt: "asc" },
+    take: 25,
+    select: {
+      id: true,
+      julesSessionId: true,
+      fromState: true,
+      toState: true,
+      observedAt: true,
+    },
+  })
+
+  return rows.map((row) => ({
+    id: row.id,
+    julesSessionId: row.julesSessionId,
+    fromState: row.fromState,
+    toState: row.toState,
+    observedAt: row.observedAt.toISOString(),
+  }))
+}
+
 export async function GET(request: Request) {
   const session = await auth()
   if (!session?.user?.email) {
@@ -50,6 +83,7 @@ export async function GET(request: Request) {
     start(controller) {
       let isClosed = false
       let lastEmittedId = lastEventId
+      let lastTransitionObservedAt = lastEventId ? new Date(lastEventId) : null
       let heartbeatInterval: ReturnType<typeof setInterval> | null = null
       let syncInterval: ReturnType<typeof setInterval> | null = null
 
@@ -87,6 +121,29 @@ export async function GET(request: Request) {
         }
       }
 
+      const pollTransitions = async () => {
+        if (!env.DATABASE_URL) return
+
+        try {
+          const transitions = await transitionsAfter(
+            lastTransitionObservedAt && Number.isFinite(lastTransitionObservedAt.getTime())
+              ? lastTransitionObservedAt
+              : null,
+          )
+          for (const transition of transitions) {
+            lastTransitionObservedAt = new Date(transition.observedAt)
+            enqueue(sseEvent("transition", transition, transition.observedAt))
+          }
+        } catch (error) {
+          logger.warn({ err: error }, "Inbox stream transition poll failed")
+        }
+      }
+
+      const pollLatestEvents = async () => {
+        await pollTransitions()
+        await pollSyncCursor()
+      }
+
       function cleanup() {
         if (isClosed) return
 
@@ -106,11 +163,11 @@ export async function GET(request: Request) {
       enqueue("retry: 15000\n\n")
       enqueue(sseComment(lastEventId ? `last-event-id ${lastEventId}` : "connected"))
       emitHeartbeat()
-      void pollSyncCursor()
+      void pollLatestEvents()
 
       heartbeatInterval = setInterval(emitHeartbeat, HEARTBEAT_INTERVAL_MS)
       syncInterval = setInterval(() => {
-        void pollSyncCursor()
+        void pollLatestEvents()
       }, HEARTBEAT_INTERVAL_MS)
     },
     cancel() {

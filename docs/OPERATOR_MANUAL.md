@@ -23,7 +23,41 @@ This is a starter runbook for operators using Jules Fleet.
 
 - Store provider secrets only in integration configuration or provider consoles.
 - Rotate secrets after ownership changes or suspected exposure.
+- Use `docs/SECRET_ROTATION.md` for Slack, GitHub, Linear, and Jules server key rotation.
 - Review `docs/THREAT_MODEL_M3.md` before adding new webhook providers.
+
+## Feature Flags
+
+Integrations remain default-off in the product shell. Enable them explicitly when operating M2 integrations:
+
+```bash
+NEXT_PUBLIC_FEATURES_ENABLED=integrations
+```
+
+Real server-side Jules creation is also opt-in:
+
+```bash
+USE_JULES_CREATE=true
+JULES_API_KEY=...
+```
+
+Without `USE_JULES_CREATE=true`, webhook handlers still persist `IntegrationEvent` rows and create local session stubs for accepted Slack, GitHub, and Linear events.
+
+## Integration Labels
+
+- GitHub native Jules flows can keep using the `jules` label.
+- Jules Orchestrator listens for `jules-orchestrator` and treats it as the command to create a session stub or server-created Jules session.
+- Linear issues use the same `jules-orchestrator` label, or a Jules-named status, to queue a session stub.
+
+## Weekly Digest
+
+Operators can opt into the weekly digest from `/settings` → Ops. Server sends require:
+
+```bash
+OPERATOR_DIGEST_ENABLED=true
+OPERATOR_DIGEST_WEBHOOK_URL=https://...
+node scripts/send-operator-digest.mjs
+```
 
 ## Escalation Checklist
 

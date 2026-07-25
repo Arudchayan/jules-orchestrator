@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -59,8 +59,23 @@ function formatSyncLag(seconds: number | null | undefined): string {
   return `${days}d ${hours % 24}h`
 }
 
+const OPS_SETTINGS_STORAGE_KEY = "jules-operator-ops-settings";
+
+type OpsSettings = {
+  dailyQuota: string;
+  concurrentLimit: string;
+  weeklyDigestEnabled: boolean;
+};
+
+const DEFAULT_OPS_SETTINGS: OpsSettings = {
+  dailyQuota: "50",
+  concurrentLimit: "5",
+  weeklyDigestEnabled: false,
+};
+
 export default function SettingsPage() {
   const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("");
+  const [opsSettings, setOpsSettings] = useState<OpsSettings>(DEFAULT_OPS_SETTINGS);
   const {
     user,
     signOut,
@@ -102,6 +117,28 @@ export default function SettingsPage() {
     },
   });
 
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(OPS_SETTINGS_STORAGE_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as Partial<OpsSettings>;
+      setOpsSettings({
+        dailyQuota: parsed.dailyQuota ?? DEFAULT_OPS_SETTINGS.dailyQuota,
+        concurrentLimit: parsed.concurrentLimit ?? DEFAULT_OPS_SETTINGS.concurrentLimit,
+        weeklyDigestEnabled: parsed.weeklyDigestEnabled ?? DEFAULT_OPS_SETTINGS.weeklyDigestEnabled,
+      });
+    } catch {
+      setOpsSettings(DEFAULT_OPS_SETTINGS);
+    }
+  }, []);
+
+  const saveOpsSettings = () => {
+    window.localStorage.setItem(OPS_SETTINGS_STORAGE_KEY, JSON.stringify(opsSettings));
+    toast.success("Operator settings saved", {
+      description: "Quota limits and digest preference are stored for this operator.",
+    });
+  };
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 p-0 md:gap-6">
       <div
@@ -114,9 +151,10 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <Tabs defaultValue="jules-key" className="w-full">
-        <TabsList className="mb-4 grid w-full grid-cols-2 sm:grid-cols-5">
+        <TabsList className="mb-4 grid w-full grid-cols-2 sm:grid-cols-6">
           <TabsTrigger value="account">Account</TabsTrigger>
           <TabsTrigger value="jules-key">Jules key</TabsTrigger>
+          <TabsTrigger value="ops">Ops</TabsTrigger>
           <TabsTrigger value="data">Data</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="danger">Danger</TabsTrigger>
@@ -397,6 +435,77 @@ export default function SettingsPage() {
             </Card>
           )}
 
+        </TabsContent>
+
+        <TabsContent value="ops" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                  <Database className="h-5 w-5 text-primary" />
+                </div>
+                Operator limits
+              </CardTitle>
+              <CardDescription>
+                Set manual quota guardrails for Jules usage and opt into the weekly operator digest.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="daily-quota-limit">
+                    Daily Jules session limit
+                  </label>
+                  <Input
+                    id="daily-quota-limit"
+                    type="number"
+                    min="0"
+                    value={opsSettings.dailyQuota}
+                    onChange={(event) =>
+                      setOpsSettings((prev) => ({ ...prev, dailyQuota: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="concurrent-session-limit">
+                    Concurrent session limit
+                  </label>
+                  <Input
+                    id="concurrent-session-limit"
+                    type="number"
+                    min="0"
+                    value={opsSettings.concurrentLimit}
+                    onChange={(event) =>
+                      setOpsSettings((prev) => ({ ...prev, concurrentLimit: event.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 rounded border-border"
+                  checked={opsSettings.weeklyDigestEnabled}
+                  onChange={(event) =>
+                    setOpsSettings((prev) => ({
+                      ...prev,
+                      weeklyDigestEnabled: event.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  <span className="block font-medium">Send weekly operator digest</span>
+                  <span className="text-muted-foreground">
+                    Stores this operator preference locally. Server sends require
+                    `OPERATOR_DIGEST_ENABLED=true` for `scripts/send-operator-digest.mjs`.
+                  </span>
+                </span>
+              </label>
+
+              <Button onClick={saveOpsSettings}>Save operator settings</Button>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="data" className="space-y-4 sm:space-y-6">

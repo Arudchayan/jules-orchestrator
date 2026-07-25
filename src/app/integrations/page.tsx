@@ -33,6 +33,7 @@ export default function IntegrationsPage() {
   const [rotationReminderDays, setRotationReminderDays] = useState("90")
   const [searchQuery, setSearchQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
+  const [connectedIntegrationId, setConnectedIntegrationId] = useState<string | null>(null)
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery<{ integrations: Integration[] }>({
     queryKey: ["integrations"],
@@ -52,6 +53,7 @@ export default function IntegrationsPage() {
     setRevealedFields({})
     setSecretScopes([])
     setRotationReminderDays("90")
+    setConnectedIntegrationId(null)
   }
 
   const createMutation = useMutation({
@@ -100,8 +102,8 @@ export default function IntegrationsPage() {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["integrations"] })
     },
-    onSuccess: () => {
-      resetForm()
+    onSuccess: (result) => {
+      setConnectedIntegrationId(result.integration.id)
       toast.success("Integration connected")
     },
   })
@@ -171,6 +173,27 @@ export default function IntegrationsPage() {
     },
     onSuccess: () => {
       toast.success("Integration updated")
+    },
+  })
+
+  const testConnectionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/integrations/${id}/test`, { method: "POST" })
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, "Connection test failed"))
+      return response.json() as Promise<{ ok: boolean; message: string }>
+    },
+    onSuccess: (result) => {
+      if (result.ok) {
+        toast.success("Connection test passed", { description: result.message })
+      } else {
+        toast.warning("Connection test needs attention", { description: result.message })
+      }
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Connection test failed")
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["integrations"] })
     },
   })
 
@@ -334,6 +357,8 @@ export default function IntegrationsPage() {
                 integration={integration}
                 onToggleActive={(id, isActive) => toggleMutation.mutate({ id, isActive })}
                 onRequestDelete={setIntegrationToDelete}
+            onTestConnection={(id) => testConnectionMutation.mutate(id)}
+            isTestingConnection={testConnectionMutation.variables === integration.id && testConnectionMutation.isPending}
               />
             ))}
           </div>
@@ -385,6 +410,11 @@ export default function IntegrationsPage() {
         onCancel={resetForm}
         onConnect={handleCreate}
         isConnectPending={createMutation.isPending}
+        connectedIntegrationId={connectedIntegrationId}
+        onTestConnection={(id) => testConnectionMutation.mutate(id)}
+        isTestConnectionPending={
+          testConnectionMutation.variables === connectedIntegrationId && testConnectionMutation.isPending
+        }
       />
 
       <SelectIntegrationTypeDialog

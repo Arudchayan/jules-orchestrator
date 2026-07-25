@@ -35,6 +35,9 @@ type ConnectIntegrationDialogProps = {
   onCancel: () => void
   onConnect: () => void
   isConnectPending: boolean
+  connectedIntegrationId?: string | null
+  onTestConnection?: (id: string) => void
+  isTestConnectionPending?: boolean
 }
 
 // eslint-disable-next-line complexity
@@ -55,9 +58,13 @@ export function ConnectIntegrationDialog({
   onCancel,
   onConnect,
   isConnectPending,
+  connectedIntegrationId,
+  onTestConnection,
+  isTestConnectionPending = false,
 }: ConnectIntegrationDialogProps) {
   const connectDisabled =
     !integrationName ||
+    Boolean(connectedIntegrationId) ||
     isConnectPending ||
     selectedTypeInfo?.fields.some((f) => {
       if (!f.required) return false
@@ -196,8 +203,18 @@ export function ConnectIntegrationDialog({
 
         </div>
         <DialogFooter>
+          {connectedIntegrationId && onTestConnection ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onTestConnection(connectedIntegrationId)}
+              disabled={isTestConnectionPending}
+            >
+              {isTestConnectionPending ? "Testing..." : "Test connection"}
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {connectedIntegrationId ? "Close" : "Cancel"}
           </Button>
           <Button onClick={onConnect} disabled={connectDisabled}>
             {isConnectPending ? <Spinner className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}

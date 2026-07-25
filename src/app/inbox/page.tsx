@@ -117,6 +117,7 @@ function inboxCardFromTelemetry(card: TelemetryInboxCard): InboxCard {
     column: card.column,
     hasPullRequest: card.hasPullRequest,
     isFailed: card.isFailed,
+    isStuck: card.isStuck,
     triageScore: card.triageScore,
     updatedAtMs: card.updatedAtMs,
   }
@@ -258,6 +259,11 @@ function InboxCardRow({
                 PR
               </Badge>
             ) : null}
+            {card.isStuck ? (
+              <Badge variant="outline" className="rounded-full border-amber-400/70 text-amber-700">
+                Stuck
+              </Badge>
+            ) : null}
           </div>
           <p className="line-clamp-2 text-sm text-muted-foreground">{card.session.prompt}</p>
         </div>
@@ -345,6 +351,31 @@ function InboxKanbanColumn({
   onOpenJulesCard: (id: string) => void
   onPrefetchCard: (id: string) => void
 }) {
+  const parentRef = useRef<HTMLDivElement>(null)
+  const shouldVirtualize = cards.length > 50
+  const rowVirtualizer = useVirtualizer({
+    count: cards.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 148,
+    overscan: 6,
+    enabled: shouldVirtualize,
+  })
+
+  const renderCard = (card: InboxCard) => (
+    <InboxCardRow
+      key={card.id}
+      card={card}
+      dateFormatter={dateFormatter}
+      selected={selectedIds.has(card.id)}
+      selectable={canBulkReply(card.session)}
+      onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
+      onOpen={() => onOpenCard(card.id)}
+      onReply={() => onReplyCard(card.id)}
+      onOpenJules={() => onOpenJulesCard(card.id)}
+      onPrefetch={() => onPrefetchCard(card.id)}
+    />
+  )
+
   return (
     <section className="min-w-0 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 shadow-token-sm">
       <div className="mb-3 flex items-start justify-between gap-3 px-1">
@@ -357,22 +388,34 @@ function InboxKanbanColumn({
         </Badge>
       </div>
 
-      <div className="space-y-3">
+      <div
+        ref={parentRef}
+        className={shouldVirtualize ? "max-h-[70vh] overflow-auto" : "space-y-3"}
+        data-virtualized={shouldVirtualize ? "true" : undefined}
+      >
         {cards.length > 0 ? (
-          cards.map((card) => (
-            <InboxCardRow
-              key={card.id}
-              card={card}
-              dateFormatter={dateFormatter}
-              selected={selectedIds.has(card.id)}
-              selectable={canBulkReply(card.session)}
-              onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
-              onOpen={() => onOpenCard(card.id)}
-              onReply={() => onReplyCard(card.id)}
-              onOpenJules={() => onOpenJulesCard(card.id)}
-              onPrefetch={() => onPrefetchCard(card.id)}
-            />
-          ))
+          shouldVirtualize ? (
+            <div className="relative" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const card = cards[virtualRow.index]
+                if (!card) return null
+                return (
+                  <div
+                    key={card.id}
+                    className="absolute left-0 w-full"
+                    style={{
+                      height: `${virtualRow.size}px`,
+                      transform: `translateY(${virtualRow.start}px)`,
+                    }}
+                  >
+                    {renderCard(card)}
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            cards.map(renderCard)
+          )
         ) : (
           <div className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-4 text-center text-xs text-muted-foreground">
             No sessions
@@ -773,6 +816,12 @@ export default function InboxPage() {
     },
     [client, queryClient],
   )
+
+  const nextNeedsYouId = visibleReplyableCards[0]?.id
+  useEffect(() => {
+    if (!nextNeedsYouId) return
+    prefetchCard(nextNeedsYouId)
+  }, [nextNeedsYouId, prefetchCard])
 
   if (!hasConfiguredApiKey) {
     return <NoApiKeyState />

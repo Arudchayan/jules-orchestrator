@@ -84,7 +84,7 @@ describe("WorkflowsPage", () => {
         render(<WorkflowsPage />);
 
         expect(screen.getByText(/migrate local workflows to durable automation/i)).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Dry run workflow" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Dry run validation" })).toBeInTheDocument();
     });
 
     it("starts workflows through durable automation API runs", async () => {
