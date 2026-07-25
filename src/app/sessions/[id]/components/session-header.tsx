@@ -32,6 +32,7 @@ interface SessionHeaderProps {
     onResume: () => void;
     onPause: () => void;
     onDelete: () => void;
+    onReply?: () => void;
     resumePending: boolean;
     pausePending: boolean;
 }
@@ -66,6 +67,7 @@ function StateAwareActions({
     onResume,
     onPause,
     onDelete,
+    onReply,
     resumePending,
     pausePending,
 }: {
@@ -75,6 +77,7 @@ function StateAwareActions({
     onResume: () => void
     onPause: () => void
     onDelete: () => void
+    onReply?: () => void
     resumePending: boolean
     pausePending: boolean
 }) {
@@ -135,7 +138,7 @@ function StateAwareActions({
                 </Button>
             )}
             {isAwaitingFeedback && (
-                <Button variant="default" size="sm">
+                <Button variant="default" size="sm" onClick={onReply}>
                     <Send className="h-4 w-4 mr-2" />
                     Reply
                 </Button>
@@ -164,7 +167,7 @@ function StateAwareActions({
                 </Button>
             ) : null}
             <Button
-                variant={debugMode ? "default" : "outline"}
+                variant={debugMode ? "outline" : "ghost"}
                 size="sm"
                 onClick={() => setDebugMode(!debugMode)}
                 className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
@@ -207,6 +210,7 @@ export function SessionHeader({
     onResume,
     onPause,
     onDelete,
+    onReply,
     resumePending,
     pausePending,
 }: SessionHeaderProps) {
@@ -223,6 +227,7 @@ export function SessionHeader({
                     pausePending={pausePending}
                     resumePending={resumePending}
                     onDelete={onDelete}
+                    onReply={onReply}
                 />
             </div>
         </div>

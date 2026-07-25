@@ -37,6 +37,13 @@ import {
 } from "@/lib/constants"
 import { getJulesClient, getSessionId, type Activity, type Session } from "@/lib/jules-api"
 import {
+  CompletedHero,
+  FailedHero,
+  KeyboardHelpOverlay,
+  NeedsFeedbackHero,
+  PlanApprovalHero,
+} from "@/modules/session-ops"
+import {
   createOptimisticActivity,
   isOptimisticActivityId,
   reconcileActivities,
@@ -470,6 +477,30 @@ function getSessionFlags(session: Session) {
   return { needsApproval, isPaused, isActive, outputs }
 }
 
+function getLatestAgentMessage(activities: Activity[]) {
+  for (let index = activities.length - 1; index >= 0; index -= 1) {
+    const message = activities[index]?.agentMessaged?.agentMessage?.trim()
+    if (message) return message
+  }
+  return undefined
+}
+
+function getLatestFailureReason(activities: Activity[]) {
+  for (let index = activities.length - 1; index >= 0; index -= 1) {
+    const reason = activities[index]?.sessionFailed?.reason?.trim()
+    if (reason) return reason
+  }
+  return undefined
+}
+
+function getPrimaryPullRequestUrl(session: Session) {
+  return session.outputs?.find((output) => output.pullRequest?.url)?.pullRequest?.url
+}
+
+function focusSessionComposer() {
+  document.getElementById("session-chat-composer")?.focus()
+}
+
 /* ------------------------------------------------------------------ */
 /*  Main page component                                               */
 /* ------------------------------------------------------------------ */
@@ -508,6 +539,15 @@ export default function SessionDetailPage() {
     deleteMutation,
   } = useSessionDetail(sessionId, router)
 
+  const handleFocusReply = useCallback(() => {
+    focusSessionComposer()
+  }, [])
+
+  const handleApprovePlanShortcut = useCallback(() => {
+    if (session?.state !== "AWAITING_PLAN_APPROVAL" || approvePending) return
+    approvePlan()
+  }, [approvePending, approvePlan, session?.state])
+
   // Breadcrumb
   useEffect(() => {
     if (!session) {
@@ -528,6 +568,10 @@ export default function SessionDetailPage() {
   }
 
   const { needsApproval, isPaused, isActive, outputs } = getSessionFlags(session)
+  const latestQuestion = getLatestAgentMessage(activities)
+  const latestFailureReason = getLatestFailureReason(activities)
+  const primaryPullRequestUrl = getPrimaryPullRequestUrl(session)
+  const primaryExternalUrl = primaryPullRequestUrl ?? session.url
   const handleTimelineJump = (activityId: string) => {
     const element = document.getElementById(`activity-${activityId}`)
     element?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -535,6 +579,12 @@ export default function SessionDetailPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <KeyboardHelpOverlay
+        canApprovePlan={needsApproval && !approvePending}
+        externalUrl={primaryExternalUrl}
+        onApprovePlan={handleApprovePlanShortcut}
+        onFocusReply={handleFocusReply}
+      />
       <div className="z-20 shrink-0 border-b bg-background p-3 pb-3 md:p-4 md:pb-4 lg:p-6 lg:pb-4">
         <SessionHeader
           session={session}
@@ -543,10 +593,45 @@ export default function SessionDetailPage() {
           onPause={() => pauseMutation.mutate()}
           onResume={() => resumeMutation.mutate()}
           onDelete={() => setIsDeleteModalOpen(true)}
+          onReply={handleFocusReply}
           pausePending={pauseMutation.isPending}
           resumePending={resumeMutation.isPending}
         />
       </div>
+
+      {session.state === "AWAITING_USER_FEEDBACK" && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <NeedsFeedbackHero
+            session={session}
+            latestQuestion={latestQuestion}
+            onReply={handleFocusReply}
+          />
+        </div>
+      )}
+
+      {session.state === "AWAITING_PLAN_APPROVAL" && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <PlanApprovalHero
+            session={session}
+            latestQuestion={latestQuestion}
+            onApprove={() => approvePlan()}
+            onReply={handleFocusReply}
+            approvePending={approvePending}
+          />
+        </div>
+      )}
+
+      {session.state === "FAILED" && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <FailedHero session={session} failReason={latestFailureReason} />
+        </div>
+      )}
+
+      {session.state === "COMPLETED" && (
+        <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
+          <CompletedHero session={session} prUrl={primaryPullRequestUrl} />
+        </div>
+      )}
 
       {session.state === "FAILED" && activities.length > 0 && (
         <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
@@ -558,12 +643,9 @@ export default function SessionDetailPage() {
         <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
           <ActionRequiredPanel
             sessionTitle={session.title}
-            lastMessage={activities.find((a) => a.agentMessaged?.agentMessage)?.agentMessaged?.agentMessage}
-            onReply={() => {
-              const chatInput = document.querySelector('[aria-label="Chat message"]') as HTMLInputElement
-              chatInput?.focus()
-            }}
-            onApprove={approvePlan}
+            lastMessage={latestQuestion}
+            onReply={handleFocusReply}
+            onApprove={() => approvePlan()}
             canApprove={needsApproval}
             approvePending={approvePending}
           />
