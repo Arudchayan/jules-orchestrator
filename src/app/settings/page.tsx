@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
   User,
+  Users,
 } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -287,6 +288,27 @@ export default function SettingsPage() {
               ) : null}
             </CardContent>
           </Card>
+
+          {user && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                    <Users className="h-5 w-5 text-primary" />
+                  </div>
+                  Team settings
+                </CardTitle>
+                <CardDescription>
+                  Create teams and review your role for shared operations.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" asChild>
+                  <Link href="/settings/team">Open team settings</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           {user && (
             <Card>

@@ -8,3 +8,6 @@ export interface AutomationSummary {
 
 export * from "./api-helpers";
 export * from "./migrate-local-workflows";
+export * from "./templates";
+export * from "./workflow-document";
+export * from "./workflow-graph-validator";
