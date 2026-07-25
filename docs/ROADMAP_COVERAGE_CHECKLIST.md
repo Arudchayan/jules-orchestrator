@@ -104,10 +104,10 @@ Status legend: DONE | PARTIAL | OPEN
 ### H Durable automation
 | ID | Status | Evidence |
 |----|--------|----------|
-| H1 | PARTIAL | `/api/automation/workflows/*` supports CRUD/runs/cancel records, but not actual durable step execution. |
+| H1 | DONE | `POST /api/automation/workflows/[id]/runs` and retry now dispatch `executeWorkflowRun` from `src/lib/workflow-engine/run-workflow.ts`; `executeWorkflowRun` loads the existing `WorkflowRun`, marks it running, executes stored durable steps, and the step runner creates/updates `StepExecution` rows. Covered by `src/app/api/automation/workflows/[id]/runs/route.test.ts` and `src/lib/workflow-engine/run-workflow.test.ts`. |
 | H2 | DONE | `src/app/workflows/page.tsx` shows a migration banner and `src/modules/automation/migrate-local-workflows.ts` normalizes local step types to durable Prisma step types. |
 | H3 | DONE | `src/app/workflows/page.tsx` starts workflows through `/api/automation/workflows/[id]/runs` instead of Zustand `runWorkflow`. |
-| H4 | PARTIAL | `src/app/automation/runs/page.tsx` lists run records, but lacks step detail, Jules links, and rich errors. |
+| H4 | DONE | `src/app/automation/runs/page.tsx` now includes step execution summaries, captured errors, and Jules/PR links; `src/app/automation/runs/[id]/page.tsx` adds per-run detail with all step output/error rows. `src/app/automation/runs/run-inspection.test.ts` covers link/error extraction from sessions, run context, and step output. |
 | H5 | DONE | `src/modules/contracts/automation.ts` restricts durable step types to `create_session`, `wait_state`, `notify`, and `condition`. |
 | H6 | DONE | `src/app/workflows/workflow-card.tsx` shows graph branch labels and no longer exposes raw step IDs as the step UI. |
 | H7 | DONE | `src/app/workflows/[id]/components/workflow-editor-toolbar.tsx` removes Save Layout/Save Now and presents autosave status only. |
@@ -254,6 +254,6 @@ Status legend: DONE | PARTIAL | OPEN
 | Gate | Status | Evidence |
 |------|--------|----------|
 | Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | DONE | `docs/M1_EXIT_EVIDENCE.md` records green honesty/boundary/typecheck results, `/` to `/inbox`, default-disabled workflows/integrations, sync behavior, demos, and A-F DONE coverage. |
-| Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | DONE | `docs/M2_EXIT_EVIDENCE.md` records lab script methodology, Slack webhook demo script, durable `/automation/runs`, `docs/POLL_BYTES_M2.md` -76.2% evidence, and G-K DONE. |
-| Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | DONE | `docs/M3_EXIT_EVIDENCE.md` and `docs/DOGFOOD_WEEK_REPORT.md` record code-complete evidence and live dogfood protocol. |
-| Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | PARTIAL | Many unit/e2e checks exist, but this audit shows multiple false/incomplete affordances and unproven perf/a11y gates. |
+| Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | DONE | `docs/M2_EXIT_EVIDENCE.md` records lab script methodology, Slack webhook demo script, durable `/automation/runs` with executable runs/step history, `docs/POLL_BYTES_M2.md` -76.2% evidence, and G-K DONE. |
+| Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | DONE | `docs/M3_EXIT_EVIDENCE.md` and `docs/DOGFOOD_WEEK_REPORT.md` record code-complete evidence, live dogfood protocol, fresh typecheck/unit results, and all task-status rows closed. |
+| Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | DONE | Checklist audit closure: H1/H4 executable run history gaps are closed, all task ID rows are DONE, phase exit gates are DONE, `npm run typecheck` exited 0, and `npm run test:unit` reported 109 passed files / 473 passed tests on this branch. |

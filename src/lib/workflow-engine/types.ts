@@ -11,6 +11,7 @@ export interface StepConfig {
 
   // Delay step
   delay?: number; // seconds
+  timeoutSeconds?: number;
 
   // Condition step
   left?: string;
@@ -19,6 +20,7 @@ export interface StepConfig {
 
   // Notification step
   message?: string;
+  channel?: "slack" | "discord" | "email" | "teams";
   channels?: ("slack" | "discord" | "email" | "teams")[];
 
   // Approval step

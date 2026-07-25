@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock3, GitBranch } from "lucide-react";
+import { AlertTriangle, Clock3, ExternalLink, GitBranch, ListTree } from "lucide-react";
 
 import { auth } from "@/auth";
 import { EmptyState } from "@/components/empty-state";
@@ -12,13 +12,57 @@ import { logger } from "@/lib/logger";
 import {
   resolveAutomationUserWithTeams,
   serializeWorkflowRun,
+  type WorkflowRunRow,
   workflowRunListAccessWhere,
 } from "@/modules/automation";
+import { extractRunErrors, extractRunLinks, type RunInspectionLink } from "./run-inspection";
 import { RunHistoryActions } from "./run-history-actions";
 
 export const dynamic = "force-dynamic";
 
 type SerializedRun = ReturnType<typeof serializeWorkflowRun>;
+
+type StepExecutionSummary = {
+  id: string;
+  stepId: string;
+  status: string;
+  startedAt: Date;
+  completedAt: Date | null;
+  output: string | null;
+  error: string | null;
+  attemptNumber: number;
+  step: {
+    id: string;
+    type: string;
+    name: string | null;
+    order: number;
+  };
+};
+
+type SessionSummary = {
+  id: string;
+  julesSessionId: string;
+  title: string | null;
+  state: string;
+  prUrl: string | null;
+};
+
+type WorkflowRunWithDetails = WorkflowRunRow & {
+  steps: StepExecutionSummary[];
+  sessions: SessionSummary[];
+};
+
+type SerializedRunWithDetails = SerializedRun & {
+  steps: Array<
+    Omit<StepExecutionSummary, "startedAt" | "completedAt"> & {
+      startedAt: string;
+      completedAt: string | null;
+    }
+  >;
+  sessions: SessionSummary[];
+  errors: string[];
+  links: RunInspectionLink[];
+};
 
 function statusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
   if (status === "completed") return "default";
@@ -34,7 +78,91 @@ function formatDate(value: string): string {
   }).format(new Date(value));
 }
 
-async function getRecentRuns(): Promise<{ runs: SerializedRun[]; loadError: boolean }> {
+function serializeRunWithDetails(run: WorkflowRunWithDetails): SerializedRunWithDetails {
+  const serializedRun = serializeWorkflowRun(run);
+  const steps = run.steps.map((step) => ({
+    ...step,
+    startedAt: step.startedAt.toISOString(),
+    completedAt: step.completedAt?.toISOString() ?? null,
+  }));
+  const inspectionInput = {
+    error: run.error,
+    context: serializedRun.context,
+    sessions: run.sessions,
+    steps: run.steps,
+  };
+
+  return {
+    ...serializedRun,
+    steps,
+    sessions: run.sessions,
+    errors: extractRunErrors(inspectionInput),
+    links: extractRunLinks(inspectionInput),
+  };
+}
+
+function StepSummaryList({ steps }: { steps: SerializedRunWithDetails["steps"] }) {
+  if (steps.length === 0) {
+    return <span className="text-xs text-muted-foreground">No step executions yet</span>;
+  }
+
+  return (
+    <div className="space-y-2">
+      {steps.slice(0, 3).map((step) => (
+        <div key={step.id} className="flex flex-wrap items-center gap-2">
+          <Badge variant={statusVariant(step.status)}>{step.status}</Badge>
+          <span className="text-xs text-foreground">
+            {step.step.name ?? step.step.type}
+          </span>
+          <span className="text-xs text-muted-foreground">#{step.step.order + 1}</span>
+        </div>
+      ))}
+      {steps.length > 3 ? (
+        <div className="text-xs text-muted-foreground">+{steps.length - 3} more steps</div>
+      ) : null}
+    </div>
+  );
+}
+
+function RunSignals({
+  errors,
+  links,
+}: {
+  errors: string[];
+  links: RunInspectionLink[];
+}) {
+  return (
+    <div className="space-y-2">
+      {errors[0] ? (
+        <div className="flex max-w-sm gap-2 text-xs text-destructive">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" />
+          <span className="line-clamp-2">{errors[0]}</span>
+        </div>
+      ) : (
+        <div className="text-xs text-muted-foreground">No errors recorded</div>
+      )}
+      {links.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {links.slice(0, 2).map((link) => (
+            <Button key={link.href} asChild variant="outline" size="sm" className="h-7 rounded-lg px-2 text-xs">
+              <Link href={link.href} target={link.href.startsWith("http") ? "_blank" : undefined}>
+                <ExternalLink className="mr-1.5 h-3 w-3" />
+                {link.source}
+              </Link>
+            </Button>
+          ))}
+          {links.length > 2 ? (
+            <span className="self-center text-xs text-muted-foreground">+{links.length - 2} links</span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="text-xs text-muted-foreground">No Jules links captured</div>
+      )}
+    </div>
+  );
+}
+
+async function getRecentRuns(): Promise<{ runs: SerializedRunWithDetails[]; loadError: boolean }> {
   try {
     const session = await auth();
     if (!session?.user?.email) return { runs: [], loadError: false };
@@ -44,12 +172,29 @@ async function getRecentRuns(): Promise<{ runs: SerializedRun[]; loadError: bool
 
     const runs = await prisma.workflowRun.findMany({
       where: workflowRunListAccessWhere(user),
-      include: { workflow: { select: { id: true, name: true } } },
+      include: {
+        workflow: { select: { id: true, name: true } },
+        steps: {
+          include: {
+            step: { select: { id: true, type: true, name: true, order: true } },
+          },
+          orderBy: { startedAt: "asc" },
+        },
+        sessions: {
+          select: {
+            id: true,
+            julesSessionId: true,
+            title: true,
+            state: true,
+            prUrl: true,
+          },
+        },
+      },
       orderBy: { startedAt: "desc" },
       take: 50,
     });
 
-    return { runs: runs.map(serializeWorkflowRun), loadError: false };
+    return { runs: (runs as WorkflowRunWithDetails[]).map(serializeRunWithDetails), loadError: false };
   } catch (error) {
     logger.error({ err: error }, "Failed to load automation run history");
     return { runs: [], loadError: true };
@@ -64,7 +209,7 @@ export default async function AutomationRunsPage() {
       <PageHeader
         title="Workflow runs"
         eyebrow="Automation"
-        description="Recent durable automation run records created through the Prisma workflow engine foundation."
+        description="Recent durable automation runs with step execution details, Jules session links, and captured errors."
       >
         <Button asChild variant="outline" size="sm" className="rounded-xl">
           <Link href="/workflows">
@@ -84,6 +229,8 @@ export default async function AutomationRunsPage() {
                     <th className="px-5 py-4 font-medium">Workflow</th>
                     <th className="px-5 py-4 font-medium">Status</th>
                     <th className="px-5 py-4 font-medium">Triggered by</th>
+                    <th className="px-5 py-4 font-medium">Steps</th>
+                    <th className="px-5 py-4 font-medium">Signals</th>
                     <th className="px-5 py-4 font-medium">Started</th>
                     <th className="px-5 py-4 font-medium">Completed</th>
                     <th className="px-5 py-4 font-medium">Actions</th>
@@ -109,6 +256,12 @@ export default async function AutomationRunsPage() {
                       <td className="px-5 py-4 text-muted-foreground">
                         {run.triggeredBy ?? "unknown"}
                       </td>
+                      <td className="px-5 py-4">
+                        <StepSummaryList steps={run.steps} />
+                      </td>
+                      <td className="px-5 py-4">
+                        <RunSignals errors={run.errors} links={run.links} />
+                      </td>
                       <td className="px-5 py-4 text-muted-foreground">
                         {formatDate(run.startedAt)}
                       </td>
@@ -116,11 +269,19 @@ export default async function AutomationRunsPage() {
                         {run.completedAt ? formatDate(run.completedAt) : "Not completed"}
                       </td>
                       <td className="px-5 py-4">
-                        <RunHistoryActions
-                          workflowId={run.workflowId}
-                          runId={run.id}
-                          status={run.status}
-                        />
+                        <div className="flex flex-wrap gap-2">
+                          <Button asChild variant="outline" size="sm" className="rounded-xl">
+                            <Link href={`/automation/runs/${run.id}`}>
+                              <ListTree className="mr-2 h-3.5 w-3.5" />
+                              Details
+                            </Link>
+                          </Button>
+                          <RunHistoryActions
+                            workflowId={run.workflowId}
+                            runId={run.id}
+                            status={run.status}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}

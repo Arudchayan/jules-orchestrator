@@ -1,16 +1,5 @@
 import { setTimeout as delayTimer } from "timers/promises";
 import prisma from "@/lib/db";
-
-async function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
-  try {
-    await delayTimer(ms, undefined, { signal });
-  } catch (err: unknown) {
-    if (err instanceof Error && err.name === "AbortError") {
-      throw new Error("Workflow aborted");
-    }
-    throw err;
-  }
-}
 import { calculateBackoff } from "../integrations/utils";
 import { evaluateCondition } from "./context";
 import {
@@ -22,6 +11,17 @@ import {
   executeAgentGroupStep,
 } from "./step-handlers";
 import type { Workflow, WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
+
+async function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  try {
+    await delayTimer(ms, undefined, { signal });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error("Workflow aborted");
+    }
+    throw err;
+  }
+}
 
 async function executeParallelStep(
   step: WorkflowStep,
@@ -163,10 +163,13 @@ function createStepExecutor(
 ): () => Promise<unknown> {
   return async () => {
     switch (step.type) {
+      case "create_session":
       case "session":
         return executeSessionStep(step, context, runId, options);
+      case "wait_state":
       case "delay":
         return executeDelayStep(step, context, options);
+      case "notify":
       case "notification":
         return executeNotificationStep(step, context);
       case "approval":

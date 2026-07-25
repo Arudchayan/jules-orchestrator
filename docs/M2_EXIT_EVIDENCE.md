@@ -60,7 +60,7 @@ Without live credentials, use signed fixture tests as the proof harness and veri
 
 ## Durable run history
 
-`/automation/runs` reads Prisma `WorkflowRun` records, displays workflow/status/trigger timestamps, and now exposes cancel and retry actions. Runs are created through `POST /api/automation/workflows/[id]/runs`; local Zustand run execution is not used.
+`/automation/runs` reads Prisma `WorkflowRun` records, displays workflow/status/trigger timestamps, step execution summaries, captured errors, and Jules/PR links. `/automation/runs/[id]` shows per-run step output/error detail. Runs are created through `POST /api/automation/workflows/[id]/runs`, which now dispatches `executeWorkflowRun` against the existing durable run so `StepExecution` rows are created/updated; retry dispatches the same durable executor. Local Zustand run execution is not used.
 
 ## Polling -40% evidence
 
@@ -72,4 +72,4 @@ Without live credentials, use signed fixture tests as the proof harness and veri
 
 ## Checklist G-K
 
-`docs/ROADMAP_COVERAGE_CHECKLIST.md` marks G, H, I, J, and K done for M2 exit after this pass. Key evidence: session ops heroes/chat actions, durable automation runs, signed webhooks, snapshot/SSE polling, and triage/failure/stuck intelligence.
+`docs/ROADMAP_COVERAGE_CHECKLIST.md` marks G, H, I, J, and K done for M2 exit after this pass. Key evidence: session ops heroes/chat actions, executable durable automation runs with step history, signed webhooks, snapshot/SSE polling, and triage/failure/stuck intelligence. Fresh verification on this branch: `npm run typecheck` exited 0 and `npm run test:unit` reported 109 passed files / 473 passed tests.

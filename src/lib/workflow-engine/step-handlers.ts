@@ -106,7 +106,7 @@ export async function executeDelayStep(
   _context: WorkflowContext,
   options: WorkflowRunOptions
 ): Promise<{ delaySeconds: number }> {
-  const delaySeconds = Number(step.config.delay ?? 0);
+  const delaySeconds = Number(step.config.delay ?? step.config.timeoutSeconds ?? 0);
 
   if (delaySeconds > 0) {
     try {
@@ -127,7 +127,7 @@ export async function executeNotificationStep(
   context: WorkflowContext
 ): Promise<{ sent: boolean }> {
   const message = interpolate(step.config.message ?? "", context);
-  const channels = step.config.channels ?? ["slack"];
+  const channels = step.config.channels ?? (step.config.channel ? [step.config.channel] : ["slack"]);
 
   await notify({
     type: "info",

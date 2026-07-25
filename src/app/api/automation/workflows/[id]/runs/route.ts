@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
+import { executeWorkflowRun } from "@/lib/workflow-engine/run-workflow";
 import { AutomationRunCreateRequestSchema } from "@/modules/contracts/automation";
 import {
   automationErrorResponse,
@@ -36,6 +37,12 @@ async function resolveWorkflowOwnershipError(id: string) {
   const existing = await prisma.workflow.findUnique({ where: { id }, select: { id: true } });
   if (!existing) return automationErrorResponse("Workflow not found", 404);
   return automationErrorResponse("Forbidden", 403);
+}
+
+function dispatchWorkflowRun(runId: string): void {
+  void executeWorkflowRun(runId).catch((error) => {
+    logger.error({ err: error, runId }, "Failed to execute automation workflow run");
+  });
 }
 
 async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {
@@ -144,6 +151,8 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       },
       include: { workflow: { select: { id: true, name: true } } },
     });
+
+    dispatchWorkflowRun(run.id);
 
     return NextResponse.json(
       { run: serializeWorkflowRun(run) },

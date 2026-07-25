@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import prisma from "@/lib/db";
 import { logger } from "@/lib/logger";
+import { executeWorkflowRun } from "@/lib/workflow-engine/run-workflow";
 import {
   automationErrorResponse,
   parseJsonObject,
@@ -28,6 +29,12 @@ async function resolveRequestUser() {
   }
 
   return { user, error: null };
+}
+
+function dispatchWorkflowRun(runId: string): void {
+  void executeWorkflowRun(runId).catch((error) => {
+    logger.error({ err: error, runId }, "Failed to execute retried automation workflow run");
+  });
 }
 
 async function POST_HANDLER(_request: NextRequest, { params }: RouteParams) {
@@ -64,6 +71,8 @@ async function POST_HANDLER(_request: NextRequest, { params }: RouteParams) {
       },
       include: { workflow: { select: { id: true, name: true } } },
     });
+
+    dispatchWorkflowRun(run.id);
 
     return NextResponse.json(
       { run: serializeWorkflowRun(run) },
