@@ -19,5 +19,39 @@
       "cls": 0.1,
       "tbtMs": 500
     }
+  },
+  "routes": {
+    "/inbox": {
+      "desktop": {
+        "performance": 85,
+        "accessibility": 90,
+        "lcpMs": 2500,
+        "cls": 0.1,
+        "tbtMs": 300
+      },
+      "mobile": {
+        "performance": 70,
+        "accessibility": 90,
+        "lcpMs": 3000,
+        "cls": 0.1,
+        "tbtMs": 500
+      }
+    },
+    "/setup": {
+      "desktop": {
+        "performance": 90,
+        "accessibility": 90,
+        "lcpMs": 2200,
+        "cls": 0.1,
+        "tbtMs": 250
+      },
+      "mobile": {
+        "performance": 75,
+        "accessibility": 90,
+        "lcpMs": 2800,
+        "cls": 0.1,
+        "tbtMs": 450
+      }
+    }
   }
 }

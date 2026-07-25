@@ -37,6 +37,7 @@
     "perf:snapshot:full": "node scripts/perf-snapshot.mjs --all --pretty",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:inbox": "playwright test e2e/inbox-setup.spec.ts --project=chromium",
     "test:e2e:vitals": "playwright test e2e/user-flows-web-vitals.spec.ts --project=chromium",
     "inventory:knip": "knip -n --include files,dependencies,unlisted --no-config-hints",
     "inventory:honesty": "node scripts/ban-false-claims.mjs",
