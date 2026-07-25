@@ -34,7 +34,10 @@ const navSections: NavSection[] = [
     title: "Dashboard",
     url: "/inbox",
     icon: Inbox,
-    items: [{ title: "Inbox", url: "/inbox" }],
+    items: [
+      { title: "Inbox", url: "/inbox" },
+      { title: "Analytics", url: "/analytics" },
+    ],
   },
   {
     title: "Jules",

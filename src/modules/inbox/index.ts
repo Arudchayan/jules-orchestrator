@@ -3,6 +3,8 @@ import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
 import { INBOX_COLUMNS, type InboxCard, type InboxColumn, type InboxColumnMeta } from "./types"
 
+export { buildStaleBanner } from "./degrade"
+export type { StaleBanner, StaleBannerInput } from "./degrade"
 export { INBOX_COLUMNS, type InboxCard, type InboxColumn, type InboxColumnMeta, type InboxView } from "./types"
 
 export const INBOX_COLUMN_META: readonly InboxColumnMeta[] = [

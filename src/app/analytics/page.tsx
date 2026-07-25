@@ -1,0 +1,228 @@
+"use client"
+
+import { AlertTriangle, BarChart3, Download, Gauge, TimerReset } from "lucide-react"
+import Link from "next/link"
+import type React from "react"
+import { useEffect, useMemo, useState } from "react"
+
+import { PageHeader } from "@/components/page-header"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+
+type AnalyticsSummary = {
+  ok: boolean
+  configured: boolean
+  generatedAt: string
+  metrics: {
+    totalSessions: number
+    mttuMinutes: number
+    unblockRate: number
+    failureMix: {
+      total: number
+      categories: Record<string, number>
+    }
+    failureSpike: {
+      isSpike: boolean
+      baseline: number
+      latest: number
+      threshold: number
+    }
+    quotaForecast: {
+      totalLimit: number
+      remaining: number
+      allowedPerDay: number
+      percentUsed: number
+      isOverLimit: boolean
+    }
+  }
+}
+
+function MetricCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+}: {
+  title: string
+  value: string | number
+  description: string
+  icon: React.ElementType
+}) {
+  return (
+    <Card className="border-border/70 bg-card/85 shadow-token-sm">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-5 pb-3">
+        <CardTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          {title}
+        </CardTitle>
+        <span className="rounded-2xl bg-primary/10 p-2 text-primary">
+          <Icon className="h-4 w-4" />
+        </span>
+      </CardHeader>
+      <CardContent className="space-y-2 p-5 pt-0">
+        <div className="text-3xl font-semibold tracking-tight">{value}</div>
+        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function LoadingGrid() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Loading analytics">
+      {Array.from({ length: 4 }).map((_, index) => (
+        <Card key={index} className="border-border/70 bg-card/85 shadow-token-sm">
+          <CardHeader className="p-5 pb-3">
+            <Skeleton className="h-4 w-28 rounded-full" />
+          </CardHeader>
+          <CardContent className="space-y-3 p-5 pt-0">
+            <Skeleton className="h-9 w-20 rounded-lg" />
+            <Skeleton className="h-4 w-full rounded-full" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+export default function AnalyticsPage() {
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadSummary() {
+      try {
+        const response = await fetch("/api/analytics/summary", { cache: "no-store" })
+        if (!response.ok) {
+          throw new Error(`Analytics summary failed with ${response.status}`)
+        }
+        const data = (await response.json()) as AnalyticsSummary
+        if (!cancelled) setSummary(data)
+      } catch (caught) {
+        if (!cancelled) {
+          setError(caught instanceof Error ? caught.message : "Analytics summary failed")
+        }
+      }
+    }
+
+    void loadSummary()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const failureCategories = useMemo(() => {
+    if (!summary) return []
+    return Object.entries(summary.metrics.failureMix.categories).sort((a, b) => b[1] - a[1])
+  }, [summary])
+
+  const metrics = summary?.metrics
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Analytics"
+        eyebrow="Data products"
+        description="Operational metrics from Jules session snapshots: unblock speed, failure mix, anomaly signals, and quota burn."
+      >
+        <Button asChild variant="outline" className="rounded-xl">
+          <Link href="/api/analytics/export">
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Link>
+        </Button>
+      </PageHeader>
+
+      {error ? (
+        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          {error}
+        </div>
+      ) : null}
+
+      {!summary ? (
+        <LoadingGrid />
+      ) : (
+        <>
+          {!summary.configured ? (
+            <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm text-muted-foreground">
+              Database snapshots are not configured yet, so analytics are showing zero-value defaults.
+            </div>
+          ) : null}
+
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <MetricCard
+              title="MTTU"
+              value={`${metrics?.mttuMinutes ?? 0} min`}
+              icon={TimerReset}
+              description="Mean minutes from operator wait to first unblocked observation."
+            />
+            <MetricCard
+              title="Unblock rate"
+              value={`${Math.round((metrics?.unblockRate ?? 0) * 100)}%`}
+              icon={Gauge}
+              description="Share of sessions that left a waiting-on-operator state."
+            />
+            <MetricCard
+              title="Snapshot sessions"
+              value={metrics?.totalSessions ?? 0}
+              icon={BarChart3}
+              description="Current Jules session snapshots included in the summary."
+            />
+            <MetricCard
+              title="Quota used"
+              value={`${metrics?.quotaForecast.percentUsed ?? 0}%`}
+              icon={AlertTriangle}
+              description={`${metrics?.quotaForecast.remaining ?? 0} quota units remain in the forecast window.`}
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="border-border/70 bg-card/85 shadow-token-sm">
+              <CardHeader>
+                <CardTitle>Failure mix</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {failureCategories.length > 0 ? (
+                  failureCategories.map(([category, count]) => (
+                    <div
+                      key={category}
+                      className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3 py-2"
+                    >
+                      <span>{category}: {count}</span>
+                      <span className="text-muted-foreground">
+                        {metrics?.failureMix.total ? Math.round((count / metrics.failureMix.total) * 100) : 0}%
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-muted-foreground">No failed snapshots in the current summary.</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/70 bg-card/85 shadow-token-sm">
+              <CardHeader>
+                <CardTitle>Anomaly signal</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-muted-foreground">
+                <p>
+                  Latest failures: {metrics?.failureSpike.latest ?? 0}; baseline:{" "}
+                  {(metrics?.failureSpike.baseline ?? 0).toFixed(1)}; threshold:{" "}
+                  {metrics?.failureSpike.threshold ?? 0}x.
+                </p>
+                <p>
+                  {metrics?.failureSpike.isSpike
+                    ? "Failure spike detected. Review recent failed sessions and integrations."
+                    : "No failure spike detected in the current daily window."}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
