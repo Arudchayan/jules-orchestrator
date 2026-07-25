@@ -1,0 +1,22 @@
+import type { Session } from "@/lib/jules-api"
+
+export const INBOX_COLUMNS = ["needs_you", "running", "review", "done"] as const
+
+export type InboxColumn = (typeof INBOX_COLUMNS)[number]
+
+export type InboxView = "list" | "kanban"
+
+export type InboxCard = {
+  id: string
+  session: Session
+  column: InboxColumn
+  hasPullRequest: boolean
+  isFailed: boolean
+  updatedAtMs: number
+}
+
+export type InboxColumnMeta = {
+  id: InboxColumn
+  label: string
+  description: string
+}

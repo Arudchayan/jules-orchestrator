@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import {
+  AutomationRunRequestSchema,
+  InboxCardSchema,
+  WebhookEnvelopeSchema,
+} from "./index";
+
+describe("module contracts", () => {
+  it("parses a valid inbox card", () => {
+    const result = InboxCardSchema.parse({
+      id: "card-1",
+      sessionId: "session-1",
+      prompt: "Fix the dashboard",
+      state: "QUEUED",
+      column: "queued",
+    });
+
+    expect(result.id).toBe("card-1");
+  });
+
+  it("rejects an invalid inbox card column", () => {
+    expect(() =>
+      InboxCardSchema.parse({
+        id: "card-1",
+        sessionId: "session-1",
+        prompt: "Fix the dashboard",
+        state: "QUEUED",
+        column: "unknown",
+      }),
+    ).toThrow();
+  });
+
+  it("parses a valid automation run request", () => {
+    const result = AutomationRunRequestSchema.parse({
+      workflowId: "workflow-1",
+      trigger: "manual",
+      payload: { source: "test" },
+    });
+
+    expect(result.trigger).toBe("manual");
+  });
+
+  it("rejects an invalid webhook envelope", () => {
+    expect(() =>
+      WebhookEnvelopeSchema.parse({
+        id: "webhook-1",
+        type: "not-supported",
+        occurredAt: "2026-07-25T05:44:00.000Z",
+        payload: {},
+      }),
+    ).toThrow();
+  });
+});
