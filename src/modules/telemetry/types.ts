@@ -60,6 +60,7 @@ export type TelemetryInboxCard = {
   state: string
   hasPullRequest: boolean
   isFailed: boolean
+  triageScore?: number
   updatedAtMs: number
   minutesWaiting: number | null
   url: string | null

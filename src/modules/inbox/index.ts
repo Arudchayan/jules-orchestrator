@@ -1,4 +1,5 @@
 import { getSessionId, type Session } from "@/lib/jules-api"
+import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
 import { INBOX_COLUMNS, type InboxCard, type InboxColumn, type InboxColumnMeta } from "./types"
 
@@ -51,6 +52,15 @@ function timestampForSession(session: Pick<Session, "createTime" | "updateTime">
   return 0
 }
 
+function minutesSinceTimestamp(timestampMs: number, nowMs = Date.now()): number | null {
+  if (!Number.isFinite(timestampMs) || timestampMs <= 0) return null
+
+  const elapsedMs = nowMs - timestampMs
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return 0
+
+  return Math.floor(elapsedMs / 60_000)
+}
+
 export function mapSessionToColumn(session: Pick<Session, "state" | "outputs">): InboxColumn {
   switch (session.state) {
     case "AWAITING_USER_FEEDBACK":
@@ -74,13 +84,21 @@ export function mapSessionToColumn(session: Pick<Session, "state" | "outputs">):
 }
 
 export function toInboxCard(session: Session): InboxCard {
+  const updatedAtMs = timestampForSession(session)
+  const hasPullRequestValue = hasPullRequest(session)
+
   return {
     id: getSessionId(session),
     session,
     column: mapSessionToColumn(session),
-    hasPullRequest: hasPullRequest(session),
+    hasPullRequest: hasPullRequestValue,
     isFailed: session.state === "FAILED",
-    updatedAtMs: timestampForSession(session),
+    triageScore: computeTriageScore({
+      state: session.state,
+      minutesWaiting: minutesSinceTimestamp(updatedAtMs),
+      hasPr: hasPullRequestValue,
+    }),
+    updatedAtMs,
   }
 }
 
@@ -90,6 +108,9 @@ export function sortInboxCards(sessions: readonly Session[]): InboxCard[] {
     .sort((a, b) => {
       const columnDelta = COLUMN_PRIORITY[a.column] - COLUMN_PRIORITY[b.column]
       if (columnDelta !== 0) return columnDelta
+
+      const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
+      if (scoreDelta !== 0) return scoreDelta
 
       const timeDelta = b.updatedAtMs - a.updatedAtMs
       if (timeDelta !== 0) return timeDelta

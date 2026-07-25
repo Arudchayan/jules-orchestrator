@@ -1,5 +1,6 @@
 import type { InboxColumn } from "@/modules/inbox"
 
+import { computeTriageScore } from "./triage-score"
 import type { JulesSessionSnapshotRecord, TelemetryInboxCard } from "./types"
 
 function mapSnapshotToColumn(
@@ -46,6 +47,11 @@ export function projectInboxCard(snapshot: JulesSessionSnapshotRecord): Telemetr
     state: snapshot.state,
     hasPullRequest: snapshot.hasPr,
     isFailed: snapshot.state === "FAILED",
+    triageScore: computeTriageScore({
+      state: snapshot.state,
+      minutesWaiting: snapshot.minutesWaiting,
+      hasPr: snapshot.hasPr,
+    }),
     updatedAtMs: timestampForSnapshot(snapshot),
     minutesWaiting: snapshot.minutesWaiting,
     url: snapshot.url,

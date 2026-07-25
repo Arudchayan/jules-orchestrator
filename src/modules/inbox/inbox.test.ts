@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { Session } from "@/lib/jules-api"
 
 import { mapSessionToColumn, sortInboxCards } from "./index"
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 function session(overrides: Partial<Session> & Pick<Session, "state">): Session {
   const id = overrides.id ?? overrides.state.toLowerCase()
@@ -101,5 +105,26 @@ describe("sortInboxCards", () => {
     ]
 
     expect(sortInboxCards(cards).map((item) => item.id)).toEqual(["new", "old"])
+  })
+
+  it("orders same-column cards by triage score before recency", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-07-25T06:00:00.000Z"))
+
+    const cards = sortInboxCards([
+      session({
+        id: "fresh-running",
+        state: "IN_PROGRESS",
+        updateTime: "2026-07-25T05:55:00.000Z",
+      }),
+      session({
+        id: "stale-running",
+        state: "IN_PROGRESS",
+        updateTime: "2026-07-25T03:59:00.000Z",
+      }),
+    ])
+
+    expect(cards.map((item) => item.id)).toEqual(["stale-running", "fresh-running"])
+    expect(cards[0].triageScore).toBeGreaterThan(cards[1].triageScore)
   })
 })

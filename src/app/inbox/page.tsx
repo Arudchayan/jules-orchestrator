@@ -27,6 +27,7 @@ import {
   type InboxColumn,
   type InboxView,
 } from "@/modules/inbox"
+import { useInboxStream } from "@/modules/inbox/use-inbox-stream"
 
 import { SessionsBulkMessageDialog } from "../sessions/components/sessions-bulk-message-dialog"
 import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo-label"
@@ -227,6 +228,7 @@ export default function InboxPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkMessage, setBulkMessage] = useState("")
   const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
+  useInboxStream({ enabled: hasConfiguredApiKey })
 
   const viewParam = searchParams.get("view")
   const columnParam = searchParams.get("column")

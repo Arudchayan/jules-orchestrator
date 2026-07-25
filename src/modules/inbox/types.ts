@@ -12,6 +12,7 @@ export type InboxCard = {
   column: InboxColumn
   hasPullRequest: boolean
   isFailed: boolean
+  triageScore?: number
   updatedAtMs: number
 }
 
