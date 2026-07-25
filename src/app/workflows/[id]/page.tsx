@@ -165,10 +165,6 @@ export default function WorkflowEditorPage() {
         [workflowId, updateWorkflow],
     );
 
-    const handleSaveLayout = () => {
-        saveWorkflowData(nodes, edges, false);
-    };
-
     useEffect(() => {
         if (!hasInitialized.current) return;
          
@@ -197,7 +193,7 @@ export default function WorkflowEditorPage() {
         setSelectedNodeId(id);
         setTempStepData({
             id,
-            type: "session",
+            type: "create_session",
             name: "New Session",
             config: {},
         });
@@ -249,9 +245,6 @@ export default function WorkflowEditorPage() {
                 onResetLayout={handleResetLayout}
                 isSaving={isSaving}
                 lastSaved={lastSaved}
-                onSaveLayout={handleSaveLayout}
-                onSave={handleSave}
-                hasPersistedLayout={Boolean(workflow.layoutJson)}
             />
 
             <WorkflowFlowCanvas

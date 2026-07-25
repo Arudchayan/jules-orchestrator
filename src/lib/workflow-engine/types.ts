@@ -49,7 +49,19 @@ export interface StepConfig {
 
 export interface WorkflowStep {
   id: string;
-  type: "session" | "condition" | "delay" | "notification" | "approval" | "retry" | "parallel" | "webhook" | "agent_group";
+  type:
+    | "create_session"
+    | "wait_state"
+    | "notify"
+    | "session"
+    | "condition"
+    | "delay"
+    | "notification"
+    | "approval"
+    | "retry"
+    | "parallel"
+    | "webhook"
+    | "agent_group";
   name?: string;
   config: StepConfig;
   nextStepId?: string;

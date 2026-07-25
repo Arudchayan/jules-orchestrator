@@ -1,6 +1,14 @@
+import { AutomationWorkflowStepTypeSchema } from "@/modules/contracts/automation"
 import type { AutomationWorkflowStepInputContract } from "@/modules/contracts/automation"
 
 type StepRefField = "nextStepId" | "conditionTrueStepId" | "conditionFalseStepId"
+type ValidatedWorkflowStep = AutomationWorkflowStepInputContract | {
+  id?: string | null
+  type?: string | null
+  nextStepId?: string | null
+  conditionTrueStepId?: string | null
+  conditionFalseStepId?: string | null
+}
 
 export type WorkflowGraphValidationResult = {
   valid: boolean
@@ -13,11 +21,11 @@ const REF_FIELDS: StepRefField[] = [
   "conditionFalseStepId",
 ]
 
-function stepLabel(step: AutomationWorkflowStepInputContract, index: number): string {
+function stepLabel(step: ValidatedWorkflowStep, index: number): string {
   return step.id?.trim() || `#${index + 1}`
 }
 
-function stepRefs(step: AutomationWorkflowStepInputContract): string[] {
+function stepRefs(step: ValidatedWorkflowStep): string[] {
   return REF_FIELDS.flatMap((field) => {
     const ref = step[field]
     return ref ? [ref] : []
@@ -53,7 +61,7 @@ function findCycle(
 }
 
 export function validateWorkflowGraph(
-  steps: readonly AutomationWorkflowStepInputContract[],
+  steps: readonly ValidatedWorkflowStep[],
 ): WorkflowGraphValidationResult {
   const errors: string[] = []
   const ids = new Set<string>()
@@ -67,6 +75,9 @@ export function validateWorkflowGraph(
     }
     if (ids.has(id)) {
       errors.push(`Duplicate step id "${id}".`)
+    }
+    if (!AutomationWorkflowStepTypeSchema.safeParse(step.type).success) {
+      errors.push(`Step "${stepLabel(step, index)}" has unsupported type "${step.type ?? ""}".`)
     }
     ids.add(id)
   })
@@ -106,7 +117,7 @@ export function validateWorkflowGraph(
 }
 
 export function workflowGraphNextRefs(
-  step: AutomationWorkflowStepInputContract,
+  step: ValidatedWorkflowStep,
 ): string[] {
   return stepRefs(step)
 }

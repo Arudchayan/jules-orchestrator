@@ -81,5 +81,9 @@ describe("session-ops heroes", () => {
       "href",
       "https://github.com/example/repo/pull/42",
     )
+    expect(screen.getByRole("link", { name: /diff peek/i })).toHaveAttribute(
+      "href",
+      "https://github.com/example/repo/pull/42/files",
+    )
   })
 })

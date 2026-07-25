@@ -2,7 +2,15 @@
 export interface WorkflowStep {
     id: string;
     name?: string;
-    type: "session" | "condition" | "delay" | "notification" | "agent_group";
+    type:
+        | "create_session"
+        | "wait_state"
+        | "notify"
+        | "condition"
+        | "session"
+        | "delay"
+        | "notification"
+        | "agent_group";
     config: Record<string, unknown>;
     nextStepId?: string;
     conditionTrueStepId?: string;

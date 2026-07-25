@@ -22,6 +22,7 @@ type WorkflowsListSectionProps = {
   editingWorkflowId: string | null
   onClearSearch: () => void
   onRun: (workflowId: string) => void
+  onDryRun: (workflowId: string) => void
   onDelete: (workflowId: string) => void
   onDuplicate: (workflow: Workflow) => void
   onAddStep: (workflowId: string) => void
@@ -36,6 +37,7 @@ export function WorkflowsListSection({
   editingWorkflowId,
   onClearSearch,
   onRun,
+  onDryRun,
   onDelete,
   onDuplicate,
   onAddStep,
@@ -68,6 +70,7 @@ export function WorkflowsListSection({
           runStatus={runStatuses[workflow.id]}
           isEditing={editingWorkflowId === workflow.id}
           onRun={onRun}
+          onDryRun={onDryRun}
           onDelete={onDelete}
           onExport={exportWorkflow}
           onDuplicate={onDuplicate}

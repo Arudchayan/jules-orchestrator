@@ -13,8 +13,11 @@ vi.mock("@/lib/data-management", () => ({
     },
 }));
 
+const mockFetch = vi.fn();
+
 // Mock the store
 const mockRemoveWorkflow = vi.fn();
+const mockRunWorkflow = vi.fn();
 const mockWorkflows = [
     {
         id: "wf-1",
@@ -33,7 +36,7 @@ vi.mock("@/lib/store", () => ({
             addWorkflow: vi.fn(),
             updateWorkflow: vi.fn(),
             removeWorkflow: mockRemoveWorkflow,
-            runWorkflow: vi.fn(),
+            runWorkflow: mockRunWorkflow,
         };
         return selector(state);
     },
@@ -49,6 +52,17 @@ global.ResizeObserver = class ResizeObserver {
 describe("WorkflowsPage", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockFetch.mockResolvedValue({
+            ok: true,
+            json: async () => ({
+                run: {
+                    id: "run-1",
+                    status: "pending",
+                    startedAt: "2026-07-25T06:00:00.000Z",
+                },
+            }),
+        });
+        vi.stubGlobal("fetch", mockFetch);
     });
 
     it("renders workflows", () => {
@@ -64,6 +78,33 @@ describe("WorkflowsPage", () => {
         expect(screen.getByRole("link", { name: "Visual editor" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Run History" })).toHaveAttribute("href", "/automation/runs");
         expect(screen.getByRole("button", { name: "Run workflow" })).toBeInTheDocument();
+    });
+
+    it("surfaces migration and dry-run actions for local workflows", () => {
+        render(<WorkflowsPage />);
+
+        expect(screen.getByText(/migrate local workflows to durable automation/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Dry run workflow" })).toBeInTheDocument();
+    });
+
+    it("starts workflows through durable automation API runs", async () => {
+        render(<WorkflowsPage />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Run workflow" }));
+
+        await waitFor(() => {
+            expect(mockFetch).toHaveBeenCalledWith(
+                "/api/automation/workflows/wf-1/runs",
+                expect.objectContaining({
+                    method: "POST",
+                    body: JSON.stringify({
+                        trigger: "manual",
+                        payload: { source: "workflows-page" },
+                    }),
+                }),
+            );
+        });
+        expect(mockRunWorkflow).not.toHaveBeenCalled();
     });
 
     it("duplicates workflow when duplicate is clicked", async () => {

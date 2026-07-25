@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 import { AutomationRunCreateRequestSchema } from "@/modules/contracts/automation";
 import {
   automationErrorResponse,
+  buildWorkflowRunTriggerData,
   canReadWorkflow,
   resolveAutomationUserWithTeams,
   serializeWorkflowRun,
@@ -93,6 +94,32 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
     });
     if (!workflow) return resolveWorkflowOwnershipError(id);
 
+    const idempotencyKey =
+      validation.data.idempotencyKey ?? request.headers.get("Idempotency-Key")?.trim() ?? undefined;
+    const triggerData = buildWorkflowRunTriggerData({
+      payload: validation.data.payload,
+      idempotencyKey,
+    });
+    const triggerDataJson = JSON.stringify(triggerData);
+
+    if (idempotencyKey) {
+      const existingRun = await prisma.workflowRun.findFirst({
+        where: {
+          workflowId: workflow.id,
+          triggeredBy: validation.data.trigger,
+          triggerData: triggerDataJson,
+        },
+        include: { workflow: { select: { id: true, name: true } } },
+        orderBy: { startedAt: "desc" },
+      });
+      if (existingRun) {
+        return NextResponse.json(
+          { run: serializeWorkflowRun(existingRun), idempotent: true },
+          { status: 200, headers: { "Cache-Control": "private, no-store" } },
+        );
+      }
+    }
+
     const context = {
       variables: {
         workflowId: workflow.id,
@@ -102,6 +129,9 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
       sessions: {},
       outputs: {},
       errors: [],
+      telemetry: {
+        triggerFingerprint: triggerData.triggerFingerprint,
+      },
     };
 
     const run = await prisma.workflowRun.create({
@@ -110,7 +140,7 @@ async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
         status: "pending",
         context: JSON.stringify(context),
         triggeredBy: validation.data.trigger,
-        triggerData: JSON.stringify(validation.data.payload),
+        triggerData: triggerDataJson,
       },
       include: { workflow: { select: { id: true, name: true } } },
     });

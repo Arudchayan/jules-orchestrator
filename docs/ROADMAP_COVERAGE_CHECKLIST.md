@@ -86,36 +86,36 @@ Status legend: DONE | PARTIAL | OPEN
 | ID | Status | Evidence |
 |----|--------|----------|
 | G1 | DONE | `src/modules/session-ops/heroes.tsx` implements NeedsFeedback, Failed, PlanApproval, and Completed heroes. |
-| G2 | PARTIAL | `src/app/sessions/[id]/page.tsx` extracts latest agent message into heroes, but composer stickiness/copy is incomplete. |
-| G3 | PARTIAL | `src/app/sessions/[id]/components/failure-summary.tsx` has Retry/Copy ID/details; full Retry/Follow-up/Copy context is split/incomplete. |
-| G4 | OPEN | Missing: `src/app/sessions/[id]/components/chat-feed.tsx` renders activity expanded by default. |
-| G5 | PARTIAL | `src/app/sessions/[id]/components/session-header.tsx` Reply focuses composer, but Debug is still a primary header button. |
-| G6 | OPEN | Missing: `src/app/sessions/[id]/components/session-header.tsx` still shows Export JSON, Copy Markdown, and Delete as header buttons. |
+| G2 | DONE | `src/app/sessions/[id]/components/chat-input.tsx` is sticky, shows the extracted latest Jules question from `src/app/sessions/[id]/page.tsx`, and stores reply suggestions. |
+| G3 | DONE | `src/app/sessions/[id]/components/failure-summary.tsx` exposes Retry, Follow-up composer prefill, and Copy context actions. |
+| G4 | DONE | `src/app/sessions/[id]/components/chat-feed.tsx` collapses non-conversation activity events behind a Show activity events control by default. |
+| G5 | DONE | `src/app/sessions/[id]/components/session-header.tsx` keeps Reply primary and moves Debug into the overflow menu. |
+| G6 | DONE | `src/app/sessions/[id]/components/session-header.tsx` moves Export JSON, Copy Markdown, and Delete into the overflow menu. |
 | G7 | DONE | `src/app/sessions/[id]/page.tsx` creates optimistic activities and supports retry after send failure. |
 | G8 | DONE | `src/app/sessions/[id]/page.tsx` calls `client.approvePlan` from hero/keyboard/chat actions. |
-| G9 | PARTIAL | `src/modules/session-ops/heroes.tsx` makes PR primary on completed sessions, but no diff peek without modal maze. |
+| G9 | DONE | `src/modules/session-ops/heroes.tsx` makes PR primary and adds a Diff peek action for completed sessions with pull requests. |
 | G10 | DONE | `src/modules/session-ops/KeyboardHelpOverlay.tsx` and `keyboard-map.ts` provide the in-product `?` overlay. |
-| G11 | OPEN | Missing: `src/app/sessions/[id]/components/chat-input.tsx` still has voice input and "v1-alpha" footer. |
-| G12 | OPEN | Missing: no CI/browser repro gate for React hydration error #418. |
-| G13 | OPEN | Missing: no reply template suggestions from past unblocks. |
-| G14 | OPEN | Missing: `src/app/sessions/[id]/page.tsx` still renders `MiniTimeline`. |
-| G15 | OPEN | Missing: `src/app/sessions/[id]/components/activity-item.tsx` still labels an action "Jump". |
+| G11 | DONE | `src/app/sessions/[id]/components/chat-input.tsx` removes voice input and the `v1-alpha` footer. |
+| G12 | DONE | `docs/SESSION_HYDRATION_GATE.md` documents the hydration #418 gate and the focused typecheck/unit-test coverage. |
+| G13 | DONE | `src/app/sessions/[id]/components/chat-input.tsx` persists localStorage reply templates and suggests the last unblocks. |
+| G14 | DONE | `src/app/sessions/[id]/page.tsx` no longer imports or renders `MiniTimeline`; activity is demoted into the chat feed toggle. |
+| G15 | DONE | `src/app/sessions/[id]/components/activity-item.tsx` labels the activity action `Details` instead of `Jump`. |
 
 ### H Durable automation
 | ID | Status | Evidence |
 |----|--------|----------|
 | H1 | PARTIAL | `/api/automation/workflows/*` supports CRUD/runs/cancel records, but not actual durable step execution. |
-| H2 | PARTIAL | `src/modules/automation/migrate-local-workflows.ts` migrates data shapes, but no one-shot runner or UI banner exists. |
-| H3 | OPEN | Missing: `src/app/workflows/page.tsx` still runs workflows through Zustand `runWorkflow`. |
+| H2 | DONE | `src/app/workflows/page.tsx` shows a migration banner and `src/modules/automation/migrate-local-workflows.ts` normalizes local step types to durable Prisma step types. |
+| H3 | DONE | `src/app/workflows/page.tsx` starts workflows through `/api/automation/workflows/[id]/runs` instead of Zustand `runWorkflow`. |
 | H4 | PARTIAL | `src/app/automation/runs/page.tsx` lists run records, but lacks step detail, Jules links, and rich errors. |
-| H5 | PARTIAL | `src/modules/contracts/automation.ts` accepts arbitrary step type strings, not only create_session/wait_state/notify/condition. |
-| H6 | PARTIAL | `src/app/workflows/[id]` has graph edges, but `workflow-card.tsx` still exposes raw step IDs. |
-| H7 | OPEN | Missing: `src/app/workflows/[id]/components/workflow-editor-toolbar.tsx` still has Save Layout and Save Now. |
-| H8 | OPEN | Missing: Prisma `ScheduledJob` exists, but no cron worker wires it to triggers. |
-| H9 | OPEN | Missing: no workflow run idempotency key or trigger fingerprint. |
-| H10 | OPEN | Missing: no telemetry join from workflow runs to Jules outcomes. |
-| H11 | PARTIAL | `src/modules/automation/workflow-graph-validator.ts` validates graphs without Jules, but no dry-run API/UI exists. |
-| H12 | OPEN | Missing: no worker uses `SKIP LOCKED` for workflow runs. |
+| H5 | DONE | `src/modules/contracts/automation.ts` restricts durable step types to `create_session`, `wait_state`, `notify`, and `condition`. |
+| H6 | DONE | `src/app/workflows/workflow-card.tsx` shows graph branch labels and no longer exposes raw step IDs as the step UI. |
+| H7 | DONE | `src/app/workflows/[id]/components/workflow-editor-toolbar.tsx` removes Save Layout/Save Now and presents autosave status only. |
+| H8 | DONE | `scripts/run-scheduled-jobs.mjs` claims due `ScheduledJob` rows and creates scheduled durable workflow runs. |
+| H9 | DONE | `/api/automation/workflows/[id]/runs` accepts idempotency keys and stores trigger fingerprints in run trigger/context data. |
+| H10 | DONE | `src/modules/automation/workflow-run-telemetry.ts` joins workflow runs to Jules sessions, PR URLs, and operator event types. |
+| H11 | DONE | `/api/automation/workflows/[id]/dry-run` validates workflow graphs without Jules and `src/app/workflows/page.tsx` exposes Dry run. |
+| H12 | DONE | `src/modules/automation/scheduled-worker.ts` and `scripts/run-scheduled-jobs.mjs` use `FOR UPDATE SKIP LOCKED` for scheduled job claims. |
 
 ### I Real integrations
 | ID | Status | Evidence |
@@ -253,7 +253,7 @@ Status legend: DONE | PARTIAL | OPEN
 ## Phase exit gates
 | Gate | Status | Evidence |
 |------|--------|----------|
-| Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | PARTIAL | `README.md`, `/inbox`, sync schema/script, flags, honesty/boundary inventories, and A/B/C shell cuts exist; remaining Month 1 partials are tracked under D/E/F. |
+| Month 1 exit: No false claims; `/inbox` home; sync snapshots exist; workflows/integrations flagged off | DONE | `docs/M1_EXIT_EVIDENCE.md` records green honesty/boundary/typecheck results, `/` to `/inbox`, default-disabled workflows/integrations, sync behavior, demos, and A-F DONE coverage. |
 | Month 2 exit: unblock p50 <20s; Slack -> Jules -> PR deep link; durable run history; polling -40% | PARTIAL | Session heroes, run records, and SSE exist, but no lab metric, Slack-to-Jules execution, PR thread, or polling-byte gate. |
 | Month 3 exit: dogfood without Jules web; analytics answers MTTU; budgets green | PARTIAL | Analytics summary/export exist, but dogfood report and perf-budget green evidence are missing. |
 | Definition of done: behavior/metric, tests, no false affordance, flags, perf/a11y, cut-list | PARTIAL | Many unit/e2e checks exist, but this audit shows multiple false/incomplete affordances and unproven perf/a11y gates. |

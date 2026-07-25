@@ -11,7 +11,6 @@ import { useEffect, useState, useRef, useCallback } from "react"
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { ChatFeed } from "./components/chat-feed"
-import { MiniTimeline } from "./components/mini-timeline"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
 import { SessionStatePanel } from "./components/session-state-panel"
@@ -523,6 +522,14 @@ export default function SessionDetailPage() {
     focusSessionComposer()
   }, [])
 
+  const handleFailureFollowUp = useCallback(
+    (followUp: string) => {
+      setMessage(followUp)
+      requestAnimationFrame(() => focusSessionComposer())
+    },
+    [setMessage],
+  )
+
   const handleApprovePlanShortcut = useCallback(() => {
     if (session?.state !== "AWAITING_PLAN_APPROVAL" || approvePending) return
     approvePlan()
@@ -552,11 +559,6 @@ export default function SessionDetailPage() {
   const latestFailureReason = getLatestFailureReason(activities)
   const primaryPullRequestUrl = getPrimaryPullRequestUrl(session)
   const primaryExternalUrl = primaryPullRequestUrl ?? session.url
-  const handleTimelineJump = (activityId: string) => {
-    const element = document.getElementById(`activity-${activityId}`)
-    element?.scrollIntoView({ behavior: "smooth", block: "center" })
-  }
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <KeyboardHelpOverlay
@@ -615,7 +617,11 @@ export default function SessionDetailPage() {
 
       {session.state === "FAILED" && activities.length > 0 && (
         <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6 lg:pt-4">
-          <FailureSummary activities={activities} sessionId={sessionId} />
+          <FailureSummary
+            activities={activities}
+            sessionId={sessionId}
+            onFollowUp={handleFailureFollowUp}
+          />
         </div>
       )}
 
@@ -647,9 +653,6 @@ export default function SessionDetailPage() {
             </ErrorBoundary>
           </div>
         )}
-        <ErrorBoundary variant="compact">
-          <MiniTimeline activities={activities} onJump={handleTimelineJump} />
-        </ErrorBoundary>
         <div className="flex min-h-0 flex-1 flex-col">
           <ErrorBoundary variant="compact">
             <ChatFeed
@@ -673,6 +676,7 @@ export default function SessionDetailPage() {
                 onSend={() => sendMutation.mutate()}
                 isPending={sendMutation.isPending}
                 mode={session.state === "AWAITING_USER_FEEDBACK" ? "feedback" : "default"}
+                latestQuestion={latestQuestion}
               />
             </ErrorBoundary>
           ) : null}

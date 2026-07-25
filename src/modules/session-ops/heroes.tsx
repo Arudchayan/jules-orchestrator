@@ -207,12 +207,19 @@ export function CompletedHero({ session, prUrl }: SessionOpsHeroProps) {
       }
       actions={
         hasPullRequest ? (
-          <Button asChild>
-            <a href={prUrl} target="_blank" rel="noopener noreferrer">
-              <GitPullRequest className="mr-2 h-4 w-4" />
-              Open Pull Request
-            </a>
-          </Button>
+          <>
+            <Button asChild>
+              <a href={prUrl} target="_blank" rel="noopener noreferrer">
+                <GitPullRequest className="mr-2 h-4 w-4" />
+                Open Pull Request
+              </a>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href={`${prUrl}/files`} target="_blank" rel="noopener noreferrer">
+                Diff peek
+              </a>
+            </Button>
+          </>
         ) : session.url ? (
           <Button asChild>
             <a href={session.url} target="_blank" rel="noopener noreferrer">

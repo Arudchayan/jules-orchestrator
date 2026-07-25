@@ -133,6 +133,36 @@ export function stringifyJsonObject(value: Record<string, unknown> | undefined, 
   }
 }
 
+function stableJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableJsonValue);
+  if (typeof value !== "object" || value === null) return value;
+
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(value).sort()) {
+    sorted[key] = stableJsonValue((value as Record<string, unknown>)[key]);
+  }
+  return sorted;
+}
+
+export function stableStringifyJson(value: Record<string, unknown>): string {
+  return JSON.stringify(stableJsonValue(value));
+}
+
+export function buildWorkflowRunTriggerData({
+  payload,
+  idempotencyKey,
+}: {
+  payload: Record<string, unknown>;
+  idempotencyKey?: string;
+}) {
+  const triggerFingerprint = idempotencyKey ?? stableStringifyJson(payload);
+  return {
+    payload,
+    triggerFingerprint,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  };
+}
+
 export function buildWorkflowStepCreateData(
   step: AutomationWorkflowStepInputContract,
   index: number,

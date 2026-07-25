@@ -2,7 +2,7 @@
 
 import React, { memo } from "react"
 import Link from "next/link"
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, ListChecks } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -36,6 +36,7 @@ interface WorkflowCardProps {
   runStatus?: WorkflowCardStatus
   isEditing: boolean
   onRun: (workflowId: string) => void
+  onDryRun: (workflowId: string) => void
   onDelete: (workflowId: string) => void
   onExport: (workflow: Workflow) => void
   onDuplicate: (workflow: Workflow) => void
@@ -50,6 +51,7 @@ export const WorkflowCard = memo(function WorkflowCard({
   runStatus,
   isEditing,
   onRun,
+  onDryRun,
   onDelete,
   onExport,
   onDuplicate,
@@ -66,6 +68,11 @@ export const WorkflowCard = memo(function WorkflowCard({
       : status === "running"
       ? "secondary"
       : "secondary"
+
+  const stepLabelById = new Map(workflow.steps.map((step, index) => [
+    step.id,
+    step.name || `${index + 1}. ${step.type.replace(/_/g, " ")}`,
+  ]))
 
   return (
     <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
@@ -143,6 +150,17 @@ export const WorkflowCard = memo(function WorkflowCard({
                   Visual editor
                 </Link>
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 rounded-xl px-4"
+                onClick={() => onDryRun(workflow.id)}
+                disabled={runStatus?.state === "running"}
+                aria-label="Dry run workflow"
+              >
+                <ListChecks className="mr-2 h-4 w-4" />
+                Dry run
+              </Button>
             </div>
           </div>
 
@@ -194,12 +212,19 @@ export const WorkflowCard = memo(function WorkflowCard({
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                       {idx + 1}
                     </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm capitalize">{step.type}</span>
-                        <Badge variant="secondary" className="text-[10px] py-0">
-                          ID: {step.id.slice(0, 8)}
-                        </Badge>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm capitalize">{step.type.replace(/_/g, " ")}</span>
+                        {step.name ? (
+                          <Badge variant="secondary" className="text-[10px] py-0">
+                            {step.name}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+                        {step.nextStepId ? <span>Next: {stepLabelById.get(step.nextStepId) ?? "missing step"}</span> : null}
+                        {step.conditionTrueStepId ? <span>True: {stepLabelById.get(step.conditionTrueStepId) ?? "missing step"}</span> : null}
+                        {step.conditionFalseStepId ? <span>False: {stepLabelById.get(step.conditionFalseStepId) ?? "missing step"}</span> : null}
                       </div>
                     </div>
                     <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/step:opacity-100 transition-opacity">

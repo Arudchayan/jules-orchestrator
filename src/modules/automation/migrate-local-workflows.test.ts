@@ -47,7 +47,7 @@ describe("migrate local workflows", () => {
         create: [
           {
             id: "step-1",
-            type: "session",
+            type: "create_session",
             name: "Start session",
             config: "{\"prompt\":\"Fix the flaky test\"}",
             order: 0,
@@ -57,7 +57,7 @@ describe("migrate local workflows", () => {
           },
           {
             id: "step-2",
-            type: "notification",
+            type: "notify",
             name: null,
             config: "{\"channel\":\"slack\"}",
             order: 1,

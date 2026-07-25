@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildWorkflowStepCreateData,
+  buildWorkflowRunTriggerData,
   canReadWorkflow,
   serializeWorkflow,
   serializeWorkflowRun,
@@ -54,7 +55,7 @@ describe("automation api helpers", () => {
           {
             id: "step-1",
             workflowId: "workflow-1",
-            type: "session",
+            type: "create_session",
             name: "Open Jules session",
             config: "{\"prompt\":\"Fix failing tests\"}",
             order: 0,
@@ -80,7 +81,7 @@ describe("automation api helpers", () => {
       steps: [
         {
           id: "step-1",
-          type: "session",
+          type: "create_session",
           name: "Open Jules session",
           config: { prompt: "Fix failing tests" },
           order: 0,
@@ -144,5 +145,24 @@ describe("automation api helpers", () => {
       conditionTrueStepId: "step-2",
       conditionFalseStepId: null,
     });
+  });
+
+  it("builds stable trigger data for idempotent workflow runs", () => {
+    expect(
+      buildWorkflowRunTriggerData({
+        payload: { b: 2, a: { z: true, c: "x" } },
+        idempotencyKey: "manual-123",
+      }),
+    ).toEqual({
+      payload: { b: 2, a: { z: true, c: "x" } },
+      triggerFingerprint: "manual-123",
+      idempotencyKey: "manual-123",
+    });
+
+    expect(
+      buildWorkflowRunTriggerData({
+        payload: { b: 2, a: { z: true, c: "x" } },
+      }).triggerFingerprint,
+    ).toBe('{"a":{"c":"x","z":true},"b":2}');
   });
 });

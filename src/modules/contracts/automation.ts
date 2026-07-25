@@ -1,10 +1,16 @@
 import { z } from "zod";
 
 export const AutomationTriggerSchema = z.enum(["manual", "schedule", "webhook"]);
+export const AutomationWorkflowStepTypeSchema = z.enum([
+  "create_session",
+  "wait_state",
+  "notify",
+  "condition",
+]);
 
 export const AutomationWorkflowStepInputSchema = z.object({
   id: z.string().min(1).optional(),
-  type: z.string().min(1),
+  type: AutomationWorkflowStepTypeSchema,
   name: z.string().min(1).nullable().optional(),
   config: z.record(z.string(), z.unknown()).default({}),
   order: z.number().int().nonnegative().optional(),
@@ -35,10 +41,16 @@ export const AutomationRunRequestSchema = z.object({
   workflowId: z.string().min(1),
   trigger: AutomationTriggerSchema,
   payload: z.record(z.string(), z.unknown()).default({}),
+  idempotencyKey: z.string().trim().min(1).optional(),
 });
 
 export const AutomationRunCreateRequestSchema = z.object({
   trigger: AutomationTriggerSchema.default("manual"),
+  payload: z.record(z.string(), z.unknown()).default({}),
+  idempotencyKey: z.string().trim().min(1).optional(),
+});
+
+export const AutomationDryRunRequestSchema = z.object({
   payload: z.record(z.string(), z.unknown()).default({}),
 });
 
@@ -47,9 +59,11 @@ export const AutomationRunCancelRequestSchema = z.object({
 });
 
 export type AutomationTriggerContract = z.infer<typeof AutomationTriggerSchema>;
+export type AutomationWorkflowStepTypeContract = z.infer<typeof AutomationWorkflowStepTypeSchema>;
 export type AutomationWorkflowStepInputContract = z.infer<typeof AutomationWorkflowStepInputSchema>;
 export type AutomationWorkflowCreateRequestContract = z.infer<typeof AutomationWorkflowCreateRequestSchema>;
 export type AutomationWorkflowUpdateRequestContract = z.infer<typeof AutomationWorkflowUpdateRequestSchema>;
 export type AutomationRunRequestContract = z.infer<typeof AutomationRunRequestSchema>;
 export type AutomationRunCreateRequestContract = z.infer<typeof AutomationRunCreateRequestSchema>;
 export type AutomationRunCancelRequestContract = z.infer<typeof AutomationRunCancelRequestSchema>;
+export type AutomationDryRunRequestContract = z.infer<typeof AutomationDryRunRequestSchema>;

@@ -84,15 +84,15 @@ export function WorkflowStepEditor({
             <SelectValue placeholder="Select step type" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="session">Jules Session</SelectItem>
+            <SelectItem value="create_session">Create Jules session</SelectItem>
+            <SelectItem value="wait_state">Wait for state</SelectItem>
+            <SelectItem value="notify">Notify</SelectItem>
             <SelectItem value="condition">Condition</SelectItem>
-            <SelectItem value="delay">Delay</SelectItem>
-            <SelectItem value="notification">Notification</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {step.type === "session" && (
+      {(step.type === "create_session" || step.type === "session") && (
         <div className="space-y-2">
           <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
           <Textarea
@@ -273,9 +273,9 @@ export function WorkflowStepEditor({
         </div>
       )}
 
-      {step.type === "delay" && (
+      {(step.type === "wait_state" || step.type === "delay") && (
         <div className="space-y-2">
-          <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Delay (seconds)</label>
+          <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Wait timeout (seconds)</label>
           <Input
             id={`${idPrefix}-delay`}
             aria-describedby={`${idPrefix}-delay-description`}
@@ -290,12 +290,12 @@ export function WorkflowStepEditor({
             }
           />
           <p id={`${idPrefix}-delay-description`} className="text-xs text-muted-foreground">
-            Pause workflow execution for this many seconds before continuing
+            Wait for the configured Jules state or stop waiting after this timeout.
           </p>
         </div>
       )}
 
-      {step.type === "notification" && (
+      {(step.type === "notify" || step.type === "notification") && (
         <div className="space-y-2">
           <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium">Notification Message</label>
           <Textarea

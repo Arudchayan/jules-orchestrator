@@ -59,6 +59,12 @@ export const OPENAPI_PACK = {
         tags: ["automation"],
       },
     },
+    "/api/automation/workflows/{id}/dry-run": {
+      post: {
+        operationId: "dryRunAutomationWorkflow",
+        tags: ["automation"],
+      },
+    },
     "/api/webhooks/slack": {
       post: {
         operationId: "ingestSlackWebhook",

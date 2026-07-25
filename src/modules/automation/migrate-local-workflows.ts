@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { buildWorkflowStepCreateData } from "./api-helpers";
+import type { AutomationWorkflowStepTypeContract } from "@/modules/contracts/automation";
 
 export type LocalWorkflowStep = {
   id?: string;
@@ -35,6 +36,15 @@ function parseValidDate(value: string | undefined): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
+function normalizeLocalStepType(type: string): AutomationWorkflowStepTypeContract {
+  if (type === "session") return "create_session";
+  if (type === "delay") return "wait_state";
+  if (type === "notification") return "notify";
+  if (type === "condition") return "condition";
+  if (type === "create_session" || type === "wait_state" || type === "notify") return type;
+  return "create_session";
+}
+
 export function migrateLocalWorkflowToPrismaCreateInput(
   workflow: LocalWorkflow,
   options: LocalWorkflowMigrationOptions = {},
@@ -50,7 +60,7 @@ export function migrateLocalWorkflowToPrismaCreateInput(
           {
             id: step.id,
             name: step.name,
-            type: step.type,
+            type: normalizeLocalStepType(step.type),
             config: step.config ?? {},
             nextStepId: step.nextStepId,
             conditionTrueStepId: step.conditionTrueStepId,
