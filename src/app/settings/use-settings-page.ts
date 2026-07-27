@@ -10,7 +10,7 @@ import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import { type ThemeChoice } from "./components/settings-appearance-card"
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "numeric",
     second: "numeric",

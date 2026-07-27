@@ -4,7 +4,7 @@ import { type Activity } from "@/lib/jules-api";
 import { Badge } from "@/components/ui/badge";
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
