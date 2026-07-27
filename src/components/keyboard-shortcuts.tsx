@@ -28,6 +28,7 @@ export function KeyboardShortcuts() {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isTypingInInput(e)) return
+      if (document.querySelector('[role="dialog"]')) return
 
       switch (e.key) {
         case "?":
