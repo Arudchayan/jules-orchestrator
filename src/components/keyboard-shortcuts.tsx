@@ -31,6 +31,9 @@ export function KeyboardShortcuts() {
       if (isTypingInInput(e)) return
       if (document.querySelector('[role="dialog"]')) return
 
+      // Ignore single-character shortcuts if a modal dialog is open (e.g. Command Menu)
+      if (document.querySelector('[role="dialog"]')) return
+
       switch (e.key) {
         case "?":
           e.preventDefault()
