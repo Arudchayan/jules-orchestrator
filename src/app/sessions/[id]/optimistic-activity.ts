@@ -44,10 +44,18 @@ export function reconcileActivities(
   }
 
   const nonOptimistic = previous.filter((a) => !isOptimisticActivityId(a.id))
-  const previousIds = new Set(nonOptimistic.map((a) => a.id))
+  const previousIds = new Set<string>()
+  for (const a of nonOptimistic) {
+    previousIds.add(a.id)
+  }
+
+  const serverMap = new Map<string, Activity>()
+  for (const s of serverPage) {
+    serverMap.set(s.id, s)
+  }
 
   const updated = nonOptimistic.map((a) => {
-    const fromServer = serverPage.find((s) => s.id === a.id)
+    const fromServer = serverMap.get(a.id)
     return fromServer ?? a
   })
 
