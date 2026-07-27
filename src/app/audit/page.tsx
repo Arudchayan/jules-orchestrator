@@ -162,7 +162,7 @@ export default function AuditPage() {
     }));
 
     return [...activityRows, ...operatorRows, ...workflowRows, ...integrationRows, ...webhookRows].sort(
-      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+      (a, b) => (b.createdAt > a.createdAt ? 1 : b.createdAt < a.createdAt ? -1 : 0),
     );
   }, [
     data.activityLogs,
