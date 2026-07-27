@@ -2,7 +2,7 @@ import { getSessionId, type Session } from "@/lib/jules-api";
 import { redactArtifactSecrets } from "@/lib/integrations/security/secret-scanning";
 
 // Optimization: Shared formatters to prevent parsing locale repeatedly
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',

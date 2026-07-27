@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "numeric",
   second: "numeric",
