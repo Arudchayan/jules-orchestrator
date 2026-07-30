@@ -449,6 +449,8 @@ function CollapsibleArtifact({ artifact, isUser }: { artifact: Artifact, isUser:
             isUser ? "ml-auto" : "mr-auto"
         )}>
             <button
+                type="button"
+                aria-expanded={isOpen}
                 onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}
                 className="w-full flex items-center justify-between px-3 py-2 hover:bg-accent transition-colors text-xs font-medium text-muted-foreground"
             >

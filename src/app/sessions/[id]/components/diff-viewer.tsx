@@ -30,6 +30,7 @@ export function DiffViewer({ diff, className }: DiffViewerProps) {
             <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border">
                 <div className="text-xs font-mono text-muted-foreground">git diff</div>
                 <button
+                    type="button"
                     onClick={handleCopy}
                     className="flex items-center gap-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
                 >
