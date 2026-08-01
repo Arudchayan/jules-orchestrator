@@ -108,7 +108,16 @@ function groupedBySession(
   }
 
   for (const group of groups.values()) {
-    group.sort((a, b) => timestampForObservation(a) - timestampForObservation(b))
+    group.sort((a, b) => {
+      const valA = a.observedAt ?? a.updateTime ?? a.createTime
+      const valB = b.observedAt ?? b.updateTime ?? b.createTime
+
+      if (typeof valA === "string" && typeof valB === "string") {
+        return valA < valB ? -1 : valA > valB ? 1 : 0
+      }
+
+      return timestampForObservation(a) - timestampForObservation(b)
+    })
   }
 
   return groups
