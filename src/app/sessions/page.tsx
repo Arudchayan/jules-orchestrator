@@ -253,6 +253,7 @@ export default function SessionsPage() {
   const searchableSessions: SearchableSession[] = useMemo(() => {
     return mergedSessions.map((session) => ({
       ...session,
+      _createTimeMs: Date.parse(session.createTime),
       _searchIndex: (
         (session.title || "") +
         " " +
