@@ -25,7 +25,7 @@ export function SubmitButton({
     <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-30 flex flex-col items-end gap-2 rounded-2xl border border-border/60 bg-background/95 p-3 shadow-token-sm backdrop-blur-sm md:static md:z-auto md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
       <div className="flex gap-3">
         <Button variant="outline" asChild>
-          <Link href="/sessions">Cancel</Link>
+          <Link href="/inbox">Cancel</Link>
         </Button>
         <Button
           onClick={onSubmit}

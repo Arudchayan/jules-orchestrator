@@ -149,7 +149,7 @@ function SessionErrorState({
               <Link href="/settings">Check API Key</Link>
             </Button>
             <Button asChild variant="ghost">
-              <Link href="/sessions">Back to Sessions</Link>
+              <Link href="/inbox">Back to Sessions</Link>
             </Button>
           </div>
         </CardContent>
@@ -406,7 +406,7 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
-      router.push("/sessions")
+      router.push("/inbox")
     },
     onError: (error: unknown) => {
       toast.error("Failed to delete session", {
