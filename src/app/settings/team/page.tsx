@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type {
   Role,
   TeamMemberSummary,
@@ -325,18 +326,21 @@ export default function TeamSettingsPage() {
                           aria-label={`Member email for ${team.name}`}
                           required
                         />
-                        <select
+                        <Select
                           value={memberState.role}
-                          onChange={(event) =>
-                            patchMemberState(team.id, { role: event.target.value as Role })
+                          onValueChange={(value) =>
+                            patchMemberState(team.id, { role: value as Role })
                           }
-                          aria-label={`Member role for ${team.name}`}
-                          className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                          <option value="operator">Operator</option>
-                          <option value="viewer">Viewer</option>
-                          <option value="admin">Admin</option>
-                        </select>
+                          <SelectTrigger aria-label={`Member role for ${team.name}`} className="w-[120px]">
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="operator">Operator</SelectItem>
+                            <SelectItem value="viewer">Viewer</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
                         <Button
                           type="submit"
                           disabled={memberState.isSubmitting || !memberState.email.trim()}
