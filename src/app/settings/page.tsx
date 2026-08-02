@@ -200,7 +200,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     <Button variant="outline" size="sm" asChild>
-                      <Link href="/sessions">
+                      <Link href="/inbox">
                         <Bot className="mr-2 h-4 w-4" />
                         View sessions
                       </Link>

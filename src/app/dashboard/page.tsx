@@ -279,7 +279,7 @@ function DashboardContent() {
                         <h2 className="text-xl font-semibold tracking-tight text-foreground">Recent sessions</h2>
                     </div>
                     <Button variant="outline" size="sm" asChild className="rounded-xl">
-                      <Link href="/sessions">View all</Link>
+                      <Link href="/inbox">View all</Link>
                     </Button>
                 </div>
                 <div className="px-3 py-3 md:px-4 md:py-4">

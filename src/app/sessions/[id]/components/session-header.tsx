@@ -49,7 +49,7 @@ function SessionTitleSection({ session }: { session: Session }) {
     return (
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
             <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
-                <Link href="/sessions">
+                <Link href="/inbox">
                     <ArrowLeft className="h-5 w-5" />
                 </Link>
             </Button>
