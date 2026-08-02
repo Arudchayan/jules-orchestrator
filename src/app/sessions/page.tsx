@@ -500,7 +500,7 @@ export default function SessionsPage() {
 
       <SessionsDeleteDialog
         open={!!sessionToDelete}
-        onOpenChange={(open) => {
+        onOpenChange={(open: boolean) => {
           if (!open) setSessionToDelete(null)
         }}
         isDeleting={deleteSessionMutation.isPending}
