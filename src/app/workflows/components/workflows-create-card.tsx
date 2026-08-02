@@ -5,6 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 type WorkflowsCreateCardProps = {
   name: string
@@ -60,18 +66,26 @@ export function WorkflowsCreateCard({
             <Button variant="outline" className="rounded-xl" onClick={onCancel}>
               Cancel
             </Button>
-            <span
-              className="inline-flex"
-              title={!name ? "Enter a workflow name first" : undefined}
-            >
-              <Button
-                className="rounded-xl"
-                onClick={!name ? undefined : onCreate}
-                disabled={!name}
-              >
-                Create
-              </Button>
-            </span>
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Button
+                      className="rounded-xl"
+                      onClick={!name ? undefined : onCreate}
+                      disabled={!name}
+                    >
+                      Create
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {!name && (
+                  <TooltipContent side="top">
+                    Enter a workflow name first
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
       </CardContent>
