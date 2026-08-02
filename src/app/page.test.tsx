@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import SessionsPage from "./page"
+import RootPage from "./page"
 
 const redirectMock = vi.hoisted(() => vi.fn())
 
@@ -10,9 +10,9 @@ vi.mock("next/navigation", () => ({
   },
 }))
 
-describe("SessionsPage alias", () => {
-  it("redirects /sessions to /inbox", () => {
-    SessionsPage()
+describe("RootPage", () => {
+  it("redirects the root route to the inbox", () => {
+    RootPage()
 
     expect(redirectMock).toHaveBeenCalledWith("/inbox")
   })
