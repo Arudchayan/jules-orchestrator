@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  compareObservationTimestamps,
   computeMttuMinutes,
   detectFailureSpike,
   failureMix,
@@ -12,26 +11,6 @@ import {
   webhookVolume,
   workflowHealth,
 } from "./analytics"
-
-describe("compareObservationTimestamps", () => {
-  it("orders valid ISO timestamps chronologically", () => {
-    expect(
-      compareObservationTimestamps("2026-07-24T10:00:00.000Z", "2026-07-24T10:30:00.000Z"),
-    ).toBeLessThan(0)
-  })
-
-  it("orders mixed known date formats by their parsed timestamps", () => {
-    expect(compareObservationTimestamps("07/24/2026 10:00", "2026-07-24T10:30:00.000Z")).toBeLessThan(0)
-  })
-
-  it("falls back to lexical ordering when either value is invalid", () => {
-    expect(compareObservationTimestamps("z-arbitrary", "a-invalid")).toBeGreaterThan(0)
-  })
-
-  it("returns zero for equal values", () => {
-    expect(compareObservationTimestamps("2026-07-24T10:00:00.000Z", "2026-07-24T10:00:00.000Z")).toBe(0)
-  })
-})
 
 const fixtures = [
   {
@@ -227,5 +206,35 @@ describe("promptFailureInsights", () => {
       { bucket: "medium", total: 0, failed: 0, failureRate: 0 },
       { bucket: "long", total: 1, failed: 1, failureRate: 1 },
     ])
+  })
+})
+
+describe("groupedBySession string comparison sorting", () => {
+  it("sorts correctly even with mixed or invalid formats by defaulting to timestamp parse", () => {
+    // Unblock rate uses groupedBySession internally
+    const mixedFixtures = [
+      {
+        julesSessionId: "mix",
+        state: "IN_PROGRESS",
+        observedAt: "invalid-date",
+      },
+      {
+        julesSessionId: "mix",
+        state: "AWAITING_USER_FEEDBACK",
+        observedAt: new Date("2026-07-24T10:00:00.000Z"),
+      },
+      {
+        julesSessionId: "mix",
+        state: "COMPLETED",
+        observedAt: "2026-07-24T12:00:00Z",
+      },
+      {
+        julesSessionId: "mix",
+        state: "AWAITING_USER_FEEDBACK",
+        observedAt: "2026-07-24T10:30:00.000Z",
+      }
+    ]
+
+    expect(unblockRate(mixedFixtures)).toBe(1)
   })
 })
