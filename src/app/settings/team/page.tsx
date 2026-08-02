@@ -332,7 +332,7 @@ export default function TeamSettingsPage() {
                             patchMemberState(team.id, { role: value as Role })
                           }
                         >
-                          <SelectTrigger aria-label={`Member role for ${team.name}`} className="w-[120px]">
+                          <SelectTrigger aria-label={`Member role for ${team.name}`} className="h-10 w-fit rounded-md border border-input bg-background px-3 py-2 text-sm">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
