@@ -88,9 +88,36 @@ type WebhookEventObservation = {
 
 function timestampForObservation(observation: AnalyticsObservation): number {
   const value = observation.observedAt ?? observation.updateTime ?? observation.createTime
+  return timestampForValue(value)
+}
+
+function timestampForValue(value: Date | string | null | undefined): number {
   if (value instanceof Date) return value.getTime()
-  if (typeof value === "string" && value.trim()) return Date.parse(value)
+  if (typeof value === "string") return Date.parse(value)
   return Number.NaN
+}
+
+function compareLexically(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+export function compareObservationTimestamps(
+  a: Date | string | null | undefined,
+  b: Date | string | null | undefined,
+): number {
+  if (typeof a === "string" && typeof b === "string") {
+    const parsedA = Date.parse(a)
+    const parsedB = Date.parse(b)
+    if (Number.isFinite(parsedA) && Number.isFinite(parsedB)) return parsedA - parsedB
+
+    return compareLexically(a, b)
+  }
+
+  const timestampA = timestampForValue(a)
+  const timestampB = timestampForValue(b)
+  if (Number.isFinite(timestampA) && Number.isFinite(timestampB)) return timestampA - timestampB
+
+  return compareLexically(String(a ?? ""), String(b ?? ""))
 }
 
 function isWaitingState(state: string): boolean {
@@ -112,11 +139,7 @@ function groupedBySession(
       const valA = a.observedAt ?? a.updateTime ?? a.createTime
       const valB = b.observedAt ?? b.updateTime ?? b.createTime
 
-      if (typeof valA === "string" && typeof valB === "string") {
-        return valA < valB ? -1 : valA > valB ? 1 : 0
-      }
-
-      return timestampForObservation(a) - timestampForObservation(b)
+      return compareObservationTimestamps(valA, valB)
     })
   }
 

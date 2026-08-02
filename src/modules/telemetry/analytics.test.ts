@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  compareObservationTimestamps,
   computeMttuMinutes,
   detectFailureSpike,
   failureMix,
@@ -11,6 +12,26 @@ import {
   webhookVolume,
   workflowHealth,
 } from "./analytics"
+
+describe("compareObservationTimestamps", () => {
+  it("orders valid ISO timestamps chronologically", () => {
+    expect(
+      compareObservationTimestamps("2026-07-24T10:00:00.000Z", "2026-07-24T10:30:00.000Z"),
+    ).toBeLessThan(0)
+  })
+
+  it("orders mixed known date formats by their parsed timestamps", () => {
+    expect(compareObservationTimestamps("07/24/2026 10:00", "2026-07-24T10:30:00.000Z")).toBeLessThan(0)
+  })
+
+  it("falls back to lexical ordering when either value is invalid", () => {
+    expect(compareObservationTimestamps("z-arbitrary", "a-invalid")).toBeGreaterThan(0)
+  })
+
+  it("returns zero for equal values", () => {
+    expect(compareObservationTimestamps("2026-07-24T10:00:00.000Z", "2026-07-24T10:00:00.000Z")).toBe(0)
+  })
+})
 
 const fixtures = [
   {
