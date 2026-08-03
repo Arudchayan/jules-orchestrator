@@ -27,7 +27,7 @@ function redactObject(obj: Record<string, unknown>): Record<string, unknown> {
 }
 
 // Custom serializer to redact secrets from objects
-export const redactSerializer = (obj: unknown): unknown => {
+const redactSerializer = (obj: unknown): unknown => {
   if (typeof obj === "string") return redactSecrets(obj);
   if (obj instanceof Error) return redactError(obj);
   if (Array.isArray(obj)) return obj.map((item) => redactSerializer(item));
@@ -73,6 +73,3 @@ if (process.env.NODE_ENV !== "production" && typeof window === "undefined") {
 }
 
 export const logger = pino(pinoOptions);
-
-// Export a mockable wrapper for easier testing if needed
-export default logger;
