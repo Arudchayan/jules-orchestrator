@@ -3,7 +3,7 @@ import prisma from "@/lib/db";
 
 export type ServiceStatus = "ok" | "unconfigured" | "error";
 
-export async function probeDatabase(): Promise<ServiceStatus> {
+async function probeDatabase(): Promise<ServiceStatus> {
   if (!env.DATABASE_URL) {
     return "unconfigured";
   }
@@ -16,7 +16,7 @@ export async function probeDatabase(): Promise<ServiceStatus> {
   }
 }
 
-export function probeSupabaseConfig(): ServiceStatus {
+function probeSupabaseConfig(): ServiceStatus {
   return env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ? "ok"
     : "unconfigured";

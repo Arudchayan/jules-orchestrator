@@ -5,12 +5,12 @@
  * - `NEXT_PUBLIC_FEATURES_ENABLED` — subtract from the disabled set (opt-in)
  */
 
-export const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
+const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
 
 /**
  * Built-in disabled list (empty = all core features on). Use env to narrow in prod if needed.
  */
-export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
+const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -41,11 +41,6 @@ export function getDisabledFeatures(): Set<FeatureKey> {
     out.delete(k);
   }
   return out;
-}
-
-/** @deprecated Use `getDisabledFeatures()` */
-export function getDisabledFeaturesFromEnv(): Set<FeatureKey> {
-  return getDisabledFeatures();
 }
 
 export function isFeatureEnabled(
