@@ -18,7 +18,8 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, state, isMobile, openMobile } = useSidebar()
+  const isExpanded = isMobile ? openMobile : state === "expanded"
 
   return (
     <Tooltip>
@@ -28,6 +29,7 @@ const SidebarTrigger = React.forwardRef<
           data-sidebar="trigger"
           variant="ghost"
           size="icon"
+          aria-expanded={isExpanded}
           className={cn("h-7 w-7", className)}
           onClick={(event) => {
             onClick?.(event)
@@ -52,13 +54,16 @@ const SidebarRail = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<"button">
 >(({ className, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, state, isMobile, openMobile } = useSidebar()
+  const isExpanded = isMobile ? openMobile : state === "expanded"
 
   return (
     <button
       ref={ref}
+      type="button"
       data-sidebar="rail"
       aria-label="Toggle Sidebar"
+      aria-expanded={isExpanded}
       tabIndex={-1}
       onClick={toggleSidebar}
       title="Toggle Sidebar"
