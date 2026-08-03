@@ -29,22 +29,27 @@ export const useAppStore = create<AppState>()(
         enqueueDebouncedStorageSizeCheck(limitedState);
         return limitedState;
       },
-      version: 3,
+      version: 4,
       migrate: (persistedState: unknown, version: number) => {
         const state = persistedState as Record<string, unknown>;
+        // Drop dead domains (scheduledJobs, alertRules, skills, runbooks, models) so
+        // old localStorage keys never resurrect. All live fields are preserved.
+        const {
+          scheduledJobs: _scheduledJobs,
+          alertRules: _alertRules,
+          skills: _skills,
+          runbooks: _runbooks,
+          models: _models,
+          ...live
+        } = state;
         if (version < 3) {
           return {
-            ...state,
+            ...live,
             templates: [],
-            scheduledJobs: [],
-            models: [],
-            skills: [],
-            runbooks: [],
             agentGroups: [],
-            alertRules: [],
           };
         }
-        return state;
+        return live;
       },
     },
   ),
