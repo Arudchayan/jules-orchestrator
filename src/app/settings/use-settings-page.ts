@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type KeyboardEvent, type ChangeEvent } fro
 import { toast } from "sonner"
 import { createBrowserClient } from "@supabase/ssr"
 import { env } from "@/env"
+import { getApiErrorMessage } from "@/lib/api-client"
 import { logger } from "@/lib/client-logger"
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/lib/jules-api"
 import { useAppStore } from "@/lib/store"
@@ -9,7 +10,7 @@ import { useUser, useSignOut } from "@/lib/supabase/auth-hooks"
 import { type ThemeChoice } from "./components/settings-appearance-card"
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "numeric",
     second: "numeric",
@@ -17,6 +18,27 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
 
 type UseSettingsPageOptions = {
     onApiKeySaved?: () => void
+}
+
+type TelemetrySyncCursor = {
+    key: string
+    cursor: string | null
+    lastSuccessAt: string | null
+    lastError: string | null
+    updatedAt: string | null
+}
+
+type TelemetrySyncStatus = {
+    configured: boolean
+    cursor: TelemetrySyncCursor | null
+    lagSeconds: number | null
+    message: string
+}
+
+type TelemetrySyncStatusState = {
+    data: TelemetrySyncStatus | null
+    isLoading: boolean
+    error: string | null
 }
 
 function useApiKeySettings(onApiKeySaved?: () => void) {
@@ -175,6 +197,53 @@ function useImportSettings() {
     return { fileInputRef, isImportModalOpen, setIsImportModalOpen, pendingImportFile, handleImportClick, handleFileChange, confirmImport }
 }
 
+function useTelemetrySyncStatus() {
+    const [syncStatus, setSyncStatus] = useState<TelemetrySyncStatusState>({
+        data: null,
+        isLoading: true,
+        error: null,
+    })
+
+    useEffect(() => {
+        let isMounted = true
+        const controller = new AbortController()
+
+        async function loadSyncStatus() {
+            try {
+                const response = await fetch("/api/telemetry/sync-status", {
+                    signal: controller.signal,
+                })
+                if (!response.ok) {
+                    throw new Error(await getApiErrorMessage(response, "Failed to fetch sync status"))
+                }
+                const data = (await response.json()) as TelemetrySyncStatus
+                if (isMounted) {
+                    setSyncStatus({ data, isLoading: false, error: null })
+                }
+            } catch (error) {
+                if (error instanceof DOMException && error.name === "AbortError") return
+
+                if (isMounted) {
+                    setSyncStatus({
+                        data: null,
+                        isLoading: false,
+                        error: error instanceof Error ? error.message : "Failed to fetch sync status",
+                    })
+                }
+            }
+        }
+
+        void loadSyncStatus()
+
+        return () => {
+            isMounted = false
+            controller.abort()
+        }
+    }, [])
+
+    return syncStatus
+}
+
 export function useSettingsPage(options?: UseSettingsPageOptions) {
     const { user } = useUser()
     const { signOut } = useSignOut()
@@ -183,12 +252,14 @@ export function useSettingsPage(options?: UseSettingsPageOptions) {
     const theme = useThemeSettings()
     const password = usePasswordChange()
     const importSettings = useImportSettings()
+    const syncStatus = useTelemetrySyncStatus()
 
     return {
         ...apiKey,
         ...theme,
         ...password,
         ...importSettings,
+        syncStatus,
         user,
         signOut,
         isClearDataModalOpen,

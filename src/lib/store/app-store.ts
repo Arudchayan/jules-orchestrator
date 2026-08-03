@@ -5,7 +5,6 @@ import {
   MAX_WORKFLOWS,
   enqueueDebouncedStorageSizeCheck,
 } from "./storage-limits";
-import { createEntityCollectionsSlice } from "./slices/slice-entity-collections";
 import { createSessionsSourcesSlice } from "./slices/slice-sessions-sources";
 import { createUiSlice } from "./slices/slice-ui";
 import { createWorkflowsSlice } from "./slices/slice-workflows";
@@ -16,7 +15,6 @@ export const useAppStore = create<AppState>()(
       ...createUiSlice(...args),
       ...createSessionsSourcesSlice(...args),
       ...createWorkflowsSlice(...args),
-      ...createEntityCollectionsSlice(...args),
     }),
     {
       name: "jules-orchestrator-store",
@@ -30,25 +28,18 @@ export const useAppStore = create<AppState>()(
         return limitedState;
       },
       version: 4,
-      migrate: (persistedState: unknown, version: number) => {
+      migrate: (persistedState: unknown) => {
         const state = persistedState as Record<string, unknown>;
-        // Drop dead domains (scheduledJobs, alertRules, skills, runbooks, models) so
-        // old localStorage keys never resurrect. All live fields are preserved.
         const {
           scheduledJobs: _scheduledJobs,
           alertRules: _alertRules,
           skills: _skills,
           runbooks: _runbooks,
           models: _models,
+          templates: _templates,
+          agentGroups: _agentGroups,
           ...live
         } = state;
-        if (version < 3) {
-          return {
-            ...live,
-            templates: [],
-            agentGroups: [],
-          };
-        }
         return live;
       },
     },

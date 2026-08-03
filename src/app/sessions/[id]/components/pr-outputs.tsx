@@ -18,7 +18,7 @@ const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | 
 };
 
 // Optimization: Shared formatter to prevent parsing locale on every loop iteration
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   year: 'numeric',
   month: 'numeric',
   day: 'numeric',

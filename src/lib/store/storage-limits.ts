@@ -21,7 +21,7 @@ function checkStorageSize(state: unknown): void {
         if (sizeBytes > MAX_STORE_SIZE_BYTES * 0.8) {
             logger.warn(
                 `[Store] Storage usage at ${percentUsed.toFixed(1)}% (${(sizeBytes / 1024 / 1024).toFixed(2)}MB). ` +
-                `Consider cleaning up old workflows/skills.`
+                `Consider cleaning up old local workflows.`
             );
         }
     } catch {

@@ -2,7 +2,7 @@
 
 import React, { memo } from "react"
 import Link from "next/link"
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, Sparkles } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, ListChecks } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
 
 // Optimization: Shared formatters to prevent parsing locale on render
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const timeFormatter = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "numeric",
   second: "numeric",
@@ -30,19 +30,13 @@ type WorkflowCardStatus = {
   message?: string
 }
 
-type WorkflowCardSimulatedOutput = {
-  lines: string[]
-  finishedAt: string
-}
-
 interface WorkflowCardProps {
   workflow: Workflow
   runState?: WorkflowRunState
   runStatus?: WorkflowCardStatus
-  simulatedOutput?: WorkflowCardSimulatedOutput
   isEditing: boolean
   onRun: (workflowId: string) => void
-  onSimulate: (workflow: Workflow) => void
+  onDryRun: (workflowId: string) => void
   onDelete: (workflowId: string) => void
   onExport: (workflow: Workflow) => void
   onDuplicate: (workflow: Workflow) => void
@@ -55,10 +49,9 @@ export const WorkflowCard = memo(function WorkflowCard({
   workflow,
   runState,
   runStatus,
-  simulatedOutput,
   isEditing,
   onRun,
-  onSimulate,
+  onDryRun,
   onDelete,
   onExport,
   onDuplicate,
@@ -75,6 +68,13 @@ export const WorkflowCard = memo(function WorkflowCard({
       : status === "running"
       ? "secondary"
       : "secondary"
+
+  const labelForStepType = (type: unknown) =>
+    typeof type === "string" && type.trim() ? type.replace(/_/g, " ") : "step"
+  const stepLabelById = new Map(workflow.steps.map((step, index) => [
+    step.id,
+    step.name || `${index + 1}. ${labelForStepType(step.type)}`,
+  ]))
 
   return (
     <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
@@ -146,20 +146,22 @@ export const WorkflowCard = memo(function WorkflowCard({
                 )}
                 {runStatus?.state === "running" ? "Running..." : "Run workflow"}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-11 rounded-xl px-4"
-                onClick={() => onSimulate(workflow)}
-              >
-                <Sparkles className="mr-2 h-4 w-4" />
-                Simulate
-              </Button>
               <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4">
                 <Link href={`/workflows/${workflow.id}`}>
                   <Settings2 className="mr-2 h-4 w-4" />
                   Visual editor
                 </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 rounded-xl px-4"
+                onClick={() => onDryRun(workflow.id)}
+                disabled={runStatus?.state === "running"}
+                aria-label="Dry run validation"
+              >
+                <ListChecks className="mr-2 h-4 w-4" />
+                Dry run
               </Button>
             </div>
           </div>
@@ -195,22 +197,6 @@ export const WorkflowCard = memo(function WorkflowCard({
           </div>
         </div>
 
-        {simulatedOutput?.lines && (
-          <div className="border-t border-border/70 bg-muted/10 px-5 pb-5 md:px-6">
-            <div className="flex items-center justify-between py-4">
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Simulated Output
-              </h4>
-              <span className="text-xs text-muted-foreground">
-                {timeFormatter.format(Date.parse(simulatedOutput.finishedAt))}
-              </span>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-background/80 p-3 text-xs font-mono text-muted-foreground whitespace-pre-wrap">
-              {simulatedOutput.lines.join("\n")}
-            </div>
-          </div>
-        )}
-
         {isEditing && (
           <div className="animate-in slide-in-from-top-4 border-t border-border/70 bg-muted/20 px-5 pb-5 duration-200 md:px-6">
             <div className="flex items-center justify-between py-4">
@@ -228,12 +214,21 @@ export const WorkflowCard = memo(function WorkflowCard({
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                       {idx + 1}
                     </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm capitalize">{step.type}</span>
-                        <Badge variant="secondary" className="text-[10px] py-0">
-                          ID: {step.id.slice(0, 8)}
-                        </Badge>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm capitalize">{labelForStepType(step.type)}</span>
+                        {step.name ? (
+                          <Badge variant="secondary" className="text-[10px] py-0">
+                            {step.name}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+                        {step.nextStepId ? <span>Next: {stepLabelById.get(step.nextStepId) ?? "missing step"}</span> : null}
+                        {step.conditionTrueStepId ? <span>True: {stepLabelById.get(step.conditionTrueStepId) ?? "missing step"}</span> : null}
+                        {step.conditionFalseStepId ? <span>False: {stepLabelById.get(step.conditionFalseStepId) ?? "missing step"}</span> : null}
+                        {step.parallelGroupId ? <span>Parallel: {step.parallelGroupId}</span> : null}
+                        {step.waitForAll ? <span>waitForAll</span> : null}
                       </div>
                     </div>
                     <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover/step:opacity-100 transition-opacity">

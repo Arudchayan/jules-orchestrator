@@ -1,12 +1,68 @@
 version: 2
+
 updates:
+  # npm (npm) dependencies for jules-orchestrator
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "09:00"
+      timezone: "Etc/UTC"
     assignees:
       - "Arudchayan"
     labels:
       - "dependencies"
+      - "npm"
     versioning-strategy: increase
+    open-pull-requests-limit: 10
+    # Group non-major updates into a single PR to reduce noise
+    groups:
+      react-vendor:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      radix-ui:
+        patterns:
+          - "@radix-ui/*"
+      testing:
+        patterns:
+          - "vitest*"
+          - "@vitest/*"
+          - "@playwright/*"
+          - "@testing-library/*"
+          - "@axe-core/*"
+          - "jsdom"
+          - "autocannon"
+      build-tools:
+        patterns:
+          - "vite*"
+          - "@vitejs/*"
+          - "tailwindcss*"
+          - "postcss*"
+          - "@next/*"
+          - "@rollup/*"
+      dev-dependencies:
+        patterns:
+          - "@types/*"
+          - "@eslint/*"
+          - "eslint*"
+          - "typescript*"
+          - "knip"
+          - "prisma*"
+          - "@prisma/*"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"

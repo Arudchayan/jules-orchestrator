@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useAppStore, type Workflow, type Template } from "./store";
+import { useAppStore, type Workflow } from "./store";
 
 // Mock the jules-api module
 vi.mock("./jules-api", () => ({
@@ -15,7 +15,6 @@ describe("useAppStore", () => {
             sessions: [],
             sources: [],
             workflows: [],
-            templates: [],
         });
     });
 
@@ -67,47 +66,6 @@ describe("useAppStore", () => {
 
             expect(useAppStore.getState().workflows).toHaveLength(1);
             expect(useAppStore.getState().workflows[0].id).toBe("2");
-        });
-    });
-
-    describe("templates", () => {
-        const createTemplate = (id: string): Template => ({
-            id,
-            name: `Template ${id}`,
-            prompt: `Prompt for ${id}`,
-        });
-
-        it("should add a template", () => {
-            const template = createTemplate("1");
-            useAppStore.getState().addTemplate(template);
-
-            expect(useAppStore.getState().templates).toHaveLength(1);
-            expect(useAppStore.getState().templates[0].id).toBe("1");
-        });
-
-        it("should update a template", () => {
-            useAppStore.getState().addTemplate(createTemplate("1"));
-
-            useAppStore.getState().updateTemplate("1", { name: "Updated Name" });
-
-            expect(useAppStore.getState().templates[0].name).toBe("Updated Name");
-        });
-
-        it("should remove a template", () => {
-            useAppStore.getState().addTemplate(createTemplate("1"));
-            useAppStore.getState().addTemplate(createTemplate("2"));
-
-            useAppStore.getState().removeTemplate("1");
-
-            expect(useAppStore.getState().templates).toHaveLength(1);
-            expect(useAppStore.getState().templates[0].id).toBe("2");
-        });
-
-        it("should set all templates", () => {
-            const templates = [createTemplate("1"), createTemplate("2"), createTemplate("3")];
-            useAppStore.getState().setTemplates(templates);
-
-            expect(useAppStore.getState().templates).toHaveLength(3);
         });
     });
 

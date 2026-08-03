@@ -71,20 +71,20 @@ describe("IntegrationsPage Accessibility", () => {
         // Click "Add Integration"
         fireEvent.click(screen.getByText("Add Integration"));
 
-        // Click "Vercel" to open the form
+        // Click "GitHub Actions" to open the form
         // We need to wait for the dialog content or find the element
         await waitFor(() => {
              expect(screen.getByText("Select Integration")).toBeInTheDocument();
         });
 
-        // "Vercel" appears multiple times (heading, description, etc).
+        // "GitHub Actions" appears multiple times (heading, description, etc).
         // We want the one in the selection list which is a button.
-        const vercelOption = screen.getByRole('button', { name: /Vercel/i });
-        fireEvent.click(vercelOption);
+        const githubActionsOption = screen.getByRole('button', { name: /GitHub Actions/i });
+        fireEvent.click(githubActionsOption);
 
         // Now the form is open.
         await waitFor(() => {
-            expect(screen.getByText("Connect Vercel")).toBeInTheDocument();
+            expect(screen.getByText("Connect GitHub Actions")).toBeInTheDocument();
         });
 
         // We check if inputs have accessible names.
@@ -92,7 +92,7 @@ describe("IntegrationsPage Accessibility", () => {
         expect(screen.getByLabelText("Name")).toBeInTheDocument();
 
         // And for dynamic fields:
-        expect(screen.getByLabelText(/API Token/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Personal Access Token/i)).toBeInTheDocument();
     });
 
     it("has accessible available integration cards", async () => {
@@ -108,14 +108,14 @@ describe("IntegrationsPage Accessibility", () => {
             expect(screen.getByText("Available Integrations")).toBeInTheDocument();
         });
 
-        const vercelCard = screen.getByRole("button", { name: /Vercel/i });
-        expect(vercelCard).toBeInTheDocument();
+        const githubActionsCard = screen.getByRole("button", { name: /GitHub Actions/i });
+        expect(githubActionsCard).toBeInTheDocument();
 
-        fireEvent.click(vercelCard);
+        fireEvent.click(githubActionsCard);
 
         // It should open the dialog
         await waitFor(() => {
-            expect(screen.getByText("Connect Vercel")).toBeInTheDocument();
+            expect(screen.getByText("Connect GitHub Actions")).toBeInTheDocument();
         });
     });
 

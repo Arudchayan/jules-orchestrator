@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { type Activity } from "@/lib/jules-api";
 import { ActivityItem } from "./activity-item";
 import { Spinner } from "@/components/ui/spinner";
-import { MessageSquare } from "lucide-react";
+import { ChevronDown, MessageSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import type { OptimisticMeta } from "../optimistic-activity";
 
@@ -37,6 +38,7 @@ export function ChatFeed({
     const observerTarget = useRef<HTMLDivElement>(null);
     const scrollBottomRef = useRef<HTMLDivElement>(null);
     const lastActivityId = useRef<string | null>(null);
+    const [showActivityLog, setShowActivityLog] = useState(false);
 
     // Sort activities by time (oldest first for display)
     const sortedActivities = useMemo(() => {
@@ -44,6 +46,19 @@ export function ChatFeed({
             a.createTime > b.createTime ? 1 : a.createTime < b.createTime ? -1 : 0
         );
     }, [activities]);
+
+    const visibleActivities = useMemo(() => {
+        if (showActivityLog) return sortedActivities;
+        return sortedActivities.filter((activity) =>
+            activity.userMessaged ||
+            activity.agentMessaged ||
+            activity.planGenerated ||
+            activity.sessionFailed ||
+            (activity.artifacts?.length ?? 0) > 0
+        );
+    }, [showActivityLog, sortedActivities]);
+
+    const hiddenActivityCount = sortedActivities.length - visibleActivities.length;
 
     // Intersection observer for loading more older history
     useEffect(() => {
@@ -84,7 +99,7 @@ export function ChatFeed({
                         </div>
                     ) : hasMore ? (
                         <div className="h-1 w-full" />
-                    ) : sortedActivities.length > 0 ? (
+                    ) : visibleActivities.length > 0 ? (
                         <span className="w-full border-t border-border pt-4 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
                             Session Commenced
                         </span>
@@ -93,7 +108,21 @@ export function ChatFeed({
 
                 {/* Activity List */}
                 <div className="flex flex-col">
-                    {sortedActivities.map((activity) => {
+                    {hiddenActivityCount > 0 && (
+                        <div className="mb-4 flex justify-center">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-8 rounded-full text-xs"
+                                onClick={() => setShowActivityLog(true)}
+                            >
+                                <ChevronDown className="mr-2 h-3.5 w-3.5" />
+                                Show {hiddenActivityCount} activity {hiddenActivityCount === 1 ? "event" : "events"}
+                            </Button>
+                        </div>
+                    )}
+                    {visibleActivities.map((activity) => {
                         const meta = optimisticMeta?.[activity.id]
                         return (
                         <div
@@ -120,7 +149,7 @@ export function ChatFeed({
                 </div>
 
                 {/* Empty State */}
-                {sortedActivities.length === 0 && !isLoadingMore && (
+                {visibleActivities.length === 0 && !isLoadingMore && (
                     <div className="flex flex-col items-center justify-center py-32 text-center">
                         <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
                             <MessageSquare className="h-8 w-8 text-muted-foreground" />

@@ -32,10 +32,12 @@ type ConnectIntegrationDialogProps = {
   onToggleSecretScope: (value: string) => void
   rotationReminderDays: string
   onRotationReminderDaysChange: (value: string) => void
-  selectedWebhookPath: string | undefined
   onCancel: () => void
   onConnect: () => void
   isConnectPending: boolean
+  connectedIntegrationId?: string | null
+  onTestConnection?: (id: string) => void
+  isTestConnectionPending?: boolean
 }
 
 // eslint-disable-next-line complexity
@@ -53,13 +55,16 @@ export function ConnectIntegrationDialog({
   onToggleSecretScope,
   rotationReminderDays,
   onRotationReminderDaysChange,
-  selectedWebhookPath,
   onCancel,
   onConnect,
   isConnectPending,
+  connectedIntegrationId,
+  onTestConnection,
+  isTestConnectionPending = false,
 }: ConnectIntegrationDialogProps) {
   const connectDisabled =
     !integrationName ||
+    Boolean(connectedIntegrationId) ||
     isConnectPending ||
     selectedTypeInfo?.fields.some((f) => {
       if (!f.required) return false
@@ -88,6 +93,21 @@ export function ConnectIntegrationDialog({
               onChange={(e) => onIntegrationNameChange(e.target.value)}
             />
           </div>
+
+          {selectedTypeInfo?.webhookUrl && (
+            <div className="space-y-2 rounded-lg border bg-muted/40 p-3">
+              <Label htmlFor="integration-webhook-url">Webhook URL</Label>
+              <Input
+                id="integration-webhook-url"
+                readOnly
+                value={selectedTypeInfo.webhookUrl}
+                aria-describedby="integration-webhook-url-help"
+              />
+              <p id="integration-webhook-url-help" className="text-xs text-muted-foreground">
+                Configure this endpoint in {selectedTypeInfo.name} to send signed events to Jules.
+              </p>
+            </div>
+          )}
 
           {selectedTypeInfo?.fields.map((field) => (
             <div key={field.key} className="space-y-2">
@@ -181,20 +201,20 @@ export function ConnectIntegrationDialog({
             </div>
           )}
 
-          {selectedTypeInfo?.type && selectedWebhookPath && (
-            <div className="p-3 rounded-lg bg-muted border">
-              <p className="text-xs text-muted-foreground">
-                <strong>Webhook URL:</strong>
-              </p>
-              <code className="text-xs text-primary">
-                {`${typeof window !== "undefined" ? window.location.origin : ""}/api/integrations/webhook`}
-              </code>
-            </div>
-          )}
         </div>
         <DialogFooter>
+          {connectedIntegrationId && onTestConnection ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onTestConnection(connectedIntegrationId)}
+              disabled={isTestConnectionPending}
+            >
+              {isTestConnectionPending ? "Testing..." : "Test connection"}
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {connectedIntegrationId ? "Close" : "Cancel"}
           </Button>
           <Button onClick={onConnect} disabled={connectDisabled}>
             {isConnectPending ? <Spinner className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}

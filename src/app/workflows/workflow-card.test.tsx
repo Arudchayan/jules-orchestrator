@@ -27,7 +27,6 @@ describe("WorkflowCard", () => {
     workflow: mockWorkflow,
     isEditing: false,
     onRun: vi.fn(),
-    onSimulate: vi.fn(),
     onDelete: vi.fn(),
     onExport: vi.fn(),
     onDuplicate: vi.fn(),
@@ -68,23 +67,10 @@ describe("WorkflowCard", () => {
     expect(screen.getByText("Running step 1...")).toBeDefined()
   })
 
-  it("displays simulated output when provided", () => {
-    const simulatedOutput = {
-      lines: ["Step 1 success", "Step 2 success"],
-      finishedAt: "2023-01-01T00:00:00Z",
-    }
-    render(<WorkflowCard {...defaultProps} simulatedOutput={simulatedOutput} />)
-
-    expect(screen.getByText(/Simulated Output/)).toBeDefined()
-    expect(screen.getByText(/Step 1 success/)).toBeDefined()
-  })
-
-  it("calls onSimulate when simulate button is clicked", () => {
+  it("does not render workflow simulation controls", () => {
     render(<WorkflowCard {...defaultProps} />)
 
-    const simulateButton = screen.getByRole("button", { name: /^simulate$/i })
-    fireEvent.click(simulateButton)
-
-    expect(defaultProps.onSimulate).toHaveBeenCalledWith(mockWorkflow)
+    expect(screen.queryByRole("button", { name: /^simulate$/i })).toBeNull()
+    expect(screen.queryByText(/Simulated Output/)).toBeNull()
   })
 })

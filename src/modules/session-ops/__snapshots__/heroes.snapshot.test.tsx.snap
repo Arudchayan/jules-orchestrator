@@ -1,0 +1,534 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`session ops heroes > matches the hero workshop snapshot 1`] = `
+<div>
+  <div>
+    <section
+      class="border-amber-300/70 bg-amber-50 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100 shadow-token-sm"
+    >
+      <div
+        class="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center"
+      >
+        <div
+          class="flex min-w-0 gap-4"
+        >
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-message-square h-6 w-6"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+              />
+            </svg>
+          </div>
+          <div
+            class="min-w-0 space-y-2"
+          >
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.18em] opacity-70"
+            >
+              Fix failing tests
+            </p>
+            <div
+              class="space-y-1"
+            >
+              <h2
+                class="text-xl font-semibold tracking-tight"
+              >
+                Jules needs your feedback
+              </h2>
+              <p
+                class="text-sm opacity-85"
+              >
+                Reply in the composer to unblock the next step.
+              </p>
+            </div>
+            <p
+              class="line-clamp-3 rounded-lg border border-current/15 bg-background/45 p-3 text-sm"
+            >
+              Which branch should I use?
+            </p>
+          </div>
+        </div>
+        <div
+          class="flex flex-wrap gap-2 md:justify-end"
+        >
+          <button
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-message-square mr-2 h-4 w-4"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+              />
+            </svg>
+            Reply to Jules
+          </button>
+          <button
+            type="button"
+          >
+            <a
+              href="https://jules.example/session-1"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-external-link mr-2 h-4 w-4"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 3h6v6"
+                />
+                <path
+                  d="M10 14 21 3"
+                />
+                <path
+                  d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                />
+              </svg>
+              Open in Jules
+            </a>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section
+      class="border-amber-300/70 bg-amber-50 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100 shadow-token-sm"
+    >
+      <div
+        class="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center"
+      >
+        <div
+          class="flex min-w-0 gap-4"
+        >
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-sparkles h-6 w-6"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
+              />
+              <path
+                d="M20 2v4"
+              />
+              <path
+                d="M22 4h-4"
+              />
+              <circle
+                cx="4"
+                cy="20"
+                r="2"
+              />
+            </svg>
+          </div>
+          <div
+            class="min-w-0 space-y-2"
+          >
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.18em] opacity-70"
+            >
+              Fix failing tests
+            </p>
+            <div
+              class="space-y-1"
+            >
+              <h2
+                class="text-xl font-semibold tracking-tight"
+              >
+                Approve the plan to start work
+              </h2>
+              <p
+                class="text-sm opacity-85"
+              >
+                Jules is paused until you approve the proposed plan or request changes.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex flex-wrap gap-2 md:justify-end"
+        >
+          <button
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-sparkles mr-2 h-4 w-4"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
+              />
+              <path
+                d="M20 2v4"
+              />
+              <path
+                d="M22 4h-4"
+              />
+              <circle
+                cx="4"
+                cy="20"
+                r="2"
+              />
+            </svg>
+            Approve Plan
+          </button>
+          <button
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-message-square mr-2 h-4 w-4"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+              />
+            </svg>
+            Reply with changes
+          </button>
+        </div>
+      </div>
+    </section>
+    <section
+      class="border-destructive/45 bg-destructive/10 text-foreground shadow-token-sm"
+    >
+      <div
+        class="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center"
+      >
+        <div
+          class="flex min-w-0 gap-4"
+        >
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-destructive/15 text-destructive"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-triangle-alert h-6 w-6"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+              />
+              <path
+                d="M12 9v4"
+              />
+              <path
+                d="M12 17h.01"
+              />
+            </svg>
+          </div>
+          <div
+            class="min-w-0 space-y-2"
+          >
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.18em] opacity-70"
+            >
+              Fix failing tests
+            </p>
+            <div
+              class="space-y-1"
+            >
+              <h2
+                class="text-xl font-semibold tracking-tight"
+              >
+                Session failed
+              </h2>
+              <p
+                class="text-sm opacity-85"
+              >
+                Review the failure, then retry or open the Jules run for more context.
+              </p>
+            </div>
+            <p
+              class="line-clamp-3 rounded-lg border border-current/15 bg-background/45 p-3 text-sm"
+            >
+              vitest failed
+            </p>
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.16em] opacity-75"
+            >
+              Taxonomy: 
+              tests
+            </p>
+          </div>
+        </div>
+        <div
+          class="flex flex-wrap gap-2 md:justify-end"
+        >
+          <button
+            type="button"
+          >
+            <a
+              href="https://jules.arudchayan.com/sessions/new?retry=session-1"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-refresh-cw mr-2 h-4 w-4"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+                />
+                <path
+                  d="M21 3v5h-5"
+                />
+                <path
+                  d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
+                />
+                <path
+                  d="M8 16H3v5"
+                />
+              </svg>
+              Retry Session
+            </a>
+          </button>
+          <button
+            type="button"
+          >
+            <a
+              href="https://jules.example/session-1"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-external-link mr-2 h-4 w-4"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M15 3h6v6"
+                />
+                <path
+                  d="M10 14 21 3"
+                />
+                <path
+                  d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                />
+              </svg>
+              Open in Jules
+            </a>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section
+      class="border-emerald-300/70 bg-emerald-50 text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/25 dark:text-emerald-100 shadow-token-sm"
+    >
+      <div
+        class="grid gap-4 p-5 md:grid-cols-[1fr_auto] md:items-center"
+      >
+        <div
+          class="flex min-w-0 gap-4"
+        >
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-git-pull-request h-6 w-6"
+              fill="none"
+              height="24"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle
+                cx="18"
+                cy="18"
+                r="3"
+              />
+              <circle
+                cx="6"
+                cy="6"
+                r="3"
+              />
+              <path
+                d="M13 6h3a2 2 0 0 1 2 2v7"
+              />
+              <line
+                x1="6"
+                x2="6"
+                y1="9"
+                y2="21"
+              />
+            </svg>
+          </div>
+          <div
+            class="min-w-0 space-y-2"
+          >
+            <p
+              class="text-xs font-semibold uppercase tracking-[0.18em] opacity-70"
+            >
+              Fix failing tests
+            </p>
+            <div
+              class="space-y-1"
+            >
+              <h2
+                class="text-xl font-semibold tracking-tight"
+              >
+                Session completed
+              </h2>
+              <p
+                class="text-sm opacity-85"
+              >
+                The pull request is ready for review.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex flex-wrap gap-2 md:justify-end"
+        >
+          <button
+            type="button"
+          >
+            <a
+              href="https://github.com/acme/app/pull/42"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-git-pull-request mr-2 h-4 w-4"
+                fill="none"
+                height="24"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="24"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="3"
+                />
+                <circle
+                  cx="6"
+                  cy="6"
+                  r="3"
+                />
+                <path
+                  d="M13 6h3a2 2 0 0 1 2 2v7"
+                />
+                <line
+                  x1="6"
+                  x2="6"
+                  y1="9"
+                  y2="21"
+                />
+              </svg>
+              Open Pull Request
+            </a>
+          </button>
+          <button
+            type="button"
+          >
+            <a
+              href="https://github.com/acme/app/pull/42/files"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Diff peek
+            </a>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+`;

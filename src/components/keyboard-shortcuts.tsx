@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog"
 
 const SHORTCUTS = [
@@ -28,6 +29,10 @@ export function KeyboardShortcuts() {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isTypingInInput(e)) return
+      if (document.querySelector('[role="dialog"]')) return
+
+      // Ignore single-character shortcuts if a modal dialog is open (e.g. Command Menu)
+      if (document.querySelector('[role="dialog"]')) return
 
       switch (e.key) {
         case "?":
@@ -70,6 +75,9 @@ export function KeyboardShortcuts() {
             <Monitor className="h-5 w-5 text-primary" />
             Keyboard Shortcuts
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            List of available keyboard shortcuts.
+          </DialogDescription>
         </DialogHeader>
         <div className="p-4 grid gap-3">
           {SHORTCUTS.map((shortcut) => (

@@ -7,18 +7,18 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Arudchayan/jules-orchestrator/ci.yml?label=tests&branch=master)]()
 
-A self-hosted dashboard to manage [Jules AI](https://jules.google.com) coding sessions, workflows, integrations, runbooks, templates, and alerts.
+Jules Orchestrator is a self-hosted fleet command center for [Jules AI](https://jules.google.com) coding sessions. Month 1 focuses on a triage console: connect a Jules API key, inspect the session fleet, spot sessions waiting on feedback, and start new sessions from one place.
+
+The longer-term fleet command center plan lives in [`docs/ROADMAP_3_MONTH_FLEET_COMMAND_CENTER.md`](docs/ROADMAP_3_MONTH_FLEET_COMMAND_CENTER.md). Workflow and integration surfaces remain feature-flagged off by default until the M2/M3 roadmap work makes them production-ready.
 
 ## Features
 
-- **Sessions** — browse, filter, and track Jules AI coding sessions with full activity history
-- **Workflow Builder** — visual drag-and-drop workflow editor with reusable step templates
-- **Integrations** — GitHub, Vercel, Linear, Slack, Discord, Sentry, Jira, Railway, Render, DataDog, Snyk, Email, and more
-- **Runbooks** — define and reuse operational playbooks linked to sessions
-- **Templates** — save, share, and bulk export/import prompt and session templates
-- **Alerts** — threshold-based alerts with email digest support
+- **Session triage** — browse, filter, group, and track Jules AI coding sessions
+- **Feedback inbox cues** — surface sessions waiting for user feedback and message them in bulk
+- **Session launch** — create new Jules sessions after configuring a local Jules API key
+- **Local backup** — export and import local workflows and preferences
 - **Command Palette** — global keyboard-driven navigation (`Ctrl+K`)
-- **Feature Flags** — server and client-side feature gating per environment
+- **Feature Flags** — keep unfinished workflow and integration surfaces disabled by default
 
 ## Prerequisites
 
@@ -153,10 +153,10 @@ Opt features in/out without code changes:
 
 ```bash
 # Disable specific features (hidden from nav + APIs return 403)
-NEXT_PUBLIC_FEATURES_DISABLED=runbooks,alerts
+NEXT_PUBLIC_FEATURES_DISABLED=workflows,integrations
 
 # Re-enable a built-in disabled feature
-NEXT_PUBLIC_FEATURES_ENABLED=some-feature
+NEXT_PUBLIC_FEATURES_ENABLED=workflows
 ```
 
 See `src/lib/feature-flags.ts` for the built-in disabled set and full documentation.

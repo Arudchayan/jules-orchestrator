@@ -13,7 +13,11 @@ function validateBranchName(value: string) {
   if (value.startsWith("/") || value.endsWith("/")) {
     return "Branch names cannot start or end with a slash."
   }
+  if (value.endsWith(".") || value.endsWith(".lock")) {
+    return "Branch names cannot end with a dot or .lock."
+  }
   if (value.includes("..")) return "Branch names cannot include consecutive dots."
+  if (value.includes("@{")) return "Branch names cannot include @{."
   if (/[~^:\\s?*[\]\\\\]/.test(value)) {
     return "Branch names cannot include spaces or ~ ^ : ? * [ ] \\ characters."
   }

@@ -1,18 +1,10 @@
 import type { ElementType } from "react"
 import {
   Bell,
-  Bug,
-  Cloud,
-  GitBranch,
-  GitBranchPlus,
-  LayoutGrid,
   MessageSquare,
   Plug,
   RefreshCw,
   Settings2,
-  Shield,
-  ShieldAlert,
-  Users,
   Workflow,
   Wrench,
 } from "lucide-react"
@@ -33,23 +25,14 @@ export const SECRET_SCOPES: SecretScopeOption[] = [
   {
     value: "notifications",
     label: "Notifications",
-    description: "Send alerts and summaries to external channels.",
+    description: "Send notifications and summaries to external channels.",
   },
 ]
 
 const INTEGRATION_ICONS: Record<string, ElementType> = {
-  vercel: Cloud,
-  github_actions: Workflow,
   slack: MessageSquare,
-  discord: MessageSquare,
-  sentry: ShieldAlert,
-  railway: GitBranchPlus,
-  render: LayoutGrid,
+  github_actions: Workflow,
   linear: Wrench,
-  jira: Wrench,
-  teams: Users,
-  snyk: Shield,
-  datadog: Bug,
 }
 
 export function getIntegrationIcon(type: string): ElementType {
@@ -57,41 +40,18 @@ export function getIntegrationIcon(type: string): ElementType {
 }
 
 export const CATEGORY_ICONS: Record<string, ElementType> = {
-  deployment: GitBranch,
-  ci: RefreshCw,
   notification: Bell,
-  monitoring: Bug,
+  ci: RefreshCw,
   issue: Settings2,
-  security: Shield,
 }
 
 export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
-  {
-    type: "vercel",
-    name: "Vercel",
-    description: "Monitor deployments and auto-fix build failures",
-    category: "deployment",
-    fields: [
-      { key: "token", label: "API Token", type: "password", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
-      { key: "projectFilter", label: "Project Filter (optional)", type: "text" },
-    ],
-  },
-  {
-    type: "github_actions",
-    name: "GitHub Actions",
-    description: "Monitor CI runs and auto-fix test failures",
-    category: "ci",
-    fields: [
-      { key: "token", label: "Personal Access Token", type: "password", required: true },
-      { key: "webhookSecret", label: "Webhook Secret", type: "password" },
-    ],
-  },
   {
     type: "slack",
     name: "Slack",
     description: "Receive notifications and interact with Jules",
     category: "notification",
+    webhookUrl: "/api/webhooks/slack",
     fields: [
       { key: "botToken", label: "Bot Token", type: "password", required: true },
       { key: "defaultChannel", label: "Default Channel", type: "text", required: true },
@@ -99,90 +59,27 @@ export const INTEGRATION_TYPES: IntegrationTypeDefinition[] = [
     ],
   },
   {
-    type: "discord",
-    name: "Discord",
-    description: "Receive notifications in Discord channels",
-    category: "notification",
-    fields: [{ key: "webhookUrl", label: "Webhook URL", type: "password", required: true }],
-  },
-  {
-    type: "sentry",
-    name: "Sentry",
-    description: "Auto-fix production errors detected by Sentry",
-    category: "monitoring",
+    type: "github_actions",
+    name: "GitHub Actions",
+    description: "Monitor CI runs and coordinate Jules follow-up",
+    category: "ci",
+    webhookUrl: "/api/webhooks/github",
     fields: [
-      { key: "authToken", label: "Auth Token", type: "password", required: true },
-      { key: "organization", label: "Organization Slug", type: "text", required: true },
+      { key: "token", label: "Personal Access Token", type: "password", required: true },
       { key: "webhookSecret", label: "Webhook Secret", type: "password" },
     ],
-  },
-  {
-    type: "railway",
-    name: "Railway",
-    description: "Monitor Railway deployments",
-    category: "deployment",
-    fields: [{ key: "token", label: "API Token", type: "password", required: true }],
-  },
-  {
-    type: "render",
-    name: "Render",
-    description: "Monitor Render deployments",
-    category: "deployment",
-    fields: [{ key: "apiKey", label: "API Key", type: "password", required: true }],
   },
   {
     type: "linear",
     name: "Linear",
     description: "Create sessions from Linear issues",
     category: "issue",
+    webhookUrl: "/api/webhooks/linear",
     fields: [
       { key: "apiKey", label: "API Key", type: "password", required: true },
       { key: "webhookSecret", label: "Webhook Secret", type: "password" },
     ],
   },
-  {
-    type: "jira",
-    name: "Jira",
-    description: "Create sessions from Jira issues",
-    category: "issue",
-    fields: [
-      { key: "email", label: "Email", type: "text", required: true },
-      { key: "apiToken", label: "API Token", type: "password", required: true },
-      { key: "domain", label: "Jira Domain (e.g., company.atlassian.net)", type: "text", required: true },
-    ],
-  },
-  {
-    type: "teams",
-    name: "Microsoft Teams",
-    description: "Send notifications to Teams channels",
-    category: "notification",
-    fields: [{ key: "webhookUrl", label: "Incoming Webhook URL", type: "password", required: true }],
-  },
-  {
-    type: "snyk",
-    name: "Snyk",
-    description: "Auto-fix security vulnerabilities",
-    category: "security",
-    fields: [
-      { key: "token", label: "API Token", type: "password", required: true },
-      { key: "organizationId", label: "Organization ID", type: "text", required: true },
-    ],
-  },
-  {
-    type: "datadog",
-    name: "Datadog",
-    description: "Monitor application performance",
-    category: "monitoring",
-    fields: [
-      { key: "apiKey", label: "API Key", type: "password", required: true },
-      { key: "appKey", label: "Application Key", type: "password", required: true },
-    ],
-  },
 ]
 
 export const INTEGRATION_TYPES_MAP = new Map(INTEGRATION_TYPES.map((t) => [t.type, t]))
-
-export const WEBHOOK_PATHS: Record<string, string> = {
-  vercel: "vercel",
-  github_actions: "github",
-}

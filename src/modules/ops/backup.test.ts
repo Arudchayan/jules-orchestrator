@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest"
+
+import { buildBackupPayload, configForRestore } from "./backup"
+
+const date = new Date("2026-07-25T06:00:00.000Z")
+
+describe("buildBackupPayload", () => {
+  it("serializes workflows and masks integration secrets", () => {
+    const payload = buildBackupPayload({
+      exportedAt: date,
+      workflows: [
+        {
+          id: "workflow-1",
+          name: "Nightly",
+          description: null,
+          isActive: true,
+          createdAt: date,
+          updatedAt: date,
+          userId: "user-1",
+          teamId: null,
+          steps: [],
+        },
+      ],
+      integrations: [
+        {
+          id: "integration-1",
+          type: "slack",
+          name: "Slack",
+          config: JSON.stringify({ botToken: "xoxb-real-token", channel: "#ops" }),
+          isActive: true,
+          lastSyncAt: null,
+          createdAt: date,
+          updatedAt: date,
+          userId: "user-1",
+          teamId: null,
+        },
+      ],
+    })
+
+    expect(payload).toMatchObject({
+      version: 1,
+      exportedAt: "2026-07-25T06:00:00.000Z",
+      workflows: [{ id: "workflow-1", name: "Nightly" }],
+      integrations: [
+        {
+          id: "integration-1",
+          config: { botToken: "••••••••", channel: "#ops" },
+        },
+      ],
+    })
+  })
+})
+
+describe("configForRestore", () => {
+  it("keeps object config and drops non-object config", () => {
+    expect(configForRestore({ channel: "#ops" })).toBe('{"channel":"#ops"}')
+    expect(configForRestore("not an object")).toBe("{}")
+  })
+})

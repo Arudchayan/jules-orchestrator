@@ -11,6 +11,7 @@ export function useWorkflowEditorShortcuts({ onUndo, onRedo, onSave }: Args) {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (isTypingInInput(e)) return;
+            if (document.querySelector('[role="dialog"]')) return;
 
             // High Value Feature: Implement standard productivity shortcuts
             // Command/Ctrl + S to save the workflow, preventing accidental data loss

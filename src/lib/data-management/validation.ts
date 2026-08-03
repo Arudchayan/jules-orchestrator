@@ -23,8 +23,7 @@ export function validateImportData(json: unknown): json is BackupData {
       Array.isArray(d.templates) &&
       Array.isArray(d.skills) &&
       Array.isArray(d.scheduledJobs) &&
-      Array.isArray(d.models) &&
-      (!("agentGroups" in d) || Array.isArray(d.agentGroups))
+      Array.isArray(d.models)
     );
   }
   return false;

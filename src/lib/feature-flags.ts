@@ -1,16 +1,17 @@
 /**
- * Feature flags for the **core** product surface only (sessions, workflows, integrations).
+ * Feature flags for the product surface (sessions now; workflows/integrations later).
  * Optional env:
  * - `NEXT_PUBLIC_FEATURES_DISABLED` — comma-separated keys to disable further
  * - `NEXT_PUBLIC_FEATURES_ENABLED` — subtract from the disabled set (opt-in)
  */
 
-const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
+export const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
 
 /**
- * Built-in disabled list (empty = all core features on). Use env to narrow in prod if needed.
+ * Month 1 ships the sessions triage console. Workflows and integrations stay off
+ * by default until the M2/M3 roadmap work makes those surfaces real.
  */
-const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = [];
+const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = ["workflows", "integrations"];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
@@ -43,6 +44,11 @@ export function getDisabledFeatures(): Set<FeatureKey> {
   return out;
 }
 
+/** @deprecated Use `getDisabledFeatures()` */
+export function getDisabledFeaturesFromEnv(): Set<FeatureKey> {
+  return getDisabledFeatures();
+}
+
 export function isFeatureEnabled(
   key: FeatureKey,
   disabled: Set<FeatureKey> = getDisabledFeatures(),
@@ -54,6 +60,7 @@ type PageRule = { prefix: string; feature: FeatureKey };
 
 const PAGE_RULES_RAW: PageRule[] = [
   { prefix: "/sessions", feature: "sessions" },
+  { prefix: "/automation", feature: "workflows" },
   { prefix: "/workflows", feature: "workflows" },
   { prefix: "/integrations", feature: "integrations" },
 ];
@@ -64,6 +71,7 @@ const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
 type ApiRule = { prefix: string; feature: FeatureKey };
 
 const API_RULES_RAW: ApiRule[] = [
+  { prefix: "/api/automation", feature: "workflows" },
   { prefix: "/api/workflows", feature: "workflows" },
   { prefix: "/api/integrations", feature: "integrations" },
 ];
@@ -74,8 +82,8 @@ const API_RULES: ApiRule[] = [...API_RULES_RAW].sort(
 export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/ping")) return true;
+  if (pathname.startsWith("/api/webhooks/")) return true;
   if (pathname.startsWith("/login")) return true;
-  if (pathname.includes("/integrations/") && pathname.includes("/webhook")) return true;
   return false;
 }
 

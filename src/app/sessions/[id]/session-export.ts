@@ -1,7 +1,8 @@
 import { getSessionId, type Session } from "@/lib/jules-api";
+import { redactArtifactSecrets } from "@/lib/integrations/security/secret-scanning";
 
 // Optimization: Shared formatters to prevent parsing locale repeatedly
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -39,13 +40,13 @@ function buildSessionExportPayload(session: Session): SessionExportPayload {
 }
 
 export function formatSessionAsJson(session: Session): string {
-    return JSON.stringify(buildSessionExportPayload(session), null, 2);
+    return redactArtifactSecrets(JSON.stringify(buildSessionExportPayload(session), null, 2));
 }
 
 export function formatSessionAsMarkdown(session: Session): string {
     const payload = buildSessionExportPayload(session);
 
-    return [
+    return redactArtifactSecrets([
         `# ${payload.title ?? "Untitled Session"}`,
         "",
         `- **Session ID:** ${payload.id}`,
@@ -57,7 +58,7 @@ export function formatSessionAsMarkdown(session: Session): string {
         "## Prompt",
         "",
         payload.prompt || "_No prompt provided._",
-    ].join("\n");
+    ].join("\n"));
 }
 
 export function getSessionExportFilename(sessionId: string, now = new Date()): string {

@@ -8,6 +8,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -41,7 +42,7 @@ export function NavMain({
 
   return (
     <nav aria-label="Primary">
-      <ul className="grid gap-3 px-2 py-2">
+      <div className="grid gap-3 px-2 py-2">
         {items.map((item) => {
           const itemIsActive = isRouteActive(item.url)
           const hasActiveChild = item.items?.some((subItem) => isRouteActive(subItem.url)) ?? false
@@ -52,8 +53,9 @@ export function NavMain({
                 {item.title}
               </SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
                     asChild
                     isActive={itemIsActive || item.isActive || hasActiveChild}
                     tooltip={item.title}
@@ -88,13 +90,14 @@ export function NavMain({
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                     ))}
-                  </SidebarMenuSub>
-                </SidebarMenuItem>
+                    </SidebarMenuSub>
+                  </SidebarMenuItem>
+                </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
           )
         })}
-      </ul>
+      </div>
     </nav>
   )
 }

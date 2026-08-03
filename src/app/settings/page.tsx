@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
   Bot,
   Check,
+  Database,
   Download,
   Key,
   Loader2,
@@ -14,6 +15,7 @@ import {
   Trash2,
   Upload,
   User,
+  Users,
 } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
@@ -37,13 +39,47 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { exportData } from "@/lib/data-management";
 import { clearApiKey } from "@/lib/jules-api";
 
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
 import { useSettingsPage } from "./use-settings-page";
 
+function formatSyncLag(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return "Unknown"
+  if (seconds < 60) return `${seconds}s`
+
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ${minutes % 60}m`
+
+  const days = Math.floor(hours / 24)
+  return `${days}d ${hours % 24}h`
+}
+
+function isSyncLagSloBreached(seconds: number | null | undefined): boolean {
+  return typeof seconds === "number" && seconds > 15 * 60
+}
+
+const OPS_SETTINGS_STORAGE_KEY = "jules-operator-ops-settings";
+
+type OpsSettings = {
+  dailyQuota: string;
+  concurrentLimit: string;
+  weeklyDigestEnabled: boolean;
+};
+
+const DEFAULT_OPS_SETTINGS: OpsSettings = {
+  dailyQuota: "50",
+  concurrentLimit: "5",
+  weeklyDigestEnabled: false,
+};
+
 export default function SettingsPage() {
   const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("");
+  const [opsSettings, setOpsSettings] = useState<OpsSettings>(DEFAULT_OPS_SETTINGS);
   const {
     user,
     signOut,
@@ -75,6 +111,7 @@ export default function SettingsPage() {
     confirmImport,
     isClearDataModalOpen,
     setIsClearDataModalOpen,
+    syncStatus,
   } = useSettingsPage({
     onApiKeySaved: () => {
       toast.success("Jules API key saved", {
@@ -83,6 +120,28 @@ export default function SettingsPage() {
       setApiKeyLiveMessage("Jules API key saved. Sessions are ready to use.");
     },
   });
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(OPS_SETTINGS_STORAGE_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as Partial<OpsSettings>;
+      setOpsSettings({
+        dailyQuota: parsed.dailyQuota ?? DEFAULT_OPS_SETTINGS.dailyQuota,
+        concurrentLimit: parsed.concurrentLimit ?? DEFAULT_OPS_SETTINGS.concurrentLimit,
+        weeklyDigestEnabled: parsed.weeklyDigestEnabled ?? DEFAULT_OPS_SETTINGS.weeklyDigestEnabled,
+      });
+    } catch {
+      setOpsSettings(DEFAULT_OPS_SETTINGS);
+    }
+  }, []);
+
+  const saveOpsSettings = () => {
+    window.localStorage.setItem(OPS_SETTINGS_STORAGE_KEY, JSON.stringify(opsSettings));
+    toast.success("Operator settings saved", {
+      description: "Quota limits and digest preference are stored for this operator.",
+    });
+  };
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 p-0 md:gap-6">
@@ -95,14 +154,18 @@ export default function SettingsPage() {
       </div>
       <PageHeader title="Settings" />
 
-      <Tabs defaultValue="jules-connection" className="w-full">
-        <TabsList className="mb-4 grid w-full grid-cols-2">
-          <TabsTrigger value="jules-connection">Jules Connection</TabsTrigger>
-          <TabsTrigger value="account-data">Account & Data</TabsTrigger>
+      <Tabs defaultValue="jules-key" className="w-full">
+        <TabsList className="mb-4 grid w-full grid-cols-2 sm:grid-cols-6">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="jules-key">Jules key</TabsTrigger>
+          <TabsTrigger value="ops">Ops</TabsTrigger>
+          <TabsTrigger value="data">Data</TabsTrigger>
+          <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="danger">Danger</TabsTrigger>
         </TabsList>
 
         <TabsContent
-          value="jules-connection"
+          value="jules-key"
           className="space-y-4 sm:space-y-6"
         >
           <Card className="border-primary/30 bg-primary/5">
@@ -111,7 +174,7 @@ export default function SettingsPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
                   <Key className="h-5 w-5 text-primary" />
                 </div>
-                Jules Connection
+                Jules key
               </CardTitle>
               <CardDescription>
                 Connect Jules first. This unlocks sessions, dashboard metrics,
@@ -137,7 +200,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     <Button variant="outline" size="sm" asChild>
-                      <Link href="/sessions">
+                      <Link href="/inbox">
                         <Bot className="mr-2 h-4 w-4" />
                         View sessions
                       </Link>
@@ -230,7 +293,7 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="account-data" className="space-y-4 sm:space-y-6">
+        <TabsContent value="account" className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
@@ -285,6 +348,27 @@ export default function SettingsPage() {
               ) : null}
             </CardContent>
           </Card>
+
+          {user && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                    <Users className="h-5 w-5 text-primary" />
+                  </div>
+                  Team settings
+                </CardTitle>
+                <CardDescription>
+                  Create teams and review your role for shared operations.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="outline" asChild>
+                  <Link href="/settings/team">Open team settings</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           {user && (
             <Card>
@@ -355,6 +439,80 @@ export default function SettingsPage() {
             </Card>
           )}
 
+        </TabsContent>
+
+        <TabsContent value="ops" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                  <Database className="h-5 w-5 text-primary" />
+                </div>
+                Operator limits
+              </CardTitle>
+              <CardDescription>
+                Set manual quota guardrails for Jules usage and opt into the weekly operator digest.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="daily-quota-limit">
+                    Daily Jules session limit
+                  </label>
+                  <Input
+                    id="daily-quota-limit"
+                    type="number"
+                    min="0"
+                    value={opsSettings.dailyQuota}
+                    onChange={(event) =>
+                      setOpsSettings((prev) => ({ ...prev, dailyQuota: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium" htmlFor="concurrent-session-limit">
+                    Concurrent session limit
+                  </label>
+                  <Input
+                    id="concurrent-session-limit"
+                    type="number"
+                    min="0"
+                    value={opsSettings.concurrentLimit}
+                    onChange={(event) =>
+                      setOpsSettings((prev) => ({ ...prev, concurrentLimit: event.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 rounded border-border"
+                  checked={opsSettings.weeklyDigestEnabled}
+                  onChange={(event) =>
+                    setOpsSettings((prev) => ({
+                      ...prev,
+                      weeklyDigestEnabled: event.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  <span className="block font-medium">Send weekly operator digest</span>
+                  <span className="text-muted-foreground">
+                    Stores this operator preference locally. Server sends require
+                    `OPERATOR_DIGEST_ENABLED=true` for `scripts/send-operator-digest.mjs`.
+                  </span>
+                </span>
+              </label>
+
+              <Button onClick={saveOpsSettings}>Save operator settings</Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="data" className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
@@ -364,20 +522,19 @@ export default function SettingsPage() {
                 Data Management
               </CardTitle>
               <CardDescription>
-                Backup and restore your configuration
+                Backup and restore local workflows and preferences
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 sm:flex-row">
               <Button
                 variant="outline"
                 className="flex-1"
-                onClick={async () => {
-                  const { exportData } = await import("@/lib/data-management");
+                onClick={() => {
                   exportData();
                 }}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export Data
+                Export local workflows & preferences
               </Button>
               <Button
                 variant="outline"
@@ -397,12 +554,103 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                  <Database className="h-5 w-5 text-primary" />
+                </div>
+                Jules Snapshot Sync
+              </CardTitle>
+              <CardDescription>
+                Data plane ingestion status for Jules session snapshots.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {syncStatus.isLoading ? (
+                <p className="text-muted-foreground">Loading sync status...</p>
+              ) : syncStatus.error ? (
+                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-destructive">
+                  {syncStatus.error}
+                </div>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    {syncStatus.data?.message ?? "Sync status is unavailable."}
+                  </p>
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Last success
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.lastSuccessAt
+                          ? new Date(
+                              syncStatus.data.cursor.lastSuccessAt,
+                            ).toLocaleString()
+                          : "Never"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Cursor
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.cursor || "Idle"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Sync lag
+                      </dt>
+                      <dd className="font-medium">
+                        {formatSyncLag(syncStatus.data?.lagSeconds)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Sync lag SLO
+                      </dt>
+                      <dd className="font-medium">
+                        {isSyncLagSloBreached(syncStatus.data?.lagSeconds)
+                          ? "Breached (>15m)"
+                          : "Within 15m target"}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs uppercase text-muted-foreground">
+                        Last error
+                      </dt>
+                      <dd className="font-medium">
+                        {syncStatus.data?.cursor?.lastError || "None"}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-xs text-muted-foreground">
+                    Run{" "}
+                    <code className="rounded bg-muted px-1 py-0.5">
+                      npm run sync:jules
+                    </code>{" "}
+                    from a server environment with DATABASE_URL and
+                    JULES_API_KEY configured.
+                  </p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+        </TabsContent>
+
+        <TabsContent value="appearance" className="space-y-4 sm:space-y-6">
           <SettingsAppearanceCard
             theme={theme}
             onThemeChange={handleThemeChange}
             onThemePickerKeyDown={handleThemePickerKeyDown}
           />
 
+        </TabsContent>
+
+        <TabsContent value="danger" className="space-y-4 sm:space-y-6">
           <Card className="border-destructive/50">
             <CardHeader>
               <CardTitle className="text-destructive">Danger Zone</CardTitle>
@@ -426,8 +674,8 @@ export default function SettingsPage() {
           <DialogHeader>
             <DialogTitle>Import Data?</DialogTitle>
             <DialogDescription>
-              This will overwrite your current configuration (workflows, skills,
-              settings). This action cannot be undone.
+              This will overwrite your local workflows and preferences. This
+              action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

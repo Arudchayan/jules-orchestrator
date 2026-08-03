@@ -1,7 +1,7 @@
 "use client"
 /* eslint-disable react-hooks/static-components */
 
-import { Check, Trash2, X } from "lucide-react"
+import { Check, PlugZap, Trash2, X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,8 @@ type ActiveIntegrationCardProps = {
   integration: Integration & { _searchIndex?: string }
   onToggleActive: (id: string, isActive: boolean) => void
   onRequestDelete: (integration: Integration) => void
+  onTestConnection: (id: string) => void
+  isTestingConnection?: boolean
 }
 
 // eslint-disable-next-line complexity
@@ -24,6 +26,8 @@ export function ActiveIntegrationCard({
   integration,
   onToggleActive,
   onRequestDelete,
+  onTestConnection,
+  isTestingConnection = false,
 }: ActiveIntegrationCardProps) {
   const typeInfo = useMemo(() => {
     return INTEGRATION_TYPES_MAP.get(integration.type)
@@ -94,6 +98,16 @@ export function ActiveIntegrationCard({
         )}
 
         <div className="mt-4 flex gap-2 pt-4 border-t">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => onTestConnection(integration.id)}
+            disabled={isTestingConnection}
+          >
+            <PlugZap className="mr-2 h-3 w-3" />
+            {isTestingConnection ? "Testing..." : "Test connection"}
+          </Button>
           <Button
             variant="outline"
             size="sm"

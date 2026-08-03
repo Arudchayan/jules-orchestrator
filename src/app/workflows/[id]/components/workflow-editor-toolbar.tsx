@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, LayoutGrid, Loader2, Redo, RotateCcw, Save, Undo } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Redo, RotateCcw, Undo } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Props = {
@@ -14,10 +14,6 @@ type Props = {
     onResetLayout: () => void;
     isSaving: boolean;
     lastSaved: Date | null;
-    onSaveLayout: () => void;
-    onSave: () => void;
-    /** True when this workflow already had saved canvas positions in storage */
-    hasPersistedLayout?: boolean;
 };
 
 export function WorkflowEditorToolbar({
@@ -30,9 +26,6 @@ export function WorkflowEditorToolbar({
     onResetLayout,
     isSaving,
     lastSaved,
-    onSaveLayout,
-    onSave,
-    hasPersistedLayout = false,
 }: Props) {
     return (
         <div className="flex flex-wrap md:flex-nowrap items-center justify-between px-4 sm:px-6 py-4 gap-4 border-b border-border/50 bg-card/50 backdrop-blur z-10">
@@ -55,31 +48,35 @@ export function WorkflowEditorToolbar({
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={onUndo}
-                                disabled={!canUndo}
-                                aria-label="Undo"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-                            >
-                                <Undo className="h-4 w-4" />
-                            </Button>
+                            <span className="inline-flex">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={onUndo}
+                                    disabled={!canUndo}
+                                    aria-label="Undo"
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
+                                >
+                                    <Undo className="h-4 w-4" />
+                                </Button>
+                            </span>
                         </TooltipTrigger>
                         <TooltipContent>Undo (Ctrl+Z)</TooltipContent>
                     </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={onRedo}
-                                disabled={!canRedo}
-                                aria-label="Redo"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
-                            >
-                                <Redo className="h-4 w-4" />
-                            </Button>
+                            <span className="inline-flex">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={onRedo}
+                                    disabled={!canRedo}
+                                    aria-label="Redo"
+                                    className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
+                                >
+                                    <Redo className="h-4 w-4" />
+                                </Button>
+                            </span>
                         </TooltipTrigger>
                         <TooltipContent>Redo (Ctrl+Y)</TooltipContent>
                     </Tooltip>
@@ -118,43 +115,9 @@ export function WorkflowEditorToolbar({
                         </div>
                     ) : null}
                 </div>
-
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={onSaveLayout}
-                                className="hidden sm:flex min-h-[44px] sm:min-h-0"
-                            >
-                                <LayoutGrid className="h-4 w-4 mr-2" />
-                                <span className="hidden lg:inline">Save Layout</span>
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {hasPersistedLayout
-                                ? "Overwrite stored node positions for this workflow (steps stay the same)."
-                                : "Persist the current canvas layout (node positions) for this workflow."}
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button size="sm" onClick={onSave} className="flex-1 sm:flex-none min-h-[44px] sm:min-h-0">
-                                <Save className="h-4 w-4 mr-2" />
-                                <span className="hidden lg:inline">Save Now</span>
-                                <span className="lg:hidden">Save</span>
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {hasPersistedLayout
-                                ? "Save workflow steps, links, and the latest canvas layout."
-                                : "Save workflow steps and links (layout updates when you use Save Layout or auto-save)."}
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <div className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                    Autosave on
+                </div>
             </div>
         </div>
     );

@@ -23,11 +23,12 @@ vi.mock("@/lib/store", () => {
   }
 })
 
-vi.mock("@/lib/jules-api", () => ({
+vi.mock("@/modules/jules-bridge", () => ({
   getJulesClient: () => ({
     listSessions: vi.fn().mockResolvedValue({
       sessions: [
-        { name: "sessions/s-1", id: "s-1", title: "Test Session" }
+        { name: "sessions/s-1", id: "s-1", title: "Test Session", state: "IN_PROGRESS" },
+        { name: "sessions/plan-1", id: "plan-1", title: "Plan Review", state: "AWAITING_PLAN_APPROVAL" },
       ]
     })
   }),
@@ -58,7 +59,7 @@ const queryClient = new QueryClient({
 })
 
 describe("CommandMenu", () => {
-  it("opens on Cmd+K and displays sessions/workflows", async () => {
+  it("opens on Cmd+K and displays sessions without disabled workflow items", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <CommandMenu />
@@ -70,15 +71,42 @@ describe("CommandMenu", () => {
 
     // Check static items
     expect(screen.getByPlaceholderText("Type a command or search...")).toBeInTheDocument()
-    expect(screen.getByText("Dashboard")).toBeInTheDocument()
+    expect(screen.getByText("Inbox")).toBeInTheDocument()
+    expect(screen.getByText("Jump to NeedsYou")).toBeInTheDocument()
+    expect(screen.getByText("Bulk note visible NeedsYou")).toBeInTheDocument()
 
-    // Check dynamic workflows (from store mock)
-    expect(screen.getByText("Test Workflow")).toBeInTheDocument()
+    // Workflows are built-in disabled for Month 1.
+    expect(screen.queryByText("Test Workflow")).not.toBeInTheDocument()
 
     // Check dynamic sessions (from query mock)
     await waitFor(() => {
         expect(screen.getByText("Test Session")).toBeInTheDocument()
     })
+  })
+
+  it("navigates to NeedsYou and first awaiting-plan session from ops commands", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CommandMenu />
+      </QueryClientProvider>
+    )
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true })
+
+    fireEvent.click(screen.getByText("Jump to NeedsYou"))
+    expect(pushMock).toHaveBeenCalledWith("/inbox?column=NeedsYou")
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true })
+    fireEvent.click(screen.getByText("Bulk note visible NeedsYou"))
+    expect(pushMock).toHaveBeenCalledWith("/inbox?column=NeedsYou&bulk=note")
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true })
+    await waitFor(() => {
+      expect(screen.getByText("Approve awaiting plan")).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByText("Approve awaiting plan"))
+    expect(pushMock).toHaveBeenCalledWith("/sessions/plan-1")
   })
 
   it("does not navigate while typing a search query", async () => {

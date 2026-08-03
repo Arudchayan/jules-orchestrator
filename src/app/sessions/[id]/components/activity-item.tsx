@@ -271,7 +271,7 @@ function ActivityHeader({
                 onClick={() => onActivityClick(activityId)}
                 aria-label="Open activity details"
             >
-                Jump
+                Details
             </Button>
         </div>
     );

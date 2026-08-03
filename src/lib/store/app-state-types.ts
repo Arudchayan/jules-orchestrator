@@ -1,5 +1,5 @@
 import type { Session, Source } from "../jules-api";
-import type { AgentGroup, Template, Workflow, WorkflowStep } from "./types";
+import type { Workflow, WorkflowStep } from "./types";
 
 export interface WorkflowRunResult {
   sessionIds: string[];
@@ -29,18 +29,6 @@ export interface AppState {
   updateWorkflow: (id: string, workflow: Partial<Workflow>) => void;
   removeWorkflow: (id: string) => void;
   runWorkflow: (id: string) => Promise<WorkflowRunResult>;
-
-  templates: Template[];
-  setTemplates: (templates: Template[]) => void;
-  addTemplate: (template: Template) => void;
-  updateTemplate: (id: string, template: Partial<Template>) => void;
-  removeTemplate: (id: string) => void;
-
-  agentGroups: AgentGroup[];
-  setAgentGroups: (groups: AgentGroup[]) => void;
-  addAgentGroup: (group: AgentGroup) => void;
-  updateAgentGroup: (id: string, group: Partial<AgentGroup>) => void;
-  removeAgentGroup: (id: string) => void;
 
   rateLimitRemaining: number | null;
   rateLimitReset: number | null;

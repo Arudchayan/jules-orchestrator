@@ -1,8 +1,16 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, Sparkles, Bug } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, MoreHorizontal, Bug } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SessionStatus } from "@/components/session-status";
 import { getSessionId, type Session } from "@/lib/jules-api";
 import { useAppStore } from "@/lib/store";
@@ -32,6 +40,7 @@ interface SessionHeaderProps {
     onResume: () => void;
     onPause: () => void;
     onDelete: () => void;
+    onReply?: () => void;
     resumePending: boolean;
     pausePending: boolean;
 }
@@ -40,7 +49,7 @@ function SessionTitleSection({ session }: { session: Session }) {
     return (
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
             <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
-                <Link href="/sessions">
+                <Link href="/inbox">
                     <ArrowLeft className="h-5 w-5" />
                 </Link>
             </Button>
@@ -66,6 +75,7 @@ function StateAwareActions({
     onResume,
     onPause,
     onDelete,
+    onReply,
     resumePending,
     pausePending,
 }: {
@@ -75,6 +85,7 @@ function StateAwareActions({
     onResume: () => void
     onPause: () => void
     onDelete: () => void
+    onReply?: () => void
     resumePending: boolean
     pausePending: boolean
 }) {
@@ -82,6 +93,7 @@ function StateAwareActions({
     const setDebugMode = useAppStore((s) => s.setDebugMode);
 
     const isFailed = session.state === "FAILED";
+    const primaryPullRequestUrl = session.outputs?.find((output) => output.pullRequest?.url)?.pullRequest?.url;
     const isCompleted = session.state === "COMPLETED";
     const isAwaitingFeedback = session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL";
 
@@ -126,16 +138,16 @@ function StateAwareActions({
                     </a>
                 </Button>
             )}
-            {isCompleted && session.outputs && session.outputs.length > 0 && (
+            {isCompleted && primaryPullRequestUrl && (
                 <Button variant="default" size="sm" asChild>
-                    <a href={session.outputs[0]?.pullRequest?.url} target="_blank" rel="noopener noreferrer">
+                    <a href={primaryPullRequestUrl} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="h-4 w-4 mr-2" />
                         View PR
                     </a>
                 </Button>
             )}
             {isAwaitingFeedback && (
-                <Button variant="default" size="sm">
+                <Button variant="default" size="sm" onClick={onReply}>
                     <Send className="h-4 w-4 mr-2" />
                     Reply
                 </Button>
@@ -163,39 +175,47 @@ function StateAwareActions({
                     {pausePending ? "Pausing..." : "Pause"}
                 </Button>
             ) : null}
-            <Button
-                variant={debugMode ? "default" : "outline"}
-                size="sm"
-                onClick={() => setDebugMode(!debugMode)}
-                className={debugMode ? "bg-accent/10 hover:bg-accent/10 border-accent/30" : ""}
-                title="Toggle Debug Mode"
-            >
-                <Bug className="h-4 w-4 mr-2" />
-                {debugMode ? "Debug On" : "Debug"}
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleExportJson}>
-                <Download className="h-4 w-4 mr-2" />
-                Export JSON
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleCopyMarkdown}>
-                <Copy className="h-4 w-4 mr-2" />
-                Copy Markdown
-            </Button>
-
+            {session.url ? (
             <a href={session.url} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" size="sm">
                     <ExternalLink className="h-4 w-4 mr-2" />
                     Open in Jules
                 </Button>
             </a>
-            <Button
-                variant="destructive"
-                size="sm"
-                onClick={onDelete}
-                aria-label="Delete session"
-            >
-                <Trash2 className="h-4 w-4" />
-            </Button>
+            ) : null}
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label="More session actions">
+                        <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuCheckboxItem
+                        checked={debugMode}
+                        onCheckedChange={(checked) => setDebugMode(checked === true)}
+                    >
+                        <Bug className="h-4 w-4" />
+                        Debug mode
+                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={handleExportJson}>
+                        <Download className="h-4 w-4" />
+                        Export JSON
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void handleCopyMarkdown()}>
+                        <Copy className="h-4 w-4" />
+                        Copy Markdown
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onSelect={onDelete}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        Delete session
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </>
     )
 }
@@ -207,6 +227,7 @@ export function SessionHeader({
     onResume,
     onPause,
     onDelete,
+    onReply,
     resumePending,
     pausePending,
 }: SessionHeaderProps) {
@@ -223,6 +244,7 @@ export function SessionHeader({
                     pausePending={pausePending}
                     resumePending={resumePending}
                     onDelete={onDelete}
+                    onReply={onReply}
                 />
             </div>
         </div>

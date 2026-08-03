@@ -84,15 +84,16 @@ export function WorkflowStepEditor({
             <SelectValue placeholder="Select step type" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="session">Jules Session</SelectItem>
+            <SelectItem value="create_session">Create Jules session</SelectItem>
+            <SelectItem value="wait_state">Wait for state</SelectItem>
+            <SelectItem value="notify">Notify</SelectItem>
             <SelectItem value="condition">Condition</SelectItem>
-            <SelectItem value="delay">Delay</SelectItem>
-            <SelectItem value="notification">Notification</SelectItem>
+            <SelectItem value="approval">Approval</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {step.type === "session" && (
+      {(step.type === "create_session" || step.type === "session") && (
         <div className="space-y-2">
           <label htmlFor={`${idPrefix}-prompt`} className="text-sm font-medium">Prompt Template</label>
           <Textarea
@@ -273,9 +274,29 @@ export function WorkflowStepEditor({
         </div>
       )}
 
-      {step.type === "delay" && (
+      {step.type === "approval" && (
         <div className="space-y-2">
-          <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Delay (seconds)</label>
+          <label htmlFor={`${idPrefix}-approval-message`} className="text-sm font-medium">Approval prompt</label>
+          <Textarea
+            id={`${idPrefix}-approval-message`}
+            placeholder="Describe what an operator must approve before this run continues..."
+            value={(step.config?.message as string) || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                config: { ...step.config, message: e.target.value },
+              })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            Approval steps create an inbox deep link and can optionally notify Slack.
+          </p>
+        </div>
+      )}
+
+      {(step.type === "wait_state" || step.type === "delay") && (
+        <div className="space-y-2">
+          <label htmlFor={`${idPrefix}-delay`} className="text-sm font-medium">Wait timeout (seconds)</label>
           <Input
             id={`${idPrefix}-delay`}
             aria-describedby={`${idPrefix}-delay-description`}
@@ -290,12 +311,12 @@ export function WorkflowStepEditor({
             }
           />
           <p id={`${idPrefix}-delay-description`} className="text-xs text-muted-foreground">
-            Pause workflow execution for this many seconds before continuing
+            Wait for the configured Jules state or stop waiting after this timeout.
           </p>
         </div>
       )}
 
-      {step.type === "notification" && (
+      {(step.type === "notify" || step.type === "notification") && (
         <div className="space-y-2">
           <label htmlFor={`${idPrefix}-message`} className="text-sm font-medium">Notification Message</label>
           <Textarea
@@ -319,6 +340,36 @@ export function WorkflowStepEditor({
       {validationError && (
         <p role="alert" aria-live="assertive" className="text-sm text-destructive">{validationError}</p>
       )}
+
+      <div className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-[1fr_auto]">
+        <div className="space-y-2">
+          <label htmlFor={`${idPrefix}-parallel-group`} className="text-sm font-medium">Parallel group</label>
+          <Input
+            id={`${idPrefix}-parallel-group`}
+            placeholder="Optional group id"
+            value={step.parallelGroupId || ""}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                parallelGroupId: e.target.value || undefined,
+              })
+            }
+          />
+        </div>
+        <label className="flex items-end gap-2 pb-2 text-sm">
+          <input
+            type="checkbox"
+            checked={Boolean(step.waitForAll)}
+            onChange={(e) =>
+              onChange({
+                ...step,
+                waitForAll: e.target.checked,
+              })
+            }
+          />
+          Wait for all
+        </label>
+      </div>
 
       <div className="flex gap-2 justify-end pt-4">
         <Button variant="outline" onClick={onCancel}>
