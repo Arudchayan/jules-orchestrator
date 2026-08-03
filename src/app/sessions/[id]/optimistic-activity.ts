@@ -1,7 +1,7 @@
 import { OPTIMISTIC_ACTIVITY_ID_PREFIX } from "@/lib/constants"
 import type { Activity } from "@/lib/jules-api"
 
-export type OptimisticStatus = "pending" | "error"
+type OptimisticStatus = "pending" | "error"
 
 export type OptimisticMeta = {
   status: OptimisticStatus
