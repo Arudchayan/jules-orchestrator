@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { useAppStore, type Workflow, type Template, type ScheduledJob } from "./store";
+import { useAppStore, type Workflow, type Template } from "./store";
 
 // Mock the jules-api module
 vi.mock("./jules-api", () => ({
@@ -16,7 +16,6 @@ describe("useAppStore", () => {
             sources: [],
             workflows: [],
             templates: [],
-            scheduledJobs: [],
         });
     });
 
@@ -109,57 +108,6 @@ describe("useAppStore", () => {
             useAppStore.getState().setTemplates(templates);
 
             expect(useAppStore.getState().templates).toHaveLength(3);
-        });
-    });
-
-    describe("scheduled jobs", () => {
-        const createJob = (id: string): ScheduledJob => ({
-            id,
-            workflowId: `workflow-${id}`,
-            cron: "0 9 * * *",
-            enabled: true,
-        });
-
-        it("should add a scheduled job with computed schedule", () => {
-            const job = createJob("1");
-            useAppStore.getState().addScheduledJob(job);
-
-            const addedJob = useAppStore.getState().scheduledJobs[0];
-            expect(addedJob.id).toBe("1");
-            expect(addedJob.nextRun).toBeDefined();
-            expect(addedJob.lastRun).toBeDefined();
-        });
-
-        it("should update a scheduled job", () => {
-            useAppStore.getState().addScheduledJob(createJob("1"));
-
-            useAppStore.getState().updateScheduledJob("1", { enabled: false });
-
-            const updatedJob = useAppStore.getState().scheduledJobs[0];
-            expect(updatedJob.enabled).toBe(false);
-            // nextRun should be undefined when disabled
-            expect(updatedJob.nextRun).toBeUndefined();
-        });
-
-        it("should remove a scheduled job", () => {
-            useAppStore.getState().addScheduledJob(createJob("1"));
-            useAppStore.getState().addScheduledJob(createJob("2"));
-
-            useAppStore.getState().removeScheduledJob("1");
-
-            expect(useAppStore.getState().scheduledJobs).toHaveLength(1);
-            expect(useAppStore.getState().scheduledJobs[0].id).toBe("2");
-        });
-
-        it("should recalculate scheduled jobs", () => {
-            useAppStore.getState().addScheduledJob(createJob("1"));
-            
-            // Wait a bit and recalculate
-            useAppStore.getState().recalculateScheduledJobs();
-            
-            const afterRecalc = useAppStore.getState().scheduledJobs[0].nextRun;
-            // The nextRun should still be defined
-            expect(afterRecalc).toBeDefined();
         });
     });
 
