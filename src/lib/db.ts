@@ -15,7 +15,7 @@ if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
   logger.warn("DATABASE_URL is not defined. Database connections will fail.");
 }
 
-export const prisma =
+const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],

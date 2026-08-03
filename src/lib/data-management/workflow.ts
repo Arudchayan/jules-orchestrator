@@ -39,7 +39,7 @@ function isImportableWorkflow(value: unknown): value is Workflow {
 /**
  * Creates a clone of a workflow with regenerated IDs for the workflow and all steps.
  */
-export function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
+function createWorkflowClone(workflow: Workflow, suffix: string): Workflow {
     const newWorkflowId = crypto.randomUUID();
 
     const stepIdMap = new Map<string, string>(
