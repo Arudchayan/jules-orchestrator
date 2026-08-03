@@ -1,10 +1,7 @@
 // Storage size limits to prevent localStorage quota issues
 import { logger } from "@/lib/client-logger";
-export const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
+const MAX_STORE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB limit (5MB is browser max)
 export const MAX_WORKFLOWS = 100;
-export const MAX_TEMPLATES = 50;
-export const MAX_SKILLS = 50;
-export const MAX_RUNBOOKS = 100;
 
 let checkStorageTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -15,7 +12,7 @@ let checkStorageTimeout: ReturnType<typeof setTimeout> | null = null;
  * Optimization: Debounced by caller to prevent synchronous JSON.stringify blocking the main thread
  * during rapid state updates.
  */
-export function checkStorageSize(state: unknown): void {
+function checkStorageSize(state: unknown): void {
     try {
         const serialized = JSON.stringify(state);
         const sizeBytes = new Blob([serialized]).size;
