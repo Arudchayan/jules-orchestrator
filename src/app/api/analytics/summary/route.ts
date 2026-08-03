@@ -212,25 +212,24 @@ async function GET_HANDLER() {
   }
 
   try {
-    const snapshots = await prisma.julesSessionSnapshot.findMany({
-      orderBy: { updateTime: "asc" },
-      select: {
-        julesSessionId: true,
-        state: true,
-        hasPr: true,
-        failReasonRaw: true,
-        minutesWaiting: true,
-        prompt: true,
-        source: true,
-        url: true,
-        rawJson: true,
-        createTime: true,
-        updateTime: true,
-        syncedAt: true,
-      },
-    })
-
-    const [workflowRuns, integrationEvents, webhookInvocations, syncCursor] = await Promise.all([
+    const [snapshots, workflowRuns, integrationEvents, webhookInvocations, syncCursor] = await Promise.all([
+      prisma.julesSessionSnapshot.findMany({
+        orderBy: { updateTime: "asc" },
+        select: {
+          julesSessionId: true,
+          state: true,
+          hasPr: true,
+          failReasonRaw: true,
+          minutesWaiting: true,
+          prompt: true,
+          source: true,
+          url: true,
+          rawJson: true,
+          createTime: true,
+          updateTime: true,
+          syncedAt: true,
+        },
+      }),
       prisma.workflowRun.findMany({
         select: { status: true },
       }),
