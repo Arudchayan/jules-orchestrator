@@ -106,8 +106,11 @@ export default function SessionsPage() {
 
   const extraRef = useRef(extraSessions)
   const pagerRef = useRef(pagerToken)
-  extraRef.current = extraSessions
-  pagerRef.current = pagerToken
+
+  useEffect(() => {
+    extraRef.current = extraSessions
+    pagerRef.current = pagerToken
+  }, [extraSessions, pagerToken])
 
   const { data, isLoading, isError, error, refetch } = useJulesSessionsCatalog(client, {
     refetchActiveMs: SESSIONS_LIST_REFETCH_MS_ACTIVE,
