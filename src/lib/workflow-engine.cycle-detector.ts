@@ -1,4 +1,4 @@
-import type { Workflow } from "./workflow-engine/types";
+import type { Workflow } from "./store/types";
 
 export function hasCycles(workflow: Workflow): boolean {
   if (!workflow.steps || workflow.steps.length === 0) {
