@@ -23,5 +23,3 @@ export const logger = {
   warn: bind("warn"),
   error: bind("error"),
 };
-
-export default logger;
