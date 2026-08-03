@@ -25,9 +25,6 @@ export const SESSIONS_LIST_REFETCH_MS_IDLE = 60_000
 /** Session detail page poll while session is in an active state. */
 export const SESSION_DETAIL_REFETCH_MS_ACTIVE = 3_000
 
-/** Session detail idle/terminal poll interval (effectively paused via `false` in query). */
-export const SESSION_DETAIL_REFETCH_MS_IDLE = false as const
-
 /** Default page size for Jules listSessions calls. */
 export const SESSIONS_PAGE_SIZE = 50
 

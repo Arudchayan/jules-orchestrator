@@ -156,17 +156,11 @@ export const RATE_LIMITS = {
   // Strict limits for auth-related endpoints
   auth: { windowMs: 15 * 60 * 1000, maxRequests: 10 },  // 10 per 15 min
 
-  // Webhook endpoints (external calls)
-  webhook: { windowMs: 60 * 1000, maxRequests: 100 },  // 100 per min
-
   // API endpoints (authenticated users)
   api: { windowMs: 60 * 1000, maxRequests: 120 },  // 120 per min
 
   // Write operations
   write: { windowMs: 60 * 1000, maxRequests: 30 },  // 30 per min
-
-  // Search/query operations
-  search: { windowMs: 60 * 1000, maxRequests: 60 },  // 60 per min
 } as const;
 
 // Helper to create rate limit response headers
