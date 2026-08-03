@@ -164,9 +164,6 @@ export const RATE_LIMITS = {
 
   // Write operations
   write: { windowMs: 60 * 1000, maxRequests: 30 },  // 30 per min
-
-  // Search/query operations
-  search: { windowMs: 60 * 1000, maxRequests: 60 },  // 60 per min
 } as const;
 
 // Helper to create rate limit response headers

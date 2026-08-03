@@ -8,10 +8,8 @@
     "src/test-setup.ts"
   ],
   "ignoreDependencies": [
-    "lighthouse",
     "tailwindcss",
     "@types/pino",
-    "@vitest/coverage-v8",
     "pino-pretty",
     "tailwindcss-animate"
   ]

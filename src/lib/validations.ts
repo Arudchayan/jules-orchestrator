@@ -45,12 +45,3 @@ export function validateBody<T>(schema: z.ZodSchema<T>, data: unknown): { succes
   const errors = result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
   return { success: false, error: errors };
 }
-
-// Query params validation helper
-export function validateQuery<T>(schema: z.ZodSchema<T>, params: URLSearchParams): { success: true; data: T } | { success: false; error: string } {
-  const obj: Record<string, string> = {};
-  params.forEach((value, key) => {
-    obj[key] = value;
-  });
-  return validateBody(schema, obj);
-}

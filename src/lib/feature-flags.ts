@@ -11,7 +11,7 @@ export const FEATURE_KEYS = ["sessions", "workflows", "integrations"] as const;
  * Month 1 ships the sessions triage console. Workflows and integrations stay off
  * by default until the M2/M3 roadmap work makes those surfaces real.
  */
-export const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = ["workflows", "integrations"];
+const BUILTIN_DISABLED_FEATURES: readonly FeatureKey[] = ["workflows", "integrations"];
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 

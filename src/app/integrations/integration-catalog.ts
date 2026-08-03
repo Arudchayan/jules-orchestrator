@@ -29,7 +29,7 @@ export const SECRET_SCOPES: SecretScopeOption[] = [
   },
 ]
 
-export const INTEGRATION_ICONS: Record<string, ElementType> = {
+const INTEGRATION_ICONS: Record<string, ElementType> = {
   slack: MessageSquare,
   github_actions: Workflow,
   linear: Wrench,

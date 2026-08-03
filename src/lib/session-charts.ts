@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
   FAILED: "Failed",
 };
 
-export const ACTIVE_STATES = JULES_ACTIVE_SESSION_STATES;
+const ACTIVE_STATES = JULES_ACTIVE_SESSION_STATES;
 
 export type SessionsOverTimePoint = {
   date: string;

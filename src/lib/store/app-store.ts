@@ -27,8 +27,21 @@ export const useAppStore = create<AppState>()(
         enqueueDebouncedStorageSizeCheck(limitedState);
         return limitedState;
       },
-      version: 3,
-      migrate: (persistedState: unknown) => persistedState,
+      version: 4,
+      migrate: (persistedState: unknown) => {
+        const state = persistedState as Record<string, unknown>;
+        const {
+          scheduledJobs: _scheduledJobs,
+          alertRules: _alertRules,
+          skills: _skills,
+          runbooks: _runbooks,
+          models: _models,
+          templates: _templates,
+          agentGroups: _agentGroups,
+          ...live
+        } = state;
+        return live;
+      },
     },
   ),
 );
