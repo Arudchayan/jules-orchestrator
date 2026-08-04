@@ -251,11 +251,13 @@ function ActivityHeader({
     isUser,
     createTime,
     activityId,
+    activityName,
     onActivityClick,
 }: {
     isUser: boolean;
     createTime: string;
     activityId: string;
+    activityName: string;
     onActivityClick: (id: string) => void;
 }) {
     return (
@@ -269,7 +271,7 @@ function ActivityHeader({
                 size="sm"
                 className="h-6 px-2 text-[10px]"
                 onClick={() => onActivityClick(activityId)}
-                aria-label="Open activity details"
+                aria-label={`Details for ${activityName}`}
             >
                 Details
             </Button>
@@ -361,6 +363,7 @@ export const ActivityItem = memo(function ActivityItem({
                             isUser={isUser}
                             createTime={activity.createTime}
                             activityId={activity.id}
+                            activityName={activity.name}
                             onActivityClick={onActivityClick}
                         />
                     )}
