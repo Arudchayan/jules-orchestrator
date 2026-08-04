@@ -86,8 +86,12 @@ type WebhookEventObservation = {
   status: string
 }
 
+function valueForObservation(observation: AnalyticsObservation) {
+  return observation.observedAt ?? observation.updateTime ?? observation.createTime
+}
+
 function timestampForObservation(observation: AnalyticsObservation): number {
-  const value = observation.observedAt ?? observation.updateTime ?? observation.createTime
+  const value = valueForObservation(observation)
   if (value instanceof Date) return value.getTime()
   if (typeof value === "string" && value.trim()) return Date.parse(value)
   return Number.NaN
@@ -108,7 +112,16 @@ function groupedBySession(
   }
 
   for (const group of groups.values()) {
-    group.sort((a, b) => timestampForObservation(a) - timestampForObservation(b))
+    group.sort((a, b) => {
+      const valA = valueForObservation(a)
+      const valB = valueForObservation(b)
+
+      if (typeof valA === "string" && typeof valB === "string") {
+        return valA < valB ? -1 : valA > valB ? 1 : 0
+      }
+
+      return timestampForObservation(a) - timestampForObservation(b)
+    })
   }
 
   return groups
