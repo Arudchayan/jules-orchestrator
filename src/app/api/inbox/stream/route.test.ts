@@ -1,3 +1,6 @@
+// @vitest-environment node
+// This is a pure server route test (no DOM). The node environment avoids the
+// jsdom/undici AbortSignal realm mismatch that breaks on Node >= 24.
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { auth } from "@/auth"
