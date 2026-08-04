@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
 import { getJulesClient, getSessionId } from "@/lib/jules-api"
 
@@ -44,9 +45,10 @@ export function useSessionCreation() {
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
       if (session) {
+        toast.success("Session created successfully.")
         router.push(`/sessions/${getSessionId(session)}`)
       }
-    },
+    }
   })
 
   return { createMutation }
