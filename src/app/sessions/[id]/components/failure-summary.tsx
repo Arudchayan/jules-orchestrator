@@ -96,6 +96,7 @@ export function FailureSummary({ activities, sessionId, onFollowUp }: FailureSum
                   size="sm"
                   className="h-7 px-2 text-xs text-muted-foreground"
                   onClick={() => setExpanded(!expanded)}
+                  aria-expanded={expanded}
                 >
                   {expanded ? (
                     <>
