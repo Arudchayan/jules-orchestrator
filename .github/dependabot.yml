@@ -5,7 +5,7 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
       time: "09:00"
       timezone: "Etc/UTC"
@@ -15,7 +15,7 @@ updates:
       - "dependencies"
       - "npm"
     versioning-strategy: increase
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     # Group non-major updates into a single PR to reduce noise
     groups:
       react-vendor:
