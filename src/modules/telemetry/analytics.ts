@@ -107,17 +107,19 @@ function groupedBySession(
     groups.set(observation.julesSessionId, group)
   }
 
-  for (const group of groups.values()) {
-    group.sort((a, b) => {
-      const valA = a.observedAt ?? a.updateTime ?? a.createTime
-      const valB = b.observedAt ?? b.updateTime ?? b.createTime
+  for (const [sessionId, group] of groups.entries()) {
+    // Pre-calculate timestamps to avoid O(N log N) Date.parse() overhead during sort
+    const mapped = group.map((obs) => ({
+      obs,
+      timestamp: timestampForObservation(obs),
+    }))
 
-      if (typeof valA === "string" && typeof valB === "string") {
-        return valA < valB ? -1 : valA > valB ? 1 : 0
-      }
+    mapped.sort((a, b) => a.timestamp - b.timestamp)
 
-      return timestampForObservation(a) - timestampForObservation(b)
-    })
+    groups.set(
+      sessionId,
+      mapped.map((item) => item.obs)
+    )
   }
 
   return groups
