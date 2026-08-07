@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: "https://jules-orchestrator.vercel.app/sessions",
+      url: "https://jules-orchestrator.vercel.app/inbox",
       lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.8,
