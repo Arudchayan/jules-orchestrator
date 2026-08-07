@@ -49,6 +49,24 @@ describe("session-state presentation", () => {
     ])
   })
 
+  it("sorts sessions with identical triage priority by createTime string descending (lexicographical string comparison)", () => {
+    const sessions = [
+      { state: "FAILED", createTime: "2026-06-15T09:00:00.000Z" }, // Older, same day
+      { state: "FAILED", createTime: "2026-06-16T12:00:00.000Z" }, // Newest
+      { state: "FAILED", createTime: "2026-06-15T10:00:00.000Z" }, // Newer on same day
+      { state: "FAILED", createTime: "2026-06-10T10:00:00.000Z" }, // Oldest
+    ]
+
+    sessions.sort(compareSessionsForTriage)
+
+    expect(sessions.map((session) => session.createTime)).toEqual([
+      "2026-06-16T12:00:00.000Z", // Newest first
+      "2026-06-15T10:00:00.000Z",
+      "2026-06-15T09:00:00.000Z",
+      "2026-06-10T10:00:00.000Z", // Oldest last
+    ])
+  })
+
   it("counts sessions by user-facing filter bucket", () => {
     expect(
       getSessionFilterCounts([
