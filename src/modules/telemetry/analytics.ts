@@ -100,18 +100,20 @@ function isWaitingState(state: string): boolean {
 function groupedBySession(
   observations: readonly AnalyticsObservation[],
 ): Map<string, AnalyticsObservation[]> {
-  const groups = new Map<string, AnalyticsObservation[]>()
+  const groups = new Map<string, { obs: AnalyticsObservation; time: number }[]>()
   for (const observation of observations) {
     const group = groups.get(observation.julesSessionId) ?? []
-    group.push(observation)
+    group.push({ obs: observation, time: timestampForObservation(observation) })
     groups.set(observation.julesSessionId, group)
   }
 
-  for (const group of groups.values()) {
-    group.sort((a, b) => timestampForObservation(a) - timestampForObservation(b))
+  const finalGroups = new Map<string, AnalyticsObservation[]>()
+  for (const [id, group] of groups.entries()) {
+    group.sort((a, b) => a.time - b.time)
+    finalGroups.set(id, group.map((g) => g.obs))
   }
 
-  return groups
+  return finalGroups
 }
 
 function unblockDurationsMinutes(observations: readonly AnalyticsObservation[]): number[] {
