@@ -90,10 +90,10 @@ export function KeyboardHelpOverlay({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="Close keyboard help"
               onClick={() => setIsOpen(false)}
             >
               <X className="h-4 w-4" />
+              <span className="sr-only">Close keyboard help</span>
             </Button>
           </div>
           <div className="space-y-2 p-5">

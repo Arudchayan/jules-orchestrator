@@ -165,8 +165,9 @@ export function AssistantPanel({
         ) : null}
       </div>
       <CollapsibleTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Toggle assistant panel">
+        <Button variant="ghost" size="icon" className="rounded-full">
           {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          <span className="sr-only">Toggle assistant panel</span>
         </Button>
       </CollapsibleTrigger>
     </div>
