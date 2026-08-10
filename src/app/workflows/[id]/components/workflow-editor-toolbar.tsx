@@ -34,9 +34,9 @@ export function WorkflowEditorToolbar({
                     variant="ghost"
                     size="icon"
                     onClick={onBack}
-                    aria-label="Back to workflows"
                     className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                 >
+                    <span className="sr-only">Back to workflows</span>
                     <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div className="min-w-0 flex-1">
@@ -54,9 +54,9 @@ export function WorkflowEditorToolbar({
                                     variant="ghost"
                                     onClick={onUndo}
                                     disabled={!canUndo}
-                                    aria-label="Undo"
                                     className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
+                                    <span className="sr-only">Undo</span>
                                     <Undo className="h-4 w-4" />
                                 </Button>
                             </span>
@@ -71,9 +71,9 @@ export function WorkflowEditorToolbar({
                                     variant="ghost"
                                     onClick={onRedo}
                                     disabled={!canRedo}
-                                    aria-label="Redo"
                                     className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
+                                    <span className="sr-only">Redo</span>
                                     <Redo className="h-4 w-4" />
                                 </Button>
                             </span>
@@ -91,9 +91,9 @@ export function WorkflowEditorToolbar({
                                 size="icon"
                                 variant="ghost"
                                 onClick={onResetLayout}
-                                aria-label="Reset to auto-layout"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
+                                <span className="sr-only">Reset to auto-layout</span>
                                 <RotateCcw className="h-4 w-4" />
                             </Button>
                         </TooltipTrigger>
