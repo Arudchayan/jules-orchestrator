@@ -115,18 +115,14 @@ function groupedBySession(
     // Pre-calculate sort values to avoid O(N log N) Date.parse() overhead during sort
     const mapped = group.map((obs) => ({
       obs,
-      value: valueForObservation(obs),
+      value: timestampForObservation(obs),
     }))
 
     mapped.sort((a, b) => {
-      const valA = a.value
-      const valB = b.value
+      const valA = a.value || 0
+      const valB = b.value || 0
 
-      if (typeof valA === "string" && typeof valB === "string") {
-        return valA < valB ? -1 : valA > valB ? 1 : 0
-      }
-
-      return timestampForObservation(a.obs) - timestampForObservation(b.obs)
+      return valA - valB
     })
 
     groups.set(
