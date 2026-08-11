@@ -46,6 +46,10 @@ import type { TelemetryInboxCard } from "@/modules/telemetry"
 import { SessionsBulkMessageDialog } from "../sessions/components/sessions-bulk-message-dialog"
 import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo-label"
 
+const INBOX_COLUMN_LABEL_MAP: Record<string, string> = Object.fromEntries(
+  INBOX_COLUMN_META.map((c) => [c.id, c.label])
+)
+
 function isInboxView(value: string | null): value is InboxView {
   return value === "list" || value === "kanban"
 }
@@ -320,7 +324,7 @@ function InboxCardRow({
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:justify-end">
           <SessionStatus state={card.session.state} />
           <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
-            {INBOX_COLUMN_META.find((column) => column.id === card.column)?.label}
+            {INBOX_COLUMN_LABEL_MAP[card.column]}
           </span>
           <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
             {repoLabelForCard(card)}
@@ -747,6 +751,18 @@ export default function InboxPage() {
     () => visibleCards.filter((card) => canBulkReply(card.session)),
     [visibleCards],
   )
+
+  const visibleCardsByColumn = useMemo(() => {
+    const grouped: Record<string, InboxCard[]> = {}
+    for (const card of visibleCards) {
+      if (!grouped[card.column]) {
+        grouped[card.column] = []
+      }
+      grouped[card.column].push(card)
+    }
+    return grouped
+  }, [visibleCards])
+
   const repoOptions = useMemo(
     () => [...new Set(cards.map(repoLabelForCard))].filter(Boolean).sort(),
     [cards],
@@ -1254,7 +1270,7 @@ export default function InboxPage() {
               <InboxKanbanColumn
                 key={column.id}
                 column={column}
-                cards={visibleCards.filter((card) => card.column === column.id)}
+                cards={visibleCardsByColumn[column.id] || []}
                 dateFormatter={dateFormatter}
                 selectedIds={selectedIds}
                 onToggleSelected={toggleSelected}
