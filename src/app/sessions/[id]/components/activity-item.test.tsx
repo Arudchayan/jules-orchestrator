@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ActivityItem } from "./activity-item";
 import type { Activity } from "@/lib/jules-api";
-import { ThemeProvider } from "next-themes"; // might be needed?
+
 
 // Mock some things
 vi.mock("next/navigation", () => ({
