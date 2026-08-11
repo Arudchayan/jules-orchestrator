@@ -208,3 +208,33 @@ describe("promptFailureInsights", () => {
     ])
   })
 })
+
+describe("groupedBySession timestamp sorting", () => {
+  it("sorts correctly using pre-calculated timestamps across mixed or invalid date formats", () => {
+    // Unblock rate uses groupedBySession internally
+    const mixedFixtures = [
+      {
+        julesSessionId: "mix",
+        state: "IN_PROGRESS",
+        observedAt: "invalid-date",
+      },
+      {
+        julesSessionId: "mix",
+        state: "AWAITING_USER_FEEDBACK",
+        observedAt: new Date("2026-07-24T10:00:00.000Z"),
+      },
+      {
+        julesSessionId: "mix",
+        state: "COMPLETED",
+        observedAt: "2026-07-24T12:00:00Z",
+      },
+      {
+        julesSessionId: "mix",
+        state: "AWAITING_USER_FEEDBACK",
+        observedAt: "2026-07-24T10:30:00.000Z",
+      }
+    ]
+
+    expect(unblockRate(mixedFixtures)).toBe(1)
+  })
+})
