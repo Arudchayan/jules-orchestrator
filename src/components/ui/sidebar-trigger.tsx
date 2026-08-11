@@ -60,8 +60,7 @@ const SidebarRail = React.forwardRef<
     <button
       ref={ref}
       data-sidebar="rail"
-      aria-label="Toggle Sidebar"
-      aria-expanded={isMobile ? openMobile : state === "expanded"}
+
       tabIndex={-1}
       onClick={toggleSidebar}
       title="Toggle Sidebar"
@@ -75,7 +74,9 @@ const SidebarRail = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      <span className="sr-only">Toggle Sidebar</span>
+    </button>
   )
 })
 SidebarRail.displayName = "SidebarRail"

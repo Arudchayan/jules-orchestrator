@@ -243,9 +243,9 @@ export function AssistantPanel({
           size="icon"
           className="fixed bottom-24 right-4 z-40 h-12 w-12 rounded-full shadow-lg"
           onClick={() => setMobileSheetOpen(true)}
-          aria-label="Open assistant"
         >
           <Bot className="h-6 w-6" aria-hidden />
+          <span className="sr-only">Open assistant</span>
         </Button>
       </div>
     </>
