@@ -17,7 +17,7 @@ const SHORTCUTS = [
   { key: "?", description: "Show keyboard shortcuts" },
   { key: "c", description: "Create new session" },
   { key: "w", description: "Go to workflows" },
-  { key: "s", description: "Go to sessions" },
+  { key: "s", description: "Go to inbox" },
   { key: "d", description: "Go to dashboard" },
   { key: "/", description: "Open quick search" },
 ]
@@ -49,7 +49,7 @@ export function KeyboardShortcuts() {
           break
         case "s":
           e.preventDefault()
-          router.push("/sessions")
+          router.push("/inbox")
           break
         case "d":
           e.preventDefault()
