@@ -158,7 +158,6 @@ export const WorkflowCard = memo(function WorkflowCard({
                 className="h-11 rounded-xl px-4"
                 onClick={() => onDryRun(workflow.id)}
                 disabled={runStatus?.state === "running"}
-                aria-label="Dry run validation"
               >
                 <ListChecks className="mr-2 h-4 w-4" />
                 Dry run
@@ -171,28 +170,28 @@ export const WorkflowCard = memo(function WorkflowCard({
               variant="ghost"
               size="icon"
               className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
-              aria-label="Export workflow"
               onClick={() => onExport(workflow)}
             >
               <Download className="h-4 w-4" />
+              <span className="sr-only">Export workflow</span>
             </Button>
             <Button
               variant="ghost"
               size="icon"
               className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground shrink-0"
-              aria-label="Duplicate workflow"
               onClick={() => onDuplicate(workflow)}
             >
               <Copy className="h-4 w-4" />
+              <span className="sr-only">Duplicate workflow</span>
             </Button>
             <Button
               variant="ghost"
               size="icon"
               className="h-10 w-10 rounded-xl text-destructive hover:text-destructive shrink-0"
-              aria-label="Delete workflow"
               onClick={() => onDelete(workflow.id)}
             >
               <Trash2 className="h-4 w-4" />
+              <span className="sr-only">Delete workflow</span>
             </Button>
           </div>
         </div>
@@ -236,19 +235,19 @@ export const WorkflowCard = memo(function WorkflowCard({
                         variant="ghost"
                         size="icon"
                         className="h-11 w-11 rounded-xl sm:h-8 sm:w-8"
-                        aria-label="Edit step"
                         onClick={() => onEditStep(workflow.id, step)}
                       >
                         <Settings2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                        <span className="sr-only">Edit step</span>
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-11 w-11 rounded-xl text-destructive hover:text-destructive sm:h-8 sm:w-8"
-                        aria-label="Delete step"
                         onClick={() => onRemoveStep(workflow, step.id)}
                       >
                         <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                        <span className="sr-only">Delete step</span>
                       </Button>
                     </div>
                   </div>

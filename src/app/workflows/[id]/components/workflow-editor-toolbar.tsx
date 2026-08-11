@@ -34,10 +34,10 @@ export function WorkflowEditorToolbar({
                     variant="ghost"
                     size="icon"
                     onClick={onBack}
-                    aria-label="Back to workflows"
                     className="shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                 >
                     <ArrowLeft className="h-5 w-5" />
+                    <span className="sr-only">Back to workflows</span>
                 </Button>
                 <div className="min-w-0 flex-1">
                     <h1 className="text-lg sm:text-xl font-bold truncate">{title}</h1>
@@ -54,10 +54,10 @@ export function WorkflowEditorToolbar({
                                     variant="ghost"
                                     onClick={onUndo}
                                     disabled={!canUndo}
-                                    aria-label="Undo"
                                     className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
                                     <Undo className="h-4 w-4" />
+                                    <span className="sr-only">Undo</span>
                                 </Button>
                             </span>
                         </TooltipTrigger>
@@ -71,10 +71,10 @@ export function WorkflowEditorToolbar({
                                     variant="ghost"
                                     onClick={onRedo}
                                     disabled={!canRedo}
-                                    aria-label="Redo"
                                     className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                                 >
                                     <Redo className="h-4 w-4" />
+                                    <span className="sr-only">Redo</span>
                                 </Button>
                             </span>
                         </TooltipTrigger>
@@ -91,10 +91,10 @@ export function WorkflowEditorToolbar({
                                 size="icon"
                                 variant="ghost"
                                 onClick={onResetLayout}
-                                aria-label="Reset to auto-layout"
                                 className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0"
                             >
                                 <RotateCcw className="h-4 w-4" />
+                                <span className="sr-only">Reset to auto-layout</span>
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent>

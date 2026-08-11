@@ -165,9 +165,9 @@ export function OnboardingTour({ steps, storageKey }: OnboardingTourProps) {
               size="icon"
               className="h-8 w-8 shrink-0 rounded-full"
               onClick={handleClose}
-              aria-label="Close onboarding tour"
             >
               <X className="h-4 w-4" />
+              <span className="sr-only">Close onboarding tour</span>
             </Button>
           </div>
           <p className="text-sm leading-6 text-muted-foreground">{currentStep.description}</p>
