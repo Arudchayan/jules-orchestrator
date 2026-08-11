@@ -209,8 +209,8 @@ describe("promptFailureInsights", () => {
   })
 })
 
-describe("groupedBySession string comparison sorting", () => {
-  it("sorts correctly even with mixed or invalid formats by defaulting to timestamp parse", () => {
+describe("groupedBySession timestamp sorting", () => {
+  it("sorts correctly using pre-calculated timestamps across mixed or invalid date formats", () => {
     // Unblock rate uses groupedBySession internally
     const mixedFixtures = [
       {
