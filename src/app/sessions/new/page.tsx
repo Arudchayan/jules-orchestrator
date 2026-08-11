@@ -104,6 +104,19 @@ export default function NewSessionPage() {
               </div>
             </div>
           ) : null}
+
+          {creation.createMutation.isError && (
+            <div className="rounded-xl border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+              <div className="flex gap-3">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="space-y-1">
+                  <p className="font-medium">Failed to create session</p>
+                  <p>{creation.createMutation.error?.message || "An unexpected error occurred."}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <SessionConfig
             form={form}
             sources={sources}
