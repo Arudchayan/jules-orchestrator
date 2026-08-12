@@ -30,7 +30,6 @@ const SidebarTrigger = React.forwardRef<
           size="icon"
           aria-expanded={isMobile ? openMobile : state === "expanded"}
           className={cn("h-7 w-7", className)}
-          aria-expanded={isMobile ? openMobile : state === "expanded"}
           onClick={(event) => {
             onClick?.(event)
             toggleSidebar()
