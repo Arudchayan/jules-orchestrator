@@ -84,7 +84,10 @@ export default async function middleware(req: NextRequest) {
 
     const loggedIn = await isAuthenticated(req)
 
-    if (loggedIn && isOnAuthPage(pathname)) {
+    // Only bounce authenticated users from the sign-in page. /update-password is
+    // reached right after the recovery callback signs the user in, and
+    // /forgot-password is harmless — redirecting either would break password reset.
+    if (loggedIn && pathname.startsWith("/login")) {
         return NextResponse.redirect(new URL("/", req.nextUrl))
     }
 
