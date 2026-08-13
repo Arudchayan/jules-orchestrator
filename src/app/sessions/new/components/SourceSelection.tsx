@@ -1,6 +1,6 @@
 "use client"
 
-import { Github, Search, Settings } from "lucide-react"
+import { FolderGit2, Search, Settings } from "lucide-react"
 import Link from "next/link"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -55,7 +55,7 @@ function SourceListItem({
           : "border-border hover:border-muted-foreground/40 hover:bg-accent/40"
       }`}
     >
-      <Github className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
+      <FolderGit2 className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
       <div className="min-w-0 flex-1">
         <span className={`block truncate text-sm font-medium leading-tight ${isSelected ? "text-primary" : ""}`}>
           {repoName}
