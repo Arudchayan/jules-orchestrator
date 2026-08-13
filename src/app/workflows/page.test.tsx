@@ -84,7 +84,7 @@ describe("WorkflowsPage", () => {
         render(<WorkflowsPage />);
 
         expect(screen.getByText(/durable prisma automation required/i)).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Dry run validation" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Dry run" })).toBeInTheDocument();
     });
 
     it("starts workflows through durable automation API runs", async () => {
