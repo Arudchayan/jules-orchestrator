@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { FolderGit2, Search, Settings } from "lucide-react"
 import Link from "next/link"
 import { EmptyState } from "@/components/empty-state"
@@ -75,12 +76,10 @@ function SourceListItem({
   )
 }
 
-function SourceLoadingSkeleton({ sourcesFetching }: { sourcesFetching: boolean }) {
+function SourceLoadingSkeleton() {
   return (
-    <div className="space-y-2 pt-1" aria-busy="true" aria-label={sourcesFetching ? "Searching repositories" : "Loading repositories"}>
-      <p className="text-xs text-muted-foreground">
-        {sourcesFetching ? "Searching repositories\u2026" : "Loading repositories\u2026"}
-      </p>
+    <div className="space-y-2 pt-1" aria-busy="true" aria-label="Loading repositories">
+      <p className="text-xs text-muted-foreground">Loading repositories\u2026</p>
       {Array.from({ length: 4 }).map((_, i) => (
         <Skeleton key={i} className="h-14 w-full rounded-lg" />
       ))}
@@ -166,7 +165,6 @@ export function SourceSelection({
   sourceFilter,
   setSourceFilter,
   sourcesLoading,
-  sourcesFetching,
   sources,
   selectedSource,
   setSelectedSource,
@@ -182,6 +180,11 @@ export function SourceSelection({
   const sourceFilterInputId = "session-source-filter"
   const sourceFilterCountId = "session-source-filter-count"
   const sourceErrorId = "session-source-error"
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
 
   const handleSelectSource = (sourceName: string, defaultBranch: string) => {
     setSelectedSource(sourceName)
@@ -206,8 +209,8 @@ export function SourceSelection({
       <p id={sourceFilterCountId} className="text-xs text-muted-foreground text-right">
         {sourceFilter.length} characters
       </p>
-      {sourcesLoading ? (
-        <SourceLoadingSkeleton sourcesFetching={sourcesFetching} />
+      {sourcesLoading || !isMounted ? (
+        <SourceLoadingSkeleton />
       ) : sources.length > 0 ? (
         <SourceList
           sources={sources}
