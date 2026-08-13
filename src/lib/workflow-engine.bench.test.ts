@@ -23,7 +23,6 @@ vi.mock("@/lib/db", () => {
 });
 
 import { executeWorkflow, type Workflow } from "./workflow-engine";
-import { approvalEvents } from "./events";
 
 describe("Workflow Engine - Performance", () => {
   bench("Abort during retry delay", async () => {
@@ -55,27 +54,6 @@ describe("Workflow Engine - Performance", () => {
     const result = await executionPromise;
     expect(result.status).toBe("failed");
   }, { iterations: 5, time: 500 });
-
-  bench("approval step execution polling delay", async () => {
-    const mockWorkflow: Workflow = {
-      id: "wf-1",
-      name: "Approval Workflow",
-      steps: [
-        {
-          id: "step-1",
-          type: "approval",
-          config: { timeoutMinutes: 60, message: "Approve this?" },
-        },
-      ],
-    };
-
-    const timer = setTimeout(() => {
-      approvalEvents.emit("approval:req-1", { status: "approved", userId: "user-1" });
-    }, 10);
-
-    await executeWorkflow(mockWorkflow);
-    clearTimeout(timer);
-  }, { time: 50 });
 });
 
 describe("setTimeout benchmark", () => {

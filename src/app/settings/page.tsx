@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  ArrowRight,
   Bot,
   Check,
   Database,
@@ -12,6 +13,7 @@ import {
   Loader2,
   Lock,
   PlusCircle,
+  ShieldAlert,
   Trash2,
   Upload,
   User,
@@ -44,6 +46,7 @@ import { clearApiKey } from "@/lib/jules-api";
 
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
 import { useSettingsPage } from "./use-settings-page";
+import { computeCommanderRank, loadDrillProgress, summarizeDrillProgress } from "@/modules/adversarial/drill-progress";
 
 function formatSyncLag(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "Unknown"
@@ -155,7 +158,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" />
 
       <Tabs defaultValue="jules-key" className="w-full">
-        <TabsList className="mb-4 grid w-full grid-cols-2 sm:grid-cols-6">
+        <TabsList className="mb-4 grid w-full grid-cols-2 rounded-2xl border border-border/60 bg-muted/30 p-1 sm:grid-cols-6">
           <TabsTrigger value="account">Account</TabsTrigger>
           <TabsTrigger value="jules-key">Jules key</TabsTrigger>
           <TabsTrigger value="ops">Ops</TabsTrigger>
@@ -168,7 +171,7 @@ export default function SettingsPage() {
           value="jules-key"
           className="space-y-4 sm:space-y-6"
         >
-          <Card className="border-primary/30 bg-primary/5">
+          <Card className="border-primary/30 bg-card-gradient shadow-token-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -191,11 +194,16 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {hasKey ? (
-                <div className="flex flex-col gap-3 rounded-xl border bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-2xl border border-success/25 bg-success/8 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-primary" />
-                    <span className="font-medium text-primary dark:text-primary">
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-success/10 text-success">
+                      <Check className="h-5 w-5" aria-hidden />
+                    </span>
+                    <span className="font-medium text-foreground">
                       Jules API key configured
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Live fleet access enabled
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -294,7 +302,7 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="account" className="space-y-4 sm:space-y-6">
-          <Card>
+          <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -350,7 +358,7 @@ export default function SettingsPage() {
           </Card>
 
           {user && (
-            <Card>
+            <Card className="border-border/70 bg-card-gradient shadow-token-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -371,7 +379,7 @@ export default function SettingsPage() {
           )}
 
           {user && (
-            <Card>
+            <Card className="border-border/70 bg-card-gradient shadow-token-sm">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -442,7 +450,49 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="ops" className="space-y-4 sm:space-y-6">
-          <Card>
+          <Card className="border-border/70 bg-card-gradient shadow-token-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10">
+                  <ShieldAlert className="h-5 w-5 text-warning" />
+                </div>
+                Threat readiness
+              </CardTitle>
+              <CardDescription>
+                Your adversarial training record and live fleet posture live in Threat Lab.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
+                  <p className="ui-label-caps tracking-wide text-muted-foreground">Commander rank</p>
+                  <p className="mt-1 text-lg font-semibold text-foreground">
+                    {typeof window === "undefined" ? "Recruit" : computeCommanderRank(loadDrillProgress()).label}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
+                  <p className="ui-label-caps tracking-wide text-muted-foreground">Drills completed</p>
+                  <p className="mt-1 tabular-nums text-lg font-semibold text-foreground">
+                    {typeof window === "undefined" ? 0 : summarizeDrillProgress(loadDrillProgress()).completed}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-success/25 bg-success/8 p-4">
+                  <p className="ui-label-caps tracking-wide text-muted-foreground">Training score</p>
+                  <p className="mt-1 tabular-nums text-lg font-semibold text-success">
+                    {typeof window === "undefined" ? 0 : summarizeDrillProgress(loadDrillProgress()).totalPercentage}%
+                  </p>
+                </div>
+              </div>
+              <Button asChild variant="outline" size="sm" className="mt-4 h-8 rounded-full text-xs">
+                <Link href="/adversarial">
+                  Open Threat Lab
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -501,8 +551,7 @@ export default function SettingsPage() {
                 <span>
                   <span className="block font-medium">Send weekly operator digest</span>
                   <span className="text-muted-foreground">
-                    Stores this operator preference locally. Server sends require
-                    `OPERATOR_DIGEST_ENABLED=true` for `scripts/send-operator-digest.mjs`.
+                    Stores this operator preference locally.
                   </span>
                 </span>
               </label>
@@ -513,7 +562,7 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="space-y-4 sm:space-y-6">
-          <Card>
+          <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -554,7 +603,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">

@@ -1,18 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useAppStore, type Workflow } from "./store";
-
-// Mock the jules-api module
-vi.mock("./jules-api", () => ({
-    getJulesClient: vi.fn(),
-    getSessionId: vi.fn((session) => session.id || "mock-session-id"),
-}));
 
 describe("useAppStore", () => {
     beforeEach(() => {
         // Reset store to initial state before each test
         useAppStore.setState({
             theme: "dark",
-            sessions: [],
             sources: [],
             workflows: [],
         });
@@ -66,50 +59,6 @@ describe("useAppStore", () => {
 
             expect(useAppStore.getState().workflows).toHaveLength(1);
             expect(useAppStore.getState().workflows[0].id).toBe("2");
-        });
-    });
-
-    describe("sessions", () => {
-        const createSession = (id: string) => ({
-            name: `sessions/${id}`,
-            id,
-            prompt: "Test prompt",
-            state: "QUEUED" as const,
-            url: `https://jules.google.com/sessions/${id}`,
-            createTime: new Date().toISOString(),
-            updateTime: new Date().toISOString(),
-        });
-
-        it("should set sessions", () => {
-            const sessions = [createSession("1"), createSession("2")];
-            useAppStore.getState().setSessions(sessions);
-
-            expect(useAppStore.getState().sessions).toHaveLength(2);
-        });
-
-        it("should add a session to the beginning", () => {
-            useAppStore.getState().setSessions([createSession("1")]);
-            useAppStore.getState().addSession(createSession("2"));
-
-            expect(useAppStore.getState().sessions).toHaveLength(2);
-            expect(useAppStore.getState().sessions[0].id).toBe("2");
-        });
-
-        it("should update a session", () => {
-            useAppStore.getState().setSessions([createSession("1")]);
-
-            useAppStore.getState().updateSession("1", { state: "COMPLETED" });
-
-            expect(useAppStore.getState().sessions[0].state).toBe("COMPLETED");
-        });
-
-        it("should remove a session", () => {
-            useAppStore.getState().setSessions([createSession("1"), createSession("2")]);
-
-            useAppStore.getState().removeSession("1");
-
-            expect(useAppStore.getState().sessions).toHaveLength(1);
-            expect(useAppStore.getState().sessions[0].id).toBe("2");
         });
     });
 

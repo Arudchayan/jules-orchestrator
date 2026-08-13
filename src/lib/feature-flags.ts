@@ -28,25 +28,15 @@ export function parseFeaturesDisabledList(raw: string | undefined): Set<FeatureK
   return out;
 }
 
-/** Keys listed here are removed from the effective disabled set (opt-in overrides). */
-export function parseFeaturesEnabledList(raw: string | undefined): Set<FeatureKey> {
-  return parseFeaturesDisabledList(raw);
-}
-
 export function getDisabledFeatures(): Set<FeatureKey> {
   const out = new Set<FeatureKey>(BUILTIN_DISABLED_FEATURES);
   for (const k of parseFeaturesDisabledList(process.env.NEXT_PUBLIC_FEATURES_DISABLED)) {
     out.add(k);
   }
-  for (const k of parseFeaturesEnabledList(process.env.NEXT_PUBLIC_FEATURES_ENABLED)) {
+  for (const k of parseFeaturesDisabledList(process.env.NEXT_PUBLIC_FEATURES_ENABLED)) {
     out.delete(k);
   }
   return out;
-}
-
-/** @deprecated Use `getDisabledFeatures()` */
-export function getDisabledFeaturesFromEnv(): Set<FeatureKey> {
-  return getDisabledFeatures();
 }
 
 export function isFeatureEnabled(
@@ -58,26 +48,21 @@ export function isFeatureEnabled(
 
 type PageRule = { prefix: string; feature: FeatureKey };
 
-const PAGE_RULES_RAW: PageRule[] = [
-  { prefix: "/sessions", feature: "sessions" },
+// Longest prefix first: the first match wins, so /integrations must precede /sessions.
+const PAGE_RULES: PageRule[] = [
+  { prefix: "/integrations", feature: "integrations" },
   { prefix: "/automation", feature: "workflows" },
   { prefix: "/workflows", feature: "workflows" },
-  { prefix: "/integrations", feature: "integrations" },
+  { prefix: "/sessions", feature: "sessions" },
 ];
-const PAGE_RULES: PageRule[] = [...PAGE_RULES_RAW].sort(
-  (a, b) => b.prefix.length - a.prefix.length,
-);
 
 type ApiRule = { prefix: string; feature: FeatureKey };
 
-const API_RULES_RAW: ApiRule[] = [
+const API_RULES: ApiRule[] = [
+  { prefix: "/api/integrations", feature: "integrations" },
   { prefix: "/api/automation", feature: "workflows" },
   { prefix: "/api/workflows", feature: "workflows" },
-  { prefix: "/api/integrations", feature: "integrations" },
 ];
-const API_RULES: ApiRule[] = [...API_RULES_RAW].sort(
-  (a, b) => b.prefix.length - a.prefix.length,
-);
 
 export function pathSkipsFeatureGate(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;

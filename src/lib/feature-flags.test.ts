@@ -6,7 +6,6 @@ import {
   getFeatureForPagePath,
   isPathAllowedByFeatureFlags,
   parseFeaturesDisabledList,
-  parseFeaturesEnabledList,
 } from "./feature-flags"
 
 describe("feature-flags", () => {
@@ -31,7 +30,7 @@ describe("feature-flags", () => {
     const disabled = parseFeaturesDisabledList(" Sessions , WORKFLOWS ")
     expect(disabled.has("sessions")).toBe(true)
     expect(disabled.has("workflows")).toBe(true)
-    expect(parseFeaturesEnabledList("SESSIONS").has("sessions")).toBe(true)
+    expect(parseFeaturesDisabledList("SESSIONS").has("sessions")).toBe(true)
   })
 
   it("keeps sessions enabled while disabling M2/M3 surfaces by default", () => {

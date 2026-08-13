@@ -9,7 +9,6 @@ import {
   InboxClaimRequestSchema,
   IntegrationWebhookIngressSchema,
   IntegrationWebhookProviderSchema,
-  OPENAPI_PACK,
   WebhookEnvelopeSchema,
 } from "./index";
 
@@ -145,22 +144,5 @@ describe("module contracts", () => {
     });
 
     expect(result.provider).toBe("linear");
-  });
-
-  it("exports an OpenAPI pack for inbox, automation, and real webhook paths", () => {
-    expect(Object.keys(OPENAPI_PACK.paths)).toEqual(
-      expect.arrayContaining([
-        "/api/inbox/cards",
-        "/api/inbox/claim",
-        "/api/automation/workflows",
-        "/api/automation/workflows/{id}",
-        "/api/automation/workflows/{id}/dry-run",
-        "/api/automation/workflows/{id}/runs",
-        "/api/automation/workflows/{id}/runs/{runId}/cancel",
-        "/api/webhooks/slack",
-        "/api/webhooks/github",
-        "/api/webhooks/linear",
-      ]),
-    );
   });
 });

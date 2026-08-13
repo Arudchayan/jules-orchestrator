@@ -1,7 +1,6 @@
 import type { StateCreator } from "zustand";
 import { hasCycles } from "../../workflow-engine.cycle-detector";
 import type { AppState } from "../app-state-types";
-import { executeRunWorkflow } from "../execute-run-workflow";
 
 type WorkflowsSlice = Pick<
   AppState,
@@ -10,10 +9,9 @@ type WorkflowsSlice = Pick<
   | "addWorkflow"
   | "updateWorkflow"
   | "removeWorkflow"
-  | "runWorkflow"
 >;
 
-export const createWorkflowsSlice: StateCreator<AppState, [], [], WorkflowsSlice> = (set, get) => ({
+export const createWorkflowsSlice: StateCreator<AppState, [], [], WorkflowsSlice> = (set) => ({
   workflows: [],
   setWorkflows: (workflows) => set({ workflows }),
   addWorkflow: (workflow) => {
@@ -47,9 +45,4 @@ export const createWorkflowsSlice: StateCreator<AppState, [], [], WorkflowsSlice
     set((state) => ({
       workflows: state.workflows.filter((w) => w.id !== id),
     })),
-  runWorkflow: async (workflowId) =>
-    executeRunWorkflow(
-      { workflows: get().workflows, sources: get().sources },
-      workflowId,
-    ),
 });
