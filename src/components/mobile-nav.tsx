@@ -6,13 +6,16 @@ import {
   LayoutDashboard,
   Inbox,
   PlusCircle,
+  ShieldAlert,
   Settings,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navItems: { href: string; label: string; icon: typeof LayoutDashboard }[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/sessions/new", label: "New", icon: PlusCircle },
+  { href: "/adversarial", label: "Threat Lab", icon: ShieldAlert },
   { href: "/settings", label: "Settings", icon: Settings },
 ]
 

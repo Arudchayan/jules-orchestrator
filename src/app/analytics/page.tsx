@@ -95,19 +95,29 @@ function MetricCard({
   value,
   description,
   icon: Icon,
+  accent = "primary",
 }: {
   title: string
   value: string | number
   description: string
   icon: React.ElementType
+  accent?: "primary" | "success" | "warning" | "destructive" | "info"
 }) {
+  const accentClasses: Record<NonNullable<typeof accent>, string> = {
+    primary: "bg-primary/10 text-primary",
+    success: "bg-success/10 text-success",
+    warning: "bg-warning/10 text-warning",
+    destructive: "bg-destructive/10 text-destructive",
+    info: "bg-info/10 text-info",
+  }
+
   return (
-    <Card className="border-border/70 bg-card/85 shadow-token-sm">
+    <Card className="card-hover-lift border-border/70 bg-card-gradient shadow-token-sm">
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-5 pb-3">
         <CardTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           {title}
         </CardTitle>
-        <span className="rounded-2xl bg-primary/10 p-2 text-primary">
+        <span className={`rounded-2xl p-2 shadow-token-sm ${accentClasses[accent]}`}>
           <Icon className="h-4 w-4" />
         </span>
       </CardHeader>
@@ -215,42 +225,49 @@ export default function AnalyticsPage() {
               title="MTTU"
               value={`${metrics?.mttuMinutes ?? 0} min`}
               icon={TimerReset}
+              accent="info"
               description="Mean minutes from operator wait to first unblocked observation."
             />
             <MetricCard
               title="Unblock rate"
               value={`${Math.round((metrics?.unblockRate ?? 0) * 100)}%`}
               icon={Gauge}
+              accent="success"
               description="Share of sessions that left a waiting-on-operator state."
             />
             <MetricCard
               title="Snapshot sessions"
               value={metrics?.totalSessions ?? 0}
               icon={BarChart3}
+              accent="primary"
               description="Current Jules session snapshots included in the summary."
             />
             <MetricCard
               title="Quota used"
               value={`${metrics?.quotaForecast.percentUsed ?? 0}%`}
               icon={AlertTriangle}
+              accent={metrics?.quotaForecast.isOverLimit ? "destructive" : "warning"}
               description={`${metrics?.quotaForecast.remaining ?? 0} quota units remain in the forecast window.`}
             />
             <MetricCard
               title="Workflow health"
               value={`${Math.round((metrics?.workflowHealth?.successRate ?? 0) * 100)}%`}
               icon={Workflow}
+              accent="success"
               description={`${metrics?.workflowHealth?.completed ?? 0}/${metrics?.workflowHealth?.totalRuns ?? 0} durable workflow runs completed.`}
             />
             <MetricCard
               title="Webhook volume"
               value={(metrics?.webhookVolume?.totalEvents ?? 0) + (metrics?.webhookVolume?.totalInvocations ?? 0)}
               icon={Webhook}
+              accent={(metrics?.webhookVolume?.failed ?? 0) > 0 ? "warning" : "info"}
               description={`${metrics?.webhookVolume?.failed ?? 0} failed ingress records across webhooks and integrations.`}
             />
             <MetricCard
               title="PR merge lag"
               value={`${metrics?.prMergeLag?.averageHours ?? 0}h`}
               icon={GitPullRequest}
+              accent="primary"
               description={`${metrics?.prMergeLag?.count ?? 0} GitHub PRs measured when GITHUB_TOKEN is configured.`}
             />
             <MetricCard
@@ -261,6 +278,7 @@ export default function AnalyticsPage() {
                   : `${Math.round((metrics?.syncLagSlo.lagSeconds ?? 0) / 60)}m`
               }
               icon={Gauge}
+              accent={metrics?.syncLagSlo?.isBreached ? "destructive" : "success"}
               description={
                 metrics?.syncLagSlo?.isBreached
                   ? "Snapshot sync is outside the 15 minute SLO."

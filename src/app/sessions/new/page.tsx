@@ -21,7 +21,10 @@ export default function NewSessionPage() {
   const creation = useSessionCreation()
   const rateLimit = useRateLimit()
   const showEmptyRepoRemediation =
-    !sources.sourcesLoading && !sources.sourcesFetching && sources.sources.length === 0
+    sources.sourcesFetched &&
+    !sources.sourcesLoading &&
+    !sources.sourcesFetching &&
+    sources.sources.length === 0
 
   // Only validate fields that have been touched
   const validationErrors = validation.getValidationErrors({

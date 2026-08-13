@@ -11,9 +11,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 
 export function NavMain({
@@ -22,11 +19,12 @@ export function NavMain({
   items: {
     title: string
     url: string
-    icon?: React.ElementType
+    icon: React.ElementType
     isActive?: boolean
-    items?: {
+    items: {
       title: string
       url: string
+      icon: React.ElementType
     }[]
   }[]
 }) {
@@ -42,56 +40,50 @@ export function NavMain({
 
   return (
     <nav aria-label="Primary">
-      <div className="grid gap-3 px-2 py-2">
+      <div className="space-y-5 px-2 py-3">
         {items.map((item) => {
-          const itemIsActive = isRouteActive(item.url)
-          const hasActiveChild = item.items?.some((subItem) => isRouteActive(subItem.url)) ?? false
+          const hasActiveChild = item.items.some((subItem) => isRouteActive(subItem.url))
 
           return (
-            <SidebarGroup key={item.title} className="rounded-2xl border border-sidebar-border/70 bg-sidebar-accent/35 p-2 shadow-token-sm group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
-              <SidebarGroupLabel className="ui-label-caps h-auto px-2 pb-2 pt-1 tracking-[0.16em] text-sidebar-foreground/55">
-                {item.title}
+            <SidebarGroup
+              key={item.title}
+              className="group-data-[collapsible=icon]:hidden"
+            >
+              <SidebarGroupLabel className="ui-label-caps flex h-auto items-center gap-2 px-2 pb-2 text-[11px] tracking-[0.16em] text-sidebar-foreground/50">
+                <item.icon className="h-3.5 w-3.5" aria-hidden />
+                <span className="truncate">{item.title}</span>
+                {hasActiveChild ? (
+                  <span className="status-dot ml-auto h-1.5 w-1.5 bg-sidebar-primary" aria-hidden />
+                ) : null}
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                    asChild
-                    isActive={itemIsActive || item.isActive || hasActiveChild}
-                    tooltip={item.title}
-                    className="h-10 rounded-xl px-3 text-sm font-medium data-[active=true]:bg-sidebar data-[active=true]:shadow-sm"
-                  >
-                    <Link
-                      href={item.url}
-                      aria-current={itemIsActive ? "page" : undefined}
-                      aria-label={item.title}
-                      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
-                    >
-                      {item.icon && <item.icon />}
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                  <SidebarMenuSub className="mt-1 border-sidebar-border/80 py-1">
-                    {item.items?.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton
+                  {item.items.map((subItem) => {
+                    const subActive = isRouteActive(subItem.url)
+                    return (
+                      <SidebarMenuItem key={subItem.url}>
+                        <SidebarMenuButton
                           asChild
-                          isActive={isRouteActive(subItem.url)}
-                          aria-current={isRouteActive(subItem.url) ? "page" : undefined}
-                          className="h-8 rounded-lg px-2.5 text-sidebar-foreground/78 data-[active=true]:bg-sidebar data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground"
+                          isActive={subActive}
+                          tooltip={subItem.title}
+                          className="h-9 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/82 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-foreground data-[active=true]:shadow-sm"
                         >
                           <Link
                             href={subItem.url}
+                            aria-current={subActive ? "page" : undefined}
                             aria-label={subItem.title}
                             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
                           >
-                            <span>{subItem.title}</span>
+                            <subItem.icon
+                              className={subActive ? "text-sidebar-primary" : "text-sidebar-foreground/60"}
+                              aria-hidden
+                            />
+                            <span className="truncate">{subItem.title}</span>
                           </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                    </SidebarMenuSub>
-                  </SidebarMenuItem>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

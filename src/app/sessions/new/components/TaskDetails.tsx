@@ -1,7 +1,10 @@
 "use client"
 
+import { useMemo } from "react"
+import { ShieldAlert } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { analyzePromptRisk } from "@/modules/adversarial"
 
 interface TaskDetailsProps {
   title: string
@@ -70,6 +73,10 @@ function PromptField({
   const promptInputId = "session-prompt"
   const promptErrorId = "session-prompt-error"
   const promptCountId = "session-prompt-count"
+  const shieldFindings = useMemo(() => {
+    if (!prompt.trim()) return []
+    return analyzePromptRisk(prompt).slice(0, 4)
+  }, [prompt])
 
   return (
     <div className="space-y-2">
@@ -88,6 +95,29 @@ function PromptField({
       {showErrors && validationErrors.prompt && (
         <p id={promptErrorId} role="alert" aria-live="assertive" className="text-xs text-destructive">{validationErrors.prompt}</p>
       )}
+      {shieldFindings.length > 0 ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-warning/35 bg-warning/8 p-3 text-xs text-foreground"
+        >
+          <p className="flex items-center gap-2 font-semibold text-warning">
+            <ShieldAlert className="h-3.5 w-3.5" aria-hidden />
+            Prompt shield
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {shieldFindings.map((finding) => (
+              <li key={finding.id} className="flex gap-2 leading-5">
+                <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
+                <span>
+                  <span className="font-medium">{finding.title}</span>
+                  <span className="text-muted-foreground"> - {finding.remediation}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <p id={promptCountId} className="text-xs text-muted-foreground text-right">
         {prompt.length} characters
       </p>

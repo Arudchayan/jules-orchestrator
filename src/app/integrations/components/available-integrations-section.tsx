@@ -1,6 +1,6 @@
 "use client"
 
-import { Plug } from "lucide-react"
+import { ArrowRight, Check, Plug } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,12 @@ type AvailableIntegrationsSectionProps = {
   categoryFilter: string
   onClearFilters: () => void
   onChooseType: (type: string, defaultName: string) => void
+}
+
+const CATEGORY_ACCENTS: Record<string, string> = {
+  notification: "border-info/30 bg-info/10 text-info",
+  ci: "border-warning/30 bg-warning/10 text-warning",
+  issue: "border-success/30 bg-success/10 text-success",
 }
 
 export function AvailableIntegrationsSection({
@@ -55,12 +61,15 @@ export function AvailableIntegrationsSection({
               {types.map((type) => {
                 const isConnected = integrations.some((i) => i.type === type.type)
                 const IconComponent = getIntegrationIcon(type.type)
+                const accent = CATEGORY_ACCENTS[category] ?? "border-primary/30 bg-primary/10 text-primary"
                 return (
                   <button
                     key={type.type}
                     type="button"
                     disabled={isConnected}
-                    className={`w-full rounded-xl border bg-card text-left transition-all hover:border-primary/50 ${isConnected ? "opacity-50" : ""}`}
+                    className={`card-hover-lift group w-full rounded-2xl border bg-card-gradient text-left shadow-token-sm ${
+                      isConnected ? "opacity-55" : "hover:border-primary/40"
+                    }`}
                     onClick={() => {
                       if (!isConnected) {
                         onChooseType(type.type, type.name)
@@ -69,19 +78,24 @@ export function AvailableIntegrationsSection({
                   >
                     <CardContent className="p-5">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br">
-                          <IconComponent className="h-6 w-6 text-foreground" />
+                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border shadow-token-sm ${accent}`}>
+                          <IconComponent className="h-6 w-6" />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <h3 className="font-medium">{type.name}</h3>
                             {isConnected && (
-                              <Badge variant="secondary" className="text-[10px]">
+                              <Badge variant="secondary" className="gap-1 text-[10px]">
+                                <Check className="h-3 w-3" aria-hidden />
                                 Connected
                               </Badge>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground mt-1">{type.description}</p>
+                          <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                            {isConnected ? "Configure in settings" : "Connect integration"}
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                          </p>
                         </div>
                       </div>
                     </CardContent>

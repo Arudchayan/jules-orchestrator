@@ -8,6 +8,14 @@ const withBundleAnalyzer = bundleAnalyzer({
 const nextConfig: NextConfig = {
     compress: true,
 
+    // This repo lives under a directory that also contains unrelated lockfiles.
+    // Pin tracing to the app root so dev workers and production builds do not
+    // resolve runtime modules (e.g. pino thread-stream) from the parent tree.
+    outputFileTracingRoot: __dirname,
+    turbopack: {
+        root: __dirname,
+    },
+
     eslint: {
         ignoreDuringBuilds: true,
     },

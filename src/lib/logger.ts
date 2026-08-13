@@ -60,16 +60,9 @@ const pinoOptions: pino.LoggerOptions = {
   },
 };
 
-// Use pino-pretty for development environments
-if (process.env.NODE_ENV !== "production" && typeof window === "undefined") {
-  pinoOptions.transport = {
-    target: "pino-pretty",
-    options: {
-      colorize: true,
-      translateTime: "SYS:standard",
-      ignore: "pid,hostname",
-    },
-  };
-}
-
+// No transport is configured here on purpose. pino's worker transport
+// (including pino-pretty) resolves thread-stream workers through Node module
+// paths that Turbopack can misresolve in dev, crashing the whole dev worker.
+// This module is also imported by client bundles, so it must not reference
+// Node-only logging internals. Plain JSON output keeps both modes stable.
 export const logger = pino(pinoOptions);

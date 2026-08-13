@@ -83,6 +83,24 @@ describe('Integration API', () => {
       expect(prisma.integration.findMany).not.toHaveBeenCalled();
     });
 
+    it('should return empty list when E2E bypass impersonates the local operator', async () => {
+      envMock.E2E_BYPASS_AUTH = 'true';
+      vi.mocked(auth).mockResolvedValue({
+        user: { id: 'e2e-bypass-user', email: 'e2e@jules.local', name: 'Local Operator', image: null },
+      });
+
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.integrations).toEqual([]);
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(prisma.integration.findMany).not.toHaveBeenCalled();
+    });
+
     it('should filter integrations by user ownership', async () => {
       vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
       vi.mocked(prisma.user.findUnique).mockResolvedValue({

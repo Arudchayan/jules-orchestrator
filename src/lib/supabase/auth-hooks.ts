@@ -3,12 +3,14 @@
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
-import { env } from "@/env"
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 function getBrowserClient() {
     return createBrowserClient(
-        env.NEXT_PUBLIC_SUPABASE_URL!,
-        env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        supabaseUrl!,
+        supabaseAnonKey!,
     )
 }
 

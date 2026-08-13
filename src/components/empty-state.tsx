@@ -26,8 +26,8 @@ export function EmptyState({
       )}
       {...props}
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border/80 bg-muted/55 shadow-token-sm">
-        <Icon className="h-8 w-8 text-muted-foreground" />
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/20 bg-primary/8 shadow-token-sm">
+        <Icon className="h-8 w-8 text-primary" />
       </div>
       <h3 className="mt-6 text-xl font-semibold tracking-tight text-foreground md:text-2xl">{title}</h3>
       <p className="mb-8 mt-3 max-w-md text-sm leading-7 text-muted-foreground md:text-base">

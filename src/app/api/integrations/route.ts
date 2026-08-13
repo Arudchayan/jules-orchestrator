@@ -79,8 +79,11 @@ function checkIpRateLimit(
   return { rateLimit };
 }
 
-function isE2EBypassWithoutSession(session: Awaited<ReturnType<typeof auth>>): boolean {
-  return env.E2E_BYPASS_AUTH === "true" && !session?.user?.email;
+function isE2EBypassMode(session: Awaited<ReturnType<typeof auth>>): boolean {
+  return (
+    env.E2E_BYPASS_AUTH === "true" &&
+    (!session?.user?.email || session.user.id === "e2e-bypass-user")
+  );
 }
 
 /**
@@ -111,7 +114,7 @@ async function resolveRequestUser(
   | { user: { id: string; email: string; teamMemberships: { teamId: string; role: string }[] }; error?: never }
   | { user: null; error: Response }
 > {
-  if (isE2EBypassWithoutSession(session)) {
+  if (isE2EBypassMode(session)) {
     return { user: null, error: NextResponse.json({ integrations: [] }, { headers: {} }) };
   }
 
@@ -191,6 +194,10 @@ async function POST_HANDLER(request: NextRequest) {
     const session = await auth();
     if (!session || !session.user?.email) {
       return integrationErrorResponse("Unauthorized", 401);
+    }
+
+    if (isE2EBypassMode(session)) {
+      return integrationErrorResponse("Integrations require a real account in E2E bypass mode", 400);
     }
 
     // Rate limiting by user (prevent IP rotation bypass)

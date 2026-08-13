@@ -39,12 +39,12 @@ export function ActiveIntegrationCard({
   const IconComponent = getIntegrationIcon(integration.type)
 
   return (
-    <Card className="group">
+    <Card className="card-hover-lift group border-border/70 bg-card-gradient shadow-token-sm">
       <CardContent className="p-5 space-y-4">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br">
-              <IconComponent className="h-5 w-5 text-foreground" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary shadow-token-sm">
+              <IconComponent className="h-5 w-5" />
             </div>
             <div>
               <h3 className="font-medium">{integration.name}</h3>
@@ -62,7 +62,7 @@ export function ActiveIntegrationCard({
               <p className="ui-label-caps tracking-wide text-muted-foreground">Status</p>
               <div className="flex items-center gap-2 text-sm font-medium">
                 <span
-                  className={`h-2 w-2 rounded-full ${integration.isActive ? "bg-emerald-500" : "bg-zinc-500"}`}
+                  className={`status-dot h-2 w-2 ${integration.isActive ? "bg-success" : "bg-muted-foreground/50"}`}
                 />
                 {integration.isActive ? "Online" : "Paused"}
               </div>

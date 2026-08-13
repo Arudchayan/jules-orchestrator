@@ -70,6 +70,7 @@ import_tickets.mjs
 
 # playwright mcp snapshots
 .playwright-mcp/
+.playwright-cli/
 
 # editor personal settings
 .vscode/settings.json

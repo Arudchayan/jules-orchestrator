@@ -1,7 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { Bot, Inbox, PlusCircle, Workflow, Zap } from "lucide-react"
+import {
+  Bot,
+  ChartNoAxesCombined,
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  ListChecks,
+  ShieldAlert,
+  Settings,
+  Users,
+  Wrench,
+  Workflow,
+  Zap,
+} from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -26,49 +39,76 @@ type NavSection = {
   title: string
   url: string
   icon: React.ElementType
-  items: NavSubItem[]
+  items: (NavSubItem & { icon: React.ElementType })[]
 }
 
 const navSections: NavSection[] = [
   {
-    title: "Inbox",
+    title: "Command Center",
     url: "/inbox",
     icon: Inbox,
-    items: [],
+    items: [
+      { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+      { title: "Inbox", url: "/inbox", icon: Inbox },
+    ],
   },
   {
-    title: "New Session",
+    title: "Delivery",
     url: "/sessions/new",
-    icon: PlusCircle,
-    items: [],
+    icon: Bot,
+    items: [
+      { title: "New Session", url: "/sessions/new", icon: Bot },
+      { title: "Analytics", url: "/analytics", icon: ChartNoAxesCombined },
+      { title: "Audit", url: "/audit", icon: ListChecks },
+      { title: "Adversarial", url: "/adversarial", icon: ShieldAlert },
+    ],
   },
   {
     title: "Automation",
     url: "/automation/runs",
     icon: Workflow,
-    items: [{ title: "Automation", url: "/automation/runs", feature: "workflows" }],
+    items: [
+      { title: "Run History", url: "/automation/runs", icon: ListChecks, feature: "workflows" },
+      { title: "Workflows", url: "/workflows", icon: Workflow, feature: "workflows" },
+      { title: "Templates", url: "/automation/templates", icon: FileText, feature: "workflows" },
+    ],
   },
   {
-    title: "Triggers",
+    title: "Configuration",
     url: "/integrations",
     icon: Zap,
-    items: [{ title: "Triggers", url: "/integrations", feature: "integrations" }],
+    items: [
+      { title: "Triggers", url: "/integrations", icon: Zap, feature: "integrations" },
+      { title: "Settings", url: "/settings", icon: Settings },
+      { title: "Team", url: "/settings/team", icon: Users },
+      { title: "Setup", url: "/setup", icon: Wrench },
+    ],
   },
 ]
 
 function filterNavForFeatures(
   sections: NavSection[],
   disabled: Set<FeatureKey>,
-): { title: string; url: string; icon: React.ElementType; items: { title: string; url: string }[] }[] {
-  const result: { title: string; url: string; icon: React.ElementType; items: { title: string; url: string }[] }[] = []
+): {
+  title: string
+  url: string
+  icon: React.ElementType
+  items: { title: string; url: string; icon: React.ElementType }[]
+}[] {
+  const result: {
+    title: string
+    url: string
+    icon: React.ElementType
+    items: { title: string; url: string; icon: React.ElementType }[]
+  }[] = []
   for (const section of sections) {
-    const items: { title: string; url: string }[] = []
+    const items: { title: string; url: string; icon: React.ElementType }[] = []
     for (const sub of section.items) {
       if (!sub.feature || isFeatureEnabled(sub.feature, disabled)) {
-        items.push({ title: sub.title, url: sub.url })
+        items.push({ title: sub.title, url: sub.url, icon: sub.icon })
       }
     }
-    if (section.items.length === 0 || items.length > 0) {
+    if (items.length > 0) {
       result.push({
         title: section.title,
         url: section.url,

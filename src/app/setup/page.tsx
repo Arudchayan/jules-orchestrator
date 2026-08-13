@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, Check, Key, Loader2 } from "lucide-react"
+import { AlertCircle, Check, Inbox, Key, Loader2, ShieldAlert, Workflow } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -43,6 +43,28 @@ export default function SetupPage() {
   })
 
   const saveDisabled = !apiKeyInput.trim() || isValidating
+  const setupSteps = [
+    {
+      title: "Connect Jules",
+      description: "Paste your Jules API key from jules.google.com/settings.",
+      icon: Key,
+    },
+    {
+      title: "Validate access",
+      description: "The app verifies the key against the live Jules API.",
+      icon: Check,
+    },
+    {
+      title: "Open your inbox",
+      description: "Triage needs-you sessions and reply directly from the fleet.",
+      icon: Inbox,
+    },
+  ]
+  const capabilities = [
+    { title: "Session triage", description: "Needs-you inbox with bulk replies.", icon: Inbox },
+    { title: "Threat Lab", description: "Prompt red-team scans and drills.", icon: ShieldAlert },
+    { title: "Automation", description: "Durable workflow runs and approvals.", icon: Workflow },
+  ]
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -52,7 +74,25 @@ export default function SetupPage() {
 
       <PageHeader title="Setup" eyebrow="Configuration" />
 
-      <Card className="overflow-hidden border-primary/30 bg-primary/5 shadow-token-sm">
+      <div className="grid gap-3 sm:grid-cols-3" aria-label="Setup steps">
+        {setupSteps.map((step, index) => (
+          <div
+            key={step.title}
+            className="rounded-2xl border border-border/70 bg-card-gradient p-4 shadow-token-sm"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <step.icon className="h-4 w-4" aria-hidden />
+              </span>
+              <span className="ui-label-caps text-muted-foreground">Step {index + 1}</span>
+            </div>
+            <h2 className="mt-3 text-sm font-semibold text-foreground">{step.title}</h2>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{step.description}</p>
+          </div>
+        ))}
+      </div>
+
+      <Card className="overflow-hidden border-primary/30 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -151,6 +191,23 @@ export default function SetupPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {capabilities.map((capability) => (
+          <div
+            key={capability.title}
+            className="flex items-start gap-3 rounded-2xl border border-border/70 bg-card/60 p-4 shadow-token-sm"
+          >
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <capability.icon className="h-4 w-4" aria-hidden />
+            </span>
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">{capability.title}</h3>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{capability.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

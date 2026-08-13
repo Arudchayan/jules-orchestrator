@@ -24,6 +24,7 @@ export function useSessionSources(sourceFilter: string) {
   )
   const sourcesLoading = sourcesQuery.isLoading
   const sourcesFetching = sourcesQuery.isFetching && !sourcesQuery.isFetchingNextPage
+  const sourcesFetched = sourcesQuery.isFetched
 
   const selectedSourceObj = useMemo(() => {
     for (const s of sources) {
@@ -46,6 +47,7 @@ export function useSessionSources(sourceFilter: string) {
     sources,
     sourcesLoading,
     sourcesFetching,
+    sourcesFetched,
     selectedSourceObj,
     selectedSourceId,
     sourceDetails,

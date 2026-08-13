@@ -546,7 +546,7 @@ export default function SessionDetailPage() {
     return () => setSessionDetailTitle(null)
   }, [session, setSessionDetailTitle])
 
-  if (sessionLoading) {
+  if (sessionLoading || (!session && !sessionIsError)) {
     return <SessionLoadingState />
   }
 
@@ -567,7 +567,7 @@ export default function SessionDetailPage() {
         onApprovePlan={handleApprovePlanShortcut}
         onFocusReply={handleFocusReply}
       />
-      <div className="z-20 shrink-0 border-b bg-background p-3 pb-3 md:p-4 md:pb-4 lg:p-6 lg:pb-4">
+      <div className="z-20 shrink-0 border-b border-border/70 bg-background/80 ui-surface-inset p-3 pb-3 md:p-4 md:pb-4 lg:p-6 lg:pb-4">
         <SessionHeader
           session={session}
           isPaused={isPaused}

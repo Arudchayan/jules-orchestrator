@@ -272,7 +272,13 @@ function InboxCardRow({
       }}
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
-      className="group grid cursor-pointer touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm transition-colors hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto]"
+      className={`group grid cursor-pointer touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm card-hover-lift hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto] ${
+        card.isFailed
+          ? "border-l-2 border-l-destructive"
+          : card.isStuck
+            ? "border-l-2 border-l-warning"
+            : ""
+      }`}
       data-mobile-swipe-actions="reply-open-jules"
     >
       <div className="flex items-start gap-3">
@@ -302,12 +308,12 @@ function InboxCardRow({
               </Badge>
             ) : null}
             {card.isStuck ? (
-              <Badge variant="outline" className="rounded-full border-amber-400/70 text-amber-700">
+              <Badge variant="outline" className="rounded-full border-amber-400/70 text-amber-700 dark:text-amber-300">
                 Stuck
               </Badge>
             ) : null}
             {claimedBy ? (
-              <Badge variant="outline" className="rounded-full border-emerald-400/70 text-emerald-700">
+              <Badge variant="outline" className="rounded-full border-emerald-400/70 text-emerald-700 dark:text-emerald-300">
                 <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {claimedBy}
               </Badge>

@@ -2,6 +2,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import nodePlugin from "eslint-plugin-n";
+import reactPlugin from "eslint-plugin-react";
+import reactHooksPlugin from "eslint-plugin-react-hooks";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -9,6 +11,8 @@ const eslintConfig = defineConfig([
   {
     plugins: {
       n: nodePlugin,
+      react: reactPlugin,
+      "react-hooks": reactHooksPlugin,
     },
     rules: {
       "@typescript-eslint/no-unused-vars": [
@@ -61,6 +65,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".tmp-nextjs-source/**",
+    // Local audit-capture artifacts (gitignored, untracked; not part of the repo).
+    "output/**",
   ]),
 ]);
 

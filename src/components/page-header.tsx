@@ -26,6 +26,7 @@ export function PageHeader({
       <div className="space-y-3">
         {eyebrow && (
           <span className="ui-label-caps inline-flex w-fit items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 tracking-[0.18em] text-muted-foreground">
+            <span className="status-dot mr-2 h-1.5 w-1.5 bg-primary" aria-hidden />
             {eyebrow}
           </span>
         )}

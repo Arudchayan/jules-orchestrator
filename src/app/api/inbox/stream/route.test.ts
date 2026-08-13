@@ -65,11 +65,9 @@ describe("GET /api/inbox/stream", () => {
       lastSuccessAt: new Date(lastEventId),
     } as never)
 
-    const abort = new AbortController()
     const response = await GET(
       new Request("http://localhost/api/inbox/stream", {
         headers: { "Last-Event-ID": lastEventId },
-        signal: abort.signal,
       }),
     )
 
@@ -83,8 +81,6 @@ describe("GET /api/inbox/stream", () => {
       await readChunk(reader),
     ].join("")
 
-    await Promise.resolve()
-    abort.abort()
     await reader.cancel()
 
     expect(chunks).toContain(`: last-event-id ${lastEventId}`)
@@ -110,11 +106,9 @@ describe("GET /api/inbox/stream", () => {
       },
     ] as never)
 
-    const abort = new AbortController()
     const response = await GET(
       new Request("http://localhost/api/inbox/stream", {
         headers: { "Last-Event-ID": "2026-07-25T06:00:00.000Z" },
-        signal: abort.signal,
       }),
     )
 
@@ -126,8 +120,6 @@ describe("GET /api/inbox/stream", () => {
       await readChunk(reader),
     ].join("")
 
-    await Promise.resolve()
-    abort.abort()
     await reader.cancel()
 
     expect(chunks).toContain("event: transition")

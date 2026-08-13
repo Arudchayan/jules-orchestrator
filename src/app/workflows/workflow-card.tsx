@@ -2,13 +2,14 @@
 
 import React, { memo } from "react"
 import Link from "next/link"
-import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, ListChecks } from "lucide-react"
+import { GitBranch, Play, Plus, Settings2, Trash2, Download, Copy, ListChecks, ShieldAlert } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
+import { analyzeWorkflowRisk } from "@/modules/adversarial"
 
 // Optimization: Shared formatters to prevent parsing locale on render
 const timeFormatter = new Intl.DateTimeFormat("en-US", {
@@ -75,6 +76,18 @@ export const WorkflowCard = memo(function WorkflowCard({
     step.id,
     step.name || `${index + 1}. ${labelForStepType(step.type)}`,
   ]))
+  const riskFindings = React.useMemo(
+    () =>
+      analyzeWorkflowRisk({
+        id: workflow.id,
+        name: workflow.name,
+        steps: workflow.steps.map((step) => ({ type: step.type, name: step.name, config: step.config })),
+      }),
+    [workflow.id, workflow.name, workflow.steps],
+  )
+  const hasHighRisk = riskFindings.some(
+    (finding) => finding.severity === "critical" || finding.severity === "high",
+  )
 
   return (
     <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
@@ -106,6 +119,16 @@ export const WorkflowCard = memo(function WorkflowCard({
                   <Badge variant={statusVariant} className="capitalize">
                     {status === "idle" ? "Idle" : status}
                   </Badge>
+                  {hasHighRisk ? (
+                    <Badge
+                      variant="outline"
+                      className="border-warning/40 bg-warning/10 text-warning"
+                      title={`${riskFindings.length} adversarial workflow finding${riskFindings.length === 1 ? "" : "s"}`}
+                    >
+                      <ShieldAlert className="mr-1 h-3 w-3" aria-hidden />
+                      Risk
+                    </Badge>
+                  ) : null}
                 </div>
                 <div className="space-y-2">
                   <h3 className="text-xl font-semibold tracking-tight text-foreground">{workflow.name}</h3>

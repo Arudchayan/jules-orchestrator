@@ -18,6 +18,8 @@ import { toast } from "sonner"
 import { SessionStatus } from "@/components/session-status"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { PageHeader } from "@/components/page-header"
+import { FleetSecurityCard } from "@/components/fleet-security-card"
+import { FleetScorecard } from "@/components/fleet-scorecard"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -51,6 +53,7 @@ function MetricCard({
   icon: Icon,
   description,
   className,
+  accent = "primary",
   isLoading: metricLoading,
 }: {
   title: string
@@ -58,18 +61,27 @@ function MetricCard({
   icon: React.ElementType
   description?: string
   className?: string
+  accent?: "primary" | "success" | "warning" | "destructive" | "info"
   /** First catalog fetch — avoid showing zeros as real totals. */
   isLoading?: boolean
 }) {
+  const accentClasses: Record<NonNullable<typeof accent>, string> = {
+    primary: "bg-primary/10 text-primary",
+    success: "bg-success/10 text-success",
+    warning: "bg-warning/10 text-warning",
+    destructive: "bg-destructive/10 text-destructive",
+    info: "bg-info/10 text-info",
+  }
+
   return (
-    <Card className={`border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${className ?? ""}`}>
+    <Card className={`card-hover-lift border-border/70 bg-card-gradient shadow-token-sm ${className ?? ""}`}>
       <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 md:p-5 md:pb-3">
         <div className="space-y-1">
           <CardTitle className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
             {title}
           </CardTitle>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-token-sm">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl shadow-token-sm ${accentClasses[accent]}`}>
           <Icon className="h-4 w-4" />
         </span>
       </CardHeader>
@@ -77,13 +89,73 @@ function MetricCard({
         {metricLoading ? (
           <Skeleton className="h-9 w-24 rounded-lg md:h-10 md:w-28" aria-hidden />
         ) : (
-          <div className="text-2xl font-semibold tracking-tight md:text-3xl">{value}</div>
+          <div className="tabular-nums text-2xl font-semibold tracking-tight md:text-3xl">{value}</div>
         )}
         {description && (
           <p className="text-xs leading-5 text-muted-foreground md:text-sm">{description}</p>
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function FleetPulse({
+  sessions,
+  isLoading,
+}: {
+  sessions: readonly Session[]
+  isLoading: boolean
+}) {
+  const total = sessions.length
+  const attentionStates = new Set([
+    "AWAITING_PLAN_APPROVAL",
+    "AWAITING_USER_FEEDBACK",
+    "FAILED",
+  ])
+  const attention = sessions.filter((session) => attentionStates.has(session.state)).length
+  const completed = sessions.filter((session) => session.state === "COMPLETED").length
+  const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0
+  const updatedAt = React.useMemo(() => {
+    if (sessions.length === 0) return null
+    const latest = sessions.reduce((max, session) => {
+      const time = Date.parse(session.updateTime)
+      return Number.isFinite(time) && time > max ? time : max
+    }, 0)
+    return latest > 0 ? new Intl.DateTimeFormat("en", { timeStyle: "short" }).format(latest) : null
+  }, [sessions])
+
+  return (
+    <section className="rounded-[1.5rem] border border-border/70 bg-card-gradient p-4 shadow-token-sm md:p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="relative flex h-2.5 w-2.5" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-40" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
+          </span>
+          <div>
+            <p className="ui-label-caps tracking-[0.18em] text-muted-foreground">Fleet pulse</p>
+            <p className="mt-0.5 text-sm font-medium text-foreground">
+              {isLoading ? "Synchronizing Jules catalog" : `${total} sessions tracked`}
+              {updatedAt ? ` · last update ${updatedAt}` : ""}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-3 lg:min-w-[440px]">
+          <div className="rounded-xl border border-border/70 bg-background/65 px-3.5 py-3">
+            <p className="tabular-nums text-xl font-semibold text-foreground">{total}</p>
+            <p className="text-xs text-muted-foreground">Catalog</p>
+          </div>
+          <div className="rounded-xl border border-warning/30 bg-warning/8 px-3.5 py-3">
+            <p className="tabular-nums text-xl font-semibold text-warning">{attention}</p>
+            <p className="text-xs text-muted-foreground">Needs attention</p>
+          </div>
+          <div className="rounded-xl border border-success/30 bg-success/8 px-3.5 py-3">
+            <p className="tabular-nums text-xl font-semibold text-success">{completionRate}%</p>
+            <p className="text-xs text-muted-foreground">Completed</p>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -200,41 +272,64 @@ function DashboardContent() {
                 </div>
             )}
 
+            <FleetPulse sessions={sessions} isLoading={isLoading} />
+
+            <FleetSecurityCard />
+
+            <FleetScorecard sessions={sessions} />
+
             <div className="grid gap-4">
                 <ErrorBoundary variant="compact">
                 <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
-                    <p className="text-sm text-muted-foreground">
-                      Session totals match the Sessions page — same catalog fetch. Trend charts use the last 7 days.
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-xl font-semibold tracking-tight text-foreground">Session throughput</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              Live totals from the Jules catalog with 7-day trend charts.
+                            </p>
+                        </div>
+                        <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/85 px-3 py-1.5 text-xs text-muted-foreground shadow-token-sm">
+                            <Sparkles className="h-3.5 w-3.5 text-primary" />
+                            Auto-refresh
+                        </span>
+                    </div>
 
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <MetricCard
                             title="Active Sessions"
                             value={activeCount}
                             icon={Zap}
+                            accent="primary"
                             className="xl:col-span-2"
                             isLoading={isLoading}
+                            description="Sessions currently queued, planning, or in progress"
                         />
                         <MetricCard
                             title="Completed"
                             value={completedCount}
                             icon={CheckCircle2}
+                            accent="success"
                             isLoading={isLoading}
+                            description="Sessions that reached a completed state"
                         />
                         <MetricCard
                             title="PRs Created"
                             value={prsCreatedCount}
                             icon={GitPullRequest}
+                            accent="info"
                             isLoading={isLoading}
+                            description="Pull requests opened from agent runs"
                         />
                         <MetricCard
                             title="Failed"
                             value={failedCount}
                             icon={XCircle}
+                            accent="destructive"
                             className="sm:col-span-2 xl:col-span-1"
                             isLoading={isLoading}
+                            description="Sessions that ended in a failed state"
                         />
-                        <div className="rounded-[1.5rem] border border-border/70 bg-muted/40 p-4 shadow-token-sm sm:col-span-2 xl:col-span-3">
+                        <div className="rounded-[1.5rem] border border-border/70 bg-muted/30 p-4 shadow-token-sm sm:col-span-2 xl:col-span-3 ui-surface-inset">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-sm font-medium text-foreground">Session trends</p>
                                 <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/85 px-3 py-1.5 text-xs text-muted-foreground shadow-token-sm">

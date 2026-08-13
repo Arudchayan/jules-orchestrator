@@ -3,8 +3,6 @@
 import Link from "next/link"
 import { useEffect } from "react"
 
-import { env } from "@/env"
-
 function GoHomeLink() {
   return (
     <Link
@@ -84,7 +82,7 @@ export default function GlobalError({
                 : "A critical error occurred loading the application. Try refreshing the page."}
             </p>
 
-            {env.NODE_ENV !== "production" && (
+            {process.env.NODE_ENV !== "production" && (
               <pre style={{
                 fontSize: "0.75rem",
                 textAlign: "left",

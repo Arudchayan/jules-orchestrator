@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, ExternalLink, ListTree } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ExternalLink, ListTree, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { auth } from "@/auth";
 import { EmptyState } from "@/components/empty-state";
@@ -213,37 +213,115 @@ function StepExecutionCard({ step }: { step: SerializedRunDetail["steps"][number
   const output = formatJson(step.output);
 
   return (
-    <div className="rounded-xl border border-border/70 p-4">
+    <div className="rounded-2xl border border-border/70 bg-card-gradient p-4 shadow-token-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={statusVariant(step.status)}>{step.status}</Badge>
-            <span className="font-medium">{step.step.name ?? step.step.type}</span>
-            <span className="text-xs text-muted-foreground">#{step.step.order + 1}</span>
+            <Badge variant={statusVariant(step.status)} className="h-6 rounded-full capitalize">
+              <span className="status-dot mr-1.5 h-1.5 w-1.5" aria-hidden />
+              {step.status}
+            </Badge>
+            <span className="truncate font-medium text-foreground">{step.step.name ?? step.step.type}</span>
+            <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px]">
+              #{step.step.order + 1}
+            </Badge>
+            <Badge variant="outline" className="rounded-full px-2 py-0 text-[10px] uppercase tracking-wider">
+              {step.step.type}
+            </Badge>
           </div>
           <div className="mt-1 font-mono text-xs text-muted-foreground">{step.stepId}</div>
         </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <div>Started {formatDate(step.startedAt)}</div>
-          <div>Completed {formatDate(step.completedAt)}</div>
-          <div>Attempt {step.attemptNumber}</div>
+        <div className="grid shrink-0 gap-1.5 rounded-xl border border-border/70 bg-background/55 px-3 py-2 text-right text-xs text-muted-foreground">
+          <div className="flex items-center justify-end gap-2">
+            <span className="ui-label-caps text-[9px]">Started</span>
+            <span className="tabular-nums font-medium text-foreground">{formatDate(step.startedAt)}</span>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <span className="ui-label-caps text-[9px]">Completed</span>
+            <span className="tabular-nums font-medium text-foreground">{formatDate(step.completedAt)}</span>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <span className="ui-label-caps text-[9px]">Attempt</span>
+            <span className="tabular-nums font-medium text-foreground">{step.attemptNumber}</span>
+          </div>
         </div>
       </div>
 
       {step.error ? (
-        <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-          {step.error}
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/8 p-3 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span>{step.error}</span>
         </div>
       ) : null}
 
       {output ? (
-        <pre className="mt-3 max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        <pre className="mt-3 max-h-64 overflow-auto rounded-xl border border-border/70 bg-background/70 p-3 font-mono text-xs text-muted-foreground">
           {output}
         </pre>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">No output captured for this step.</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          No output captured for this step.
+        </p>
       )}
     </div>
+  );
+}
+
+function RunRiskPanel({ steps, errors }: { steps: SerializedRunDetail["steps"]; errors: string[] }) {
+  const highImpactSteps = steps.filter((step) =>
+    ["shell", "run_shell", "bash", "http_request", "http", "publish", "delete", "github_push", "git_push"].includes(step.step.type),
+  );
+  const hasApproval = steps.some((step) =>
+    /approval|approve|human/i.test(step.step.type) || /approval|human/i.test(step.step.name ?? ""),
+  );
+
+  return (
+    <Card className="border-border/70 bg-card-gradient shadow-token-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <ShieldAlert className="h-5 w-5 text-primary" />
+          </div>
+          Run risk profile
+        </CardTitle>
+        <CardDescription>
+          Adversarial review of the steps that executed in this run.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border/70 bg-background/55 p-3">
+            <p className="ui-label-caps text-muted-foreground">High-impact steps</p>
+            <p className="mt-1 text-lg font-semibold text-foreground">{highImpactSteps.length}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 bg-background/55 p-3">
+            <p className="ui-label-caps text-muted-foreground">Approval gate</p>
+            <p className="mt-1 text-lg font-semibold text-success">{hasApproval ? "Present" : "Missing"}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 bg-background/55 p-3">
+            <p className="ui-label-caps text-muted-foreground">Errors recorded</p>
+            <p className="mt-1 text-lg font-semibold text-destructive">{errors.length}</p>
+          </div>
+        </div>
+        {!hasApproval && highImpactSteps.length > 0 ? (
+          <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/8 p-3 text-sm text-foreground">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+            <p className="text-xs leading-5 text-muted-foreground">
+              <span className="font-medium text-foreground">Approval gap detected.</span>{" "}
+              This run reached high-impact steps without a human approval gate. Add one before running similar workflows.
+            </p>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2 rounded-xl border border-success/25 bg-success/8 p-3 text-sm">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+            <p className="text-xs leading-5 text-muted-foreground">
+              <span className="font-medium text-foreground">No approval gap.</span>{" "}
+              High-impact work was gated by approval or no high-impact steps executed.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -290,8 +368,10 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </div>
       </PageHeader>
 
+      <RunRiskPanel steps={run.steps} errors={run.errors} />
+
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="rounded-[1.5rem]">
+        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Status</CardTitle>
             <CardDescription>Current durable run state</CardDescription>
@@ -300,14 +380,14 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
             <Badge variant={statusVariant(run.status)}>{run.status}</Badge>
           </CardContent>
         </Card>
-        <Card className="rounded-[1.5rem]">
+        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Started</CardTitle>
             <CardDescription>{run.triggeredBy ?? "unknown"} trigger</CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">{formatDate(run.startedAt)}</CardContent>
         </Card>
-        <Card className="rounded-[1.5rem]">
+        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Completed</CardTitle>
             <CardDescription>{run.steps.length} step execution{run.steps.length === 1 ? "" : "s"}</CardDescription>
@@ -316,7 +396,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </Card>
       </div>
 
-      <Card className="rounded-[1.5rem]">
+      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Jules links</CardTitle>
           <CardDescription>Links discovered from session rows, run context, and step output.</CardDescription>
@@ -326,7 +406,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-[1.5rem]">
+      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Errors</CardTitle>
           <CardDescription>Workflow-level, context, and step execution failures.</CardDescription>
@@ -336,7 +416,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-[1.5rem]">
+      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Step executions</CardTitle>
           <CardDescription>Durable step execution rows for this workflow run.</CardDescription>

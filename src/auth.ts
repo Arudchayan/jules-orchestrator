@@ -12,6 +12,19 @@ export interface AppSession {
 }
 
 export async function auth(): Promise<AppSession | null> {
+    // Local E2E/dev mode: impersonate an operator without a real Supabase session.
+    // The value is server-side only and never set in production deployments.
+    if (env.E2E_BYPASS_AUTH === "true") {
+        return {
+            user: {
+                id: "e2e-bypass-user",
+                email: "e2e@jules.local",
+                name: "Local Operator",
+                image: null,
+            },
+        }
+    }
+
     const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 

@@ -6,7 +6,13 @@ import { useQuery } from "@tanstack/react-query"
 import {
   Settings,
   Bot,
+  FileText,
   Inbox,
+  LayoutDashboard,
+  ChartNoAxesCombined,
+  ListChecks,
+  ShieldAlert,
+  Users,
   KeyRound,
   Workflow,
   Zap,
@@ -183,9 +189,25 @@ export function CommandMenu() {
         )}
 
         <CommandGroup heading="Navigation">
+          <CommandItem onSelect={() => runCommand(() => router.push("/dashboard"))}>
+            <LayoutDashboard className="mr-2 h-4 w-4" />
+            <span>Dashboard</span>
+          </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/inbox"))}>
             <Inbox className="mr-2 h-4 w-4" />
             <span>Inbox</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/analytics"))}>
+            <ChartNoAxesCombined className="mr-2 h-4 w-4" />
+            <span>Analytics</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/audit"))}>
+            <ListChecks className="mr-2 h-4 w-4" />
+            <span>Audit</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/adversarial"))}>
+            <ShieldAlert className="mr-2 h-4 w-4" />
+            <span>Adversarial Analysis</span>
           </CommandItem>
           {on("sessions") && (
             <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
@@ -199,12 +221,26 @@ export function CommandMenu() {
               <span>All Workflows</span>
             </CommandItem>
           )}
+          {on("workflows") && (
+            <CommandItem onSelect={() => runCommand(() => router.push("/automation/templates"))}>
+              <FileText className="mr-2 h-4 w-4" />
+              <span>Automation Templates</span>
+            </CommandItem>
+          )}
           {on("integrations") && (
             <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
               <Zap className="mr-2 h-4 w-4" />
               <span>Integrations</span>
             </CommandItem>
           )}
+          <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
+            <Settings className="mr-2 h-4 w-4" />
+            <span>Settings</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/settings/team"))}>
+            <Users className="mr-2 h-4 w-4" />
+            <span>Team</span>
+          </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/setup"))}>
             <KeyRound className="mr-2 h-4 w-4" />
             <span>Setup</span>

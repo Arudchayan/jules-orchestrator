@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic"
 
 const HEARTBEAT_INTERVAL_MS = 15_000
 const JULES_SESSIONS_CURSOR_KEY = "jules-sessions"
+const MAX_CONSECUTIVE_DB_FAILURES = 3
 
 type SyncEventPayload = {
   lastSuccessAt: string
@@ -86,6 +87,8 @@ export async function GET(request: Request) {
       let lastTransitionObservedAt = lastEventId ? new Date(lastEventId) : null
       let heartbeatInterval: ReturnType<typeof setInterval> | null = null
       let syncInterval: ReturnType<typeof setInterval> | null = null
+      let dbFailures = 0
+      let dbPaused = false
 
       const enqueue = (message: string) => {
         if (isClosed) return
@@ -118,7 +121,9 @@ export async function GET(request: Request) {
           )
         } catch (error) {
           logger.warn({ err: error }, "Inbox stream sync cursor poll failed")
+          return false
         }
+        return true
       }
 
       const pollTransitions = async () => {
@@ -136,12 +141,26 @@ export async function GET(request: Request) {
           }
         } catch (error) {
           logger.warn({ err: error }, "Inbox stream transition poll failed")
+          return false
         }
+        return true
       }
 
       const pollLatestEvents = async () => {
-        await pollTransitions()
-        await pollSyncCursor()
+        if (dbPaused) return
+
+        const [transitionsOk, syncOk] = await Promise.all([pollTransitions(), pollSyncCursor()])
+        if (!transitionsOk || !syncOk) {
+          dbFailures += 1
+        } else {
+          dbFailures = 0
+        }
+
+        if (dbFailures >= MAX_CONSECUTIVE_DB_FAILURES) {
+          dbPaused = true
+          if (syncInterval) clearInterval(syncInterval)
+          enqueue(sseComment("database unavailable; sync polling paused"))
+        }
       }
 
       function cleanup() {

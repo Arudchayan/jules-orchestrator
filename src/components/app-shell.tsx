@@ -32,10 +32,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarInset
             id="main-content"
             tabIndex={-1}
-            className="ops-dense-shell min-w-0 overflow-x-hidden overflow-y-auto border border-border/60 bg-[linear-gradient(180deg,hsl(var(--background))_0%,hsl(var(--background))_45%,hsl(var(--accent)/0.16)_100%)]"
+            className="ops-dense-shell min-w-0 overflow-x-hidden overflow-y-auto border border-border/60 ui-surface-inset"
           >
             <AppHeader />
             <div
+              key={pathname}
               className={`flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-3 pt-4 md:gap-6 md:px-5 md:pb-6 md:pt-5 lg:px-7 lg:pt-6 ${
                 pathname.startsWith("/sessions/new")
                   ? "pb-[calc(6.25rem+env(safe-area-inset-bottom))]"
@@ -43,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <ErrorBoundary>
-                <div className="mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
+                <div className="page-enter mx-auto w-full min-w-0 max-w-[1440px]">{children}</div>
               </ErrorBoundary>
             </div>
           </SidebarInset>

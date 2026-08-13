@@ -15,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { createBrowserClient } from "@supabase/ssr"
-import { env } from "@/env"
 
 export default function UpdatePasswordPage() {
   const router = useRouter()
@@ -40,8 +39,8 @@ export default function UpdatePasswordPage() {
     setLoading(true)
 
     const supabase = createBrowserClient(
-      env.NEXT_PUBLIC_SUPABASE_URL!,
-      env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     )
 
     const { error } = await supabase.auth.updateUser({ password })
@@ -60,10 +59,10 @@ export default function UpdatePasswordPage() {
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4 animate-in fade-in zoom-in-95 duration-500">
       <h1 className="sr-only">Set new password</h1>
-      <Card className="w-full max-w-md border-primary/20 shadow-lg">
+      <Card className="w-full max-w-md border-primary/20 bg-card-gradient shadow-token-md">
         <CardHeader className="text-center space-y-4 pb-2">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 shadow-lg shadow-primary/25">
-            <Bot className="h-8 w-8 text-foreground" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-chart-2 to-chart-4 shadow-lg shadow-primary/25">
+            <Bot className="h-8 w-8 text-primary-foreground" />
           </div>
           <div>
             <CardTitle className="text-2xl font-bold">Set New Password</CardTitle>

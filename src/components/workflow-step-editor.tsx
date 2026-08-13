@@ -7,7 +7,8 @@ import { useAppStore, type WorkflowStep } from "@/lib/store"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getJulesClient, getSourceId } from "@/lib/jules-api"
 import { useEffect, useState, useMemo, useId } from "react"
-import { Loader2 } from "lucide-react"
+import { Loader2, ShieldAlert, ShieldCheck } from "lucide-react"
+import { analyzeWorkflowRisk } from "@/modules/adversarial"
 
 interface WorkflowStepEditorProps {
   step: Partial<WorkflowStep>
@@ -67,8 +68,42 @@ export function WorkflowStepEditor({
     return map;
   }, [sources]);
 
+  const riskFindings = useMemo(() => {
+    const type = step.type
+    if (!type) return []
+    return analyzeWorkflowRisk({
+      id: "step-editor-preview",
+      name: step.name ?? "Step preview",
+      steps: [{ type, name: step.name, config: step.config ?? {} }],
+    })
+  }, [step.type, step.name, step.config]);
+
   return (
     <div className="space-y-4 py-4">
+      {riskFindings.length > 0 ? (
+        <div className="rounded-2xl border border-warning/35 bg-warning/8 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <ShieldAlert className="h-4 w-4 text-warning" aria-hidden />
+            Step risk signal
+          </p>
+          <div className="mt-2 space-y-1.5">
+            {riskFindings.slice(0, 2).map((finding) => (
+              <p key={finding.id} className="flex gap-2 text-xs leading-5 text-muted-foreground">
+                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-warning" aria-hidden />
+                <span>
+                  <span className="font-medium text-foreground">{finding.title}</span>
+                  <span> - {finding.remediation}</span>
+                </span>
+              </p>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-2xl border border-success/25 bg-success/8 px-3 py-2.5 text-xs text-success">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
+          No high-impact approval gaps detected in this step configuration.
+        </div>
+      )}
       <div className="space-y-2">
         <label htmlFor={`${idPrefix}-step-type`} className="text-sm font-medium">Step Type</label>
         <Select

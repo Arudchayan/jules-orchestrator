@@ -165,10 +165,10 @@ function ActivityBubble({
             className={cn(
                 "group relative rounded-2xl px-4 py-3 transition-all duration-200 border",
                 isUser
-                    ? "bg-primary/10 border-primary/20 hover:bg-primary/20 rounded-tr-none text-foreground shadow-sm"
+                    ? "bg-gradient-to-br from-primary/15 to-primary/5 border-primary/25 hover:from-primary/20 hover:to-primary/10 rounded-tr-none text-foreground shadow-token-sm"
                     : isSystem
                         ? "bg-muted/50 border-muted-foreground/10 hover:bg-muted/80 text-muted-foreground text-xs py-2 px-6 backdrop-blur-sm"
-                        : "bg-card border-border hover:bg-accent rounded-tl-none text-foreground shadow-sm",
+                        : "bg-card-gradient-muted border-border/80 hover:bg-accent rounded-tl-none text-foreground shadow-token-sm",
                 hasOptimisticError && "border-destructive/60 bg-destructive/10",
                 optimisticStatus === "pending" && "opacity-80"
             )}

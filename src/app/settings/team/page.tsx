@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Loader2, Users } from "lucide-react";
+import { Loader2, ShieldCheck, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -60,19 +60,24 @@ function TeamOnboardingChecklist() {
   ];
 
   return (
-    <Card>
+    <Card className="border-border/70 bg-card-gradient shadow-token-sm">
       <CardHeader>
-        <CardTitle>Team onboarding checklist</CardTitle>
-        <CardDescription>Use this before the first team dogfood run.</CardDescription>
+        <CardTitle className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <ShieldCheck className="h-5 w-5 text-primary" />
+          </div>
+          Team onboarding checklist
+        </CardTitle>
+        <CardDescription>Run through this before the first team dogfood session.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ol className="space-y-2 text-sm text-muted-foreground">
+        <ol className="space-y-3 text-sm text-muted-foreground">
           {items.map((item, index) => (
-            <li key={item} className="flex gap-3">
+            <li key={item} className="flex gap-3 rounded-xl border border-border/70 bg-background/45 p-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {index + 1}
               </span>
-              <span>{item}</span>
+              <span className="leading-6">{item}</span>
             </li>
           ))}
         </ol>
@@ -225,7 +230,7 @@ export default function TeamSettingsPage() {
 
       <TeamOnboardingChecklist />
 
-      <Card>
+      <Card className="border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -262,7 +267,7 @@ export default function TeamSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle>Your teams</CardTitle>
           <CardDescription>Memberships returned by the teams API.</CardDescription>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { env } from "@/env";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 
@@ -14,6 +15,21 @@ async function GET_HANDLER() {
   const session = await auth();
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (env.E2E_BYPASS_AUTH === "true" && session.user.id === "e2e-bypass-user") {
+    return NextResponse.json(
+      {
+        configured: false,
+        activityLogs: [],
+        operatorEvents: [],
+        workflowRuns: [],
+        integrationEvents: [],
+        webhookInvocations: [],
+        message: "Audit persistence is not available in local E2E bypass mode.",
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   }
 
   const user = await prisma.user.findUnique({

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, MoreHorizontal, Bug } from "lucide-react";
+import { ArrowLeft, ExternalLink, Play, Pause, Trash2, Download, Copy, RefreshCw, Send, MoreHorizontal, Bug, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,10 +59,18 @@ function SessionTitleSection({ session }: { session: Session }) {
                         {session.title || "Untitled Session"}
                     </h1>
                     <SessionStatus state={session.state} />
+                    <code className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+                        {getSessionId(session).slice(0, 10)}
+                    </code>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                     Created {dateTimeFormatter.format(Date.parse(session.createTime))}
                 </p>
+                {session.prompt ? (
+                    <p className="mt-1.5 line-clamp-2 max-w-3xl text-xs leading-5 text-muted-foreground/90">
+                        {session.prompt}
+                    </p>
+                ) : null}
             </div>
         </div>
     )
@@ -183,6 +191,12 @@ function StateAwareActions({
                 </Button>
             </a>
             ) : null}
+            <Button asChild variant="outline" size="sm" aria-label="Red-team this session">
+                <Link href={`/adversarial?session=${encodeURIComponent(getSessionId(session))}`}>
+                    <ShieldAlert className="h-4 w-4 mr-2" />
+                    Red-team
+                </Link>
+            </Button>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="icon" aria-label="More session actions">
