@@ -122,10 +122,10 @@ export function ActiveIntegrationCard({
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
-            aria-label="Delete integration"
             onClick={() => onRequestDelete(integration)}
           >
             <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Delete integration</span>
           </Button>
         </div>
       </CardContent>
