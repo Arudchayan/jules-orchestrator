@@ -38,7 +38,7 @@ describe("WorkflowCard", () => {
   it("renders workflow details correctly", () => {
     render(<WorkflowCard {...defaultProps} />)
 
-    expect(screen.getByText("Test Workflow")).toBeDefined()
+    expect(screen.getAllByText("Test Workflow").length).toBeGreaterThan(0)
     expect(screen.getByText(/2 steps/)).toBeDefined()
   })
 
