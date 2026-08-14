@@ -111,6 +111,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.3.0",
     "eslint-plugin-n": "^18.2.2",
+    "eslint-plugin-react": "^7.37.5",
     "jsdom": "^30.0.1",
     "knip": "^6.31.0",
     "tailwindcss": "^4",
@@ -119,6 +120,5 @@
   },
   "optionalDependencies": {
     "@rollup/rollup-linux-arm64-gnu": "^4.62.4"
-  },
-  "peerDependencies": {}
+  }
 }
