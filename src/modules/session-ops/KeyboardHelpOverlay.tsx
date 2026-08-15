@@ -35,6 +35,8 @@ export function KeyboardHelpOverlay({
         return
       }
 
+      if (document.querySelector('[role="dialog"]') && !isOpen) return
+
       if (isEditableTarget(event.target)) return
 
       const shortcut = getSessionOpsShortcut(event, { canApprovePlan })
