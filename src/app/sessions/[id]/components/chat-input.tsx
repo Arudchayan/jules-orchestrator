@@ -172,13 +172,13 @@ export function ChatInput({
           onClick={handleSend}
           disabled={!value || disabled || isPending}
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-token-sm transition-transform hover:scale-[1.02] active:scale-[0.98]"
-          aria-label={mode === "feedback" ? "Send feedback to continue" : "Send message"}
         >
           {isPending ? (
             <Spinner className="h-4 w-4" label="Sending..." />
           ) : (
             <Send className="h-5 w-5" />
           )}
+          <span className="sr-only">{mode === "feedback" ? "Send feedback to continue" : "Send message"}</span>
         </Button>
       </div>
     </div>
