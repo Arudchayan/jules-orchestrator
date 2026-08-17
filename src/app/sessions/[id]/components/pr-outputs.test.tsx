@@ -51,7 +51,7 @@ describe("PullRequestOutputs", () => {
   it("copies the pull request URL and shows feedback", async () => {
     render(<PullRequestOutputs outputs={outputs} />);
 
-    const button = screen.getByRole("button", { name: /copy pull request url/i });
+    const button = screen.getByRole("button", { name: /copy url/i });
     await act(async () => {
       fireEvent.click(button);
     });
