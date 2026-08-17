@@ -67,30 +67,30 @@ describe("WorkflowsPage", () => {
 
     it("renders workflows", () => {
         render(<WorkflowsPage />);
-        expect(screen.getByText("Test Workflow")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Test Workflow" })).toBeInTheDocument();
     });
 
     it("has accessible buttons", () => {
         render(<WorkflowsPage />);
 
-        expect(screen.getByRole("button", { name: "Delete workflow" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Duplicate workflow" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Visual editor" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Delete workflow/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Duplicate workflow/i })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /Visual editor/i })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Run History" })).toHaveAttribute("href", "/automation/runs");
-        expect(screen.getByRole("button", { name: "Run workflow" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Run workflow/i })).toBeInTheDocument();
     });
 
     it("surfaces migration and dry-run actions for local workflows", () => {
         render(<WorkflowsPage />);
 
         expect(screen.getByText(/durable prisma automation required/i)).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Dry run" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /Dry run/i })).toBeInTheDocument();
     });
 
     it("starts workflows through durable automation API runs", async () => {
         render(<WorkflowsPage />);
 
-        fireEvent.click(screen.getByRole("button", { name: "Run workflow" }));
+        fireEvent.click(screen.getByRole("button", { name: /Run workflow/i }));
 
         await waitFor(() => {
             expect(mockFetch).toHaveBeenCalledWith(
@@ -110,7 +110,7 @@ describe("WorkflowsPage", () => {
     it("duplicates workflow when duplicate is clicked", async () => {
         render(<WorkflowsPage />);
 
-        const duplicateBtn = screen.getByRole("button", { name: "Duplicate workflow" });
+        const duplicateBtn = screen.getByRole("button", { name: /Duplicate workflow/i });
         fireEvent.click(duplicateBtn);
 
         await waitFor(() => {
@@ -123,7 +123,7 @@ describe("WorkflowsPage", () => {
     it("opens confirmation dialog when delete is clicked", async () => {
         render(<WorkflowsPage />);
 
-        const deleteBtn = screen.getByRole("button", { name: "Delete workflow" });
+        const deleteBtn = screen.getByRole("button", { name: /Delete workflow/i });
         fireEvent.click(deleteBtn);
 
         await waitFor(() => {
@@ -139,7 +139,7 @@ describe("WorkflowsPage", () => {
     it("deletes workflow when confirmed", async () => {
         render(<WorkflowsPage />);
 
-        const deleteBtn = screen.getByRole("button", { name: "Delete workflow" });
+        const deleteBtn = screen.getByRole("button", { name: /Delete workflow/i });
         fireEvent.click(deleteBtn);
 
         await waitFor(() => {
@@ -155,7 +155,7 @@ describe("WorkflowsPage", () => {
     it("does not delete workflow when cancelled", async () => {
         render(<WorkflowsPage />);
 
-        const deleteBtn = screen.getByRole("button", { name: "Delete workflow" });
+        const deleteBtn = screen.getByRole("button", { name: /Delete workflow/i });
         fireEvent.click(deleteBtn);
 
         await waitFor(() => {

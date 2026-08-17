@@ -54,7 +54,7 @@ ${code}
             </MarkdownRenderer>
         );
 
-        const copyButton = screen.getByLabelText('Copy code');
+        const copyButton = screen.getByRole('button', { name: 'Copy code' });
         expect(copyButton).toBeInTheDocument();
 
         await act(async () => {

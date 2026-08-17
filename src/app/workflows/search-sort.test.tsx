@@ -68,9 +68,9 @@ describe("WorkflowsPage Search and Sort", () => {
 
     it("renders all workflows initially", () => {
         render(<WorkflowsPage />);
-        expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
-        expect(screen.getByText("Beta Workflow")).toBeInTheDocument();
-        expect(screen.getByText("Charlie Workflow")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Alpha Workflow" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Beta Workflow" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Charlie Workflow" })).toBeInTheDocument();
     });
 
     it("filters workflows by name", () => {
@@ -78,9 +78,9 @@ describe("WorkflowsPage Search and Sort", () => {
         const searchInput = screen.getByPlaceholderText("Search workflows by name or description");
         fireEvent.change(searchInput, { target: { value: "Alpha" } });
 
-        expect(screen.getByText("Alpha Workflow")).toBeInTheDocument();
-        expect(screen.queryByText("Beta Workflow")).not.toBeInTheDocument();
-        expect(screen.queryByText("Charlie Workflow")).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Alpha Workflow" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Beta Workflow" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Charlie Workflow" })).not.toBeInTheDocument();
     });
 
     it("filters workflows by description", () => {
@@ -88,9 +88,9 @@ describe("WorkflowsPage Search and Sort", () => {
         const searchInput = screen.getByPlaceholderText("Search workflows by name or description");
         fireEvent.change(searchInput, { target: { value: "Special" } });
 
-        expect(screen.queryByText("Alpha Workflow")).not.toBeInTheDocument();
-        expect(screen.queryByText("Beta Workflow")).not.toBeInTheDocument();
-        expect(screen.getByText("Charlie Workflow")).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Alpha Workflow" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Beta Workflow" })).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Charlie Workflow" })).toBeInTheDocument();
     });
 
     it("shows no results message when no match found", () => {
