@@ -111,9 +111,9 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 <button
                   onClick={this.handleCopy}
                   className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={this.state.isCopied ? "Copied error details" : "Copy error details"}
                   title="Copy error details"
                 >
+                  <span className="sr-only">{this.state.isCopied ? "Copied error details" : "Copy error details"}</span>
                   {this.state.isCopied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
                 <pre className="mt-2 overflow-auto text-destructive whitespace-pre-wrap">
