@@ -17,9 +17,13 @@ export function FailureSummary({ activities, sessionId, onFollowUp }: FailureSum
   const [expanded, setExpanded] = useState(false)
 
   // Find the failure activity — the last activity that has sessionFailed
-  const failureActivity = [...activities]
-    .reverse()
-    .find((a) => a.sessionFailed)
+  let failureActivity = undefined
+  for (let i = activities.length - 1; i >= 0; i--) {
+    if (activities[i].sessionFailed) {
+      failureActivity = activities[i]
+      break
+    }
+  }
 
   if (!failureActivity?.sessionFailed) return null
 
