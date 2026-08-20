@@ -8,8 +8,9 @@ export function SessionHeader() {
   return (
     <div className="flex items-center gap-4">
       <Button variant="ghost" size="icon" asChild>
-        <Link href="/inbox" aria-label="Back to sessions">
+        <Link href="/inbox">
           <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Back to sessions</span>
         </Link>
       </Button>
       <div>
