@@ -69,7 +69,7 @@ export function WorkflowsCreateCard({
             <TooltipProvider delayDuration={200}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex">
+                  <span className="inline-flex" tabIndex={!name ? 0 : -1}>
                     <Button
                       className="rounded-xl"
                       onClick={!name ? undefined : onCreate}
