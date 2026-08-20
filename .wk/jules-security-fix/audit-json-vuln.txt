@@ -1,1 +1,0 @@
-{'info': 0, 'low': 0, 'moderate': 3, 'high': 6, 'critical': 0, 'total': 9}
