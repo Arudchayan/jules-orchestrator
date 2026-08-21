@@ -4,7 +4,7 @@ import { SourceSelection } from "./SourceSelection"
 import { SourceDetails } from "./SourceDetails"
 import { BranchSelection } from "./BranchSelection"
 import { WorkflowSettings } from "./WorkflowSettings"
-import type { Source } from "@/lib/jules-api"
+import type { Source } from "@/modules/jules-bridge"
 
 interface FormState {
   title: string;

@@ -1,4 +1,4 @@
-import { getSessionId, type Session } from "@/lib/jules-api";
+import { getSessionId, type Session } from "@/modules/jules-bridge";
 import { redactArtifactSecrets } from "@/lib/integrations/security/secret-scanning";
 
 // Optimization: Shared formatters to prevent parsing locale repeatedly

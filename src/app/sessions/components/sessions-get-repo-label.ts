@@ -1,4 +1,4 @@
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 
 export function getRepoLabelForSession(session: Session): string {
   const source = session.sourceContext?.source

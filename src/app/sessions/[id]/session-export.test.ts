@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Session } from "@/lib/jules-api";
+import type { Session } from "@/modules/jules-bridge";
 import { copyTextToClipboard, formatSessionAsJson } from "./session-export";
 
 const mockSession: Session = {

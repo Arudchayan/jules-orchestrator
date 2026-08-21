@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getSessionPresentation } from "@/lib/session-state"
-import type { Activity, Session } from "@/lib/jules-api"
+import type { Activity, Session } from "@/modules/jules-bridge"
 
 function getLatestFailureReason(activities: Activity[]) {
   for (let index = activities.length - 1; index >= 0; index -= 1) {

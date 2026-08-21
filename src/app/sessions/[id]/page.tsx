@@ -34,7 +34,7 @@ import {
   JULES_ACTIVE_SESSION_STATES,
   SESSION_DETAIL_REFETCH_MS_ACTIVE,
 } from "@/lib/constants"
-import { getJulesClient, getSessionId, type Activity, type Session } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Activity, type Session } from "@/modules/jules-bridge"
 import {
   CompletedHero,
   FailedHero,

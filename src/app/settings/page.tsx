@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { exportData } from "@/lib/data-management";
-import { clearApiKey } from "@/lib/jules-api";
+import { clearApiKey } from "@/modules/jules-bridge";
 
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
 import { useSettingsPage } from "./use-settings-page";

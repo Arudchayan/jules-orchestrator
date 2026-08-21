@@ -1,9 +1,9 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { EnvInit } from "./env-init";
-import { setApiKey, hasApiKey } from "@/lib/jules-api";
+import { setApiKey, hasApiKey } from "@/modules/jules-bridge";
 
-vi.mock("@/lib/jules-api", () => ({
+vi.mock("@/modules/jules-bridge", () => ({
   setApiKey: vi.fn(),
   hasApiKey: vi.fn(),
 }));

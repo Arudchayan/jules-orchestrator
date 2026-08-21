@@ -1,6 +1,6 @@
 "use client"
 
-import type { Source } from "@/lib/jules-api"
+import type { Source } from "@/modules/jules-bridge"
 
 interface SourceDetailsProps {
   selectedSourceObj: Source | undefined

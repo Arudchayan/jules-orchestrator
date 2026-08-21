@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ActivityItem } from "./activity-item";
-import type { Activity } from "@/lib/jules-api";
+import type { Activity } from "@/modules/jules-bridge";
 
 
 // Mock some things
@@ -13,8 +13,8 @@ vi.mock("@/lib/store", () => ({
     useAppStore: vi.fn(() => "mock-theme")
 }));
 
-vi.mock("@/lib/jules-api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/jules-api")>();
+vi.mock("@/modules/jules-bridge", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/modules/jules-bridge")>();
   return {
     ...actual,
     getJulesClient: vi.fn(() => ({

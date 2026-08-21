@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { Source } from "@/lib/jules-api"
+import type { Source } from "@/modules/jules-bridge"
 
 interface SourceSelectionProps {
   sourceFilter: string

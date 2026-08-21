@@ -12,7 +12,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SessionStatus } from "@/components/session-status";
-import { getSessionId, type Session } from "@/lib/jules-api";
+import { getSessionId, type Session } from "@/modules/jules-bridge";
 import { useAppStore } from "@/lib/store";
 import { toast } from "sonner";
 import {

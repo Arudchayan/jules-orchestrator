@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useState, useMemo } from "react"
-import { getJulesClient, getSourceId } from "@/lib/jules-api"
+import { getJulesClient, getSourceId } from "@/modules/jules-bridge"
 
 export function useSessionSources(sourceFilter: string) {
   const client = getJulesClient()

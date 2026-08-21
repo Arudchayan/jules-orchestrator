@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react"
 import {
   hasApiKey,
   JULES_API_KEY_CHANGED_EVENT,
-} from "@/lib/jules-api"
+} from "@/modules/jules-bridge"
 
 function subscribe(onStoreChange: () => void) {
   if (typeof window === "undefined") {

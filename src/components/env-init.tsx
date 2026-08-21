@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { hasApiKey, setApiKey } from "@/lib/jules-api";
+import { hasApiKey, setApiKey } from "@/modules/jules-bridge";
 
 interface EnvInitProps {
   julesApi?: string;
