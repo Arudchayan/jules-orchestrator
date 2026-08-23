@@ -42,9 +42,10 @@ export function ChatFeed({
 
     // Sort activities by time (oldest first for display)
     const sortedActivities = useMemo(() => {
-        return [...activities].sort((a, b) =>
-            a.createTime > b.createTime ? 1 : a.createTime < b.createTime ? -1 : 0
-        );
+        return activities
+            .map((activity) => ({ activity, timeMs: Date.parse(activity.createTime) }))
+            .sort((a, b) => a.timeMs - b.timeMs)
+            .map((wrapper) => wrapper.activity);
     }, [activities]);
 
     const visibleActivities = useMemo(() => {
