@@ -14,7 +14,7 @@ import {
   workflowListAccessWhere,
   workflowWriteAccessWhere,
 } from "@/modules/automation"
-import { buildBackupPayload, configForRestore, type BackupPayload } from "@/modules/ops"
+import { buildBackupPayload, configForRestore, type BackupPayload } from "@/modules/ops/backup"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

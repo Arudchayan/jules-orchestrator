@@ -1,2 +1,2 @@
 export type { StepConfig, Workflow, WorkflowStep } from "./workflow-engine/types";
-export { executeWorkflow, triggerWorkflow } from "./workflow-engine/run-workflow";
+export { executeWorkflow } from "./workflow-engine/run-workflow";

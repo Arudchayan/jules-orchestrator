@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { Session } from "@/modules/jules-bridge"
+import type { Session } from "@/lib/jules-api"
 
 import { mapSessionToColumn, sortInboxCards } from "./index"
 

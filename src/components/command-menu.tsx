@@ -35,7 +35,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command"
 import { useAppStore } from "@/lib/store"
-import { getJulesClient, getSessionId, type Session } from "@/modules/jules-bridge"
+import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
 import {
   type FeatureKey,
   getDisabledFeatures,

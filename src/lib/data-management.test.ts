@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { exportData, importData, validateImportData, duplicateWorkflow } from "./data-management";
+import { exportData, importData, duplicateWorkflow } from "./data-management";
+import { validateImportData } from "./data-management/validation";
 import { useAppStore, type Workflow } from "./store";
 
 vi.mock("./store", () => ({

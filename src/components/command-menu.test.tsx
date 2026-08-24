@@ -23,7 +23,7 @@ vi.mock("@/lib/store", () => {
   }
 })
 
-vi.mock("@/modules/jules-bridge", () => ({
+vi.mock("@/lib/jules-api", () => ({
   getJulesClient: () => ({
     listSessions: vi.fn().mockResolvedValue({
       sessions: [

@@ -83,8 +83,8 @@ vi.mock("@/hooks/use-jules-sessions-catalog", () => ({
   }),
 }))
 
-vi.mock("@/modules/jules-bridge", async () => {
-  const actual = await vi.importActual<typeof import("@/modules/jules-bridge")>("@/modules/jules-bridge")
+vi.mock("@/lib/jules-api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/jules-api")>("@/lib/jules-api")
   return {
     ...actual,
     getJulesClient: () => ({

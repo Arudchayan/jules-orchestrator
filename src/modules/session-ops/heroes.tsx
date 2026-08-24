@@ -13,7 +13,7 @@ import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { getSessionId, type Session } from "@/modules/jules-bridge"
+import { getSessionId, type Session } from "@/lib/jules-api"
 import { classifyFailure } from "@/modules/telemetry/failure-taxonomy"
 
 interface SessionOpsHeroProps {
