@@ -113,5 +113,4 @@ export {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
 }

@@ -77,7 +77,7 @@ class SlackHandler implements IntegrationHandler {
 }
 
 // Slack message builder
-export function buildSlackMessage(notification: NotificationPayload): {
+function buildSlackMessage(notification: NotificationPayload): {
   blocks: SlackBlock[];
   text: string;
 } {
@@ -257,8 +257,3 @@ export function createSlackClient(botToken: string) {
     },
   };
 }
-
-// Session notification templates
-export { slackTemplates } from "../session-notification-templates";
-
-export const slackHandler = new SlackHandler();

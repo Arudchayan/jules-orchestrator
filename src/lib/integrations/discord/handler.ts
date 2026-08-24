@@ -79,7 +79,7 @@ const colors = {
 };
 
 // Build Discord message from notification
-export function buildDiscordMessage(notification: NotificationPayload): DiscordMessage {
+function buildDiscordMessage(notification: NotificationPayload): DiscordMessage {
   const embed: DiscordEmbed = {
     title: notification.title,
     description: notification.message,
@@ -186,8 +186,3 @@ export function createDiscordClient(webhookUrl: string) {
     },
   };
 }
-
-// Discord notification templates
-export { discordTemplates } from "../session-notification-templates";
-
-export const discordHandler = new DiscordHandler();
