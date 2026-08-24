@@ -5,20 +5,12 @@ interface DiscordEmbed {
   title?: string;
   description?: string;
   color?: number;
+  timestamp?: string;
   fields?: Array<{ name: string; value: string; inline?: boolean }>;
 }
 
-interface DiscordMessage {
-  embeds: DiscordEmbed[];
-}
-
-interface DiscordMessage {
-  content?: string;
-  embeds?: DiscordEmbed[];
-}
-
 // Build Discord message from notification
-function buildDiscordMessage(notification: NotificationPayload): DiscordMessage {
+function buildDiscordMessage(notification: NotificationPayload): DiscordEmbed {
   const embed: DiscordEmbed = {
     title: notification.title,
     description: notification.message,
@@ -55,7 +47,7 @@ function buildDiscordMessage(notification: NotificationPayload): DiscordMessage 
     }
   }
 
-  return [embed];
+  return embed;
 }
 
 const colors = {
@@ -70,13 +62,13 @@ export function createDiscordClient(webhookUrl: string) {
   return {
     // Send a message using the webhook
     async sendMessage(notification: NotificationPayload) {
-      const embeds = buildDiscordMessage(notification);
+      const embed = buildDiscordMessage(notification);
       const response = await safeFetch(webhookUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ embeds }),
+        body: JSON.stringify({ embeds: [embed] }),
       });
 
       if (!response.ok) {
