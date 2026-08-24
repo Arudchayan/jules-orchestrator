@@ -1,7 +1,6 @@
 // Slack Integration Handler
 import { safeFetch } from "@/lib/security";
-import type { IntegrationHandler, IntegrationEvent, NotificationPayload } from "../types";
-import { verifyHmacSignature } from "../utils";
+import type { NotificationPayload } from "../types";
 
 interface SlackBlock {
   type: string;
@@ -9,71 +8,6 @@ interface SlackBlock {
   elements?: Array<{ type: string; text?: { type: string; text: string }; url?: string; action_id?: string; style?: string; value?: string }>;
   accessory?: { type: string; text?: { type: string; text: string }; url?: string };
   fields?: Array<{ type: string; text: string }>;
-}
-
-interface SlackInteractionPayload {
-  type: "block_actions" | "view_submission" | "shortcut";
-  user: { id: string; username: string };
-  actions?: Array<{ action_id: string; value: string }>;
-  trigger_id?: string;
-  response_url?: string;
-}
-
-class SlackHandler implements IntegrationHandler {
-  type = "slack" as const;
-
-  async validateConfig(config: Record<string, unknown>): Promise<boolean> {
-    const token = config.botToken as string;
-    if (!token) return false;
-
-    try {
-      const response = await safeFetch("https://slack.com/api/auth.test", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      });
-      const data = await response.json();
-      return data.ok === true;
-    } catch {
-      return false;
-    }
-  }
-
-  verifySignature(payload: string, signature: string, secret: string): boolean {
-    // Slack uses a timestamp-based signature
-    // Format: v0=hmac_sha256(timestamp:body)
-    return verifyHmacSignature(payload, signature.replace("v0=", ""), secret);
-  }
-
-  async parseWebhook(
-    payload: unknown,
-    _headers: Record<string, string>
-  ): Promise<IntegrationEvent | null> {
-    const slackPayload = payload as SlackInteractionPayload;
-
-    if (slackPayload.type === "block_actions" && slackPayload.actions) {
-      const action = slackPayload.actions[0];
-
-      if (action.action_id === "approve_plan") {
-        return {
-          id: `slack-${Date.now()}`,
-          type: "pr.review_requested",
-          source: "slack",
-          timestamp: new Date().toISOString(),
-          payload: payload as Record<string, unknown>,
-        };
-      }
-    }
-
-    return null;
-  }
-
-  async sendNotification(_notification: NotificationPayload): Promise<void> {
-    // This would be called by the notification service
-    // Implementation is in sendSlackMessage below
-  }
 }
 
 // Slack message builder
@@ -190,11 +124,6 @@ export function createSlackClient(botToken: string) {
   }
 
   return {
-    // Test authentication
-    async authTest() {
-      return request<{ ok: boolean; user_id: string; team_id: string }>("auth.test");
-    },
-
     // Send a message
     async postMessage(channel: string, notification: NotificationPayload) {
       const { blocks, text } = buildSlackMessage(notification);
@@ -203,57 +132,6 @@ export function createSlackClient(botToken: string) {
         text,
         blocks,
       });
-    },
-
-    // Send a simple text message
-    async postText(channel: string, text: string) {
-      return request<{ ok: boolean; ts: string }>("chat.postMessage", {
-        channel,
-        text,
-      });
-    },
-
-    // Update a message
-    async updateMessage(channel: string, ts: string, notification: NotificationPayload) {
-      const { blocks, text } = buildSlackMessage(notification);
-      return request<{ ok: boolean }>("chat.update", {
-        channel,
-        ts,
-        text,
-        blocks,
-      });
-    },
-
-    // List channels
-    async listChannels() {
-      return request<{
-        ok: boolean;
-        channels: Array<{ id: string; name: string; is_private: boolean }>;
-      }>("conversations.list", {
-        types: "public_channel,private_channel",
-        limit: 100,
-      });
-    },
-
-    // Send ephemeral message (only visible to one user)
-    async postEphemeral(channel: string, user: string, text: string) {
-      return request<{ ok: boolean }>("chat.postEphemeral", {
-        channel,
-        user,
-        text,
-      });
-    },
-
-    // Respond to interaction (using response_url)
-    async respondToInteraction(responseUrl: string, message: { text: string; replace_original?: boolean }) {
-      const response = await safeFetch(responseUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(message),
-      });
-      return response.ok;
     },
   };
 }
