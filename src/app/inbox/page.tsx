@@ -41,7 +41,7 @@ import {
   type TeamSpace,
 } from "@/modules/inbox/saved-views"
 import { useInboxStream } from "@/modules/inbox/use-inbox-stream"
-import type { TelemetryInboxCard } from "@/modules/telemetry"
+import type { TelemetryInboxCard } from "@/modules/telemetry/types"
 
 import { SessionsBulkMessageDialog } from "../sessions/components/sessions-bulk-message-dialog"
 import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo-label"
