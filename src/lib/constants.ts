@@ -13,6 +13,9 @@ export const JULES_ACTIVE_SESSION_STATES = new Set<string>([
 /** Dashboard sessions query auto-refresh when there are active Jules sessions. */
 export const DASHBOARD_REFETCH_MS_ACTIVE = 30_000
 
+/** Dashboard sessions query when no active sessions (reduces API churn). */
+export const DASHBOARD_REFETCH_MS_IDLE = 60_000
+
 /** Session detail page poll while session is in an active state. */
 export const SESSION_DETAIL_REFETCH_MS_ACTIVE = 3_000
 

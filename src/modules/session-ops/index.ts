@@ -1,4 +1,3 @@
-
 export interface SessionHero {
   id: string;
   title: string;
