@@ -6,7 +6,7 @@ function isTheme(v: unknown): v is BackupData["data"]["theme"] {
 }
 
 /** Accepts current backups (v2) or legacy v1 backups that included extra arrays (only core fields are restored). */
-function validateImportData(json: unknown): json is BackupData {
+export function validateImportData(json: unknown): json is BackupData {
   if (typeof json !== "object" || json === null) return false;
   const root = json as Record<string, unknown>;
   if (typeof root.version !== "number" || !root.data || typeof root.data !== "object") return false;

@@ -34,6 +34,17 @@ export function interpolate(template: string, context: WorkflowContext): string 
   });
 }
 
+function resolveValue(value: unknown, context: WorkflowContext): unknown {
+  if (typeof value === "string") {
+    if (value.startsWith("$")) {
+      const key = value.slice(1);
+      return context.variables[key];
+    }
+    return interpolate(value, context);
+  }
+  return value;
+}
+
 // eslint-disable-next-line complexity
 export function evaluateCondition(config: StepConfig, context: WorkflowContext): boolean {
   const operator = config.operator ?? "truthy";
