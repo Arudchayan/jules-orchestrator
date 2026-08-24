@@ -1,5 +1,5 @@
 export { useAppStore } from "./store/app-store";
-export type { AppState } from "./store/app-state-types";
+export type { AppState } from "./store/app-store";
 export type {
     Workflow,
     WorkflowStep,

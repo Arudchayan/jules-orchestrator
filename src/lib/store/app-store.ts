@@ -1,10 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Source } from "../jules-api";
-import type { Source } from "../jules-api";
-import { hasCycles } from "../workflow-engine.cycle-detector";
 import type { Workflow } from "./types";
 import { MAX_WORKFLOWS } from "./storage-limits";
+import { hasCycles } from "../workflow-engine.cycle-detector";
 
 export interface AppState {
   theme: "dark" | "light" | "system";
@@ -34,8 +33,13 @@ export const useAppStore = create<AppState>()(
       setTheme: (theme) => set({ theme }),
       debugMode: false,
       setDebugMode: (debugMode) => set({ debugMode }),
+      rateLimitRemaining: null,
+      rateLimitReset: null,
+      setRateLimit: (remaining, reset) => set({ rateLimitRemaining: remaining, rateLimitReset: reset }),
+
       sources: [],
       setSources: (sources) => set({ sources }),
+
       workflows: [],
       setWorkflows: (workflows) => set({ workflows }),
       addWorkflow: (workflow) => {
@@ -67,11 +71,8 @@ export const useAppStore = create<AppState>()(
       },
       removeWorkflow: (id) =>
         set((state) => ({
-          workflows: state.workflows.filter((w) => w.id !== id),
+          workflows: state.workflows.filter((w) => (w.id === id ? false : true)),
         })),
-      rateLimitRemaining: null,
-      rateLimitReset: null,
-      setRateLimit: (remaining, reset) => set({ rateLimitRemaining: remaining, rateLimitReset: reset }),
     }),
     {
       name: "jules-orchestrator-store",
