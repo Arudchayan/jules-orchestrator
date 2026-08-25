@@ -36,11 +36,6 @@ import {
 } from "@/components/ui/command"
 import { useAppStore } from "@/lib/store"
 import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
-import {
-  type FeatureKey,
-  getDisabledFeatures,
-  isFeatureEnabled,
-} from "@/lib/feature-flags"
 import { isTypingInInput } from "@/lib/utils"
 
 export function CommandMenu() {
@@ -49,11 +44,6 @@ export function CommandMenu() {
   const router = useRouter()
   const setTheme = useAppStore((s) => s.setTheme)
   const workflows = useAppStore((s) => s.workflows ?? [])
-  const disabled = React.useMemo(() => getDisabledFeatures(), [])
-  const on = React.useCallback(
-    (key: FeatureKey) => isFeatureEnabled(key, disabled),
-    [disabled],
-  )
 
   const { data: sessionsData } = useQuery({
     queryKey: ["recent-sessions-command"],
@@ -108,48 +98,42 @@ export function CommandMenu() {
       <CommandList>
         <CommandEmpty>No results found.</CommandEmpty>
 
-        {(on("sessions") || on("workflows")) && (
-          <CommandGroup heading="Actions">
-            {on("sessions") && (
-              <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                <span>Create New Session</span>
-              </CommandItem>
-            )}
-            <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou"))}>
-              <Inbox className="mr-2 h-4 w-4" />
-              <span>Jump to NeedsYou</span>
-              <CommandShortcut>g i</CommandShortcut>
+        <CommandGroup heading="Actions">
+          <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            <span>Create New Session</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou"))}>
+            <Inbox className="mr-2 h-4 w-4" />
+            <span>Jump to NeedsYou</span>
+            <CommandShortcut>g i</CommandShortcut>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou&bulk=note"))}>
+            <MessageSquare className="mr-2 h-4 w-4" />
+            <span>Bulk note visible NeedsYou</span>
+            <CommandShortcut>b n</CommandShortcut>
+          </CommandItem>
+          {awaitingPlanSession ? (
+            <CommandItem
+              onSelect={() =>
+                runCommand(() => router.push(`/sessions/${getSessionId(awaitingPlanSession)}`))
+              }
+              value={`approve awaiting plan ${awaitingPlanSession.title || ""} ${getSessionId(awaitingPlanSession)}`}
+            >
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              <span>Approve awaiting plan</span>
+              <CommandShortcut>a</CommandShortcut>
             </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou&bulk=note"))}>
-              <MessageSquare className="mr-2 h-4 w-4" />
-              <span>Bulk note visible NeedsYou</span>
-              <CommandShortcut>b n</CommandShortcut>
-            </CommandItem>
-            {on("sessions") && awaitingPlanSession ? (
-              <CommandItem
-                onSelect={() =>
-                  runCommand(() => router.push(`/sessions/${getSessionId(awaitingPlanSession)}`))
-                }
-                value={`approve awaiting plan ${awaitingPlanSession.title || ""} ${getSessionId(awaitingPlanSession)}`}
-              >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                <span>Approve awaiting plan</span>
-                <CommandShortcut>a</CommandShortcut>
-              </CommandItem>
-            ) : null}
-            {on("workflows") && (
-              <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                <span>Open Workflows</span>
-              </CommandItem>
-            )}
-          </CommandGroup>
-        )}
+          ) : null}
+          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            <span>Open Workflows</span>
+          </CommandItem>
+        </CommandGroup>
 
-        {(on("sessions") || on("workflows")) && <CommandSeparator />}
+        <CommandSeparator />
 
-        {on("sessions") && sessions.length > 0 && (
+        {sessions.length > 0 && (
           <>
             <CommandGroup heading="Recent Sessions">
               {sessions.map((session) => (
@@ -170,7 +154,7 @@ export function CommandMenu() {
           </>
         )}
 
-        {on("workflows") && workflows.length > 0 && (
+        {workflows.length > 0 && (
           <>
             <CommandGroup heading="Workflows">
               {workflows.map((workflow) => (
@@ -209,30 +193,22 @@ export function CommandMenu() {
             <ShieldAlert className="mr-2 h-4 w-4" />
             <span>Adversarial Analysis</span>
           </CommandItem>
-          {on("sessions") && (
-            <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
-              <Bot className="mr-2 h-4 w-4" />
-              <span>New Session</span>
-            </CommandItem>
-          )}
-          {on("workflows") && (
-            <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
-              <Workflow className="mr-2 h-4 w-4" />
-              <span>All Workflows</span>
-            </CommandItem>
-          )}
-          {on("workflows") && (
-            <CommandItem onSelect={() => runCommand(() => router.push("/automation/templates"))}>
-              <FileText className="mr-2 h-4 w-4" />
-              <span>Automation Templates</span>
-            </CommandItem>
-          )}
-          {on("integrations") && (
-            <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
-              <Zap className="mr-2 h-4 w-4" />
-              <span>Integrations</span>
-            </CommandItem>
-          )}
+          <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
+            <Bot className="mr-2 h-4 w-4" />
+            <span>New Session</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
+            <Workflow className="mr-2 h-4 w-4" />
+            <span>All Workflows</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/automation/templates"))}>
+            <FileText className="mr-2 h-4 w-4" />
+            <span>Automation Templates</span>
+          </CommandItem>
+          <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
+            <Zap className="mr-2 h-4 w-4" />
+            <span>Integrations</span>
+          </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
