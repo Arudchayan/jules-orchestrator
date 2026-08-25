@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  computeMinutesWaiting,
-  detectTransition,
-  extractFailReason,
-  mergeSnapshot,
-  projectInboxCard,
-} from "./index"
+import { computeMinutesWaiting, detectTransition, extractFailReason, mergeSnapshot } from "./sync-sessions"
+import { projectInboxCard } from "./project-inbox-card"
 import type { JulesSessionSnapshotRecord } from "./types"
 
 function snapshot(
