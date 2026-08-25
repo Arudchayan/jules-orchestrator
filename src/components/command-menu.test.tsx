@@ -59,7 +59,7 @@ const queryClient = new QueryClient({
 })
 
 describe("CommandMenu", () => {
-  it("opens on Cmd+K and displays sessions without disabled workflow items", async () => {
+  it("opens on Cmd+K and displays sessions and workflow items", async () => {
     render(
       <QueryClientProvider client={queryClient}>
         <CommandMenu />
@@ -75,8 +75,8 @@ describe("CommandMenu", () => {
     expect(screen.getByText("Jump to NeedsYou")).toBeInTheDocument()
     expect(screen.getByText("Bulk note visible NeedsYou")).toBeInTheDocument()
 
-    // Workflows are built-in disabled for Month 1.
-    expect(screen.queryByText("Test Workflow")).not.toBeInTheDocument()
+    // Workflows are always visible now that the feature-gate system was removed.
+    expect(screen.getByText("Test Workflow")).toBeInTheDocument()
 
     // Check dynamic sessions (from query mock)
     await waitFor(() => {

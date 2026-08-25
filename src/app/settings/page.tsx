@@ -46,7 +46,6 @@ import { clearApiKey } from "@/lib/jules-api";
 
 import { SettingsAppearanceCard } from "./components/settings-appearance-card";
 import { useSettingsPage } from "./use-settings-page";
-import { computeCommanderRank, loadDrillProgress, summarizeDrillProgress } from "@/modules/adversarial/drill-progress";
 
 function formatSyncLag(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "Unknown"
@@ -459,31 +458,11 @@ export default function SettingsPage() {
                 Threat readiness
               </CardTitle>
               <CardDescription>
-                Your adversarial training record and live fleet posture live in Threat Lab.
+                Your live fleet posture lives in Threat Lab.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
-                  <p className="ui-label-caps tracking-wide text-muted-foreground">Commander rank</p>
-                  <p className="mt-1 text-lg font-semibold text-foreground">
-                    {typeof window === "undefined" ? "Recruit" : computeCommanderRank(loadDrillProgress()).label}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
-                  <p className="ui-label-caps tracking-wide text-muted-foreground">Drills completed</p>
-                  <p className="mt-1 tabular-nums text-lg font-semibold text-foreground">
-                    {typeof window === "undefined" ? 0 : summarizeDrillProgress(loadDrillProgress()).completed}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-success/25 bg-success/8 p-4">
-                  <p className="ui-label-caps tracking-wide text-muted-foreground">Training score</p>
-                  <p className="mt-1 tabular-nums text-lg font-semibold text-success">
-                    {typeof window === "undefined" ? 0 : summarizeDrillProgress(loadDrillProgress()).totalPercentage}%
-                  </p>
-                </div>
-              </div>
-              <Button asChild variant="outline" size="sm" className="mt-4 h-8 rounded-full text-xs">
+              <Button asChild variant="outline" size="sm" className="h-8 rounded-full text-xs">
                 <Link href="/adversarial">
                   Open Threat Lab
                   <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden />
