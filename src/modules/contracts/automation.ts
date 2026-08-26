@@ -61,6 +61,11 @@ export const AutomationRunCancelRequestSchema = z.object({
   reason: z.string().trim().min(1).optional(),
 });
 
+export const AutomationRunApproveRequestSchema = z.object({
+  decision: z.enum(["approve", "reject"]).default("approve"),
+  note: z.string().trim().min(1).optional(),
+});
+
 export type AutomationTriggerContract = z.infer<typeof AutomationTriggerSchema>;
 export type AutomationWorkflowStepTypeContract = z.infer<typeof AutomationWorkflowStepTypeSchema>;
 export type AutomationWorkflowStepInputContract = z.infer<typeof AutomationWorkflowStepInputSchema>;
@@ -69,4 +74,5 @@ export type AutomationWorkflowUpdateRequestContract = z.infer<typeof AutomationW
 export type AutomationRunRequestContract = z.infer<typeof AutomationRunRequestSchema>;
 export type AutomationRunCreateRequestContract = z.infer<typeof AutomationRunCreateRequestSchema>;
 export type AutomationRunCancelRequestContract = z.infer<typeof AutomationRunCancelRequestSchema>;
+export type AutomationRunApproveRequestContract = z.infer<typeof AutomationRunApproveRequestSchema>;
 export type AutomationDryRunRequestContract = z.infer<typeof AutomationDryRunRequestSchema>;

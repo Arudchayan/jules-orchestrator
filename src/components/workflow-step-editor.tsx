@@ -324,7 +324,7 @@ export function WorkflowStepEditor({
             }
           />
           <p className="text-xs text-muted-foreground">
-            Approval steps create an inbox deep link and can optionally notify Slack.
+            Approval steps pause the durable run until an operator continues it from the run detail page.
           </p>
         </div>
       )}

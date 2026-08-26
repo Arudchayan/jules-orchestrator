@@ -77,11 +77,26 @@ export interface Workflow {
   steps: WorkflowStep[];
 }
 
+export interface WorkflowApprovalState {
+  approved: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
+  note?: string;
+}
+
+export interface WorkflowPendingApproval {
+  stepId: string;
+  message: string;
+  requestedAt: string;
+}
+
 export interface WorkflowContext {
   variables: Record<string, unknown>;
   sessions: Record<string, Session>;
   outputs: Record<string, unknown>;
   errors: string[];
+  approvals?: Record<string, WorkflowApprovalState>;
+  pendingApproval?: WorkflowPendingApproval;
 }
 
 export interface WorkflowRunOptions {

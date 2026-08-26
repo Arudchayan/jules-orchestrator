@@ -1,6 +1,7 @@
 import { setTimeout as delayTimer } from "timers/promises";
 import prisma from "@/lib/db";
 import { calculateBackoff } from "../integrations/utils";
+import { ApprovalRequiredError } from "./approval";
 import { evaluateCondition } from "./context";
 import {
   executeApprovalStep,
@@ -217,6 +218,25 @@ export async function executeStep(
 
     return output;
   } catch (error) {
+    if (error instanceof ApprovalRequiredError) {
+      context.pendingApproval = {
+        stepId: step.id,
+        message: error.prompt,
+        requestedAt: new Date().toISOString(),
+      };
+
+      await prisma.stepExecution.update({
+        where: { id: execution.id },
+        data: {
+          status: "waiting_approval",
+          output: JSON.stringify({ message: error.prompt }),
+        },
+      });
+
+      options.onApprovalRequired?.(step.id, runId);
+      throw error;
+    }
+
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
     context.errors.push(`Step ${step.id}: ${errorMessage}`);
 

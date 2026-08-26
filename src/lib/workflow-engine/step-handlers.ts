@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { getJulesClient, getSessionId, type Session } from "../jules-api";
 import { notify } from "../integrations/notifications";
 import { safeFetch } from "@/lib/security";
+import { ApprovalRequiredError } from "./approval";
 import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
 
@@ -141,19 +142,28 @@ export async function executeNotificationStep(
 
 export async function executeApprovalStep(
   step: WorkflowStep,
-  _context: WorkflowContext,
+  context: WorkflowContext,
   _runId: string,
   _options: WorkflowRunOptions
-): Promise<{ approved: boolean; approvedBy?: string }> {
+): Promise<{ approved: boolean; approvedBy?: string; note?: string }> {
   const config = step.config;
 
   if (config.autoApprove) {
     return { approved: true, approvedBy: "auto" };
   }
 
-  throw new Error(
-    "Manual approval steps are not supported. Set autoApprove: true on the step config to proceed automatically."
-  );
+  const prior = context.approvals?.[step.id];
+  if (prior?.approved) {
+    return {
+      approved: true,
+      approvedBy: prior.approvedBy,
+      ...(prior.note ? { note: prior.note } : {}),
+    };
+  }
+
+  const prompt =
+    interpolate(config.message ?? "", context).trim() || "Operator approval required";
+  throw new ApprovalRequiredError(step.id, prompt);
 }
 
 export async function executeWebhookStep(

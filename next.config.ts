@@ -8,6 +8,10 @@ const withBundleAnalyzer = bundleAnalyzer({
 const nextConfig: NextConfig = {
     compress: true,
 
+    // Playwright and local tooling often hit the app via 127.0.0.1 while
+    // `next dev` advertises localhost. Allow both so client chunks hydrate.
+    allowedDevOrigins: ["127.0.0.1", "localhost"],
+
     // This repo lives under a directory that also contains unrelated lockfiles.
     // Pin tracing to the app root so dev workers and production builds do not
     // resolve runtime modules (e.g. pino thread-stream) from the parent tree.

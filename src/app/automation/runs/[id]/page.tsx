@@ -76,6 +76,7 @@ function statusVariant(status: string): "default" | "secondary" | "destructive" 
   if (status === "completed" || status === "success") return "default";
   if (status === "failed") return "destructive";
   if (status === "cancelled" || status === "skipped") return "outline";
+  if (status === "paused" || status === "waiting_approval") return "outline";
   return "secondary";
 }
 
@@ -364,7 +365,19 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
               Back to runs
             </Link>
           </Button>
-          <RunHistoryActions workflowId={run.workflowId} runId={run.id} status={run.status} />
+          <RunHistoryActions
+            workflowId={run.workflowId}
+            runId={run.id}
+            status={run.status}
+            approvalMessage={
+              typeof run.context.pendingApproval === "object" &&
+              run.context.pendingApproval &&
+              !Array.isArray(run.context.pendingApproval) &&
+              typeof (run.context.pendingApproval as { message?: unknown }).message === "string"
+                ? (run.context.pendingApproval as { message: string }).message
+                : null
+            }
+          />
         </div>
       </PageHeader>
 

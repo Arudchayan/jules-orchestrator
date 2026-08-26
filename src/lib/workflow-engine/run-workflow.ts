@@ -1,7 +1,16 @@
 import prisma from "@/lib/db";
+import { ApprovalRequiredError } from "./approval";
 import { getNextStepId } from "./context";
 import { executeStep } from "./step-runner";
-import type { StepConfig, Workflow, WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
+import type {
+  StepConfig,
+  Workflow,
+  WorkflowApprovalState,
+  WorkflowContext,
+  WorkflowPendingApproval,
+  WorkflowRunOptions,
+  WorkflowStep,
+} from "./types";
 
 type WorkflowStepRecord = {
   id: string;
@@ -22,6 +31,12 @@ type WorkflowRunRecord = {
     name: string;
     steps: WorkflowStepRecord[];
   };
+};
+
+type WorkflowRunResult = {
+  runId: string;
+  status: "completed" | "failed" | "paused";
+  context: WorkflowContext;
 };
 
 const terminalStatuses = new Set(["completed", "failed", "cancelled"]);
@@ -56,6 +71,38 @@ function asStringArray(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
+function asApprovalMap(value: unknown): Record<string, WorkflowApprovalState> | undefined {
+  const record = asRecord(value);
+  const entries = Object.entries(record).flatMap(([stepId, raw]) => {
+    const approval = asRecord(raw);
+    if (typeof approval.approved !== "boolean") return [];
+    return [[
+      stepId,
+      {
+        approved: approval.approved,
+        approvedBy: typeof approval.approvedBy === "string" ? approval.approvedBy : undefined,
+        approvedAt: typeof approval.approvedAt === "string" ? approval.approvedAt : undefined,
+        note: typeof approval.note === "string" ? approval.note : undefined,
+      } satisfies WorkflowApprovalState,
+    ] as const];
+  });
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries);
+}
+
+function asPendingApproval(value: unknown): WorkflowPendingApproval | undefined {
+  const record = asRecord(value);
+  if (typeof record.stepId !== "string" || typeof record.message !== "string") {
+    return undefined;
+  }
+  return {
+    stepId: record.stepId,
+    message: record.message,
+    requestedAt:
+      typeof record.requestedAt === "string" ? record.requestedAt : new Date(0).toISOString(),
+  };
+}
+
 function buildWorkflowFromRecord(record: WorkflowRunRecord["workflow"]): Workflow {
   return {
     id: record.id,
@@ -74,6 +121,8 @@ function buildWorkflowFromRecord(record: WorkflowRunRecord["workflow"]): Workflo
 
 function buildContextFromRun(run: WorkflowRunRecord): WorkflowContext {
   const parsedContext = parseJsonObject(run.context);
+  const approvals = asApprovalMap(parsedContext.approvals);
+  const pendingApproval = asPendingApproval(parsedContext.pendingApproval);
   return {
     ...parsedContext,
     variables: {
@@ -84,7 +133,30 @@ function buildContextFromRun(run: WorkflowRunRecord): WorkflowContext {
     sessions: asRecord(parsedContext.sessions) as WorkflowContext["sessions"],
     outputs: asRecord(parsedContext.outputs),
     errors: asStringArray(parsedContext.errors),
+    ...(approvals ? { approvals } : {}),
+    ...(pendingApproval ? { pendingApproval } : {}),
   };
+}
+
+function resolveStartStep(
+  workflow: Workflow,
+  context: WorkflowContext,
+  stepMap: Map<string, WorkflowStep>,
+  stepIndexMap: Map<string, number>,
+): WorkflowStep | undefined {
+  let currentStep: WorkflowStep | undefined = workflow.steps[0];
+
+  while (currentStep && context.outputs[currentStep.id] !== undefined) {
+    const nextStepId = getNextStepId(
+      currentStep,
+      context.outputs[currentStep.id],
+      workflow,
+      stepIndexMap,
+    );
+    currentStep = nextStepId ? stepMap.get(nextStepId) : undefined;
+  }
+
+  return currentStep;
 }
 
 async function executeWorkflowSteps(
@@ -92,11 +164,7 @@ async function executeWorkflowSteps(
   context: WorkflowContext,
   runId: string,
   options: WorkflowRunOptions,
-): Promise<{
-  runId: string;
-  status: "completed" | "failed";
-  context: WorkflowContext;
-}> {
+): Promise<WorkflowRunResult> {
   const stepMap = new Map<string, WorkflowStep>();
   const stepIndexMap = new Map<string, number>();
   for (let i = 0; i < workflow.steps.length; i++) {
@@ -118,7 +186,7 @@ async function executeWorkflowSteps(
       return { runId, status: "completed", context };
     }
 
-    let currentStep: WorkflowStep | undefined = workflow.steps[0];
+    let currentStep = resolveStartStep(workflow, context, stepMap, stepIndexMap);
     let executionCount = 0;
     const maxExecutions = 1000;
 
@@ -149,6 +217,19 @@ async function executeWorkflowSteps(
 
     return { runId, status: "completed", context };
   } catch (error) {
+    if (error instanceof ApprovalRequiredError) {
+      await prisma.workflowRun.update({
+        where: { id: runId },
+        data: {
+          status: "paused",
+          completedAt: null,
+          error: null,
+          context: JSON.stringify(context),
+        },
+      });
+      return { runId, status: "paused", context };
+    }
+
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
     await prisma.workflowRun.update({
@@ -169,11 +250,7 @@ async function executeWorkflowSteps(
 export async function executeWorkflow(
   workflow: Workflow,
   options: WorkflowRunOptions = {}
-): Promise<{
-  runId: string;
-  status: "completed" | "failed";
-  context: WorkflowContext;
-}> {
+): Promise<WorkflowRunResult> {
   const context: WorkflowContext = {
     variables: {
       workflowId: workflow.id,
@@ -201,11 +278,7 @@ export async function executeWorkflow(
 export async function executeWorkflowRun(
   runId: string,
   options: WorkflowRunOptions = {},
-): Promise<{
-  runId: string;
-  status: "completed" | "failed";
-  context: WorkflowContext;
-}> {
+): Promise<WorkflowRunResult> {
   const run = await prisma.workflowRun.findUnique({
     where: { id: runId },
     include: {
@@ -245,9 +318,8 @@ export async function executeWorkflowRun(
 
   await prisma.workflowRun.update({
     where: { id: runId },
-    data: { status: "running" },
+    data: { status: "running", error: null },
   });
 
   return executeWorkflowSteps(buildWorkflowFromRecord(run.workflow), context, runId, options);
 }
-
