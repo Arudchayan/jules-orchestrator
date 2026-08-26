@@ -1,5 +1,5 @@
 import { sanitizeConfig } from "@/lib/security"
-import { parseJsonObject, serializeWorkflow, type WorkflowRow } from "@/modules/automation"
+import { parseJsonObject, serializeWorkflow, type WorkflowRow } from "@/modules/automation/api-helpers"
 
 export type BackupIntegrationRow = {
   id: string

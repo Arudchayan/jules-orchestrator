@@ -18,7 +18,6 @@ import { toast } from "sonner"
 import { SessionStatus } from "@/components/session-status"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { PageHeader } from "@/components/page-header"
-import { FleetSecurityCard } from "@/components/fleet-security-card"
 import { FleetScorecard } from "@/components/fleet-scorecard"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -273,8 +272,6 @@ function DashboardContent() {
             )}
 
             <FleetPulse sessions={sessions} isLoading={isLoading} />
-
-            <FleetSecurityCard />
 
             <FleetScorecard sessions={sessions} />
 

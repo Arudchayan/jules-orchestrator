@@ -66,8 +66,8 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
                 <button
                     onClick={handleCopy}
                     className="absolute right-2 top-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover:opacity-100 transition-all focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={isCopied ? "Copied" : "Copy code"}
                 >
+                    <span className="sr-only">{isCopied ? "Copied" : "Copy code"}</span>
                     {isCopied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 </button>
                 <CodeHighlighter language={match[1]}>

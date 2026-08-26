@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Crosshair, ShieldAlert, ShieldCheck, Swords, Workflow } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +14,6 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppStore } from "@/lib/store";
-import { computeCommanderRank, loadDrillProgress, summarizeDrillProgress } from "@/modules/adversarial/drill-progress";
 import { analyzeWorkflowRisk } from "@/modules/adversarial";
 import type { AdversarialReport } from "@/modules/adversarial";
 
@@ -29,11 +27,6 @@ export function FleetScorecard({ sessions }: ScorecardProps) {
   const workflows = useAppStore((state) => state.workflows ?? []);
   const [report, setReport] = React.useState<AdversarialReport | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -54,10 +47,6 @@ export function FleetScorecard({ sessions }: ScorecardProps) {
       cancelled = true;
     };
   }, []);
-
-  const progress = mounted ? loadDrillProgress() : {};
-  const rank = computeCommanderRank(progress);
-  const drillSummary = summarizeDrillProgress(progress);
 
   const workflowRiskCount = React.useMemo(() => {
     let count = 0;
@@ -91,34 +80,22 @@ export function FleetScorecard({ sessions }: ScorecardProps) {
             Combined readiness across triage, automation, and adversarial training.
           </CardDescription>
         </div>
-        <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
-          {rank.label}
-        </Badge>
       </CardHeader>
       <CardContent className="p-4 pt-2 md:p-5 md:pt-2">
         {isLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
               <Skeleton key={index} className="h-24 rounded-2xl" />
             ))}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
               <p className="ui-label-caps tracking-wide text-muted-foreground">Security posture</p>
               <p className={`mt-1 tabular-nums text-2xl font-semibold ${scoreColor}`}>
                 {score ?? "—"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">Live Threat Lab score</p>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-background/55 p-4">
-              <p className="ui-label-caps tracking-wide text-muted-foreground">Training score</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-foreground">
-                {drillSummary.totalPercentage}%
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {drillSummary.completed} drills · {drillSummary.totalEarned}/{drillSummary.totalMax} pts
-              </p>
             </div>
             <div className="rounded-2xl border border-warning/25 bg-warning/8 p-4">
               <p className="ui-label-caps tracking-wide text-muted-foreground">Needs attention</p>

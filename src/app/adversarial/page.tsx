@@ -34,7 +34,6 @@ import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key";
 import { getJulesClient, getSessionId } from "@/modules/jules-bridge";
 import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog";
 import { getRepoLabelForSession } from "@/app/sessions/components/sessions-get-repo-label";
-import { ThreatDrills } from "./threat-drills";
 import { WorkflowRiskRegister } from "./workflow-risk-register";
 import {
   analyzePromptRisk,
@@ -514,8 +513,6 @@ function AdversarialPageInner() {
           ) : null}
 
           <WorkflowRiskRegister />
-
-          <ThreatDrills />
 
           <section className="grid gap-4 lg:grid-cols-7">
             <Card className="border-border/70 bg-card/85 shadow-token-sm lg:col-span-3">

@@ -126,23 +126,26 @@ function sortGroupForCard(card: InboxCard): number {
 
 export function sortInboxCards(sessions: readonly Session[]): InboxCard[] {
   return sessions
-    .map(toInboxCard)
+    .map((session) => {
+      const card = toInboxCard(session)
+      return { card, sortGroup: sortGroupForCard(card) }
+    })
     .sort((a, b) => {
-      const groupDelta = sortGroupForCard(a) - sortGroupForCard(b)
+      const groupDelta = a.sortGroup - b.sortGroup
       if (groupDelta !== 0) return groupDelta
 
-      const sortGroup = sortGroupForCard(a)
-      if (sortGroup === 0 || sortGroup === 2) {
-        const staleDelta = a.updatedAtMs - b.updatedAtMs
+      if (a.sortGroup === 0 || a.sortGroup === 2) {
+        const staleDelta = a.card.updatedAtMs - b.card.updatedAtMs
         if (staleDelta !== 0) return staleDelta
       }
 
-      const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
+      const scoreDelta = (b.card.triageScore ?? 0) - (a.card.triageScore ?? 0)
       if (scoreDelta !== 0) return scoreDelta
 
-      const timeDelta = b.updatedAtMs - a.updatedAtMs
+      const timeDelta = b.card.updatedAtMs - a.card.updatedAtMs
       if (timeDelta !== 0) return timeDelta
 
-      return a.id.localeCompare(b.id)
+      return a.card.id.localeCompare(b.card.id)
     })
+    .map((wrapper) => wrapper.card)
 }

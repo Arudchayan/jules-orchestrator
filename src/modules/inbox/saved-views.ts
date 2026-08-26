@@ -1,7 +1,7 @@
 import { INBOX_COLUMNS, type InboxColumn, type InboxView } from "./types"
 
-export const INBOX_SAVED_VIEWS_STORAGE_KEY = "jules-orchestrator-inbox-saved-views"
-export const INBOX_TEAM_SPACES_STORAGE_KEY = "jules-orchestrator-inbox-team-spaces"
+const INBOX_SAVED_VIEWS_STORAGE_KEY = "jules-orchestrator-inbox-saved-views"
+const INBOX_TEAM_SPACES_STORAGE_KEY = "jules-orchestrator-inbox-team-spaces"
 
 export type SavedView = {
   id: string

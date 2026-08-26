@@ -48,9 +48,10 @@ interface SessionHeaderProps {
 function SessionTitleSection({ session }: { session: Session }) {
     return (
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-            <Button asChild variant="ghost" size="icon" aria-label="Back to sessions" className="shrink-0">
+            <Button asChild variant="ghost" size="icon" className="shrink-0">
                 <Link href="/inbox">
                     <ArrowLeft className="h-5 w-5" />
+                    <span className="sr-only">Back to sessions</span>
                 </Link>
             </Button>
             <div className="min-w-0 flex-1">
@@ -199,8 +200,9 @@ function StateAwareActions({
             </Button>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label="More session actions">
+                    <Button variant="outline" size="icon">
                         <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">More session actions</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">

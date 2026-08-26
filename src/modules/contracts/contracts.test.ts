@@ -4,13 +4,13 @@ import {
   AutomationRunRequestSchema,
   AutomationWorkflowCreateRequestSchema,
   AutomationWorkflowUpdateRequestSchema,
-  InboxCardSchema,
-  InboxCardsResponseSchema,
-  InboxClaimRequestSchema,
+} from "./automation";
+import { InboxCardSchema, InboxCardsResponseSchema, InboxClaimRequestSchema } from "./inbox";
+import {
   IntegrationWebhookIngressSchema,
   IntegrationWebhookProviderSchema,
   WebhookEnvelopeSchema,
-} from "./index";
+} from "./webhooks";
 
 describe("module contracts", () => {
   it("parses a valid inbox card", () => {

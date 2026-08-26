@@ -12,7 +12,7 @@ describe("ChatInput", () => {
             />
         );
 
-        expect(screen.getByLabelText(/send message/i)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /send message/i })).toBeInTheDocument();
         expect(screen.queryByLabelText(/voice input/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/v1-alpha/i)).not.toBeInTheDocument();
     });

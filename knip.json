@@ -10,7 +10,6 @@
   "ignoreDependencies": [
     "tailwindcss",
     "@types/pino",
-    "pino-pretty",
     "tailwindcss-animate"
   ]
 }

@@ -41,7 +41,7 @@ import {
   type TeamSpace,
 } from "@/modules/inbox/saved-views"
 import { useInboxStream } from "@/modules/inbox/use-inbox-stream"
-import type { TelemetryInboxCard } from "@/modules/telemetry"
+import type { TelemetryInboxCard } from "@/modules/telemetry/types"
 
 import { SessionsBulkMessageDialog } from "../sessions/components/sessions-bulk-message-dialog"
 import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo-label"
@@ -690,7 +690,7 @@ export default function InboxPage() {
 
   const cards = useMemo(() => {
     if (hasSnapshotCards) {
-      return [...(snapshotCardsQuery.data?.cards ?? [])]
+      return (snapshotCardsQuery.data?.cards ?? [])
         .map(inboxCardFromTelemetry)
         .sort((a, b) => {
           const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
@@ -769,10 +769,16 @@ export default function InboxPage() {
     return grouped
   }, [visibleCards])
 
-  const repoOptions = useMemo(
-    () => [...new Set(cards.map(repoLabelForCard))].filter(Boolean).sort(),
-    [cards],
-  )
+  const repoOptions = useMemo(() => {
+    const uniqueRepos = new Set<string>()
+    for (const card of cards) {
+      const repo = repoLabelForCard(card)
+      if (repo) {
+        uniqueRepos.add(repo)
+      }
+    }
+    return Array.from(uniqueRepos).sort()
+  }, [cards])
   const isLoading =
     cards.length === 0 && (snapshotCardsQuery.isLoading || (!hasSnapshotCards && isLiveLoading))
 

@@ -125,7 +125,7 @@ export function ActiveIntegrationCard({
             onClick={() => onRequestDelete(integration)}
           >
             <Trash2 className="h-4 w-4" />
-            <span className="sr-only">Delete integration</span>
+            <span className="sr-only">Delete {integration.name} integration</span>
           </Button>
         </div>
       </CardContent>

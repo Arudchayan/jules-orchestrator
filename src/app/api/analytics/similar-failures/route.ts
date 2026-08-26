@@ -5,7 +5,7 @@ import { env } from "@/env"
 import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
 import { logger } from "@/lib/logger"
-import { searchSimilarFailures } from "@/modules/telemetry"
+import { searchSimilarFailures } from "@/modules/telemetry/similar-failures"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"

@@ -34,7 +34,7 @@ export function interpolate(template: string, context: WorkflowContext): string 
   });
 }
 
-export function resolveValue(value: unknown, context: WorkflowContext): unknown {
+function resolveValue(value: unknown, context: WorkflowContext): unknown {
   if (typeof value === "string") {
     if (value.startsWith("$")) {
       const key = value.slice(1);

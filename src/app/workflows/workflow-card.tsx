@@ -168,11 +168,13 @@ export const WorkflowCard = memo(function WorkflowCard({
                   <Play className="mr-2 h-4 w-4" />
                 )}
                 {runStatus?.state === "running" ? "Running..." : "Run workflow"}
+                <span className="sr-only"> {workflow.name}</span>
               </Button>
               <Button asChild variant="outline" size="sm" className="h-11 rounded-xl px-4">
                 <Link href={`/workflows/${workflow.id}`}>
                   <Settings2 className="mr-2 h-4 w-4" />
                   Visual editor
+                  <span className="sr-only"> for {workflow.name}</span>
                 </Link>
               </Button>
               <Button
@@ -184,6 +186,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               >
                 <ListChecks className="mr-2 h-4 w-4" />
                 Dry run
+                <span className="sr-only"> {workflow.name}</span>
               </Button>
             </div>
           </div>
@@ -196,7 +199,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               onClick={() => onExport(workflow)}
             >
               <Download className="h-4 w-4" />
-              <span className="sr-only">Export workflow</span>
+              <span className="sr-only">Export workflow {workflow.name}</span>
             </Button>
             <Button
               variant="ghost"
@@ -205,7 +208,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               onClick={() => onDuplicate(workflow)}
             >
               <Copy className="h-4 w-4" />
-              <span className="sr-only">Duplicate workflow</span>
+              <span className="sr-only">Duplicate workflow {workflow.name}</span>
             </Button>
             <Button
               variant="ghost"
@@ -214,7 +217,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               onClick={() => onDelete(workflow.id)}
             >
               <Trash2 className="h-4 w-4" />
-              <span className="sr-only">Delete workflow</span>
+              <span className="sr-only">Delete workflow {workflow.name}</span>
             </Button>
           </div>
         </div>
@@ -226,6 +229,7 @@ export const WorkflowCard = memo(function WorkflowCard({
               <Button size="sm" variant="outline" className="rounded-xl" onClick={() => onAddStep(workflow.id)}>
                 <Plus className="mr-2 h-3.5 w-3.5" />
                 Add Step
+                <span className="sr-only"> to {workflow.name}</span>
               </Button>
             </div>
 
@@ -261,7 +265,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                         onClick={() => onEditStep(workflow.id, step)}
                       >
                         <Settings2 className="h-5 w-5 sm:h-4 sm:w-4" />
-                        <span className="sr-only">Edit step</span>
+                        <span className="sr-only">Edit step {idx + 1}</span>
                       </Button>
                       <Button
                         variant="ghost"
@@ -270,7 +274,7 @@ export const WorkflowCard = memo(function WorkflowCard({
                         onClick={() => onRemoveStep(workflow, step.id)}
                       >
                         <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
-                        <span className="sr-only">Delete step</span>
+                        <span className="sr-only">Delete step {idx + 1}</span>
                       </Button>
                     </div>
                   </div>

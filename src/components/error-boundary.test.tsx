@@ -43,6 +43,6 @@ describe("ErrorBoundary", () => {
     expect(copiedText).toContain("Stack:");
 
     // Check if "Copied error details" state is activated
-    expect(screen.getByLabelText("Copied error details")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copied error details" })).toBeInTheDocument();
   });
 });

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
-import { mergeSnapshot, projectInboxCard } from "./index"
+import { mergeSnapshot } from "./sync-sessions"
+import { projectInboxCard } from "./project-inbox-card"
 import type { JulesSessionSnapshotSource } from "./types"
 
 type JulesSessionsListFixture = {

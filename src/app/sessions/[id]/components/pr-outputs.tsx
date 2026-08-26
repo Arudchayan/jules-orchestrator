@@ -65,7 +65,6 @@ function PullRequestCard({ pullRequest, isCopied, onCopy }: PullRequestCardProps
             variant="outline"
             onClick={onCopy}
             className={cn("h-8 text-xs", isCopied && "border-primary text-primary")}
-            aria-label="Copy pull request URL"
           >
             {isCopied ? (
               <>

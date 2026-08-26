@@ -49,7 +49,7 @@ describe("IntegrationsPage Accessibility", () => {
 
         // The delete button on the card currently has NO text and NO aria-label.
         // Ideally we should be able to find it by its accessible name.
-        const deleteBtn = screen.queryByRole("button", { name: "Delete integration" });
+        const deleteBtn = screen.queryByRole("button", { name: "Delete My GitHub integration" });
 
         // In the current broken state, this should be null.
         // We are asserting the current state to demonstrate the issue,

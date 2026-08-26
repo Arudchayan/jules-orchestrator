@@ -1,5 +1,3 @@
-export const INTEGRATIONS_MODULE = "integrations" as const;
-
 export * from "./deep-link";
 export * from "./create-session-from-event";
 export * from "./handle-ingress";

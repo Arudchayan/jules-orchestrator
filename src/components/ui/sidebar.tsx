@@ -19,8 +19,5 @@ export {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
 } from "./sidebar-menu"
 export { useSidebar } from "./sidebar-context"

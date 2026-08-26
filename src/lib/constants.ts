@@ -16,17 +16,8 @@ export const DASHBOARD_REFETCH_MS_ACTIVE = 30_000
 /** Dashboard sessions query when no active sessions (reduces API churn). */
 export const DASHBOARD_REFETCH_MS_IDLE = 60_000
 
-/** Sessions list page auto-refresh when any session is in an active state. */
-export const SESSIONS_LIST_REFETCH_MS_ACTIVE = 15_000
-
-/** Sessions list page when nothing is actively running. */
-export const SESSIONS_LIST_REFETCH_MS_IDLE = 60_000
-
 /** Session detail page poll while session is in an active state. */
 export const SESSION_DETAIL_REFETCH_MS_ACTIVE = 3_000
-
-/** Default page size for Jules listSessions calls. */
-export const SESSIONS_PAGE_SIZE = 50
 
 /** Prefix for client-only optimistic chat activity IDs. */
 export const OPTIMISTIC_ACTIVITY_ID_PREFIX = "optimistic-"

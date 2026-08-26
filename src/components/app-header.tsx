@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useBreadcrumbSessionDetailTitle } from "@/components/breadcrumb-detail-context"
 import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
-import { computeCommanderRank, loadDrillProgress, summarizeDrillProgress } from "@/modules/adversarial/drill-progress"
+
 
 const ROUTE_META: Record<string, { label: string; section?: string }> = {
   inbox: { label: "Inbox", section: "Dashboard" },
@@ -48,13 +48,6 @@ export function AppHeader() {
   const { sessionDetailTitle } = useBreadcrumbSessionDetailTitle()
   const julesKeyConfigured = useJulesApiKeyConfigured()
   const [modKey, setModKey] = React.useState("Ctrl")
-  const [mounted, setMounted] = React.useState(false)
-  const rank = computeCommanderRank(mounted ? loadDrillProgress() : {})
-  const drillSummary = summarizeDrillProgress(mounted ? loadDrillProgress() : {})
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
 
   React.useEffect(() => {
     const isApple =
@@ -151,20 +144,6 @@ export function AppHeader() {
         </div>
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
-          <Link
-            href="/adversarial"
-            className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-3 py-1.5 text-[11px] font-semibold text-primary shadow-token-sm transition-colors hover:bg-primary/15"
-            aria-label={`Commander rank ${rank.label}, ${drillSummary.completed} drills completed`}
-          >
-            <span className="relative flex h-2 w-2" aria-hidden>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-40" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-            </span>
-            {mounted ? rank.label : "Recruit"}
-            <span className="hidden text-muted-foreground lg:inline">
-              · {mounted ? drillSummary.completed : 0} drills
-            </span>
-          </Link>
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/75 px-2.5 py-1 text-[11px] text-muted-foreground shadow-token-sm"
             title={julesKeyConfigured ? "Jules API key is configured in this browser" : "Add a Jules API key in Settings"}

@@ -27,13 +27,8 @@ import {
   SidebarSeparator,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import {
-  type FeatureKey,
-  getDisabledFeatures,
-  isFeatureEnabled,
-} from "@/lib/feature-flags"
 
-type NavSubItem = { title: string; url: string; feature?: FeatureKey }
+type NavSubItem = { title: string; url: string }
 
 type NavSection = {
   title: string
@@ -68,9 +63,9 @@ const navSections: NavSection[] = [
     url: "/automation/runs",
     icon: Workflow,
     items: [
-      { title: "Run History", url: "/automation/runs", icon: ListChecks, feature: "workflows" },
-      { title: "Workflows", url: "/workflows", icon: Workflow, feature: "workflows" },
-      { title: "Templates", url: "/automation/templates", icon: FileText, feature: "workflows" },
+      { title: "Run History", url: "/automation/runs", icon: ListChecks },
+      { title: "Workflows", url: "/workflows", icon: Workflow },
+      { title: "Templates", url: "/automation/templates", icon: FileText },
     ],
   },
   {
@@ -78,47 +73,13 @@ const navSections: NavSection[] = [
     url: "/integrations",
     icon: Zap,
     items: [
-      { title: "Triggers", url: "/integrations", icon: Zap, feature: "integrations" },
+      { title: "Triggers", url: "/integrations", icon: Zap },
       { title: "Settings", url: "/settings", icon: Settings },
       { title: "Team", url: "/settings/team", icon: Users },
       { title: "Setup", url: "/setup", icon: Wrench },
     ],
   },
 ]
-
-function filterNavForFeatures(
-  sections: NavSection[],
-  disabled: Set<FeatureKey>,
-): {
-  title: string
-  url: string
-  icon: React.ElementType
-  items: { title: string; url: string; icon: React.ElementType }[]
-}[] {
-  const result: {
-    title: string
-    url: string
-    icon: React.ElementType
-    items: { title: string; url: string; icon: React.ElementType }[]
-  }[] = []
-  for (const section of sections) {
-    const items: { title: string; url: string; icon: React.ElementType }[] = []
-    for (const sub of section.items) {
-      if (!sub.feature || isFeatureEnabled(sub.feature, disabled)) {
-        items.push({ title: sub.title, url: sub.url, icon: sub.icon })
-      }
-    }
-    if (items.length > 0) {
-      result.push({
-        title: section.title,
-        url: section.url,
-        icon: section.icon,
-        items,
-      })
-    }
-  }
-  return result
-}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useUser()
@@ -133,11 +94,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
   }, [user?.email, user?.image, user?.name])
 
-  const disabled = React.useMemo(() => getDisabledFeatures(), [])
-  const navMain = React.useMemo(
-    () => filterNavForFeatures(navSections, disabled),
-    [disabled],
-  )
+  const navMain = React.useMemo(() => navSections, [])
 
   return (
     <Sidebar collapsible="icon" variant="inset" {...props}>
