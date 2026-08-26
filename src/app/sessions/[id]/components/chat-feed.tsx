@@ -7,6 +7,7 @@ import { ActivityItem } from "./activity-item";
 import { Spinner } from "@/components/ui/spinner";
 import { ChevronDown, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
 
 import type { OptimisticMeta } from "../optimistic-activity";
 
@@ -151,15 +152,12 @@ export function ChatFeed({
 
                 {/* Empty State */}
                 {visibleActivities.length === 0 && !isLoadingMore && (
-                    <div className="flex flex-col items-center justify-center py-32 text-center">
-                        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                            <MessageSquare className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                        <h3 className="mb-2 text-lg font-medium text-foreground">No activity recorded</h3>
-                        <p className="max-w-xs px-6 text-sm text-muted-foreground">
-                            Waiting for the first activity event from Jules Orchestrator.
-                        </p>
-                    </div>
+                    <EmptyState
+                        className="py-32 border-none bg-transparent shadow-none"
+                        icon={MessageSquare}
+                        title="No activity recorded"
+                        description="Waiting for the first activity event from Jules Orchestrator."
+                    />
                 )}
 
                 <div ref={scrollBottomRef} className="h-1 w-full" />
