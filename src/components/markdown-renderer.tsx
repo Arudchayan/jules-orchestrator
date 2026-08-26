@@ -17,6 +17,15 @@ interface MarkdownRendererProps {
 
 const REMARK_PLUGINS = [RemarkGfm, RemarkBreaks];
 
+/** Allow only safe URL schemes in rendered markdown links. */
+function safeMarkdownHref(href: string | undefined): string | undefined {
+    if (!href) return undefined;
+    const trimmed = href.trim();
+    if (/^(https?:|mailto:)/i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith("/") || trimmed.startsWith("#")) return trimmed;
+    return undefined;
+}
+
 const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPropsWithoutRef<'code'> & { inline?: boolean }) => {
     const match = /language-(\w+)/.exec(className || '');
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -77,16 +86,22 @@ const CodeBlock = ({ inline, className, children, ...props }: React.ComponentPro
 
 const MARKDOWN_COMPONENTS: Components = {
     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-    a: ({ href, children }) => (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-current/50 hover:decoration-current hover:opacity-80 transition-opacity"
-        >
-            {children}
-        </a>
-    ),
+    a: ({ href, children }) => {
+        const safeHref = safeMarkdownHref(href);
+        if (!safeHref) {
+            return <span className="underline decoration-current/50">{children}</span>;
+        }
+        return (
+            <a
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-current/50 hover:decoration-current hover:opacity-80 transition-opacity"
+            >
+                {children}
+            </a>
+        );
+    },
     ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
     ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
     li: ({ children }) => <li>{children}</li>,

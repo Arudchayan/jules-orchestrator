@@ -8,22 +8,37 @@ export function analyzeEnvironment(): {
   const findings: AdversarialFinding[] = [];
   const coverage: CoverageCheck[] = [];
 
-  const bypassEnabled = env.E2E_BYPASS_AUTH === "true";
+  const bypassRequested = env.E2E_BYPASS_AUTH === "true";
+  const insecureOptIn = process.env.ALLOW_INSECURE_AUTH_BYPASS === "true";
+  const bypassActive =
+    bypassRequested && (env.NODE_ENV !== "production" || insecureOptIn);
+  const productionBypass = bypassActive && env.NODE_ENV === "production";
+
   coverage.push({
     check: "Auth bypass disabled",
-    status: bypassEnabled ? "warn" : "pass",
-    detail: bypassEnabled
-      ? "E2E_BYPASS_AUTH is enabled; API routes accept a local operator identity."
-      : "No E2E auth bypass is configured.",
+    status: productionBypass ? "fail" : bypassActive ? "warn" : "pass",
+    detail: productionBypass
+      ? "E2E_BYPASS_AUTH is active in production via ALLOW_INSECURE_AUTH_BYPASS — local Docker only."
+      : bypassActive
+        ? "E2E_BYPASS_AUTH is enabled; API routes accept a local operator identity."
+        : bypassRequested
+          ? "E2E_BYPASS_AUTH is set but ignored in production (set ALLOW_INSECURE_AUTH_BYPASS only for local Docker)."
+          : "No E2E auth bypass is configured.",
   });
-  if (bypassEnabled) {
+  if (bypassActive) {
     findings.push({
       id: "env-auth-bypass",
-      severity: "medium",
+      severity: productionBypass ? "critical" : "medium",
       category: "environment",
-      title: "Authentication bypass is enabled",
-      detail: "Local development mode impersonates an operator without verifying a Supabase session.",
-      remediation: "Keep this disabled outside localhost development; the middleware only applies it on loopback.",
+      title: productionBypass
+        ? "Insecure authentication bypass is enabled in production"
+        : "Authentication bypass is enabled",
+      detail: productionBypass
+        ? "ALLOW_INSECURE_AUTH_BYPASS + E2E_BYPASS_AUTH impersonate an operator without a Supabase session."
+        : "Local development mode impersonates an operator without verifying a Supabase session.",
+      remediation: productionBypass
+        ? "Unset ALLOW_INSECURE_AUTH_BYPASS and E2E_BYPASS_AUTH on any publicly reachable host."
+        : "Keep this disabled outside localhost / local Docker; production ignores E2E_BYPASS_AUTH unless ALLOW_INSECURE_AUTH_BYPASS=true.",
     });
   }
 

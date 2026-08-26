@@ -6,9 +6,19 @@ import { withErrorHandler } from "@/lib/api-error-handler";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
 import prisma from "@/lib/db";
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit";
 
 
 async function POST_HANDLER(request: NextRequest) {
+            const ip = getClientIp(request);
+            const rateLimit = checkRateLimit(`auth:register:${ip}`, RATE_LIMITS.auth);
+            if (!rateLimit.success) {
+                return NextResponse.json(
+                    { error: "Too many registration attempts. Please try again later." },
+                    { status: 429, headers: rateLimitHeaders(rateLimit) },
+                );
+            }
+
             const schema = z.object({
             email: z.string().email(),
             password: z.string().min(6)

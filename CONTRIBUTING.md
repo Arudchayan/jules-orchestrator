@@ -38,7 +38,7 @@ npm run typecheck       # TypeScript compilation check
 
 ## Code Style
 
-- We use ESLint + Prettier (via Tailwind CSS Prettier plugin)
+- We use ESLint (flat config). Format with your editor's ESLint/Tailwind tooling; there is no separate Prettier config in this repo.
 - React components use the App Router pattern (server components by default, `"use client"` only where interactivity is needed)
 - TypeScript strict mode enforced — no `any` unless absolutely necessary
 - Import order: built-in → external → internal → relative
@@ -81,9 +81,16 @@ Use conventional commits:
 ## Development Notes & Gotchas
 
 ### Auth in local development
-- `E2E_BYPASS_AUTH=true` bypasses Supabase auth on localhost (guarded in middleware). Without it, all pages redirect to `/login` which requires Supabase credentials.
-- With `E2E_BYPASS_AUTH=true` and **no** Supabase session, `GET /api/integrations` returns `{ "integrations": [] }` and does not resolve a database user (avoids leaking another user's data).
+- `E2E_BYPASS_AUTH=true` bypasses Supabase auth on localhost (middleware requires loopback). Without it, all pages redirect to `/login` which requires Supabase credentials.
+- In `NODE_ENV=production`, `E2E_BYPASS_AUTH` is ignored unless `ALLOW_INSECURE_AUTH_BYPASS=true` (local Docker Compose only). Never set these on a public host.
+- With bypass active and **no** Supabase session, `GET /api/integrations` returns `{ "integrations": [] }` and does not resolve a database user (avoids leaking another user's data).
 
+### Docker Compose
+```bash
+npm run setup
+docker compose up
+```
+See `docker-compose.yml` header comments — local development only.
 ### CSS hot-reload issues
 If you see MIME type errors for CSS files after modifying layout or `globals.css`, delete `.next` and restart:
 ```bash
@@ -91,7 +98,15 @@ rm -rf .next && E2E_BYPASS_AUTH=true npm run dev
 ```
 
 ### Prisma client
-Run `npx prisma generate` after modifying `prisma/schema.prisma`. The `npm run build` script includes this automatically.
+Run `npx prisma generate` after modifying `prisma/schema.prisma`. `npm install` / `postinstall` also runs `prisma generate`.
+
+### Local agent scratch dirs
+
+Do not commit `.omo/`, `.sisyphus/`, `.Jules/`, or similar assistant working directories — they are gitignored.
+
+### Architecture
+
+See `docs/adr/` for architectural decision records (Prisma workflow engine, Jules key vaulting, Jules bridge boundary).
 
 ### Test environment caveats
 - jsdom does not evaluate CSS media queries. Components using both mobile/desktop layouts must use the `useIsMobile()` hook from `@/hooks/use-mobile` for conditional rendering rather than CSS-only `hidden md:block` patterns, otherwise tests that use `findByText` will find duplicate elements.
