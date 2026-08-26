@@ -39,6 +39,9 @@ const eslintConfig = defineConfig([
   {
     files: [
       "src/env.ts",
+      // Edge middleware path: must not import @/env (server secret validation).
+      "src/middleware.ts",
+      "src/lib/auth-bypass.ts",
       "src/lib/feature-flags.ts",
       "src/lib/logger.ts",
       "scripts/**",
@@ -55,6 +58,7 @@ const eslintConfig = defineConfig([
     rules: {
       "max-lines-per-function": ["warn", 300],
       "complexity": "off",
+      "n/no-process-env": "off",
     },
   },
   // Override default ignores of eslint-config-next.

@@ -1,44 +1,51 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const envState = vi.hoisted(() => ({
-  E2E_BYPASS_AUTH: undefined as string | undefined,
-  NODE_ENV: "test" as "development" | "test" | "production",
-}));
-
-vi.mock("@/env", () => ({
-  env: envState,
-}));
-
 describe("isE2EAuthBypassEnabled", () => {
+  const original = {
+    E2E_BYPASS_AUTH: process.env.E2E_BYPASS_AUTH,
+    NODE_ENV: process.env.NODE_ENV,
+    ALLOW_INSECURE_AUTH_BYPASS: process.env.ALLOW_INSECURE_AUTH_BYPASS,
+  };
+
   afterEach(() => {
-    envState.E2E_BYPASS_AUTH = undefined;
-    envState.NODE_ENV = "test";
-    delete process.env.ALLOW_INSECURE_AUTH_BYPASS;
+    if (original.E2E_BYPASS_AUTH === undefined) delete process.env.E2E_BYPASS_AUTH;
+    else process.env.E2E_BYPASS_AUTH = original.E2E_BYPASS_AUTH;
+
+    process.env.NODE_ENV = original.NODE_ENV;
+
+    if (original.ALLOW_INSECURE_AUTH_BYPASS === undefined) {
+      delete process.env.ALLOW_INSECURE_AUTH_BYPASS;
+    } else {
+      process.env.ALLOW_INSECURE_AUTH_BYPASS = original.ALLOW_INSECURE_AUTH_BYPASS;
+    }
+
     vi.resetModules();
   });
 
   it("is disabled when E2E_BYPASS_AUTH is unset", async () => {
+    delete process.env.E2E_BYPASS_AUTH;
     const { isE2EAuthBypassEnabled } = await import("./auth-bypass");
     expect(isE2EAuthBypassEnabled()).toBe(false);
   });
 
   it("allows bypass outside production when E2E_BYPASS_AUTH=true", async () => {
-    envState.E2E_BYPASS_AUTH = "true";
-    envState.NODE_ENV = "development";
+    process.env.E2E_BYPASS_AUTH = "true";
+    process.env.NODE_ENV = "development";
     const { isE2EAuthBypassEnabled } = await import("./auth-bypass");
     expect(isE2EAuthBypassEnabled()).toBe(true);
   });
 
   it("refuses bypass in production without ALLOW_INSECURE_AUTH_BYPASS", async () => {
-    envState.E2E_BYPASS_AUTH = "true";
-    envState.NODE_ENV = "production";
+    process.env.E2E_BYPASS_AUTH = "true";
+    process.env.NODE_ENV = "production";
+    delete process.env.ALLOW_INSECURE_AUTH_BYPASS;
     const { isE2EAuthBypassEnabled } = await import("./auth-bypass");
     expect(isE2EAuthBypassEnabled()).toBe(false);
   });
 
   it("allows production bypass only with explicit insecure opt-in", async () => {
-    envState.E2E_BYPASS_AUTH = "true";
-    envState.NODE_ENV = "production";
+    process.env.E2E_BYPASS_AUTH = "true";
+    process.env.NODE_ENV = "production";
     process.env.ALLOW_INSECURE_AUTH_BYPASS = "true";
     const { isE2EAuthBypassEnabled } = await import("./auth-bypass");
     expect(isE2EAuthBypassEnabled()).toBe(true);
