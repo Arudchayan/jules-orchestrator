@@ -16,10 +16,6 @@ const nextConfig: NextConfig = {
         root: __dirname,
     },
 
-    eslint: {
-        ignoreDuringBuilds: true,
-    },
-
     // Optimize package imports for tree-shaking
     experimental: {
         optimizePackageImports: [
