@@ -18,6 +18,7 @@ This is a starter runbook for operators using Jules Fleet.
 3. Claim or act on sessions through the available inbox controls and APIs.
 4. Check `/audit` when validating who performed a recent operation.
 5. Use `/automation/templates` as starting points for repeatable workflows.
+6. When a run status is `paused`, open `/automation/runs/[id]` and use **Approve & continue** (or Reject) before the chain proceeds.
 
 ## Webhook and Key Handling
 
