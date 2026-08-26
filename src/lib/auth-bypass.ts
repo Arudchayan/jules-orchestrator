@@ -1,5 +1,3 @@
-import { env } from "@/env";
-
 /**
  * Local/dev auth bypass is intentionally opt-in.
  *
@@ -8,13 +6,16 @@ import { env } from "@/env";
  *   ALLOW_INSECURE_AUTH_BYPASS=true (local Docker stacks only).
  *
  * Never set ALLOW_INSECURE_AUTH_BYPASS on a publicly reachable deployment.
+ *
+ * Reads process.env directly (not `@/env`) so Edge middleware can import this
+ * without validating server-only secrets like INTEGRATION_CONFIG_ENCRYPTION_KEY.
  */
 export function isE2EAuthBypassEnabled(): boolean {
-  if (env.E2E_BYPASS_AUTH !== "true") {
+  if (process.env.E2E_BYPASS_AUTH !== "true") {
     return false;
   }
 
-  if (env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_AUTH_BYPASS !== "true") {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_INSECURE_AUTH_BYPASS !== "true") {
     return false;
   }
 

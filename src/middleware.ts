@@ -1,16 +1,40 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextRequest, NextResponse } from "next/server"
-import { env } from "@/env"
 import { isE2EAuthBypassEnabled, isLoopbackHost } from "@/lib/auth-bypass"
 
-async function isAuthenticated(req: NextRequest): Promise<boolean> {
-    const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL
-    const supabaseAnonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    if (!supabaseUrl || !supabaseAnonKey) return false
+/**
+ * Edge middleware must not import `@/env` / `@t3-oss/env-nextjs`.
+ * That module validates server-only production secrets (DATABASE_URL,
+ * INTEGRATION_CONFIG_ENCRYPTION_KEY, …). A missing secret would throw
+ * "Invalid environment variables" and take down every request with
+ * MIDDLEWARE_INVOCATION_FAILED.
+ *
+ * Only read the public Supabase client vars needed for session checks.
+ */
+function getPublicSupabaseConfig(): { url: string; anonKey: string } | null {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!url || !anonKey) return null
+    return { url, anonKey }
+}
+
+function misconfiguredResponse(): NextResponse {
+    return new NextResponse(
+        "Service misconfigured: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be set.",
+        {
+            status: 503,
+            headers: { "content-type": "text/plain; charset=utf-8" },
+        },
+    )
+}
+
+async function isAuthenticated(req: NextRequest): Promise<boolean | "misconfigured"> {
+    const config = getPublicSupabaseConfig()
+    if (!config) return "misconfigured"
 
     const response = NextResponse.next({ request: req })
 
-    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    const supabase = createServerClient(config.url, config.anonKey, {
         cookies: {
             getAll() {
                 return req.cookies.getAll()
@@ -45,26 +69,37 @@ function isOnAuthPage(pathname: string): boolean {
 }
 
 export default async function middleware(req: NextRequest) {
-    const pathname = req.nextUrl.pathname
+    try {
+        const pathname = req.nextUrl.pathname
 
-    if (isAuthBypassed(req)) {
+        if (isAuthBypassed(req)) {
+            return NextResponse.next()
+        }
+
+        const loggedIn = await isAuthenticated(req)
+        if (loggedIn === "misconfigured") {
+            return misconfiguredResponse()
+        }
+
+        // Only bounce authenticated users from the sign-in page. /update-password is
+        // reached right after the recovery callback signs the user in, and
+        // /forgot-password is harmless — redirecting either would break password reset.
+        if (loggedIn && pathname.startsWith("/login")) {
+            return NextResponse.redirect(new URL("/", req.nextUrl))
+        }
+
+        if (!loggedIn && !isOnAuthPage(pathname)) {
+            return NextResponse.redirect(new URL("/login", req.nextUrl))
+        }
+
         return NextResponse.next()
+    } catch (error) {
+        console.error("[middleware] unexpected failure:", error)
+        return new NextResponse("Temporary authentication failure. Please retry.", {
+            status: 503,
+            headers: { "content-type": "text/plain; charset=utf-8" },
+        })
     }
-
-    const loggedIn = await isAuthenticated(req)
-
-    // Only bounce authenticated users from the sign-in page. /update-password is
-    // reached right after the recovery callback signs the user in, and
-    // /forgot-password is harmless — redirecting either would break password reset.
-    if (loggedIn && pathname.startsWith("/login")) {
-        return NextResponse.redirect(new URL("/", req.nextUrl))
-    }
-
-    if (!loggedIn && !isOnAuthPage(pathname)) {
-        return NextResponse.redirect(new URL("/login", req.nextUrl))
-    }
-
-    return NextResponse.next()
 }
 
 export const config = {
