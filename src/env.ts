@@ -9,7 +9,10 @@ export const env = createEnv({
   server: {
     E2E_BYPASS_AUTH: z.string().optional(),
     AUTH_TRUST_HOST: z.string().optional(),
-    INTEGRATION_CONFIG_ENCRYPTION_KEY: z.string().optional(),
+    INTEGRATION_CONFIG_ENCRYPTION_KEY:
+      process.env.NODE_ENV === "production"
+        ? z.string().min(1, "INTEGRATION_CONFIG_ENCRYPTION_KEY is required in production")
+        : z.string().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
     DATABASE_URL:
       process.env.NODE_ENV === "production"

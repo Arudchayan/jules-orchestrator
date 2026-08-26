@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/lib/store";
 import { Toaster } from "sonner";
-import { hasApiKey } from "@/lib/jules-api";
+import { hasApiKey } from "@/modules/jules-bridge";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     const [queryClient] = useState(() => new QueryClient({

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { env } from "@/env"
+import { isE2EAuthBypassEnabled } from "@/lib/auth-bypass"
 
 export interface AppSession {
     user: {
@@ -13,8 +14,8 @@ export interface AppSession {
 
 export async function auth(): Promise<AppSession | null> {
     // Local E2E/dev mode: impersonate an operator without a real Supabase session.
-    // The value is server-side only and never set in production deployments.
-    if (env.E2E_BYPASS_AUTH === "true") {
+    // Refused in production unless ALLOW_INSECURE_AUTH_BYPASS=true (local Docker only).
+    if (isE2EAuthBypassEnabled()) {
         return {
             user: {
                 id: "e2e-bypass-user",

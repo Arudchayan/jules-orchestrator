@@ -1,4 +1,4 @@
-import type { Session } from "@/lib/jules-api";
+import type { Session } from "@/modules/jules-bridge";
 import { JULES_ACTIVE_SESSION_STATES } from "@/lib/constants";
 
 // Optimization: Shared formatter instance to avoid reallocation in render loops

@@ -1,4 +1,4 @@
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 import type { InboxColumn } from "@/modules/inbox"
 
 export type TelemetrySnapshotMetric = string | number | boolean | null

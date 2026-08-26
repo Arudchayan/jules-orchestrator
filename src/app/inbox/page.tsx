@@ -19,7 +19,7 @@ import {
   JULES_SESSIONS_CATALOG_QUERY_KEY,
   useJulesSessionsCatalog,
 } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, type Session } from "@/lib/jules-api"
+import { getJulesClient, type Session } from "@/modules/jules-bridge"
 import {
   INBOX_COLUMN_META,
   INBOX_COLUMNS,

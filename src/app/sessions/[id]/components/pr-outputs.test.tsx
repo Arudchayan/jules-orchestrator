@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { PullRequestOutputs } from "./pr-outputs";
-import type { SessionOutput } from "@/lib/jules-api";
+import type { SessionOutput } from "@/modules/jules-bridge";
 
 vi.mock("sonner", () => ({
   toast: {

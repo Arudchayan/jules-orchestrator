@@ -4,7 +4,7 @@ import { AlertCircle, RefreshCw, Copy, ExternalLink, ChevronDown, ChevronUp } fr
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { type Activity } from "@/lib/jules-api"
+import { type Activity } from "@/modules/jules-bridge"
 import { toast } from "sonner"
 
 interface FailureSummaryProps {

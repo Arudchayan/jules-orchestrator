@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextRequest, NextResponse } from "next/server"
 import { env } from "@/env"
+import { isE2EAuthBypassEnabled, isLoopbackHost } from "@/lib/auth-bypass"
 
 async function isAuthenticated(req: NextRequest): Promise<boolean> {
     const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL
@@ -33,8 +34,7 @@ async function isAuthenticated(req: NextRequest): Promise<boolean> {
 }
 
 function isAuthBypassed(req: NextRequest): boolean {
-    const isLocalhost = req.nextUrl.hostname === "localhost" || req.nextUrl.hostname === "127.0.0.1"
-    return env.E2E_BYPASS_AUTH === "true" && isLocalhost
+    return isE2EAuthBypassEnabled() && isLoopbackHost(req.nextUrl.hostname)
 }
 
 function isOnAuthPage(pathname: string): boolean {

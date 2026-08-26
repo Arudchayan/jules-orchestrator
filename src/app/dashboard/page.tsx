@@ -33,7 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { DEFAULT_LOCALE } from "@/lib/constants";
 import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key"
 import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, getSessionId, type Session } from "@/lib/jules-api"
+import { getJulesClient, getSessionId, type Session } from "@/modules/jules-bridge"
 import { buildSessionChartData } from "@/lib/session-charts"
 
 const SessionsOverTimeChart = dynamic(

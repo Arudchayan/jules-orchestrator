@@ -30,9 +30,11 @@ The following are in scope:
 
 ## Security features
 
-- **CSP** headers enforced via `next.config.ts`
+- **CSP** headers configured via `next.config.ts` (Next.js still requires some `unsafe-inline` / `unsafe-eval` allowances — treat CSP as defense-in-depth, not XSS-proof)
 - **HSTS**, **X-Frame-Options**, **X-Content-Type-Options** configured
 - **Feature flags** allow disabling sensitive functionality without code changes
 - **Webhook secret verification** for inbound integrations
-- **Rate limiting** on API routes
-- **API key encryption** at rest using `INTEGRATION_CONFIG_ENCRYPTION_KEY`
+- **Rate limiting** on sensitive API routes (in-memory; use an edge/Redis limiter for multi-instance production)
+- **API key encryption** at rest using `INTEGRATION_CONFIG_ENCRYPTION_KEY` (required when `NODE_ENV=production`)
+- **Auth bypass guards** — `E2E_BYPASS_AUTH` is ignored in production unless `ALLOW_INSECURE_AUTH_BYPASS=true` (local Docker only); middleware additionally requires loopback for page bypass
+- **Server Jules key stays server-side** — `JULES_API_KEY` is never injected into the browser; operators set a browser key via Settings (ADR-002)

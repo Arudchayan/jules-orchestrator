@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { type Activity } from "@/lib/jules-api";
+import { type Activity } from "@/modules/jules-bridge";
 import { ActivityItem } from "./activity-item";
 import { Spinner } from "@/components/ui/spinner";
 import { ChevronDown, MessageSquare } from "lucide-react";

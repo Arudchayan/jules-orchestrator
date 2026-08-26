@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, type RenderOptions } from "@testing-library/react"
 import type { ReactElement, ReactNode } from "react"
 
-import type { Activity, Session } from "@/lib/jules-api"
+import type { Activity, Session } from "@/modules/jules-bridge"
 
 export function createTestQueryClient() {
   return new QueryClient({

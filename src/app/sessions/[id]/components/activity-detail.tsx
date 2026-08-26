@@ -1,6 +1,6 @@
 "use client";
 
-import { type Activity } from "@/lib/jules-api";
+import { type Activity } from "@/modules/jules-bridge";
 import { Badge } from "@/components/ui/badge";
 
 // Optimization: Shared formatters to prevent parsing locale on render

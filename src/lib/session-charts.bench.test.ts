@@ -1,6 +1,6 @@
 import { describe } from 'vitest';
 import { buildSessionChartData } from './session-charts';
-import type { Session } from '@/lib/jules-api';
+import type { Session } from '@/modules/jules-bridge';
 
 const now = new Date();
 const sessionsCount = 50000;

@@ -22,6 +22,12 @@ describe('MarkdownRenderer', () => {
         expect(link).toHaveAttribute('target', '_blank');
     });
 
+    it('strips unsafe javascript: markdown links', () => {
+        render(<MarkdownRenderer>[Bad](javascript:alert(1))</MarkdownRenderer>);
+        expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
+        expect(screen.getByText('Bad')).toBeInTheDocument();
+    });
+
     it('renders code blocks', () => {
         const code = 'console.log("hello")';
         render(

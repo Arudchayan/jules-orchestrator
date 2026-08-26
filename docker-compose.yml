@@ -1,0 +1,51 @@
+# Jules Orchestrator — one-command local stack.
+# Usage:
+#   npm run setup          # creates .env with a generated INTEGRATION_CONFIG_ENCRYPTION_KEY
+#   docker compose up      # builds the app, starts Postgres, pushes the Prisma schema
+# Then open http://localhost:3000 (auth bypassed for local development).
+#
+# WARNING: This compose file is for LOCAL DEVELOPMENT ONLY.
+# It enables E2E_BYPASS_AUTH + ALLOW_INSECURE_AUTH_BYPASS. Never expose it
+# on a public network or reuse these flags on a real deployment.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jules
+      POSTGRES_PASSWORD: jules
+      POSTGRES_DB: jules
+    ports:
+      # Host-side 5433 avoids colliding with a local Postgres on 5432.
+      - "5433:5432"
+    volumes:
+      - jules-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jules -d jules"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://jules:jules@db:5432/jules
+      DIRECT_URL: postgresql://jules:jules@db:5432/jules
+      # LOCAL DEV ONLY — see file header warning.
+      E2E_BYPASS_AUTH: "true"
+      ALLOW_INSECURE_AUTH_BYPASS: "true"
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # Auth is bypassed locally; placeholders satisfy production env validation.
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: local-placeholder
+      # Required — `npm run setup` writes it to .env, which Compose reads automatically.
+      INTEGRATION_CONFIG_ENCRYPTION_KEY: ${INTEGRATION_CONFIG_ENCRYPTION_KEY:?Run npm run setup first}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma db push --skip-generate && npm start"
+
+volumes:
+  jules-pgdata:

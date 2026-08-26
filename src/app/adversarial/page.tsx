@@ -31,7 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useJulesApiKeyConfigured } from "@/hooks/use-jules-api-key";
-import { getJulesClient, getSessionId } from "@/lib/jules-api";
+import { getJulesClient, getSessionId } from "@/modules/jules-bridge";
 import { useJulesSessionsCatalog } from "@/hooks/use-jules-sessions-catalog";
 import { getRepoLabelForSession } from "@/app/sessions/components/sessions-get-repo-label";
 import { WorkflowRiskRegister } from "./workflow-risk-register";

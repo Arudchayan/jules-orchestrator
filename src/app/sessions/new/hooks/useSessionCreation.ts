@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { JULES_SESSIONS_CATALOG_QUERY_KEY } from "@/hooks/use-jules-sessions-catalog"
-import { getJulesClient, getSessionId } from "@/lib/jules-api"
+import { getJulesClient, getSessionId } from "@/modules/jules-bridge"
 
 export function useSessionCreation() {
   const router = useRouter()

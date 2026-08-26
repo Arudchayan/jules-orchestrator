@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildSessionChartData } from './session-charts';
-import type { Session } from '@/lib/jules-api';
+import type { Session } from '@/modules/jules-bridge';
 
 describe('buildSessionChartData', () => {
     const now = new Date('2024-05-20T12:00:00Z');

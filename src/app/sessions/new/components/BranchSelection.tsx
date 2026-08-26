@@ -1,7 +1,7 @@
 "use client"
 
 import { Input } from "@/components/ui/input"
-import type { Source } from "@/lib/jules-api"
+import type { Source } from "@/modules/jules-bridge"
 import {
   Select,
   SelectContent,

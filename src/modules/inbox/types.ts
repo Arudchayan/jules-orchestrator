@@ -1,4 +1,4 @@
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 
 export const INBOX_COLUMNS = ["needs_you", "running", "review", "done"] as const
 

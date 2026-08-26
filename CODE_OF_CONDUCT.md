@@ -26,7 +26,11 @@ Examples of unacceptable behavior:
 
 ## Enforcement
 
-Project maintainers are responsible for clarifying and enforcing our standards. Violations can be reported to the project team. All reports will be reviewed and investigated promptly and fairly.
+Project maintainers are responsible for clarifying and enforcing our standards.
+
+Report violations privately via a [GitHub Security Advisory](https://github.com/Arudchayan/jules-orchestrator/security/advisories/new)
+(for security-sensitive conduct) or by emailing the maintainers listed in the repository profile.
+All reports will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

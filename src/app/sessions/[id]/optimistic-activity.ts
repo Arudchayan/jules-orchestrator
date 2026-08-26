@@ -1,5 +1,5 @@
 import { OPTIMISTIC_ACTIVITY_ID_PREFIX } from "@/lib/constants"
-import type { Activity } from "@/lib/jules-api"
+import type { Activity } from "@/modules/jules-bridge"
 
 type OptimisticStatus = "pending" | "error"
 

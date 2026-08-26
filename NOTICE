@@ -1,0 +1,13 @@
+# Third-party notices
+
+Jules Orchestrator is MIT-licensed. It depends on third-party packages with their own licenses.
+
+Notable runtime dependencies include (non-exhaustive):
+
+- Next.js and React (MIT)
+- Prisma (Apache-2.0)
+- Radix UI primitives (MIT)
+- Supabase client libraries (MIT / Apache-2.0 as published by upstream)
+- Optional native image tooling pulled transitively by Next.js / `sharp` may include LGPL-licensed `libvips` binaries on some platforms
+
+Run `npx license-checker --summary` (or your preferred SBOM tool) for a full dependency license inventory before redistribution.

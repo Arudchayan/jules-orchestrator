@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock("@/lib/jules-api", () => ({
+vi.mock("@/modules/jules-bridge", () => ({
     getJulesClient: () => null,
     getSessionId: vi.fn(),
     getSourceId: (source: { name: string }) => source.name,

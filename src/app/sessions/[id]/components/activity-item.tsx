@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useState, memo, type ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/lib/jules-api";
+import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/modules/jules-bridge";
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "./diff-viewer";
 import { useAppStore } from "@/lib/store";

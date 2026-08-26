@@ -6,7 +6,7 @@ import {
   JULES_ACTIVE_SESSION_STATES,
 } from "@/lib/constants"
 import { fetchSessionsForDashboardCatalog } from "@/lib/fetch-sessions-for-dashboard-chart"
-import type { JulesClient } from "@/lib/jules-api"
+import type { JulesClient } from "@/modules/jules-bridge"
 
 /** Shared by Overview and Sessions so counts use the same Jules payload. */
 export const JULES_SESSIONS_CATALOG_QUERY_KEY = ["jules", "sessions", "catalog"] as const

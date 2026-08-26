@@ -1,4 +1,4 @@
-import type { Session } from "@/lib/jules-api"
+import type { Session } from "@/modules/jules-bridge"
 
 export type SessionFilterValue =
   | "all"

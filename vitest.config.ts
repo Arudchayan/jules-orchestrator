@@ -7,7 +7,7 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         globals: true,
-        include: ['src/**/*.test.{ts,tsx}'],
+        include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
         exclude: ['**/*.bench.test.{ts,tsx}'],
         coverage: {
             reporter: ['text', 'json', 'html'],

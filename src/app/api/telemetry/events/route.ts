@@ -6,6 +6,7 @@ import { env } from "@/env"
 import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
 import { logger } from "@/lib/logger"
+import { checkRateLimit, getClientIp, RATE_LIMITS, rateLimitHeaders } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -23,6 +24,15 @@ function payloadString(payload: Record<string, unknown> | undefined): string {
 }
 
 async function POST_HANDLER(request: Request) {
+  const ip = getClientIp(request.headers)
+  const rateLimit = checkRateLimit(`telemetry:events:${ip}`, RATE_LIMITS.write)
+  if (!rateLimit.success) {
+    return NextResponse.json(
+      { error: "Too many telemetry events" },
+      { status: 429, headers: rateLimitHeaders(rateLimit) },
+    )
+  }
+
   const parsed = operatorEventSchema.safeParse(await request.json())
   if (!parsed.success) {
     return NextResponse.json(
@@ -46,13 +56,23 @@ async function POST_HANDLER(request: Request) {
   }
 
   const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      {
+        ok: true,
+        persisted: false,
+        message: "Unauthenticated telemetry events are accepted but not stored.",
+      },
+      { status: 202, headers: { "Cache-Control": "private, no-store" } },
+    )
+  }
 
   try {
     const event = await prisma.operatorEvent.create({
       data: {
         type: parsed.data.type,
         sessionId: parsed.data.sessionId ?? null,
-        userId: session?.user?.id ?? null,
+        userId: session.user.id,
         payload: payloadString(parsed.data.payload),
       },
     })

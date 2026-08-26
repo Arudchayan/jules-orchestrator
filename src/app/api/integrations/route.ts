@@ -12,7 +12,7 @@ import {
   resolveUserWithTeams,
 } from "@/lib/integrations/api-helpers";
 import { logger } from "@/lib/logger";
-import { env } from "@/env";
+import { isE2EAuthBypassEnabled } from "@/lib/auth-bypass";
 
 const integrationListSelect = {
   id: true,
@@ -80,9 +80,9 @@ function checkIpRateLimit(
 }
 
 function isE2EBypassMode(session: Awaited<ReturnType<typeof auth>>): boolean {
-  return (
-    env.E2E_BYPASS_AUTH === "true" &&
-    (!session?.user?.email || session.user.id === "e2e-bypass-user")
+  return Boolean(
+    session?.user?.id === "e2e-bypass-user" ||
+      (isE2EAuthBypassEnabled() && !session?.user?.email),
   );
 }
 

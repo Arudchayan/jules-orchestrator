@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
-import { env } from "@/env";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 
@@ -17,7 +16,7 @@ async function GET_HANDLER() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (env.E2E_BYPASS_AUTH === "true" && session.user.id === "e2e-bypass-user") {
+  if (session.user.id === "e2e-bypass-user") {
     return NextResponse.json(
       {
         configured: false,

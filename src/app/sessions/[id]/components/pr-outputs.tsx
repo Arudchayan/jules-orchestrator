@@ -7,7 +7,7 @@ import { logger } from "@/lib/client-logger";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { type SessionOutput } from "@/lib/jules-api";
+import { type SessionOutput } from "@/modules/jules-bridge";
 import { cn } from "@/lib/utils";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {

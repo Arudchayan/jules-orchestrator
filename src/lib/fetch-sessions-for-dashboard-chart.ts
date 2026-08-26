@@ -1,4 +1,4 @@
-import type { JulesClient, Session } from "@/lib/jules-api";
+import type { JulesClient, Session } from "@/modules/jules-bridge";
 import { getSessionChartWindowBounds } from "@/lib/session-charts";
 
 const PAGE_SIZE = 100;

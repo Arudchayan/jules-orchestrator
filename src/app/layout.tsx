@@ -3,9 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { Providers, ThemeToaster } from "@/components/providers";
-import { EnvInit } from "@/components/env-init";
 import { AppShell } from "@/components/app-shell";
-import { env } from "@/env";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -53,7 +51,6 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <EnvInit julesApi={env.JULES_API_KEY} />
         <Providers>
           <AppShell>
             {children}

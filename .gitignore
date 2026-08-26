@@ -64,6 +64,8 @@ import_tickets.mjs
 .sisyphus/
 .Jules/
 .jules/
+.omo/
+.codegraph/
 
 # local log files
 *.log

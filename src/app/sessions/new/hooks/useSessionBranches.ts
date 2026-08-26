@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import type { Source } from "@/lib/jules-api"
+import type { Source } from "@/modules/jules-bridge"
 
 export function useSessionBranches(selectedSourceObj: Source | undefined, sourceDetails: Source | null | undefined) {
   const [branch, setBranch] = useState("main")

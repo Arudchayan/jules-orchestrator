@@ -97,4 +97,15 @@ describe("POST /api/telemetry/events", () => {
     expect(response.status).toBe(400)
     expect(prisma.operatorEvent.create).not.toHaveBeenCalled()
   })
+
+  it("accepts but does not persist unauthenticated events", async () => {
+    vi.mocked(auth).mockResolvedValue(null)
+
+    const response = await POST(request({ type: "inbox_view", payload: { view: "list" } }))
+    const body = await response.json()
+
+    expect(response.status).toBe(202)
+    expect(body).toMatchObject({ ok: true, persisted: false })
+    expect(prisma.operatorEvent.create).not.toHaveBeenCalled()
+  })
 })

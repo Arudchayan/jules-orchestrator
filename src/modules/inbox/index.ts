@@ -1,4 +1,4 @@
-import { getSessionId, type Session } from "@/lib/jules-api"
+import { getSessionId, type Session } from "@/modules/jules-bridge"
 import { isStuck } from "@/modules/telemetry/stuck"
 import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
