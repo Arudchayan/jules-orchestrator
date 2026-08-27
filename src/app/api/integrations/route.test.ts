@@ -38,7 +38,7 @@ vi.mock('@/lib/db', () => ({
 describe('Integration API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    envMock.E2E_BYPASS_AUTH = undefined;
+    delete process.env.E2E_BYPASS_AUTH;
   });
 
   describe('GET /api/integrations', () => {
@@ -67,7 +67,7 @@ describe('Integration API', () => {
     });
 
     it('should return empty list when E2E bypass and no session (no DB user impersonation)', async () => {
-      envMock.E2E_BYPASS_AUTH = 'true';
+      process.env.E2E_BYPASS_AUTH = 'true';
       vi.mocked(auth).mockResolvedValue(null);
 
       const req = new NextRequest(new URL('http://localhost/api/integrations'), {
@@ -84,7 +84,7 @@ describe('Integration API', () => {
     });
 
     it('should return empty list when E2E bypass impersonates the local operator', async () => {
-      envMock.E2E_BYPASS_AUTH = 'true';
+      process.env.E2E_BYPASS_AUTH = 'true';
       vi.mocked(auth).mockResolvedValue({
         user: { id: 'e2e-bypass-user', email: 'e2e@jules.local', name: 'Local Operator', image: null },
       });
