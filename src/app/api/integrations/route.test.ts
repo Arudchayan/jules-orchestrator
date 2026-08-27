@@ -38,6 +38,8 @@ vi.mock('@/lib/db', () => ({
 describe('Integration API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    vi.stubEnv('E2E_BYPASS_AUTH', 'false');
     envMock.E2E_BYPASS_AUTH = undefined;
   });
 
@@ -67,6 +69,7 @@ describe('Integration API', () => {
     });
 
     it('should return empty list when E2E bypass and no session (no DB user impersonation)', async () => {
+      vi.stubEnv('E2E_BYPASS_AUTH', 'true');
       envMock.E2E_BYPASS_AUTH = 'true';
       vi.mocked(auth).mockResolvedValue(null);
 
@@ -84,6 +87,7 @@ describe('Integration API', () => {
     });
 
     it('should return empty list when E2E bypass impersonates the local operator', async () => {
+      vi.stubEnv('E2E_BYPASS_AUTH', 'true');
       envMock.E2E_BYPASS_AUTH = 'true';
       vi.mocked(auth).mockResolvedValue({
         user: { id: 'e2e-bypass-user', email: 'e2e@jules.local', name: 'Local Operator', image: null },
