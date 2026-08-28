@@ -48,7 +48,7 @@ export function WorkflowEditorToolbar({
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span className="inline-flex">
+                            <span className="inline-flex" tabIndex={!canUndo ? 0 : undefined}>
                                 <Button
                                     size="icon"
                                     variant="ghost"
@@ -65,7 +65,7 @@ export function WorkflowEditorToolbar({
                     </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span className="inline-flex">
+                            <span className="inline-flex" tabIndex={!canRedo ? 0 : undefined}>
                                 <Button
                                     size="icon"
                                     variant="ghost"

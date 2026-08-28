@@ -47,7 +47,7 @@ export function WorkflowsHeaderActions({
       <TooltipProvider delayDuration={200}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="inline-flex">
+            <span className="inline-flex" tabIndex={!hasWorkflows ? 0 : undefined}>
               <Button
                 variant="outline"
                 size="sm"
