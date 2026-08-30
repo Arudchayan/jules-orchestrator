@@ -251,7 +251,12 @@ function InboxCardRow({
       aria-label={`Open ${title}`}
       onClick={onOpen}
       onKeyDown={(event) => {
-        if (event.key === "Enter") onOpen()
+        if (event.key === "Enter") {
+          onOpen()
+        } else if (event.key === " ") {
+          event.preventDefault()
+          onOpen()
+        }
       }}
       onTouchStart={(event) => {
         touchStartX.current = event.touches[0]?.clientX ?? null
