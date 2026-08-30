@@ -74,11 +74,13 @@ type AuditRow = {
   createdAt: string;
 }
 
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return dateFormatter.format(new Date(value));
 }
 
 const SOURCE_STYLES: Record<AuditRow["source"], string> = {
