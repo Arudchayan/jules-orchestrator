@@ -34,6 +34,7 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "@/components/ui/command"
+import { ShortcutHint } from "@/components/ui/tooltip"
 import { useAppStore } from "@/lib/store"
 import { getJulesClient, getSessionId, type Session } from "@/modules/jules-bridge"
 import { isTypingInInput } from "@/lib/utils"
@@ -106,12 +107,12 @@ export function CommandMenu() {
           <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou"))}>
             <Inbox className="mr-2 h-4 w-4" />
             <span>Jump to NeedsYou</span>
-            <CommandShortcut>g i</CommandShortcut>
+            <CommandShortcut><ShortcutHint shortcut="G I" /></CommandShortcut>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/inbox?column=NeedsYou&bulk=note"))}>
             <MessageSquare className="mr-2 h-4 w-4" />
             <span>Bulk note visible NeedsYou</span>
-            <CommandShortcut>b n</CommandShortcut>
+            <CommandShortcut><ShortcutHint shortcut="B N" /></CommandShortcut>
           </CommandItem>
           {awaitingPlanSession ? (
             <CommandItem
@@ -122,7 +123,7 @@ export function CommandMenu() {
             >
               <CheckCircle2 className="mr-2 h-4 w-4" />
               <span>Approve awaiting plan</span>
-              <CommandShortcut>a</CommandShortcut>
+              <CommandShortcut><ShortcutHint shortcut="A" /></CommandShortcut>
             </CommandItem>
           ) : null}
           <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
@@ -232,7 +233,7 @@ export function CommandMenu() {
           })}>
             <Monitor className="mr-2 h-4 w-4" />
             <span>Keyboard Shortcuts</span>
-            <CommandShortcut>?</CommandShortcut>
+            <CommandShortcut><ShortcutHint shortcut="?" /></CommandShortcut>
           </CommandItem>
         </CommandGroup>
 
@@ -242,7 +243,7 @@ export function CommandMenu() {
           <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
-            <CommandShortcut>⌘S</CommandShortcut>
+            <CommandShortcut><ShortcutHint shortcut="CMD+S" /></CommandShortcut>
           </CommandItem>
         </CommandGroup>
 
