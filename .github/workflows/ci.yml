@@ -31,7 +31,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          # jsdom 30 / undici 8 require Node >=22.19 (jsdom >=22.22.2).
+          # Node 20 causes every Vitest fork to fail before tests start.
+          node-version: "24"
           cache: npm
 
       - name: Install dependencies
