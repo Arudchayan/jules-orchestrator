@@ -21,6 +21,10 @@ vi.mock('@/auth', () => ({
   auth: vi.fn(),
 }));
 
+vi.mock('@/lib/auth-bypass', () => ({
+  isE2EAuthBypassEnabled: () => envMock.E2E_BYPASS_AUTH === 'true',
+}));
+
 // Mock prisma
 vi.mock('@/lib/db', () => ({
   default: {
