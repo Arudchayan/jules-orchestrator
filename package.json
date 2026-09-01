@@ -57,7 +57,7 @@
     "inventory:loc": "node scripts/loc-inventory.mjs"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.0",
+    "@prisma/client": "^7.10.0",
     "@radix-ui/react-avatar": "^1.2.6",
     "@radix-ui/react-dialog": "^1.1.23",
     "@radix-ui/react-dropdown-menu": "^2.1.24",
@@ -81,7 +81,7 @@
     "lucide-react": "^1.28.0",
     "next": "^16.3.3",
     "pino": "^10.3.1",
-    "prisma": "^6.19.0",
+    "prisma": "^7.10.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
@@ -113,14 +113,14 @@
     "@vitejs/plugin-react": "^6.0.5",
     "@vitest/coverage-v8": "^4.1.11",
     "autocannon": "^8.0.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.3.0",
-    "eslint-plugin-n": "^18.2.2",
+    "eslint": "^10.9.1",
+    "eslint-config-next": "16.3.3",
+    "eslint-plugin-n": "^18.3.0",
     "eslint-plugin-react": "^7.37.5",
     "jsdom": "^30.0.1",
-    "knip": "^6.31.0",
+    "knip": "^6.33.0",
     "tailwindcss": "^4",
-    "typescript": "~5.9.3",
+    "typescript": "~7.0.2",
     "vitest": "^4.1.10"
   },
   "optionalDependencies": {
