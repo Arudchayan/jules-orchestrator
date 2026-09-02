@@ -38,13 +38,14 @@ export function ShortcutHint({ shortcut, className }: { shortcut: string; classN
     )
   }, [])
 
-  const parts = shortcut.split("+")
+  const separator = shortcut.includes(" ") ? " " : "+"
+  const parts = shortcut.split(separator)
   return (
     <span className={cn("ml-2 inline-flex items-center gap-1 rounded border border-border/70 bg-background/50 px-1 py-0.5 font-mono text-[10px] font-medium text-muted-foreground shadow-sm", className)}>
       {parts.map((p, i) => (
         <span key={i}>
           {p.toUpperCase() === "CMD" || p.toUpperCase() === "CTRL" ? (isMac ? "⌘" : "Ctrl") : p.toUpperCase()}
-          {i < parts.length - 1 && <span className="opacity-50">+</span>}
+          {i < parts.length - 1 && <span className="opacity-50">{separator === " " ? " " : "+"}</span>}
         </span>
       ))}
     </span>
