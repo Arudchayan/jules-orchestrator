@@ -78,6 +78,7 @@ type InboxCardsResponse = {
   configured: boolean
   snapshotAvailable: boolean
   cards: TelemetryInboxCard[]
+  nextCursor?: string | null
 }
 
 type OperatorEventType = "inbox_view" | "session_opened" | "bulk_reply"
@@ -148,7 +149,7 @@ function spaceIdFromName(name: string): string {
 }
 
 async function fetchInboxCards(): Promise<InboxCardsResponse> {
-  const response = await fetch("/api/inbox/cards")
+  const response = await fetch("/api/inbox/cards?limit=50")
   if (!response.ok) {
     throw new Error("Failed to fetch inbox snapshot cards")
   }
@@ -647,9 +648,17 @@ export default function InboxPage() {
   const [teamSpaces, setTeamSpaces] = useState<TeamSpace[]>([])
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null)
   const [spaceName, setSpaceName] = useState("")
-  const [claimedByById, setClaimedByById] = useState<Record<string, string>>({})
+  const [claimOverridesById, setClaimOverridesById] = useState<Record<string, string>>({})
   const [staleBanner, setStaleBanner] = useState<StaleBanner | null>(null)
   useInboxStream({ enabled: hasConfiguredApiKey })
+
+  const claimedByById = useMemo(() => {
+    const seeded: Record<string, string> = {}
+    for (const card of snapshotCardsQuery.data?.cards ?? []) {
+      if (card.claimedBy) seeded[card.id] = card.claimedBy
+    }
+    return { ...seeded, ...claimOverridesById }
+  }, [snapshotCardsQuery.data?.cards, claimOverridesById])
 
   const viewParam = searchParams.get("view")
   const columnParam = searchParams.get("column")
@@ -974,7 +983,7 @@ export default function InboxPage() {
       return sessionId
     },
     onSuccess: (sessionId) => {
-      setClaimedByById((current) => ({ ...current, [sessionId]: "Claimed by you" }))
+      setClaimOverridesById((current) => ({ ...current, [sessionId]: "Claimed by you" }))
       toast.success("Session claimed", {
         description: "Your presence is now visible on the inbox card.",
       })
