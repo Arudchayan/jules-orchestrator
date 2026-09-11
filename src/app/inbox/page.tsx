@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
+import { EmptyState } from "@/components/empty-state"
 import { SessionStatus } from "@/components/session-status"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -195,24 +196,52 @@ function NoApiKeyState() {
   )
 }
 
-function EmptyInboxState({ hasFilter, onClearFilter }: { hasFilter: boolean; onClearFilter: () => void }) {
+function EmptyInboxState({
+  hasFilter,
+  onClearFilter,
+  isError,
+  errorMessage,
+  onRetry,
+}: {
+  hasFilter: boolean
+  onClearFilter: () => void
+  isError?: boolean
+  errorMessage?: string
+  onRetry?: () => void
+}) {
+  if (isError) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Inbox failed to load"
+        description={errorMessage || "Unable to load inbox."}
+        action={
+          onRetry ? (
+            <Button variant="outline" className="rounded-xl" onClick={onRetry}>
+              Retry
+            </Button>
+          ) : undefined
+        }
+      />
+    )
+  }
   return (
-    <div className="rounded-[1.5rem] border border-dashed border-border/80 bg-muted/20 p-8 text-center">
-      <Inbox className="mx-auto h-10 w-10 text-muted-foreground" />
-      <h2 className="mt-4 text-lg font-semibold">
-        {hasFilter ? "No sessions match this view" : "Inbox is clear"}
-      </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        {hasFilter
+    <EmptyState
+      icon={Inbox}
+      title={hasFilter ? "No sessions match this view" : "Inbox is clear"}
+      description={
+        hasFilter
           ? "Clear filters or switch team spaces to widen the queue."
-          : "1. Connect Jules. 2. Add Slack or repo webhooks. 3. Save a team space for the repos you watch."}
-      </p>
-      {hasFilter ? (
-        <Button variant="outline" className="mt-4 rounded-xl" onClick={onClearFilter}>
-          Show all columns
-        </Button>
-      ) : null}
-    </div>
+          : "1. Connect Jules. 2. Add Slack or repo webhooks. 3. Save a team space for the repos you watch."
+      }
+      action={
+        hasFilter ? (
+          <Button variant="outline" className="rounded-xl" onClick={onClearFilter}>
+            Show all columns
+          </Button>
+        ) : undefined
+      }
+    />
   )
 }
 
@@ -245,19 +274,7 @@ function InboxCardRow({
   const touchStartX = useRef<number | null>(null)
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={`Open ${title}`}
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          onOpen()
-        } else if (event.key === " ") {
-          event.preventDefault()
-          onOpen()
-        }
-      }}
+    <article
       onTouchStart={(event) => {
         touchStartX.current = event.touches[0]?.clientX ?? null
       }}
@@ -267,7 +284,6 @@ function InboxCardRow({
         if (startX === null) return
         const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX
         if (Math.abs(deltaX) < 64) return
-        event.stopPropagation()
         if (deltaX < 0 && selectable) {
           onReply()
         } else if (deltaX > 0 && card.session.url) {
@@ -275,9 +291,7 @@ function InboxCardRow({
           window.open(card.session.url, "_blank", "noopener,noreferrer")
         }
       }}
-      onMouseEnter={onPrefetch}
-      onFocus={onPrefetch}
-      className={`group grid cursor-pointer touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm card-hover-lift hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto] ${
+      className={`group grid touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm card-hover-lift hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto] ${
         card.isFailed
           ? "border-l-2 border-l-destructive"
           : card.isStuck
@@ -292,16 +306,24 @@ function InboxCardRow({
             type="checkbox"
             aria-label={`Select ${title}`}
             checked={selected}
-            onClick={(event) => event.stopPropagation()}
             onChange={(event) => onToggleSelected(event.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-border"
+            className="mt-1 h-4 w-4 min-h-[44px] min-w-[44px] rounded border-border"
           />
         ) : (
           <span className="mt-1 h-4 w-4" aria-hidden />
         )}
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
+            <button
+              type="button"
+              onClick={onOpen}
+              onMouseEnter={onPrefetch}
+              onFocus={onPrefetch}
+              aria-label={`Open ${title}`}
+              className="truncate text-left text-sm font-semibold text-foreground hover:underline"
+            >
+              {title}
+            </button>
             {card.isFailed ? (
               <Badge variant="destructive" className="rounded-full">
                 Failed
@@ -348,12 +370,9 @@ function InboxCardRow({
               type="button"
               variant="secondary"
               size="sm"
-              className="h-8 rounded-lg px-2.5 text-xs"
+              className="h-8 min-h-[44px] min-w-[44px] rounded-lg px-2.5 text-xs"
               aria-label={`Reply to ${title}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                onReply()
-              }}
+              onClick={onReply}
             >
               <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
               Reply
@@ -363,12 +382,9 @@ function InboxCardRow({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 rounded-lg px-2.5 text-xs"
+            className="h-8 min-h-[44px] min-w-[44px] rounded-lg px-2.5 text-xs"
             aria-label={`Open ${title} details`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpen()
-            }}
+            onClick={onOpen}
           >
             Open
           </Button>
@@ -376,12 +392,9 @@ function InboxCardRow({
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 rounded-lg px-2.5 text-xs"
+            className="h-8 min-h-[44px] min-w-[44px] rounded-lg px-2.5 text-xs"
             aria-label={`Claim ${title}`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onClaim()
-            }}
+            onClick={onClaim}
           >
             <UserCheck className="mr-1.5 h-3.5 w-3.5" />
             Claim
@@ -390,19 +403,16 @@ function InboxCardRow({
             href={card.session.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-muted"
+            className="inline-flex h-8 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border bg-background px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-muted"
             aria-label={`Open ${title} in Jules`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpenJules()
-            }}
+            onClick={onOpenJules}
           >
             <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
             Open Jules
           </a>
         </div>
       </div>
-    </div>
+    </article>
   )
 }
 
@@ -979,6 +989,16 @@ export default function InboxPage() {
   const trimmedBulkMessage = bulkMessage.trim()
   const selectedReplyCount = selectedReplyableCards.length
   const errorMessage = error instanceof Error ? error.message : "Unknown error"
+  const snapshotErrorMessage =
+    snapshotCardsQuery.error instanceof Error ? snapshotCardsQuery.error.message : null
+  const loadErrorMessage =
+    visibleCards.length === 0
+      ? (snapshotErrorMessage ?? (isError ? errorMessage : null))
+      : null
+  const retryLoad = () => {
+    void snapshotCardsQuery.refetch()
+    void refetch()
+  }
 
   const handleBulkDialogOpenChange = (open: boolean) => {
     if (bulkMessageMutation.isPending) return
@@ -1066,7 +1086,7 @@ export default function InboxPage() {
             Error loading inbox
           </div>
           <p className="mt-1 text-sm opacity-90">{errorMessage}</p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
+          <Button variant="outline" size="sm" className="mt-3" onClick={retryLoad}>
             Retry
           </Button>
         </div>
@@ -1280,6 +1300,9 @@ export default function InboxPage() {
           <EmptyInboxState
             hasFilter={Boolean(columnFilter || repoFilter)}
             onClearFilter={() => updateUrl({ column: null, repo: null })}
+            isError={loadErrorMessage !== null}
+            errorMessage={loadErrorMessage ?? undefined}
+            onRetry={retryLoad}
           />
         ) : view === "kanban" ? (
           <div className="grid gap-4 xl:grid-cols-4">
