@@ -8,6 +8,7 @@ import {
   integrationWriteAccessWhere,
 } from "@/lib/integrations/api-helpers"
 import { logger } from "@/lib/logger"
+import { containsMaskedValue } from "@/lib/security"
 import {
   resolveAutomationUserWithTeams,
   type AutomationUserWithTeams,
@@ -146,16 +147,22 @@ async function POST_HANDLER(request: NextRequest) {
     return NextResponse.json({ error: "Invalid backup payload" }, { status: 400 })
   }
 
+  if (body.integrations.some((integration) => containsMaskedValue(integration.config))) {
+    logger.warn("Backup restore rejected: payload contains masked secrets")
+    return NextResponse.json({ error: "Backup contains masked secrets; re-enter credentials" }, { status: 400 })
+  }
+
   const permissionError = await restorePermissionError(user, body)
   if (permissionError) return permissionError
 
   const writableTeamIds = writableTeamIdsFor(user)
 
   try {
+    await prisma.$transaction(async (tx) => {
     for (const workflow of body.workflows) {
       const ownership = restoredOwnership(user, workflow.teamId, writableTeamIds)
 
-      await prisma.workflow.upsert({
+      await tx.workflow.upsert({
         where: { id: workflow.id },
         update: {
           name: workflow.name,
@@ -201,7 +208,7 @@ async function POST_HANDLER(request: NextRequest) {
     for (const integration of body.integrations) {
       const ownership = restoredOwnership(user, integration.teamId, writableTeamIds)
 
-      await prisma.integration.upsert({
+      await tx.integration.upsert({
         where: { id: integration.id },
         update: {
           type: integration.type,
@@ -222,6 +229,7 @@ async function POST_HANDLER(request: NextRequest) {
         },
       })
     }
+    })
 
     return NextResponse.json(
       { ok: true, restored: { workflows: body.workflows.length, integrations: body.integrations.length } },

@@ -47,19 +47,23 @@ export function decryptConfig<T = unknown>(storedConfig: string): T {
     return JSON.parse(storedConfig) as T;
   }
 
-  const key = getConfigEncryptionKey();
-  const payload = Buffer.from(storedConfig.slice(ENCRYPTED_CONFIG_PREFIX.length), "base64url");
+  try {
+    const key = getConfigEncryptionKey();
+    const payload = Buffer.from(storedConfig.slice(ENCRYPTED_CONFIG_PREFIX.length), "base64url");
 
-  const iv = payload.subarray(0, 12);
-  const authTag = payload.subarray(12, 28);
-  const ciphertext = payload.subarray(28);
+    const iv = payload.subarray(0, 12);
+    const authTag = payload.subarray(12, 28);
+    const ciphertext = payload.subarray(28);
 
-  const decipher = createDecipheriv("aes-256-gcm", key, iv);
-  decipher.setAuthTag(authTag);
+    const decipher = createDecipheriv("aes-256-gcm", key, iv);
+    decipher.setAuthTag(authTag);
 
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 
-  return JSON.parse(plaintext) as T;
+    return JSON.parse(plaintext) as T;
+  } catch {
+    throw new Error("Failed to decrypt integration config");
+  }
 }
 
 // Simple in-memory cache to mitigate N+1 decryption queries during webhook floods and catalog loops
@@ -76,12 +80,7 @@ export function getCachedConfig<T>(integration: { id: string; config: string; up
     return cached.config as T;
   }
 
-  let decrypted: unknown;
-  try {
-    decrypted = decryptConfig<T>(integration.config);
-  } catch {
-    decrypted = integration.config;
-  }
+  const decrypted: unknown = decryptConfig<T>(integration.config);
 
   if (configCache.size >= MAX_CACHE_SIZE) {
     // Partial LRU eviction: remove oldest 25% to avoid full cache-miss storm
@@ -259,7 +258,7 @@ export async function validateUrlSafety(url: string): Promise<boolean> {
 // ---------------------------------------------------------------------------
 
 const SENSITIVE_KEY_PATTERNS = ["secret", "token", "password", "key"];
-const MASKED_VALUE = "••••••••";
+export const MASKED_VALUE = "••••••••";
 
 /**
  * Determines if a configuration key contains sensitive information that should be masked.
@@ -318,6 +317,23 @@ export function sanitizeConfig(config: unknown): unknown {
   }
 
   return safeConfig;
+}
+
+/**
+ * Deep-scans a value for the masked sentinel left by sanitizeConfig.
+ * Returns true if any string contains MASKED_VALUE.
+ */
+export function containsMaskedValue(value: unknown): boolean {
+  if (typeof value === "string") {
+    return value.includes(MASKED_VALUE);
+  }
+  if (Array.isArray(value)) {
+    return value.some(containsMaskedValue);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.values(value).some(containsMaskedValue);
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
