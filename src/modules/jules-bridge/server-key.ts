@@ -1,6 +1,5 @@
 import { env } from "@/env";
 import { JulesClient } from "@/lib/jules-api";
-import prisma from "@/lib/db";
 import { decryptConfig, encryptConfig } from "@/lib/security";
 
 export type ServerJulesClient = Pick<JulesClient, "createSession">;
@@ -68,8 +67,9 @@ export async function getServerJulesApiKeyForUser(
 }
 
 export async function getServerJulesClientForUser(
+  vaultPrisma: JulesKeyVaultPrisma,
   userId: string | null | undefined,
 ): Promise<ServerJulesClient | null> {
-  const apiKey = await getServerJulesApiKeyForUser(prisma, userId);
+  const apiKey = await getServerJulesApiKeyForUser(vaultPrisma, userId);
   return apiKey ? new JulesClient(apiKey) : null;
 }

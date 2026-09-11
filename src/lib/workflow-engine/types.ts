@@ -1,4 +1,5 @@
 import type { Session } from "../jules-api";
+import type { ServerJulesClient } from "@/modules/jules-bridge/server-key";
 
 export interface StepConfig {
   // Session step
@@ -107,4 +108,8 @@ export interface WorkflowRunOptions {
   onStepError?: (stepId: string, error: string) => void;
   onApprovalRequired?: (stepId: string, requestId: string) => void;
   onSessionCreated?: (session: Session) => void;
+  // Optional Jules client override (tests / callers that already resolved one).
+  julesClient?: ServerJulesClient | null;
+  // Owner whose vaulted server key the engine uses when no client is injected.
+  julesUserId?: string | null;
 }

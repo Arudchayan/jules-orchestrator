@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 
 import type { IntegrationWebhookProviderContract } from "@/modules/contracts/webhooks";
-import { getServerJulesClientForUser, type ServerJulesClient } from "@/modules/jules-bridge/server-key";
+import { getServerJulesClientForUser, type JulesKeyVaultPrisma, type ServerJulesClient } from "@/modules/jules-bridge/server-key";
 
 const ORCHESTRATOR_LABEL = "jules-orchestrator";
 
@@ -23,7 +23,7 @@ type SessionRow = {
   id: string;
 };
 
-export interface CreateSessionFromEventPrisma {
+export interface CreateSessionFromEventPrisma extends JulesKeyVaultPrisma {
   session: {
     create(args: { data: SessionCreateData; select: { id: true } }): Promise<SessionRow>;
   };
@@ -261,7 +261,7 @@ export async function createSessionFromIntegrationEvent({
     const triggerPayload = JSON.stringify({ provider, eventType, payload });
     const canCreateJules = process.env.USE_JULES_CREATE === "true";
     const ownerUserId = await resolveEventOwnerUserId(prisma, eventId);
-    const client = julesClient ?? (canCreateJules ? await getServerJulesClientForUser(ownerUserId) : null);
+    const client = julesClient ?? (canCreateJules ? await getServerJulesClientForUser(prisma, ownerUserId) : null);
 
     if (canCreateJules && client && intent.source) {
       const julesSession = await client.createSession({

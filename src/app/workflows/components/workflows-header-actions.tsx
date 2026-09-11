@@ -42,7 +42,7 @@ export function WorkflowsHeaderActions({
       />
       <Button variant="outline" size="sm" className="rounded-xl" onClick={onImportClick}>
         <Upload className="mr-2 h-4 w-4" />
-        Import YAML
+        Import JSON
       </Button>
       <TooltipProvider delayDuration={200}>
         <Tooltip>
@@ -56,12 +56,12 @@ export function WorkflowsHeaderActions({
                 disabled={!hasWorkflows}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export YAML
+                Export JSON
               </Button>
             </span>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            {hasWorkflows ? "Download all workflows as workflow YAML documents" : "Create a workflow before exporting"}
+            {hasWorkflows ? "Download all workflows as a JSON document" : "Create a workflow before exporting"}
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

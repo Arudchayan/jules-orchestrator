@@ -1,6 +1,7 @@
 import { setTimeout as delayTimer } from "timers/promises";
 import prisma from "@/lib/db";
 import { getJulesClient, getSessionId, type Session } from "../jules-api";
+import { getServerJulesClientForUser } from "@/modules/jules-bridge/server-key";
 import { notify } from "../integrations/notifications";
 import { safeFetch } from "@/lib/security";
 import { ApprovalRequiredError } from "./approval";
@@ -67,7 +68,12 @@ export async function executeSessionStep(
   runId: string,
   options: WorkflowRunOptions
 ): Promise<{ sessionId: string; session: Session }> {
-  const client = getJulesClient();
+  // getJulesClient() is browser-only (null on the server), so fall back to the
+  // vaulted per-user server client. Callers may inject a client via options.
+  const client =
+    options.julesClient ??
+    getJulesClient() ??
+    (await getServerJulesClientForUser(prisma, options.julesUserId ?? null));
   if (!client) {
     throw new Error("Jules API client not configured. Add an API key in Settings.");
   }

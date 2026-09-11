@@ -29,6 +29,7 @@ type WorkflowRunRecord = {
   workflow: {
     id: string;
     name: string;
+    userId: string | null;
     steps: WorkflowStepRecord[];
   };
 };
@@ -286,6 +287,7 @@ export async function executeWorkflowRun(
         select: {
           id: true,
           name: true,
+          userId: true,
           steps: {
             orderBy: { order: "asc" },
             select: {
@@ -321,5 +323,9 @@ export async function executeWorkflowRun(
     data: { status: "running", error: null },
   });
 
-  return executeWorkflowSteps(buildWorkflowFromRecord(run.workflow), context, runId, options);
+  return executeWorkflowSteps(buildWorkflowFromRecord(run.workflow), context, runId, {
+    ...options,
+    // Owner whose vaulted server key session steps should use on the server.
+    julesUserId: options.julesUserId ?? run.workflow.userId,
+  });
 }
