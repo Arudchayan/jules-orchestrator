@@ -59,12 +59,12 @@ export default function WorkflowsPage() {
   const handleBulkExport = () => {
     if (!workflows.length) return
     const blob = new Blob([JSON.stringify(workflows, null, 2)], {
-      type: "application/x-yaml",
+      type: "application/json",
     })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = "workflows.yaml"
+    link.download = "workflows.json"
     document.body.appendChild(link)
     link.click()
     link.remove()

@@ -10,6 +10,10 @@ const prisma = {
     findUnique: vi.fn(),
     update: vi.fn(),
   },
+  userJulesKey: {
+    findUnique: vi.fn(),
+    upsert: vi.fn(),
+  },
 };
 
 describe("createSessionFromIntegrationEvent", () => {
