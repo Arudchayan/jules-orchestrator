@@ -29,6 +29,8 @@ export const env = createEnv({
     LINEAR_API_KEY: z.string().optional(),
     LINEAR_WEBHOOK_SECRET: z.string().optional(),
     JULES_API_KEY: z.string().optional(),
+    VERCEL_GIT_COMMIT_SHA: z.string().optional(),
+    BUILD_SHA: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NODE_ENV === "production"
@@ -60,6 +62,8 @@ export const env = createEnv({
     LINEAR_API_KEY: process.env.LINEAR_API_KEY,
     LINEAR_WEBHOOK_SECRET: process.env.LINEAR_WEBHOOK_SECRET,
     JULES_API_KEY: process.env.JULES_API_KEY,
+    VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
+    BUILD_SHA: process.env.BUILD_SHA,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });
