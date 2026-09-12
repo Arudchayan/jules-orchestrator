@@ -83,8 +83,18 @@ export async function GET(request: Request) {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let isClosed = false
-      let lastEmittedId = lastEventId
-      let lastTransitionObservedAt = lastEventId ? new Date(lastEventId) : null
+      // Last-Event-ID resume applies to the transition cursor only (all event
+      // ids are observedAt timestamps). The sync tick keeps its own dedupe
+      // cursor starting at null so a (re)connect always emits the current
+      // baseline once, then skips unchanged ticks.
+      let lastEmittedSyncAt: string | null = null
+      let lastTransitionObservedAt: Date | null = null
+      if (lastEventId) {
+        const resumedAt = new Date(lastEventId)
+        if (Number.isFinite(resumedAt.getTime())) {
+          lastTransitionObservedAt = resumedAt
+        }
+      }
       let heartbeatInterval: ReturnType<typeof setInterval> | null = null
       let syncInterval: ReturnType<typeof setInterval> | null = null
       let dbFailures = 0
@@ -109,9 +119,9 @@ export async function GET(request: Request) {
 
         try {
           const lastSuccessAt = await latestSyncSuccessIso()
-          if (!lastSuccessAt || lastSuccessAt === lastEmittedId) return
+          if (!lastSuccessAt || lastSuccessAt === lastEmittedSyncAt) return
 
-          lastEmittedId = lastSuccessAt
+          lastEmittedSyncAt = lastSuccessAt
           enqueue(
             sseEvent(
               "sync",
@@ -130,11 +140,7 @@ export async function GET(request: Request) {
         if (!env.DATABASE_URL) return
 
         try {
-          const transitions = await transitionsAfter(
-            lastTransitionObservedAt && Number.isFinite(lastTransitionObservedAt.getTime())
-              ? lastTransitionObservedAt
-              : null,
-          )
+          const transitions = await transitionsAfter(lastTransitionObservedAt)
           for (const transition of transitions) {
             lastTransitionObservedAt = new Date(transition.observedAt)
             enqueue(sseEvent("transition", transition, transition.observedAt))
