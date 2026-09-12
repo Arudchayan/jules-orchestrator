@@ -76,4 +76,36 @@ describe("middleware edge env isolation", () => {
     expect(res.status).toBe(503);
     await expect(res.text()).resolves.toMatch(/NEXT_PUBLIC_SUPABASE_URL/);
   });
+
+  it("does not bypass auth for a spoofed X-Forwarded-Host: localhost on an external host", async () => {
+    process.env.E2E_BYPASS_AUTH = "true";
+    process.env.NODE_ENV = "test";
+    getUser.mockResolvedValue({ data: { user: null } });
+
+    const middleware = (await import("./middleware")).default;
+    const req = new NextRequest("https://jules.arudchayan.com/", {
+      headers: { "x-forwarded-host": "localhost" },
+    });
+    // Authoritative Host stays external while X-Forwarded-Host is spoofed.
+    req.headers.set("host", "jules.arudchayan.com");
+    const res = await middleware(req);
+
+    expect(getUser).toHaveBeenCalled();
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://jules.arudchayan.com/login");
+  });
+
+  it("still bypasses auth on a real loopback host", async () => {
+    process.env.E2E_BYPASS_AUTH = "true";
+    process.env.NODE_ENV = "test";
+    getUser.mockResolvedValue({ data: { user: null } });
+
+    const middleware = (await import("./middleware")).default;
+    const req = new NextRequest("http://localhost:3000/");
+    req.headers.set("host", "localhost:3000");
+    const res = await middleware(req);
+
+    expect(getUser).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+  });
 });

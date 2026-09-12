@@ -165,7 +165,7 @@ Do **not** set `E2E_BYPASS_AUTH` or `ALLOW_INSECURE_AUTH_BYPASS` on production h
 Docker image builds are supported via the root `Dockerfile`; use Compose only for local development.
 ### Health check
 
-`GET /api/ping` returns `{ "db": "ok" | "unconfigured" | "error" }` — useful for deploy validation.
+`GET /api/ping` returns `{ "ok": true, "buildSha": "<sha>", "db": { "status": "up" | "down" | "unconfigured", "latencyMs": 3 }, "jules": { "status": "reachable" | "unreachable" | "skipped", "latencyMs": 12 } }` with HTTP 503 when degraded — useful for deploy validation.
 
 ## Feature Flags
 

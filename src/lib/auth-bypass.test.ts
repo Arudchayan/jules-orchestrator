@@ -135,3 +135,46 @@ describe("auth() E2E bypass loopback gate", () => {
     await expect(auth()).resolves.toBeNull();
   });
 });
+
+describe("isTrustedLoopbackRequest host-header guard", () => {
+  it("allows a loopback Host without X-Forwarded-Host", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest("localhost:3000")).toBe(true);
+    expect(isTrustedLoopbackRequest("127.0.0.1:3000")).toBe(true);
+    expect(isTrustedLoopbackRequest("[::1]:3000")).toBe(true);
+    expect(isTrustedLoopbackRequest("LOCALHOST")).toBe(true);
+  });
+
+  it("allows a loopback Host with a matching loopback X-Forwarded-Host", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest("localhost:3000", "localhost")).toBe(true);
+    expect(isTrustedLoopbackRequest("127.0.0.1", "127.0.0.1:443")).toBe(true);
+  });
+
+  it("refuses a spoofed X-Forwarded-Host: localhost on an external Host", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest("example.com", "localhost")).toBe(false);
+    expect(isTrustedLoopbackRequest("jules.example.com:443", "localhost")).toBe(false);
+  });
+
+  it("refuses X-Forwarded-Host alone without a loopback Host", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest(null, "localhost")).toBe(false);
+    expect(isTrustedLoopbackRequest("", "localhost")).toBe(false);
+    expect(isTrustedLoopbackRequest(undefined, "localhost")).toBe(false);
+  });
+
+  it("fails closed on a mismatched X-Forwarded-Host even with a loopback Host", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest("localhost", "evil.example.com")).toBe(false);
+    expect(isTrustedLoopbackRequest("localhost", null)).toBe(true);
+    expect(isTrustedLoopbackRequest("localhost", "")).toBe(true);
+  });
+
+  it("refuses non-loopback and missing hosts", async () => {
+    const { isTrustedLoopbackRequest } = await import("./auth-bypass");
+    expect(isTrustedLoopbackRequest("example.com")).toBe(false);
+    expect(isTrustedLoopbackRequest("app:3000")).toBe(false);
+    expect(isTrustedLoopbackRequest(null)).toBe(false);
+  });
+});

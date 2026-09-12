@@ -113,7 +113,7 @@ See `docs/adr/` for architectural decision records (Prisma workflow engine, Jule
 - Playwright config sets `E2E_BYPASS_AUTH=true` automatically. API routes check this env var to skip auth.
 
 ### Database in production builds
-`npm run build` runs with `NODE_ENV=production`, so a valid `DATABASE_URL` must be present in the environment. `/api/ping` includes a `db` field: `"ok"`, `"unconfigured"`, or `"error"` for deploy checks.
+`npm run build` runs with `NODE_ENV=production`, so a valid `DATABASE_URL` must be present in the environment. `/api/ping` includes a timed `db` check (`up` / `down` / `unconfigured`) plus a `jules` reachability check for deploy checks; it answers HTTP 503 while degraded.
 
 ### Login page timing
 For the `/login` page specifically, the `page.tsx` default export is an async server component that awaits a promise to allow the Supabase client to settle (an alternative would be to read the session on the client). Future refactors should prefer a synchronous check or move the session read to the layout.
