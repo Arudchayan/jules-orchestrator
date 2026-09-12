@@ -67,5 +67,8 @@ jobs:
           SKIP_ENV_VALIDATION: "true"
         run: npm run build
 
+      - name: Inbox client-JS bundle gate
+        run: npm run inventory:bundle-inbox
+
       - name: Perf budget snapshot
         run: npm run perf:snapshot
