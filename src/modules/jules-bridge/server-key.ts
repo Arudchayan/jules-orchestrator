@@ -3,7 +3,7 @@ import { JulesClient } from "@/lib/jules-api";
 import prisma from "@/lib/db";
 import { decryptConfig, encryptConfig } from "@/lib/security";
 
-export type ServerJulesClient = Pick<JulesClient, "createSession">;
+export type ServerJulesClient = Pick<JulesClient, "createSession" | "sendMessage">;
 
 type JulesKeyPayload = {
   apiKey: string;
