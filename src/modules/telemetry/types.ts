@@ -70,4 +70,6 @@ export type TelemetryInboxCard = {
   repoLabel: string
   failReasonRaw: string | null
   lastAgentQuestion: string | null
+  claimedBy?: string | null
+  claimedAt?: string | null
 }

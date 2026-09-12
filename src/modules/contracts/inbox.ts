@@ -19,6 +19,8 @@ export const InboxCardSchema = z.object({
   hasPullRequest: z.boolean().default(false),
   isFailed: z.boolean().default(false),
   triageScore: z.number().nullable().optional(),
+  claimedBy: z.string().nullable().optional(),
+  claimedAt: z.string().nullable().optional(),
 });
 
 export const InboxCardsResponseSchema = z.object({
@@ -27,6 +29,7 @@ export const InboxCardsResponseSchema = z.object({
   snapshotAvailable: z.boolean(),
   cards: z.array(InboxCardSchema),
   message: z.string().optional(),
+  nextCursor: z.string().nullable().optional(),
 });
 
 export const InboxClaimRequestSchema = z.object({

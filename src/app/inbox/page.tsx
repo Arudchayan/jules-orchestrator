@@ -78,6 +78,7 @@ type InboxCardsResponse = {
   configured: boolean
   snapshotAvailable: boolean
   cards: TelemetryInboxCard[]
+  nextCursor?: string | null
 }
 
 type OperatorEventType = "inbox_view" | "session_opened" | "bulk_reply"
@@ -147,8 +148,12 @@ function spaceIdFromName(name: string): string {
   return `space:${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "team"}`
 }
 
-async function fetchInboxCards(): Promise<InboxCardsResponse> {
-  const response = await fetch("/api/inbox/cards")
+export const INBOX_CARDS_PAGE_LIMIT = 50
+
+export async function fetchInboxCards(cursor?: string | null): Promise<InboxCardsResponse> {
+  const params = new URLSearchParams({ limit: String(INBOX_CARDS_PAGE_LIMIT) })
+  if (cursor) params.set("cursor", cursor)
+  const response = await fetch(`/api/inbox/cards?${params.toString()}`)
   if (!response.ok) {
     throw new Error("Failed to fetch inbox snapshot cards")
   }
@@ -618,7 +623,7 @@ export default function InboxPage() {
   )
   const snapshotCardsQuery = useQuery({
     queryKey: INBOX_CARDS_QUERY_KEY,
-    queryFn: fetchInboxCards,
+    queryFn: () => fetchInboxCards(),
     enabled: hasConfiguredApiKey,
     ...INBOX_CARD_QUERY_POLICY,
   })
@@ -647,9 +652,59 @@ export default function InboxPage() {
   const [teamSpaces, setTeamSpaces] = useState<TeamSpace[]>([])
   const [activeSpaceId, setActiveSpaceId] = useState<string | null>(null)
   const [spaceName, setSpaceName] = useState("")
-  const [claimedByById, setClaimedByById] = useState<Record<string, string>>({})
+  const [claimOverridesById, setClaimOverridesById] = useState<Record<string, string>>({})
   const [staleBanner, setStaleBanner] = useState<StaleBanner | null>(null)
+  const [extraPages, setExtraPages] = useState<InboxCardsResponse[]>([])
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   useInboxStream({ enabled: hasConfiguredApiKey })
+
+  const allSnapshotCards = useMemo(() => {
+    const seen = new Map<string, TelemetryInboxCard>()
+    const pages = snapshotCardsQuery.data ? [snapshotCardsQuery.data, ...extraPages] : extraPages
+    for (const page of pages) {
+      for (const card of page?.cards ?? []) {
+        if (!seen.has(card.id)) seen.set(card.id, card)
+      }
+    }
+    return [...seen.values()]
+  }, [snapshotCardsQuery.data, extraPages])
+
+  const snapshotNextCursor =
+    extraPages.length > 0
+      ? (extraPages[extraPages.length - 1]?.nextCursor ?? null)
+      : (snapshotCardsQuery.data?.nextCursor ?? null)
+
+  const fetchNextPage = useCallback(async () => {
+    const cursor =
+      extraPages.length > 0
+        ? extraPages[extraPages.length - 1]?.nextCursor
+        : snapshotCardsQuery.data?.nextCursor
+    if (!cursor || isLoadingMore) return
+    setIsLoadingMore(true)
+    setLoadMoreError(null)
+    try {
+      const next = await fetchInboxCards(cursor)
+      setExtraPages((prev) => [...prev, next])
+    } catch (error) {
+      setLoadMoreError(error instanceof Error ? error.message : "Unable to load more sessions.")
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }, [extraPages, snapshotCardsQuery.data?.nextCursor, isLoadingMore])
+
+  useEffect(() => {
+    setExtraPages([])
+    setLoadMoreError(null)
+  }, [snapshotCardsQuery.dataUpdatedAt])
+
+  const claimedByById = useMemo(() => {
+    const seeded: Record<string, string> = {}
+    for (const card of allSnapshotCards) {
+      if (card.claimedBy) seeded[card.id] = card.claimedBy
+    }
+    return { ...seeded, ...claimOverridesById }
+  }, [allSnapshotCards, claimOverridesById])
 
   const viewParam = searchParams.get("view")
   const columnParam = searchParams.get("column")
@@ -705,7 +760,7 @@ export default function InboxPage() {
 
   const cards = useMemo(() => {
     if (hasSnapshotCards) {
-      return (snapshotCardsQuery.data?.cards ?? [])
+      return allSnapshotCards
         .map(inboxCardFromTelemetry)
         .sort((a, b) => {
           const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
@@ -717,7 +772,7 @@ export default function InboxPage() {
     }
 
     return sortInboxCards(data?.sessions ?? [])
-  }, [data?.sessions, hasSnapshotCards, snapshotCardsQuery.data?.cards])
+  }, [data?.sessions, hasSnapshotCards, allSnapshotCards])
   const visibleCards = useMemo(
     () => {
       const activeSpace = teamSpaces.find((space) => space.id === activeSpaceId)
@@ -955,6 +1010,7 @@ export default function InboxPage() {
       })
     },
     onSettled: () => {
+      setExtraPages([])
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
       queryClient.invalidateQueries({ queryKey: INBOX_CARDS_QUERY_KEY })
     },
@@ -974,7 +1030,7 @@ export default function InboxPage() {
       return sessionId
     },
     onSuccess: (sessionId) => {
-      setClaimedByById((current) => ({ ...current, [sessionId]: "Claimed by you" }))
+      setClaimOverridesById((current) => ({ ...current, [sessionId]: "Claimed by you" }))
       toast.success("Session claimed", {
         description: "Your presence is now visible on the inbox card.",
       })
@@ -1338,6 +1394,26 @@ export default function InboxPage() {
           />
         )}
       </section>
+
+      {hasSnapshotCards && snapshotNextCursor ? (
+        <div className="flex flex-col items-center gap-2 py-2">
+          {loadMoreError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {loadMoreError}
+            </p>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            onClick={() => void fetchNextPage()}
+            disabled={isLoadingMore}
+          >
+            {isLoadingMore ? <Spinner className="mr-2 h-4 w-4" /> : null}
+            {isLoadingMore ? "Loading more…" : `Load more (${allSnapshotCards.length}+)`}
+          </Button>
+        </div>
+      ) : null}
 
       <SessionsBulkMessageDialog
         open={isBulkMessageDialogOpen}

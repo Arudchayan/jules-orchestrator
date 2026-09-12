@@ -33,19 +33,37 @@ async function GET_HANDLER() {
 
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { id: true, teamMemberships: { select: { teamId: true } } },
+    select: {
+      id: true,
+      teamMemberships: { select: { teamId: true, role: true } },
+    },
   });
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const isAdmin = user.teamMemberships.some((membership) => membership.role === "admin");
   const teamIds = user.teamMemberships.map((membership) => membership.teamId);
+  const activityLogWhere = isAdmin ? { OR: [{ userId: user.id }, { userId: null }] } : { userId: user.id };
+  const operatorEventWhere = isAdmin ? { OR: [{ userId: user.id }, { userId: null }] } : { userId: user.id };
+  const workflowWhere = isAdmin
+    ? {
+        OR: [
+          { userId: user.id },
+          { teamId: { in: teamIds } },
+          { AND: [{ userId: null }, { teamId: null }] },
+        ],
+      }
+    : {
+        OR: [{ userId: user.id }, { teamId: { in: teamIds } }],
+      };
+  const webhookWhere = isAdmin
+    ? { OR: [{ userId: user.id }, { userId: null }] }
+    : { userId: user.id };
   const [activityLogs, operatorEvents, workflowRuns, integrationEvents, webhookInvocations] = await Promise.all([
     prisma.activityLog.findMany({
-      where: {
-        OR: [{ userId: user.id }, { userId: null }],
-      },
+      where: activityLogWhere,
       orderBy: { createdAt: "desc" },
       take: 50,
       select: {
@@ -61,9 +79,7 @@ async function GET_HANDLER() {
       },
     }),
     prisma.operatorEvent.findMany({
-      where: {
-        OR: [{ userId: user.id }, { userId: null }],
-      },
+      where: operatorEventWhere,
       orderBy: { createdAt: "desc" },
       take: 50,
       select: {
@@ -77,13 +93,7 @@ async function GET_HANDLER() {
     }),
     prisma.workflowRun.findMany({
       where: {
-        workflow: {
-          OR: [
-            { userId: user.id },
-            { teamId: { in: teamIds } },
-            { AND: [{ userId: null }, { teamId: null }] },
-          ],
-        },
+        workflow: workflowWhere,
       },
       orderBy: { startedAt: "desc" },
       take: 50,
@@ -118,9 +128,7 @@ async function GET_HANDLER() {
     }),
     prisma.webhookInvocation.findMany({
       where: {
-        webhook: {
-          OR: [{ userId: user.id }, { userId: null }],
-        },
+        webhook: webhookWhere,
       },
       orderBy: { createdAt: "desc" },
       take: 50,
