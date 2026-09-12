@@ -21,6 +21,7 @@ import { useSettingsPage } from "../settings/use-settings-page"
 export default function SetupPage() {
   const router = useRouter()
   const [apiKeyLiveMessage, setApiKeyLiveMessage] = useState("")
+  const [apiKeyTouched, setApiKeyTouched] = useState(false)
   const {
     apiKeyInput,
     setApiKeyInput,
@@ -43,6 +44,10 @@ export default function SetupPage() {
   })
 
   const saveDisabled = !apiKeyInput.trim() || isValidating
+  // Touched-only format hint (F51): non-blocking — unusually short pasted keys
+  // are almost always truncated, so say so before the server round-trip.
+  const showTruncatedHint =
+    apiKeyTouched && apiKeyInput.trim().length > 0 && apiKeyInput.trim().length < 12
   const setupSteps = [
     {
       title: "Connect Jules",
@@ -144,12 +149,19 @@ export default function SetupPage() {
                   autoComplete="off"
                   value={apiKeyInput}
                   onChange={(event) => setApiKeyInput(event.target.value)}
+                  onBlur={() => setApiKeyTouched(true)}
+                  aria-describedby={showTruncatedHint ? "jules-api-key-hint" : undefined}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && !saveDisabled) {
                       void handleSaveApiKey()
                     }
                   }}
                 />
+                {showTruncatedHint ? (
+                  <p id="jules-api-key-hint" className="text-xs text-muted-foreground">
+                    That key looks unusually short — check for truncation before validating.
+                  </p>
+                ) : null}
               </div>
 
               {status === "error" && (

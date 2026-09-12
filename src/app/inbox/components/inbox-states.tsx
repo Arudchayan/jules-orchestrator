@@ -43,8 +43,33 @@ export function EmptyInboxState({
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
         {hasFilter
           ? "Clear filters or switch team spaces to widen the queue."
-          : "1. Connect Jules. 2. Add Slack or repo webhooks. 3. Save a team space for the repos you watch."}
+          : "Get the fleet flowing:"}
       </p>
+      {!hasFilter ? (
+        <ol className="mx-auto mt-4 max-w-md space-y-2 text-left text-sm">
+          <li>
+            <span className="font-medium text-foreground">1.</span>{" "}
+            <Link href="/setup" className="font-medium text-primary hover:underline">
+              Connect Jules
+            </Link>{" "}
+            <span className="text-muted-foreground">— paste an API key (takes under a minute).</span>
+          </li>
+          <li>
+            <span className="font-medium text-foreground">2.</span>{" "}
+            <Link href="/integrations" className="font-medium text-primary hover:underline">
+              Add Slack or repo webhooks
+            </Link>{" "}
+            <span className="text-muted-foreground">— turn mentions and pushes into inbox cards.</span>
+          </li>
+          <li>
+            <span className="font-medium text-foreground">3.</span>{" "}
+            <Link href="/settings/team" className="font-medium text-primary hover:underline">
+              Invite a teammate
+            </Link>{" "}
+            <span className="text-muted-foreground">— claim cards so two people never reply twice.</span>
+          </li>
+        </ol>
+      ) : null}
       {hasFilter ? (
         <Button variant="outline" className="mt-4 rounded-xl" onClick={onClearFilter}>
           Show all columns
