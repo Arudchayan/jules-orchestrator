@@ -24,6 +24,19 @@ const eslintConfig = defineConfig([
         },
       ],
       // CI gate = zero errors; warnings remain visible in logs until refactors land.
+      // Radius scale lock (E41): no arbitrary rounded-[...] values — use the
+      // Tailwind scale (rounded-2xl/3xl/full) so card/sheet radii stay uniform.
+      "no-restricted-syntax": [
+        "warn",
+        {
+          "selector": "JSXAttribute[name.name='className'] > Literal[value=/rounded-\\[/]",
+          "message": "Use the radius scale (rounded-2xl/rounded-3xl/rounded-full) instead of arbitrary rounded-[...].",
+        },
+        {
+          "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/rounded-\\[/]",
+          "message": "Use the radius scale (rounded-2xl/rounded-3xl/rounded-full) instead of arbitrary rounded-[...].",
+        },
+      ],
       "n/no-process-env": "warn",
       "complexity": ["warn", 10],
       "max-lines-per-function": ["warn", 100],

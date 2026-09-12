@@ -12,7 +12,7 @@ export function WorkflowsStatsSection({
   runningCount,
 }: WorkflowsStatsSectionProps) {
   return (
-    <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
+    <section className="rounded-3xl border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
       <div className="grid gap-5 xl:grid-cols-[1fr_auto] xl:items-end">
         <p className="text-sm text-muted-foreground">
           Search, sort, then open the visual editor to edit steps.

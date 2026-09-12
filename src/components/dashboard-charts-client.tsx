@@ -45,7 +45,7 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
 }: SessionsOverTimeChartProps) {
     if (isCatalogLoading) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+            <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
                     <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
@@ -73,7 +73,7 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
 
     if (!hasData) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+            <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
                     <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
@@ -86,7 +86,7 @@ export const SessionsOverTimeChart = React.memo(function SessionsOverTimeChart({
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+        <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Sessions this week</CardTitle>
                 <CardDescription>New sessions created each day (last 7 local days).</CardDescription>
@@ -124,7 +124,7 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({
 }) {
     if (isCatalogLoading) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+            <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
                     <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
@@ -152,7 +152,7 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({
 
     if (!data || data.length === 0) {
         return (
-            <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+            <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
                 <CardHeader>
                     <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
                     <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>
@@ -165,7 +165,7 @@ export const SessionStatusChart = React.memo(function SessionStatusChart({
     }
 
     return (
-        <Card className="rounded-[1.75rem] border-border/70 bg-card/85 shadow-token-sm">
+        <Card className="rounded-3xl border-border/70 bg-card/85 shadow-token-sm">
             <CardHeader>
                 <CardTitle className="text-lg tracking-tight">Status distribution</CardTitle>
                 <CardDescription>Status of sessions created in the last 7 local days.</CardDescription>

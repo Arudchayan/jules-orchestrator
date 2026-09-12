@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function NoApiKeyState() {
   return (
-    <div className="mx-auto flex min-h-[54vh] max-w-2xl flex-col items-center justify-center rounded-[2rem] border border-border/70 bg-card-gradient p-8 text-center shadow-token-sm">
+    <div className="mx-auto flex min-h-[54vh] max-w-2xl flex-col items-center justify-center rounded-3xl border border-border/70 bg-card-gradient p-8 text-center shadow-token-sm">
       <div className="rounded-2xl border border-border/80 bg-muted/60 p-4 shadow-token-sm">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
@@ -35,7 +35,7 @@ export function EmptyInboxState({
   onClearFilter: () => void;
 }) {
   return (
-    <div className="rounded-[1.5rem] border border-dashed border-border/80 bg-muted/20 p-8 text-center">
+    <div className="rounded-3xl border border-dashed border-border/80 bg-muted/20 p-8 text-center">
       <Inbox className="mx-auto h-10 w-10 text-muted-foreground" />
       <h2 className="mt-4 text-lg font-semibold">
         {hasFilter ? "No sessions match this view" : "Inbox is clear"}

@@ -350,8 +350,8 @@ function AdversarialPageInner() {
 
       {isLoading ? (
         <div className="grid gap-4 lg:grid-cols-3">
-          <Skeleton className="h-64 rounded-[1.5rem]" />
-          <Skeleton className="h-64 rounded-[1.5rem] lg:col-span-2" />
+          <Skeleton className="h-64 rounded-3xl" />
+          <Skeleton className="h-64 rounded-3xl lg:col-span-2" />
         </div>
       ) : mergedReport ? (
         <>

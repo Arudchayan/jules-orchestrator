@@ -29,7 +29,7 @@ export function MobileNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:hidden">
-      <div className="mx-auto flex h-16 max-w-screen-sm items-center rounded-[1.35rem] border border-border/80 bg-background/94 px-1.5 shadow-[0_10px_35px_-18px_rgba(15,23,42,0.45)] backdrop-blur supports-[backdrop-filter]:bg-background/82">
+      <div className="mx-auto flex h-16 max-w-screen-sm items-center rounded-3xl border border-border/80 bg-background/94 px-1.5 shadow-[0_10px_35px_-18px_rgba(15,23,42,0.45)] backdrop-blur supports-[backdrop-filter]:bg-background/82">
         {navItems.map((item) => {
           const active = isActive(item.href)
           return (

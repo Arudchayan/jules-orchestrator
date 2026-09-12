@@ -41,7 +41,6 @@ import { isTypingInInput } from "@/lib/utils"
 
 export function CommandMenu() {
   const [open, setOpen] = React.useState(false)
-  const [modKey, setModKey] = React.useState("Ctrl")
   const router = useRouter()
   const setTheme = useAppStore((s) => s.setTheme)
   const workflows = useAppStore((s) => s.workflows ?? [])
@@ -52,14 +51,6 @@ export function CommandMenu() {
     enabled: open && typeof window !== "undefined",
     staleTime: 10000,
   })
-
-  React.useEffect(() => {
-    const isApple =
-      typeof navigator !== "undefined" &&
-      (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ||
-        /Mac OS X/.test(navigator.userAgent))
-    setModKey(isApple ? "⌘" : "Ctrl")
-  }, [])
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -91,9 +82,7 @@ export function CommandMenu() {
           <span className="text-primary">›</span>
           <span className="font-semibold">Command Shell</span>
         </div>
-        <span className="text-xs text-muted-foreground">
-          {modKey} K
-        </span>
+        <ShortcutHint shortcut="CTRL+K" className="ml-0" />
       </div>
       <CommandInput className="font-mono" placeholder="Type a command or search..." />
       <CommandList>
@@ -145,7 +134,7 @@ export function CommandMenu() {
                 >
                   <Bot className="mr-2 h-4 w-4 text-muted-foreground" />
                   <span className="truncate">{session.title || "Untitled Session"}</span>
-                  <span className="ml-2 text-xs text-muted-foreground truncate opacity-50">
+                  <span className="ml-2 truncate text-xs text-muted-foreground">
                     {getSessionId(session).substring(0, 8)}
                   </span>
                 </CommandItem>
@@ -194,14 +183,6 @@ export function CommandMenu() {
             <ShieldAlert className="mr-2 h-4 w-4" />
             <span>Adversarial Analysis</span>
           </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/sessions/new"))}>
-            <Bot className="mr-2 h-4 w-4" />
-            <span>New Session</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/workflows"))}>
-            <Workflow className="mr-2 h-4 w-4" />
-            <span>All Workflows</span>
-          </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/automation/templates"))}>
             <FileText className="mr-2 h-4 w-4" />
             <span>Automation Templates</span>
@@ -209,10 +190,6 @@ export function CommandMenu() {
           <CommandItem onSelect={() => runCommand(() => router.push("/integrations"))}>
             <Zap className="mr-2 h-4 w-4" />
             <span>Integrations</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => router.push("/settings"))}>
-            <Settings className="mr-2 h-4 w-4" />
-            <span>Settings</span>
           </CommandItem>
           <CommandItem onSelect={() => runCommand(() => router.push("/settings/team"))}>
             <Users className="mr-2 h-4 w-4" />

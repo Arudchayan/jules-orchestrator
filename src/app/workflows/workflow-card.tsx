@@ -90,7 +90,7 @@ export const WorkflowCard = memo(function WorkflowCard({
   )
 
   return (
-    <Card className="group overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+    <Card className="group overflow-hidden rounded-3xl border border-border/70 bg-card/85 shadow-token-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
       <CardContent className="p-0">
         {runStatus?.message && (
           <div

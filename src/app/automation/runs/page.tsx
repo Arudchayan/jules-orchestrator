@@ -220,7 +220,7 @@ export default async function AutomationRunsPage() {
       </PageHeader>
 
       {runs.length > 0 ? (
-        <Card className="rounded-[1.5rem]">
+        <Card className="rounded-3xl">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">

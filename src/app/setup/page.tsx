@@ -156,13 +156,13 @@ export default function SetupPage() {
                 <div
                   role="alert"
                   aria-live="assertive"
-                  className="space-y-3 rounded-xl border border-destructive/50 bg-destructive/10 p-4"
+                  className="space-y-3 rounded-xl border border-destructive/50 bg-card p-4"
                 >
                   <div className="flex items-start gap-2 text-sm text-destructive">
                     <AlertCircle className="mt-0.5 h-4 w-4" />
                     <div>
                       <p className="font-medium">Unable to validate API key.</p>
-                      <p className="opacity-90">
+                      <p>
                         {errorMessage || "Invalid API key. Please check and try again."}
                       </p>
                     </div>
@@ -173,7 +173,7 @@ export default function SetupPage() {
                     </div>
                   )}
                   {errorLog.length > 0 && (
-                    <div className="text-xs opacity-80">
+                    <div className="text-xs">
                       <p className="mb-2 font-medium">Debug log</p>
                       <div className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-background/50 p-3 font-mono">
                         {errorLog.join("\n")}

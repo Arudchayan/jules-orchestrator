@@ -67,7 +67,7 @@ export function InboxKanbanColumn({
   );
 
   return (
-    <section className="min-w-0 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 shadow-token-sm">
+    <section className="min-w-0 rounded-3xl border border-border/70 bg-card/80 p-3 shadow-token-sm">
       <div className="mb-3 flex items-start justify-between gap-3 px-1">
         <div>
           <h2 className="text-sm font-semibold">{column.label}</h2>

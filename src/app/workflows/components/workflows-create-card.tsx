@@ -30,7 +30,7 @@ export function WorkflowsCreateCard({
   onCreate,
 }: WorkflowsCreateCardProps) {
   return (
-    <Card className="rounded-[1.75rem] border-primary/25 bg-card/85 shadow-token-sm">
+    <Card className="rounded-3xl border-primary/25 bg-card/85 shadow-token-sm">
       <CardHeader className="space-y-2 border-b border-border/70">
         <CardTitle className="text-xl tracking-tight">Create workflow</CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export function WorkflowsCreateCard({
           </div>
         </div>
 
-        <div className="flex flex-col justify-end gap-2 rounded-[1.5rem] border border-border/70 bg-muted/35 p-4 shadow-token-sm">
+        <div className="flex flex-col justify-end gap-2 rounded-3xl border border-border/70 bg-muted/35 p-4 shadow-token-sm">
           <div className="flex gap-2 justify-end">
             <Button variant="outline" className="rounded-xl" onClick={onCancel}>
               Cancel

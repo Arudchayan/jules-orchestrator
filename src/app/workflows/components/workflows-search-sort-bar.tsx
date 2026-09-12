@@ -31,7 +31,7 @@ export function WorkflowsSearchSortBar({
   if (workflowCount === 0) return null
 
   return (
-    <div className="flex flex-col gap-4 rounded-[1.5rem] border border-border/70 bg-card/80 p-4 shadow-token-sm sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-3xl border border-border/70 bg-card/80 p-4 shadow-token-sm sm:flex-row sm:items-center">
       <div className="rounded-2xl border border-border/70 bg-background/80 px-4 py-2 text-xs text-muted-foreground shadow-token-sm">
         <span className="font-semibold text-foreground">{workflowCount}</span> workflows
       </div>

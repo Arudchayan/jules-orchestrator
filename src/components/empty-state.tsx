@@ -21,7 +21,7 @@ export function EmptyState({
     <div
       role="status"
       className={cn(
-        "animate-in fade-in-50 flex min-h-[360px] flex-col items-center justify-center rounded-[1.75rem] border border-border/70 bg-card-gradient px-6 py-10 text-center shadow-token-sm md:px-10",
+        "animate-in fade-in-50 flex min-h-[360px] flex-col items-center justify-center rounded-3xl border border-border/70 bg-card-gradient px-6 py-10 text-center shadow-token-sm md:px-10",
         className
       )}
       {...props}

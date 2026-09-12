@@ -384,7 +384,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
       <RunRiskPanel steps={run.steps} errors={run.errors} />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+        <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Status</CardTitle>
             <CardDescription>Current durable run state</CardDescription>
@@ -393,14 +393,14 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
             <Badge variant={statusVariant(run.status)}>{run.status}</Badge>
           </CardContent>
         </Card>
-        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+        <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Started</CardTitle>
             <CardDescription>{run.triggeredBy ?? "unknown"} trigger</CardDescription>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">{formatDate(run.startedAt)}</CardContent>
         </Card>
-        <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+        <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
           <CardHeader>
             <CardTitle className="text-base">Completed</CardTitle>
             <CardDescription>{run.steps.length} step execution{run.steps.length === 1 ? "" : "s"}</CardDescription>
@@ -409,7 +409,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </Card>
       </div>
 
-      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+      <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Jules links</CardTitle>
           <CardDescription>Links discovered from session rows, run context, and step output.</CardDescription>
@@ -419,7 +419,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+      <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Errors</CardTitle>
           <CardDescription>Workflow-level, context, and step execution failures.</CardDescription>
@@ -429,7 +429,7 @@ export default async function AutomationRunDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
 
-      <Card className="rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm">
+      <Card className="rounded-3xl border-border/70 bg-card-gradient shadow-token-sm">
         <CardHeader>
           <CardTitle className="text-lg">Step executions</CardTitle>
           <CardDescription>Durable step execution rows for this workflow run.</CardDescription>

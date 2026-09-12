@@ -124,7 +124,7 @@ function FleetPulse({
   }, [sessions])
 
   return (
-    <section className="rounded-[1.5rem] border border-border/70 bg-card-gradient p-4 shadow-token-sm md:p-5">
+    <section className="rounded-3xl border border-border/70 bg-card-gradient p-4 shadow-token-sm md:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
           <span className="relative flex h-2.5 w-2.5" aria-hidden>
@@ -160,7 +160,7 @@ function FleetPulse({
 
 function NoApiKeyState() {
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center rounded-[2rem] border border-border/70 bg-card-gradient p-8 text-center shadow-token-sm animate-in fade-in-50">
+    <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center rounded-3xl border border-border/70 bg-card-gradient p-8 text-center shadow-token-sm animate-in fade-in-50">
       <div className="rounded-2xl border border-border/80 bg-muted/60 p-4 shadow-token-sm">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
       </div>
@@ -277,7 +277,7 @@ function DashboardContent() {
 
             <div className="grid gap-4">
                 <ErrorBoundary variant="compact">
-                <section className="rounded-[1.75rem] border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
+                <section className="rounded-3xl border border-border/70 bg-card-gradient p-5 shadow-token-sm md:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-xl font-semibold tracking-tight text-foreground">Session throughput</h2>
@@ -326,7 +326,7 @@ function DashboardContent() {
                             isLoading={isLoading}
                             description="Sessions that ended in a failed state"
                         />
-                        <div className="rounded-[1.5rem] border border-border/70 bg-muted/30 p-4 shadow-token-sm sm:col-span-2 xl:col-span-3 ui-surface-inset">
+                        <div className="rounded-3xl border border-border/70 bg-muted/30 p-4 shadow-token-sm sm:col-span-2 xl:col-span-3 ui-surface-inset">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-sm font-medium text-foreground">Session trends</p>
                                 <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/85 px-3 py-1.5 text-xs text-muted-foreground shadow-token-sm">
@@ -365,7 +365,7 @@ function DashboardContent() {
             </ErrorBoundary>
 
             <ErrorBoundary variant="compact">
-            <section className="rounded-[1.75rem] border border-border/70 bg-card/85 shadow-token-sm">
+            <section className="rounded-3xl border border-border/70 bg-card/85 shadow-token-sm">
                 <div className="flex flex-col gap-4 border-b border-border/70 px-5 py-5 md:flex-row md:items-end md:justify-between md:px-6">
                     <div className="space-y-1">
                         <h2 className="text-xl font-semibold tracking-tight text-foreground">Recent sessions</h2>

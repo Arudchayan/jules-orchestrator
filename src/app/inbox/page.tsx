@@ -548,7 +548,7 @@ export default function InboxPage() {
         </div>
       ) : null}
 
-      <section className="rounded-[1.75rem] border border-border/70 bg-card/85 p-4 shadow-token-sm">
+      <section className="rounded-3xl border border-border/70 bg-card/85 p-4 shadow-token-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             <Button
@@ -737,7 +737,7 @@ export default function InboxPage() {
 
       <section>
         {isLoading ? (
-          <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-card/85 p-4 shadow-token-sm" aria-label="Loading inbox">
+          <div className="space-y-3 rounded-3xl border border-border/70 bg-card/85 p-4 shadow-token-sm" aria-label="Loading inbox">
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton key={index} className="h-24 rounded-2xl" />
             ))}

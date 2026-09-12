@@ -109,7 +109,7 @@ export default function AutomationTemplatesPage() {
           return (
             <Card
               key={template.id}
-              className="card-hover-lift overflow-hidden rounded-[1.5rem] border-border/70 bg-card-gradient shadow-token-sm"
+              className="card-hover-lift overflow-hidden rounded-3xl border-border/70 bg-card-gradient shadow-token-sm"
             >
               <CardHeader>
                 <div className="flex items-start justify-between gap-3">

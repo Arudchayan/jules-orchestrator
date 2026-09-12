@@ -54,7 +54,7 @@ export function InboxList({
 
   if (!shouldVirtualize) {
     return (
-      <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm">
+      <div className="space-y-3 rounded-3xl border border-border/70 bg-card/85 p-3 shadow-token-sm">
         {cards.map(renderRow)}
       </div>
     );
@@ -63,7 +63,7 @@ export function InboxList({
   return (
     <div
       ref={parentRef}
-      className="h-[70vh] overflow-auto rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm"
+      className="h-[70vh] overflow-auto rounded-3xl border border-border/70 bg-card/85 p-3 shadow-token-sm"
       data-virtualized="true"
     >
       <div
