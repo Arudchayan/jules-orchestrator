@@ -9,12 +9,15 @@ RUN npm ci
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# DATABASE_URL and the Supabase client vars are required at build time by env
-# validation; dummies are fine because nothing connects during static generation.
+# DATABASE_URL, the Supabase client vars, and the encryption key are required
+# at build time by env validation; dummies are fine because nothing connects
+# during static generation. Do NOT set SKIP_ENV_VALIDATION here: the build
+# must prove validation passes, and the runtime stage must fail fast on
+# missing secrets instead of booting half-configured.
 ENV DATABASE_URL="postgresql://build:build@localhost:5432/build"
 ENV NEXT_PUBLIC_SUPABASE_URL="http://localhost:54321"
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY="build-placeholder"
-ENV SKIP_ENV_VALIDATION="true"
+ENV INTEGRATION_CONFIG_ENCRYPTION_KEY="build-placeholder-key"
 RUN npx next build
 
 FROM base AS runtime

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react"
 import { toast } from "sonner"
 
@@ -20,6 +21,7 @@ export function RunHistoryActions({
   approvalMessage?: string | null
 }) {
   const [isPending, setIsPending] = useState(false)
+  const router = useRouter()
   const canCancel = !TERMINAL_STATUSES.has(status)
   const canApprove = status === "paused"
 
@@ -79,7 +81,7 @@ export function RunHistoryActions({
         }
       }
       toast.success(successMessage)
-      window.location.reload()
+      router.refresh()
     } catch (error) {
       let title: string
       switch (kind) {

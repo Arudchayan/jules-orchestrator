@@ -126,9 +126,6 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
                 <RefreshCw className="h-4 w-4" />
                 Try Again
               </Button>
-              <Button variant="ghost" onClick={() => window.location.reload()}>
-                Refresh Page
-              </Button>
             </div>
           </CardContent>
         </Card>

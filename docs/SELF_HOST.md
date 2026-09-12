@@ -36,6 +36,13 @@ ALLOW_INSECURE_AUTH_BYPASS=true
 
 Never set either variable on a publicly reachable deployment. Prefer real Supabase (or compatible) auth.
 
+Do not set `SKIP_ENV_VALIDATION=true` on production runtimes either. It exists
+only so CI and local builds can compile without secrets; in production the app
+must fail fast at boot on a missing `DATABASE_URL`,
+`INTEGRATION_CONFIG_ENCRYPTION_KEY`, or Supabase URL/key instead of serving
+late per-page 500s. (The Docker build stage validates with dummy values and
+never sets the flag.)
+
 ## Startup
 
 ```bash

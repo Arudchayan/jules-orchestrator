@@ -1,8 +1,10 @@
 # Mirrors `npm run test:all` (lint, typecheck, unit, bench, build) except E2E.
 # Default branch from `origin`: master (not `main`).
 # `npm run test:bench` is included; Vitest bench is typically fast on ubuntu-latest.
-# Production `next build` uses `SKIP_ENV_VALIDATION=true` (see `src/env.ts` skipValidation)
-# so CI does not need DATABASE_URL / Supabase secrets. Local `test:all` should set the same
+# Production `next build` in CI uses `SKIP_ENV_VALIDATION=true` (see `src/env.ts` skipValidation)
+# so CI does not need DATABASE_URL / Supabase secrets. This flag is CI-only:
+# never set it on production runtimes, and the Dockerfile build stage validates
+# with dummy values instead. Local `test:all` should set the same
 # or provide real env vars if you need a strict env-validated build.
 
 name: CI

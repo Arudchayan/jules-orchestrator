@@ -65,5 +65,13 @@ export const env = createEnv({
     VERCEL_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA,
     BUILD_SHA: process.env.BUILD_SHA,
   },
-  skipValidation: !!process.env.SKIP_ENV_VALIDATION,
+  skipValidation: (() => {
+    const skip = !!process.env.SKIP_ENV_VALIDATION;
+    if (skip && process.env.NODE_ENV === "production") {
+      console.warn(
+        "[env] SKIP_ENV_VALIDATION is set in production: missing secrets will surface as late per-page failures. Never set this on prod runtimes.",
+      );
+    }
+    return skip;
+  })(),
 });
