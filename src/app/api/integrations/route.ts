@@ -157,15 +157,39 @@ async function GET_HANDLER(request: NextRequest) {
     })) as IntegrationListRow[];
 
     const sanitized = integrations.map((integration) => {
-      const parsedConfig =
-        typeof integration.config === "string"
-          ? getCachedConfig(integration)
-          : integration.config;
+      try {
+        const parsedConfig =
+          typeof integration.config === "string"
+            ? getCachedConfig(integration)
+            : integration.config;
 
-      return {
-        ...integration,
-        config: extractIntegrationListConfig(parsedConfig),
-      };
+        // getCachedConfig falls back to the raw string when decryption fails;
+        // a lingering enc:v1: payload means this row is corrupt — isolate it.
+        if (
+          typeof integration.config === "string" &&
+          integration.config.startsWith("enc:v1:") &&
+          typeof parsedConfig === "string"
+        ) {
+          logger.warn({ integrationId: integration.id }, "Skipping undecryptable integration config");
+          return {
+            ...integration,
+            config: {},
+            decryptError: true,
+          };
+        }
+
+        return {
+          ...integration,
+          config: extractIntegrationListConfig(parsedConfig),
+        };
+      } catch (error) {
+        logger.warn({ err: error, integrationId: integration.id }, "Skipping undecryptable integration config");
+        return {
+          ...integration,
+          config: {},
+          decryptError: true,
+        };
+      }
     });
 
     return NextResponse.json(

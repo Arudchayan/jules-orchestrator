@@ -259,7 +259,7 @@ export async function validateUrlSafety(url: string): Promise<boolean> {
 // ---------------------------------------------------------------------------
 
 const SENSITIVE_KEY_PATTERNS = ["secret", "token", "password", "key"];
-const MASKED_VALUE = "••••••••";
+export const MASKED_VALUE = "••••••••";
 
 /**
  * Determines if a configuration key contains sensitive information that should be masked.
@@ -318,6 +318,23 @@ export function sanitizeConfig(config: unknown): unknown {
   }
 
   return safeConfig;
+}
+
+/**
+ * Deep-scans a value for the masked sentinel left by sanitizeConfig.
+ * Returns true if any string contains MASKED_VALUE.
+ */
+export function containsMaskedValue(value: unknown): boolean {
+  if (typeof value === "string") {
+    return value.includes(MASKED_VALUE);
+  }
+  if (Array.isArray(value)) {
+    return value.some(containsMaskedValue);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.values(value).some(containsMaskedValue);
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
