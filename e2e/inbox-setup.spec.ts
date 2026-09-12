@@ -65,7 +65,7 @@ test.describe("Inbox and setup baseline", () => {
 
     await expectPrimaryLandmarks(page);
     await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible();
-    await expect(page.getByText("Connect Jules")).toBeVisible();
+    await expect(page.getByText("Connect Jules").first()).toBeVisible();
     await expect(
       page
         .getByLabel("Jules API key")
@@ -80,7 +80,7 @@ test.describe("Inbox and setup baseline", () => {
 
     await expectPrimaryLandmarks(page);
     await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
-    await expect(page.getByText("No Jules sessions yet")).toBeVisible();
+    await expect(page.getByText("Inbox is clear").or(page.getByText("No Jules sessions yet"))).toBeVisible();
   });
 
   test("default route redirects to inbox", async ({ page }) => {

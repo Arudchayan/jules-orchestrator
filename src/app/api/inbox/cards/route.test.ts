@@ -182,6 +182,67 @@ describe("GET /api/inbox/cards", () => {
     )
   })
 
+  it("pages 60 seeds across 2 pages with chained nextCursor", async () => {
+    const seeds = Array.from({ length: 60 }, (_, index) => ({
+      julesSessionId: `session-${index}`,
+      title: `Session ${index}`,
+      state: "AWAITING_USER_FEEDBACK",
+      prompt: `Prompt ${index}`,
+      source: "github/acme/app",
+      url: null,
+      hasPr: false,
+      failReasonRaw: null,
+      lastAgentQuestion: null,
+      minutesWaiting: index,
+      createTime: new Date("2026-07-25T05:00:00.000Z"),
+      updateTime: new Date("2026-07-25T05:30:00.000Z"),
+      rawJson: "{}",
+      syncedAt: new Date("2026-07-25T05:31:00.000Z"),
+      userId: "user-1",
+    }))
+    vi.mocked(prisma.julesSessionSnapshot.findMany).mockImplementation(async (args: unknown) => {
+      const { cursor, skip, take } = args as {
+        cursor?: { julesSessionId: string }
+        skip?: number
+        take?: number
+      }
+      let start = 0
+      if (cursor?.julesSessionId) {
+        const index = seeds.findIndex((seed) => seed.julesSessionId === cursor.julesSessionId)
+        start = index >= 0 ? index + (skip ?? 0) : 0
+      }
+      return seeds.slice(start, start + (take ?? 50)) as never
+    })
+
+    const first = await GET(requestWithUrl("http://localhost/api/inbox/cards?limit=50"))
+    const firstBody = await first.json()
+
+    expect(firstBody.cards).toHaveLength(50)
+    expect(firstBody.nextCursor).toBe("session-49")
+
+    const second = await GET(
+      requestWithUrl(`http://localhost/api/inbox/cards?limit=50&cursor=${firstBody.nextCursor}`),
+    )
+    const secondBody = await second.json()
+
+    expect(secondBody.cards).toHaveLength(10)
+    expect(secondBody.nextCursor).toBeNull()
+    const allIds = [...firstBody.cards, ...secondBody.cards].map(
+      (card: { id: string }) => card.id,
+    )
+    expect(new Set(allIds).size).toBe(60)
+  })
+
+  it("clamps limit to the 50-row maximum instead of raising it", async () => {
+    vi.mocked(prisma.julesSessionSnapshot.findMany).mockResolvedValue([] as never)
+
+    await GET(requestWithUrl("http://localhost/api/inbox/cards?limit=500"))
+
+    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 50 }),
+    )
+  })
+
   it("returns unavailable when DATABASE_URL is not configured", async () => {
     env.DATABASE_URL = undefined
 
