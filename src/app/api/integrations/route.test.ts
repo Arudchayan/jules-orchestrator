@@ -141,6 +141,45 @@ describe('Integration API', () => {
         }),
       }));
     });
+
+    it('should isolate a corrupt enc:v1: row instead of returning 500', async () => {
+      vi.mocked(auth).mockResolvedValue({ user: { email: 'test@example.com' } } as unknown as never);
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        id: 'user-1',
+        teamMemberships: [{ teamId: 'team-1' }]
+      } as unknown as never);
+
+      const now = new Date();
+      // @ts-expect-error - Mocking partial return type
+      vi.mocked(prisma.integration.findMany).mockResolvedValue([
+        {
+          id: 'good-1', type: 'slack', name: 'Good',
+          config: JSON.stringify({ secretScopes: ['chat'] }),
+          isActive: true, lastSyncAt: null, createdAt: now, updatedAt: now,
+          userId: 'user-1', teamId: null, _count: { events: 0 },
+        },
+        {
+          id: 'bad-1', type: 'slack', name: 'Bad',
+          config: 'enc:v1:corrupt-payload!!!',
+          isActive: true, lastSyncAt: null, createdAt: now, updatedAt: now,
+          userId: 'user-1', teamId: null, _count: { events: 0 },
+        },
+      ]);
+
+      const req = new NextRequest(new URL('http://localhost/api/integrations'), {
+        method: 'GET',
+      });
+
+      const response = await GET(req);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.integrations).toHaveLength(2);
+      const bad = body.integrations.find((i: { id: string }) => i.id === 'bad-1');
+      const good = body.integrations.find((i: { id: string }) => i.id === 'good-1');
+      expect(bad.decryptError).toBe(true);
+      expect(bad.config).toEqual({});
+      expect(good.decryptError).toBeUndefined();
+    });
   });
 
   describe('POST /api/integrations', () => {

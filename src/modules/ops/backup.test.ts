@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 
+process.env.INTEGRATION_CONFIG_ENCRYPTION_KEY ??= "test-secret-backup"
+
+import { decryptConfig } from "@/lib/security"
 import { buildBackupPayload, configForRestore } from "./backup"
 
 const date = new Date("2026-07-25T06:00:00.000Z")
@@ -52,8 +55,17 @@ describe("buildBackupPayload", () => {
 })
 
 describe("configForRestore", () => {
-  it("keeps object config and drops non-object config", () => {
-    expect(configForRestore({ channel: "#ops" })).toBe('{"channel":"#ops"}')
-    expect(configForRestore("not an object")).toBe("{}")
+  it("returns encrypted blob with enc:v1: prefix", () => {
+    const blob = configForRestore({ channel: "#ops", apiKey: "secret-123" })
+    expect(blob.startsWith("enc:v1:")).toBe(true)
+    expect(decryptConfig(blob)).toEqual({ channel: "#ops", apiKey: "secret-123" })
+  })
+
+  it("encrypts empty object for non-object config", () => {
+    for (const bad of ["not an object", null, undefined, ["x"]]) {
+      const blob = configForRestore(bad)
+      expect(blob.startsWith("enc:v1:")).toBe(true)
+      expect(decryptConfig(blob)).toEqual({})
+    }
   })
 })

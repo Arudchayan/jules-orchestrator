@@ -1,4 +1,4 @@
-import { sanitizeConfig } from "@/lib/security"
+import { encryptConfig, sanitizeConfig } from "@/lib/security"
 import { parseJsonObject, serializeWorkflow, type WorkflowRow } from "@/modules/automation/api-helpers"
 
 export type BackupIntegrationRow = {
@@ -61,6 +61,6 @@ export function buildBackupPayload({
 }
 
 export function configForRestore(config: unknown): string {
-  if (typeof config !== "object" || config === null || Array.isArray(config)) return "{}"
-  return JSON.stringify(config)
+  if (typeof config !== "object" || config === null || Array.isArray(config)) return encryptConfig({})
+  return encryptConfig(config)
 }
