@@ -15,6 +15,21 @@ vi.mock("@/lib/data-management", () => ({
 
 const mockFetch = vi.fn();
 
+// Durable hook mocked to "database unavailable" so these suites exercise the
+// local view exactly as before (durable-view coverage lives in
+// durable-view.test.tsx with the same mock set to success).
+vi.mock("./hooks/use-durable-workflows", () => ({
+    useDurableWorkflows: () => ({
+        durableWorkflows: null,
+        durableIds: new Set(),
+        pendingLocal: [],
+        isLoading: false,
+        isError: true,
+        importLocal: vi.fn(),
+        isImporting: false,
+    }),
+}));
+
 // Mock the store
 const mockRemoveWorkflow = vi.fn();
 const mockRunWorkflow = vi.fn();
@@ -87,23 +102,20 @@ describe("WorkflowsPage", () => {
         expect(screen.getByRole("button", { name: /Dry run/i })).toBeInTheDocument();
     });
 
-    it("starts workflows through durable automation API runs", async () => {
+    it("refuses runs for local-only workflows instead of POSTing a 404", async () => {
         render(<WorkflowsPage />);
 
         fireEvent.click(screen.getByRole("button", { name: /Run workflow/i }));
 
         await waitFor(() => {
-            expect(mockFetch).toHaveBeenCalledWith(
-                "/api/automation/workflows/wf-1/runs",
-                expect.objectContaining({
-                    method: "POST",
-                    body: JSON.stringify({
-                        trigger: "manual",
-                        payload: { source: "workflows-page" },
-                    }),
-                }),
-            );
+            expect(
+                screen.getAllByText("Import this workflow to the database before running it.").length,
+            ).toBeGreaterThan(0);
         });
+        expect(mockFetch).not.toHaveBeenCalledWith(
+            "/api/automation/workflows/wf-1/runs",
+            expect.anything(),
+        );
         expect(mockRunWorkflow).not.toHaveBeenCalled();
     });
 

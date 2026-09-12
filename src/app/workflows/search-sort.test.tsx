@@ -9,6 +9,21 @@ vi.mock("@/lib/data-management", () => ({
     duplicateWorkflow: vi.fn(),
 }));
 
+// Durable hook mocked to "database unavailable" so this suite exercises the
+// local view exactly as before (durable-view coverage lives in
+// durable-view.test.tsx with the same mock set to success).
+vi.mock("./hooks/use-durable-workflows", () => ({
+    useDurableWorkflows: () => ({
+        durableWorkflows: null,
+        durableIds: new Set(),
+        pendingLocal: [],
+        isLoading: false,
+        isError: true,
+        importLocal: vi.fn(),
+        isImporting: false,
+    }),
+}));
+
 // Mock the store with multiple workflows
 const mockWorkflows = [
     {

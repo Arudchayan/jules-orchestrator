@@ -13,6 +13,7 @@ import { useAppStore, type Workflow, type WorkflowStep } from "@/lib/store"
 import { importWorkflow, importWorkflowsFromArray, duplicateWorkflow } from "@/lib/data-management"
 import { logger } from "@/lib/client-logger"
 import { estimateWorkflowRunSeconds, formatWorkflowRunEstimate } from "@/modules/automation/pre-run-estimate"
+import { useDurableWorkflows } from "./hooks/use-durable-workflows"
 
 import { WorkflowsCreateCard } from "./components/workflows-create-card"
 import { WorkflowsDeleteDialog } from "./components/workflows-delete-dialog"
@@ -52,13 +53,20 @@ export default function WorkflowsPage() {
   >({})
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // C21: prefer the durable Prisma list when the API answers; local Zustand
+  // workflows remain the fallback (and the editing surface).
+  const durable = useDurableWorkflows(workflows)
+  const [durableView, setDurableView] = useState(true)
+  const showDurable = durableView && durable.durableWorkflows !== null
+  const displayedWorkflows = showDurable ? (durable.durableWorkflows ?? []) : workflows
+
   const handleImportClick = () => {
     fileInputRef.current?.click()
   }
 
   const handleBulkExport = () => {
-    if (!workflows.length) return
-    const blob = new Blob([JSON.stringify(workflows, null, 2)], {
+    if (!displayedWorkflows.length) return
+    const blob = new Blob([JSON.stringify(displayedWorkflows, null, 2)], {
       type: "application/x-yaml",
     })
     const url = URL.createObjectURL(blob)
@@ -114,12 +122,12 @@ export default function WorkflowsPage() {
   }
 
   const searchableWorkflows: SearchableWorkflow[] = useMemo(() => {
-    return workflows.map((workflow) => ({
+    return displayedWorkflows.map((workflow) => ({
       ...workflow,
       _searchIndex: (workflow.name + " " + (workflow.description || "")).toLowerCase(),
       _updatedAtMs: Date.parse(workflow.updatedAt),
     }))
-  }, [workflows])
+  }, [displayedWorkflows])
 
   const filteredWorkflows = useMemo(() => {
     const query = searchQuery.toLowerCase()
@@ -236,7 +244,18 @@ export default function WorkflowsPage() {
 
   const handleRunWorkflow = useCallback(
     async (workflowId: string) => {
-      const workflow = workflows.find((item) => item.id === workflowId)
+      // Run executes against the durable API: local-only workflows 404, so
+      // refuse with an honest message instead of a failed POST.
+      if (!durable.durableIds.has(workflowId)) {
+        const message = "Import this workflow to the database before running it."
+        setRunStateByWorkflowId((prev) => ({
+          ...prev,
+          [workflowId]: { status: "error", lastRunAt: new Date().toISOString(), error: message },
+        }))
+        setRunStatuses((prev) => ({ ...prev, [workflowId]: { state: "error", message } }))
+        return
+      }
+      const workflow = displayedWorkflows.find((item) => item.id === workflowId)
       const estimate = workflow
         ? formatWorkflowRunEstimate(estimateWorkflowRunSeconds(workflow.steps))
         : "runtime estimate unavailable"
@@ -297,10 +316,15 @@ export default function WorkflowsPage() {
         }))
       }
     },
-    [workflows],
+    [displayedWorkflows, durable.durableIds],
   )
 
   const handleDryRunWorkflow = useCallback(async (workflowId: string) => {
+    if (!durable.durableIds.has(workflowId)) {
+      const message = "Import this workflow to the database before dry-running it."
+      setRunStatuses((prev) => ({ ...prev, [workflowId]: { state: "error", message } }))
+      return
+    }
     setRunStatuses((prev) => ({
       ...prev,
       [workflowId]: { state: "running", message: "Validating workflow graph..." },
@@ -361,18 +385,40 @@ export default function WorkflowsPage() {
 
   const automatedWorkflowCount = useMemo(() => {
     let count = 0
-    for (const workflow of workflows) {
+    for (const workflow of displayedWorkflows) {
       if (workflow.steps.length > 0) {
         count++
       }
     }
     return count
-  }, [workflows])
+  }, [displayedWorkflows])
 
   const handleConfirmDelete = () => {
     if (deletingWorkflowId) {
       removeWorkflow(deletingWorkflowId)
       setDeletingWorkflowId(null)
+    }
+  }
+
+  const handleImportLocal = async () => {
+    try {
+      const result = await durable.importLocal()
+      if (result.imported > 0) {
+        toast.success(`Imported ${result.imported} workflow${result.imported === 1 ? "" : "s"} to the database.`)
+      }
+      if (result.skippedNoMappableSteps > 0) {
+        toast.warning(
+          `${result.skippedNoMappableSteps} local workflow${result.skippedNoMappableSteps === 1 ? "" : "s"} skipped: no durable step types.`,
+        )
+      }
+      if (result.failed > 0) {
+        toast.error(`${result.failed} import${result.failed === 1 ? "" : "s"} failed; retry to continue.`)
+      }
+      if (result.imported === 0 && result.skippedNoMappableSteps === 0 && result.failed === 0) {
+        toast.info("Nothing to import: all local workflows are already durable.")
+      }
+    } catch {
+      toast.error("Import failed unexpectedly.")
     }
   }
 
@@ -391,23 +437,61 @@ export default function WorkflowsPage() {
           onFileChange={handleFileChange}
           onNewWorkflow={() => setIsCreating(true)}
           onExportAll={handleBulkExport}
-          hasWorkflows={workflows.length > 0}
+          hasWorkflows={displayedWorkflows.length > 0}
         />
       </PageHeader>
 
       <WorkflowsStatsSection
-        totalCount={workflows.length}
+        totalCount={displayedWorkflows.length}
         configuredCount={automatedWorkflowCount}
         runningCount={runningWorkflowCount}
       />
 
-      {workflows.length > 0 && (
+      {durable.durableWorkflows !== null && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-sm text-emerald-950 shadow-token-sm dark:border-emerald-900/70 dark:bg-emerald-950/25 dark:text-emerald-100">
+          <div>
+            <p className="font-semibold">
+              {showDurable ? "Showing durable workflows" : "Showing local workflows"}
+            </p>
+            <p className="mt-1 text-emerald-900/85 dark:text-emerald-100/80">
+              {showDurable
+                ? `Run and Dry run execute against the database (${durable.durableWorkflows.length} durable). Local edits stay in this browser until imported.`
+                : "Local view: create, edit, and import here, then switch back to run."}
+            </p>
+          </div>
+          <div className="flex w-fit flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl border-emerald-300 bg-background/70"
+              onClick={() => setDurableView((v) => !v)}
+            >
+              {showDurable ? "Switch to local view" : "Switch to durable view"}
+            </Button>
+            {durable.pendingLocal.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl border-emerald-300 bg-background/70"
+                onClick={handleImportLocal}
+                disabled={durable.isImporting}
+              >
+                {durable.isImporting
+                  ? "Importing…"
+                  : `Import ${durable.pendingLocal.length} local`}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {durable.durableWorkflows === null && displayedWorkflows.length > 0 && (
         <div className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950 shadow-token-sm dark:border-amber-900/70 dark:bg-amber-950/25 dark:text-amber-100">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="font-semibold">Durable Prisma automation required</p>
               <p className="mt-1 text-amber-900/85 dark:text-amber-100/80">
-                Local workflow definitions can be edited here, but Run and Dry run use the Prisma automation API only so execution history remains durable.
+                Database unavailable: showing local workflows. Local workflow definitions can be edited here, but Run and Dry run use the Prisma automation API only so execution history remains durable.
               </p>
             </div>
             <Button asChild variant="outline" size="sm" className="w-fit rounded-xl border-amber-300 bg-background/70">
@@ -429,14 +513,14 @@ export default function WorkflowsPage() {
       )}
 
       <WorkflowsSearchSortBar
-        workflowCount={workflows.length}
+        workflowCount={displayedWorkflows.length}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
         sortBy={sortBy}
         onSortByChange={setSortBy}
       />
 
-      {workflows.length > 0 ? (
+      {displayedWorkflows.length > 0 ? (
         <div className="space-y-5">
           <WorkflowsListSection
             filteredWorkflows={filteredWorkflows}
