@@ -26,6 +26,9 @@ vi.mock("@/lib/db", () => ({
     julesSessionSnapshot: {
       findMany: vi.fn(),
     },
+    teamMember: {
+      findMany: vi.fn(),
+    },
     operatorEvent: {
       findMany: vi.fn(),
     },
@@ -53,6 +56,8 @@ describe("GET /api/inbox/cards", () => {
     })
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "user-1" } as never)
     vi.mocked(prisma.operatorEvent.findMany).mockResolvedValue([])
+    // Default: solo user in no team — visibility collapses to self.
+    vi.mocked(prisma.teamMember.findMany).mockResolvedValue([])
   })
 
   it("requires authentication", async () => {
@@ -112,7 +117,7 @@ describe("GET /api/inbox/cards", () => {
       nextCursor: null,
     })
     expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith({
-      where: { userId: "user-1" },
+      where: { OR: [{ userId: { in: ["user-1"] } }, { userId: null }] },
       orderBy: [{ updateTime: "desc" }, { createTime: "desc" }],
       take: 50,
       select: expect.objectContaining({
@@ -174,7 +179,7 @@ describe("GET /api/inbox/cards", () => {
 
     expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user-1" },
+        where: { OR: [{ userId: { in: ["user-1"] } }, { userId: null }] },
         cursor: { julesSessionId: "session-9" },
         skip: 1,
         take: 10,
@@ -231,6 +236,28 @@ describe("GET /api/inbox/cards", () => {
       (card: { id: string }) => card.id,
     )
     expect(new Set(allIds).size).toBe(60)
+  })
+
+  it("scopes reads to teammates and hides other teams (G66)", async () => {
+    vi.mocked(prisma.teamMember.findMany)
+      .mockResolvedValueOnce([{ userId: "user-1", teamId: "t1" }] as never)
+      .mockResolvedValueOnce([
+        { userId: "user-1", teamId: "t1" },
+        { userId: "u-mate", teamId: "t1" },
+      ] as never)
+    vi.mocked(prisma.julesSessionSnapshot.findMany).mockResolvedValue([] as never)
+
+    await GET(requestWithUrl("http://localhost/api/inbox/cards"))
+
+    // Teammate u-mate is visible; u-stranger (other team) never appears in
+    // the filter; unattributed rows stay shared.
+    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [{ userId: { in: ["user-1", "u-mate"] } }, { userId: null }],
+        },
+      }),
+    )
   })
 
   it("clamps limit to the 50-row maximum instead of raising it", async () => {

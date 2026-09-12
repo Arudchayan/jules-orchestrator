@@ -6,6 +6,7 @@ import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
 import { logger } from "@/lib/logger"
 import { getLatestClaimsForSessions } from "@/modules/inbox/claim"
+import { getTeamVisibility, snapshotOwnerWhere } from "@/modules/teams/visible-users"
 import { projectInboxCard } from "@/modules/telemetry/project-inbox-card"
 import type { JulesSessionSnapshotRecord } from "@/modules/telemetry/types"
 
@@ -61,9 +62,13 @@ async function GET_HANDLER(request?: NextRequest) {
 
   const { cursor, limit } = parsePagination(request?.url)
 
+  // Team scoping (G66): my cards + teammates' cards + unattributed rows.
+  // Anything owned by a user outside my teams stays invisible.
+  const visibility = await getTeamVisibility(prisma, user.id)
+
   try {
     const snapshots = (await prisma.julesSessionSnapshot.findMany({
-      where: { userId: user.id },
+      where: snapshotOwnerWhere(visibility.visibleUserIds),
       orderBy: [{ updateTime: "desc" }, { createTime: "desc" }],
       ...(cursor ? { cursor: { julesSessionId: cursor }, skip: 1 } : {}),
       take: limit,

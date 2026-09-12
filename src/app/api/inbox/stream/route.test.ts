@@ -21,6 +21,15 @@ vi.mock("@/env", () => ({
 
 vi.mock("@/lib/db", () => ({
   default: {
+    user: {
+      findUnique: vi.fn(),
+    },
+    teamMember: {
+      findMany: vi.fn(),
+    },
+    julesSessionSnapshot: {
+      findMany: vi.fn(),
+    },
     ingestCursor: {
       findUnique: vi.fn(),
     },
@@ -49,6 +58,8 @@ describe("GET /api/inbox/stream", () => {
       user: { id: "user-1", email: "operator@example.com", name: null, image: null },
     })
     vi.mocked(prisma.sessionStateTransition.findMany).mockResolvedValue([])
+    // Default: user unknown to the DB keeps the legacy unfiltered view.
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null)
   })
 
   it("requires authentication", async () => {
@@ -136,6 +147,59 @@ describe("GET /api/inbox/stream", () => {
         toState: true,
         observedAt: true,
       },
+    })
+  })
+
+  it("filters transition events to the caller's teams (G66)", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "user-1" } as never)
+    vi.mocked(prisma.teamMember.findMany)
+      .mockResolvedValueOnce([{ userId: "user-1", teamId: "t1" }] as never)
+      .mockResolvedValueOnce([
+        { userId: "user-1", teamId: "t1" },
+        { userId: "u-mate", teamId: "t1" },
+      ] as never)
+    vi.mocked(prisma.ingestCursor.findUnique).mockResolvedValue({
+      lastSuccessAt: new Date("2026-07-25T06:02:00.000Z"),
+    } as never)
+    vi.mocked(prisma.sessionStateTransition.findMany).mockResolvedValue([
+      {
+        id: "transition-mate",
+        julesSessionId: "session-mate",
+        fromState: "IN_PROGRESS",
+        toState: "AWAITING_USER_FEEDBACK",
+        observedAt: new Date("2026-07-25T06:01:00.000Z"),
+      },
+      {
+        id: "transition-stranger",
+        julesSessionId: "session-stranger",
+        fromState: "IN_PROGRESS",
+        toState: "AWAITING_USER_FEEDBACK",
+        observedAt: new Date("2026-07-25T06:01:30.000Z"),
+      },
+    ] as never)
+    vi.mocked(prisma.julesSessionSnapshot.findMany).mockResolvedValue([
+      { julesSessionId: "session-mate", userId: "u-mate" },
+      { julesSessionId: "session-stranger", userId: "u-stranger" },
+    ] as never)
+
+    const response = await GET(new Request("http://localhost/api/inbox/stream"))
+
+    const reader = response.body!.getReader()
+    const chunks = [
+      await readChunk(reader),
+      await readChunk(reader),
+      await readChunk(reader),
+      await readChunk(reader),
+      await readChunk(reader),
+    ].join("")
+
+    await reader.cancel()
+
+    expect(chunks).toContain('"julesSessionId":"session-mate"')
+    expect(chunks).not.toContain("session-stranger")
+    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith({
+      where: { julesSessionId: { in: ["session-mate", "session-stranger"] } },
+      select: { julesSessionId: true, userId: true },
     })
   })
 })

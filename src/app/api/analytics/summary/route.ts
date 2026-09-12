@@ -18,6 +18,7 @@ import {
   type AnalyticsObservation,
 } from "@/modules/telemetry/analytics"
 import { fetchPrMergeLagFromGitHub } from "@/modules/telemetry/github-pr-merge-lag"
+import { getTeamVisibility, snapshotOwnerWhere } from "@/modules/teams/visible-users"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -212,8 +213,30 @@ async function GET_HANDLER() {
   }
 
   try {
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+    // Team scoping (G66): prompt/rawJson-bearing snapshots are visible only
+    // to owners + teammates. Workflow-run counts follow the owning workflow
+    // (legacy unattributed workflows stay counted for everyone). Webhook /
+    // integration-event volume is instance-level (status only) and unscoped.
+    const visibility = user ? await getTeamVisibility(prisma, user.id) : null;
+    const snapshotWhere = visibility ? snapshotOwnerWhere(visibility.visibleUserIds) : {};
+    const runWhere = visibility
+      ? {
+          workflow: {
+            OR: [
+              { userId: { in: visibility.visibleUserIds } },
+              { teamId: { in: visibility.teamIds } },
+              { userId: null, teamId: null },
+            ],
+          },
+        }
+      : {};
     const [snapshots, workflowRuns, integrationEvents, webhookInvocations, syncCursor] = await Promise.all([
       prisma.julesSessionSnapshot.findMany({
+        where: snapshotWhere,
         orderBy: { updateTime: "asc" },
         select: {
           julesSessionId: true,
@@ -231,6 +254,7 @@ async function GET_HANDLER() {
         },
       }),
       prisma.workflowRun.findMany({
+        where: runWhere,
         select: { status: true },
       }),
       prisma.integrationEvent.findMany({

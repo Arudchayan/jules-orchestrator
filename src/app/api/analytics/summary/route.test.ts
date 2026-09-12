@@ -19,6 +19,12 @@ vi.mock("@/env", () => ({
 
 vi.mock("@/lib/db", () => ({
   default: {
+    user: {
+      findUnique: vi.fn(),
+    },
+    teamMember: {
+      findMany: vi.fn(),
+    },
     julesSessionSnapshot: {
       findMany: vi.fn(),
     },
@@ -59,6 +65,8 @@ describe("GET /api/analytics/summary", () => {
       user: { id: "user-1", email: "operator@example.com", name: null, image: null },
     })
     env.DATABASE_URL = "postgres://mock"
+    // Default: user unknown to the DB keeps the legacy unfiltered view.
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null)
     vi.mocked(prisma.workflowRun.findMany).mockResolvedValue([])
     vi.mocked(prisma.integrationEvent.findMany).mockResolvedValue([])
     vi.mocked(prisma.webhookInvocation.findMany).mockResolvedValue([])
@@ -146,15 +154,50 @@ describe("GET /api/analytics/summary", () => {
     expect(body.metrics.workflowHealth).toMatchObject({ totalRuns: 2, completed: 1, failed: 1 })
     expect(body.metrics.webhookVolume).toMatchObject({ totalEvents: 1, totalInvocations: 1 })
     expect(body.metrics.promptFailureInsights).toHaveLength(3)
-    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith({
-      orderBy: { updateTime: "asc" },
-      select: expect.objectContaining({
-        julesSessionId: true,
-        state: true,
-        failReasonRaw: true,
-        prompt: true,
-        source: true,
+    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: { updateTime: "asc" },
+        select: expect.objectContaining({
+          julesSessionId: true,
+          state: true,
+          failReasonRaw: true,
+          prompt: true,
+          source: true,
+        }),
       }),
-    })
+    )
+  })
+
+  it("scopes snapshots and runs to the caller's teams (G66)", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: "user-1" } as never)
+    vi.mocked(prisma.teamMember.findMany)
+      .mockResolvedValueOnce([{ userId: "user-1", teamId: "t1" }] as never)
+      .mockResolvedValueOnce([
+        { userId: "user-1", teamId: "t1" },
+        { userId: "u-mate", teamId: "t1" },
+      ] as never)
+    vi.mocked(prisma.julesSessionSnapshot.findMany).mockResolvedValue([] as never)
+
+    const response = await GET()
+    expect(response.status).toBe(200)
+
+    expect(prisma.julesSessionSnapshot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { OR: [{ userId: { in: ["user-1", "u-mate"] } }, { userId: null }] },
+      }),
+    )
+    expect(prisma.workflowRun.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          workflow: {
+            OR: [
+              { userId: { in: ["user-1", "u-mate"] } },
+              { teamId: { in: ["t1"] } },
+              { userId: null, teamId: null },
+            ],
+          },
+        },
+      }),
+    )
   })
 })

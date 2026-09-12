@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import { env } from "@/env"
 import prisma from "@/lib/db"
 import { logger } from "@/lib/logger"
+import { getTeamVisibility } from "@/modules/teams/visible-users"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -45,7 +46,10 @@ async function latestSyncSuccessIso(): Promise<string | null> {
   return cursor?.lastSuccessAt?.toISOString() ?? null
 }
 
-async function transitionsAfter(observedAfter: Date | null): Promise<TransitionEventPayload[]> {
+async function transitionsAfter(
+  observedAfter: Date | null,
+  visibleUserIds: string[] | null,
+): Promise<TransitionEventPayload[]> {
   if (!env.DATABASE_URL) return []
 
   const rows = await prisma.sessionStateTransition.findMany({
@@ -61,7 +65,25 @@ async function transitionsAfter(observedAfter: Date | null): Promise<TransitionE
     },
   })
 
-  return rows.map((row) => ({
+  // Team scoping (G66): transitions carry only a session id, so resolve the
+  // owners for this small batch and drop anything outside my teams.
+  // visibleUserIds == null skips filtering (unit-test seam, never in prod).
+  let allowed = new Set(rows.map((row) => row.julesSessionId))
+  if (visibleUserIds) {
+    const owners = await prisma.julesSessionSnapshot.findMany({
+      where: { julesSessionId: { in: [...allowed] } },
+      select: { julesSessionId: true, userId: true },
+    })
+    const visible = new Set(visibleUserIds)
+    allowed = new Set(
+      owners
+        .filter((row) => !row.userId || visible.has(row.userId))
+        .map((row) => row.julesSessionId),
+    )
+  }
+
+  return rows
+    .filter((row) => allowed.has(row.julesSessionId)).map((row) => ({
     id: row.id,
     julesSessionId: row.julesSessionId,
     fromState: row.fromState,
@@ -79,6 +101,16 @@ export async function GET(request: Request) {
   const encoder = new TextEncoder()
   const lastEventId = request.headers.get("last-event-id")
   let cleanupStream: (() => void) | null = null
+
+  // Team scoping (G66), resolved once per connection. Unknown DB users keep
+  // the legacy unfiltered view rather than an empty stream.
+  const streamUser = env.DATABASE_URL
+    ? await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      })
+    : null
+  const visibleUserIds = streamUser ? (await getTeamVisibility(prisma, streamUser.id)).visibleUserIds : null
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -140,7 +172,7 @@ export async function GET(request: Request) {
         if (!env.DATABASE_URL) return
 
         try {
-          const transitions = await transitionsAfter(lastTransitionObservedAt)
+          const transitions = await transitionsAfter(lastTransitionObservedAt, visibleUserIds)
           for (const transition of transitions) {
             lastTransitionObservedAt = new Date(transition.observedAt)
             enqueue(sseEvent("transition", transition, transition.observedAt))
