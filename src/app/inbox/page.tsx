@@ -68,68 +68,8 @@ function normalizeColumnParam(value: string | null): InboxColumn | null {
   return null
 }
 
-function canBulkReply(session: Pick<Session, "state">): boolean {
-  return session.state === "AWAITING_USER_FEEDBACK" || session.state === "AWAITING_PLAN_APPROVAL"
-}
-
-function sessionTitle(card: InboxCard): string {
-  return card.session.title?.trim() || `Session ${card.id}`
-}
-
-function isSessionState(value: string): value is Session["state"] {
-  return SESSION_STATES.includes(value as Session["state"])
-}
-
-function dateStringFromMs(value: number): string {
-  return value > 0 ? new Date(value).toISOString() : new Date(0).toISOString()
-}
-
-function sessionFromTelemetryCard(card: TelemetryInboxCard): Session {
-  const updateTime = dateStringFromMs(card.updatedAtMs)
-  return {
-    id: card.id,
-    name: `sessions/${card.id}`,
-    title: card.title,
-    prompt: card.prompt,
-    state: isSessionState(card.state) ? card.state : "STATE_UNSPECIFIED",
-    url: card.url ?? `/sessions/${card.id}`,
-    createTime: updateTime,
-    updateTime,
-    sourceContext: card.source ? { source: card.source } : undefined,
-  }
-}
-
-function inboxCardFromTelemetry(card: TelemetryInboxCard): InboxCard {
-  return {
-    id: card.id,
-    session: sessionFromTelemetryCard(card),
-    column: card.column,
-    hasPullRequest: card.hasPullRequest,
-    isFailed: card.isFailed,
-    isStuck: card.isStuck,
-    triageScore: card.triageScore,
-    updatedAtMs: card.updatedAtMs,
-  }
-}
-
-function repoLabelForCard(card: InboxCard): string {
-  return getRepoLabelForSession(card.session)
-}
-
 function spaceIdFromName(name: string): string {
   return `space:${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "team"}`
-}
-
-export const INBOX_CARDS_PAGE_LIMIT = 50
-
-export async function fetchInboxCards(cursor?: string | null): Promise<InboxCardsResponse> {
-  const params = new URLSearchParams({ limit: String(INBOX_CARDS_PAGE_LIMIT) })
-  if (cursor) params.set("cursor", cursor)
-  const response = await fetch(`/api/inbox/cards?${params.toString()}`)
-  if (!response.ok) {
-    throw new Error("Failed to fetch inbox snapshot cards")
-  }
-  return response.json() as Promise<InboxCardsResponse>
 }
 
 function recordOperatorEvent(
@@ -151,464 +91,32 @@ function recordOperatorEvent(
   })
 }
 
-function NoApiKeyState() {
-  return (
-    <div className="mx-auto flex min-h-[54vh] max-w-2xl flex-col items-center justify-center rounded-[2rem] border border-border/70 bg-card-gradient p-8 text-center shadow-token-sm">
-      <div className="rounded-2xl border border-border/80 bg-muted/60 p-4 shadow-token-sm">
-        <AlertCircle className="h-10 w-10 text-muted-foreground" />
-      </div>
-      <div className="mt-6 space-y-3">
-        <span className="ui-label-caps inline-flex items-center rounded-full border border-border/70 bg-muted/55 px-3 py-1 tracking-[0.18em] text-muted-foreground">
-          Setup required
-        </span>
-        <h1 className="text-3xl font-semibold tracking-tight">Connect Jules to open Inbox</h1>
-        <p className="mx-auto max-w-md text-sm text-muted-foreground">
-          Add your Jules API key once, then triage sessions from this shared inbox.
-        </p>
-      </div>
-      <Button asChild size="lg" className="mt-8 rounded-xl px-6">
-        <Link href="/setup">Set up Jules API key</Link>
-      </Button>
-    </div>
-  )
-}
-
-function EmptyInboxState({ hasFilter, onClearFilter }: { hasFilter: boolean; onClearFilter: () => void }) {
-  return (
-    <div className="rounded-[1.5rem] border border-dashed border-border/80 bg-muted/20 p-8 text-center">
-      <Inbox className="mx-auto h-10 w-10 text-muted-foreground" />
-      <h2 className="mt-4 text-lg font-semibold">
-        {hasFilter ? "No sessions match this view" : "Inbox is clear"}
-      </h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        {hasFilter
-          ? "Clear filters or switch team spaces to widen the queue."
-          : "1. Connect Jules. 2. Add Slack or repo webhooks. 3. Save a team space for the repos you watch."}
-      </p>
-      {hasFilter ? (
-        <Button variant="outline" className="mt-4 rounded-xl" onClick={onClearFilter}>
-          Show all columns
-        </Button>
-      ) : null}
-    </div>
-  )
-}
-
-function InboxCardRow({
-  card,
-  dateFormatter,
-  selected,
-  selectable,
-  onToggleSelected,
-  onOpen,
-  onReply,
-  onOpenJules,
-  onClaim,
-  onPrefetch,
-  claimedBy,
-}: {
-  card: InboxCard
-  dateFormatter: Intl.DateTimeFormat
-  selected: boolean
-  selectable: boolean
-  onToggleSelected: (checked: boolean) => void
-  onOpen: () => void
-  onReply: () => void
-  onOpenJules: () => void
-  onClaim: () => void
-  onPrefetch: () => void
-  claimedBy?: string
-}) {
-  const title = sessionTitle(card)
-  const touchStartX = useRef<number | null>(null)
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={`Open ${title}`}
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          onOpen()
-        } else if (event.key === " ") {
-          event.preventDefault()
-          onOpen()
-        }
-      }}
-      onTouchStart={(event) => {
-        touchStartX.current = event.touches[0]?.clientX ?? null
-      }}
-      onTouchEnd={(event) => {
-        const startX = touchStartX.current
-        touchStartX.current = null
-        if (startX === null) return
-        const deltaX = (event.changedTouches[0]?.clientX ?? startX) - startX
-        if (Math.abs(deltaX) < 64) return
-        event.stopPropagation()
-        if (deltaX < 0 && selectable) {
-          onReply()
-        } else if (deltaX > 0 && card.session.url) {
-          onOpenJules()
-          window.open(card.session.url, "_blank", "noopener,noreferrer")
-        }
-      }}
-      onMouseEnter={onPrefetch}
-      onFocus={onPrefetch}
-      className={`group grid cursor-pointer touch-pan-y gap-3 rounded-2xl border border-border/70 bg-background/82 p-4 shadow-token-sm card-hover-lift hover:bg-muted/35 md:grid-cols-[auto_minmax(0,1fr)_auto] ${
-        card.isFailed
-          ? "border-l-2 border-l-destructive"
-          : card.isStuck
-            ? "border-l-2 border-l-warning"
-            : ""
-      }`}
-      data-mobile-swipe-actions="reply-open-jules"
-    >
-      <div className="flex items-start gap-3">
-        {selectable ? (
-          <input
-            type="checkbox"
-            aria-label={`Select ${title}`}
-            checked={selected}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => onToggleSelected(event.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-border"
-          />
-        ) : (
-          <span className="mt-1 h-4 w-4" aria-hidden />
-        )}
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
-            {card.isFailed ? (
-              <Badge variant="destructive" className="rounded-full">
-                Failed
-              </Badge>
-            ) : null}
-            {card.hasPullRequest ? (
-              <Badge variant="outline" className="rounded-full border-primary/30 text-primary">
-                PR
-              </Badge>
-            ) : null}
-            {card.isStuck ? (
-              <Badge variant="outline" className="rounded-full border-amber-400/70 text-amber-700 dark:text-amber-300">
-                Stuck
-              </Badge>
-            ) : null}
-            {claimedBy ? (
-              <Badge variant="outline" className="rounded-full border-emerald-400/70 text-emerald-700 dark:text-emerald-300">
-                <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {claimedBy}
-              </Badge>
-            ) : null}
-          </div>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{card.session.prompt}</p>
-          <p className="text-[11px] text-muted-foreground md:hidden">
-            Swipe left to reply; swipe right to open Jules.
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3 md:items-end">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:justify-end">
-          <SessionStatus state={card.session.state} />
-          <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
-            {INBOX_COLUMN_LABEL_MAP[card.column]}
-          </span>
-          <span className="rounded-full border border-border/70 bg-muted/45 px-2.5 py-1">
-            {repoLabelForCard(card)}
-          </span>
-          <span>{dateFormatter.format(card.updatedAtMs)}</span>
-        </div>
-        <div className="flex flex-wrap gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-          {selectable ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="h-8 rounded-lg px-2.5 text-xs"
-              aria-label={`Reply to ${title}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                onReply()
-              }}
-            >
-              <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
-              Reply
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 rounded-lg px-2.5 text-xs"
-            aria-label={`Open ${title} details`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpen()
-            }}
-          >
-            Open
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 rounded-lg px-2.5 text-xs"
-            aria-label={`Claim ${title}`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onClaim()
-            }}
-          >
-            <UserCheck className="mr-1.5 h-3.5 w-3.5" />
-            Claim
-          </Button>
-          <a
-            href={card.session.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-2.5 text-xs font-medium shadow-sm transition-colors hover:bg-muted"
-            aria-label={`Open ${title} in Jules`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpenJules()
-            }}
-          >
-            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-            Open Jules
-          </a>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function InboxKanbanColumn({
-  column,
-  cards,
-  dateFormatter,
-  selectedIds,
-  onToggleSelected,
-  onOpenCard,
-  onReplyCard,
-  onOpenJulesCard,
-  onClaimCard,
-  onPrefetchCard,
-  claimedByById,
-}: {
-  column: (typeof INBOX_COLUMN_META)[number]
-  cards: InboxCard[]
-  dateFormatter: Intl.DateTimeFormat
-  selectedIds: Set<string>
-  onToggleSelected: (id: string, checked: boolean) => void
-  onOpenCard: (id: string) => void
-  onReplyCard: (id: string) => void
-  onOpenJulesCard: (id: string) => void
-  onClaimCard: (id: string) => void
-  onPrefetchCard: (id: string) => void
-  claimedByById: Record<string, string>
-}) {
-  const parentRef = useRef<HTMLDivElement>(null)
-  const shouldVirtualize = cards.length > 50
-  const rowVirtualizer = useVirtualizer({
-    count: cards.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 148,
-    overscan: 6,
-    enabled: shouldVirtualize,
-  })
-
-  const renderCard = (card: InboxCard) => (
-    <InboxCardRow
-      key={card.id}
-      card={card}
-      dateFormatter={dateFormatter}
-      selected={selectedIds.has(card.id)}
-      selectable={canBulkReply(card.session)}
-      onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
-      onOpen={() => onOpenCard(card.id)}
-      onReply={() => onReplyCard(card.id)}
-      onOpenJules={() => onOpenJulesCard(card.id)}
-      onClaim={() => onClaimCard(card.id)}
-      onPrefetch={() => onPrefetchCard(card.id)}
-      claimedBy={claimedByById[card.id]}
-    />
-  )
-
-  return (
-    <section className="min-w-0 rounded-[1.5rem] border border-border/70 bg-card/80 p-3 shadow-token-sm">
-      <div className="mb-3 flex items-start justify-between gap-3 px-1">
-        <div>
-          <h2 className="text-sm font-semibold">{column.label}</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">{column.description}</p>
-        </div>
-        <Badge variant="secondary" className="rounded-full">
-          {cards.length}
-        </Badge>
-      </div>
-
-      <div
-        ref={parentRef}
-        className={shouldVirtualize ? "max-h-[70vh] overflow-auto" : "space-y-3"}
-        data-virtualized={shouldVirtualize ? "true" : undefined}
-      >
-        {cards.length > 0 ? (
-          shouldVirtualize ? (
-            <div className="relative" style={{ height: `${rowVirtualizer.getTotalSize()}px` }}>
-              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                const card = cards[virtualRow.index]
-                if (!card) return null
-                return (
-                  <div
-                    key={card.id}
-                    className="absolute left-0 w-full"
-                    style={{
-                      height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
-                    }}
-                  >
-                    {renderCard(card)}
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            cards.map(renderCard)
-          )
-        ) : (
-          <div className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-4 text-center text-xs text-muted-foreground">
-            No sessions
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function InboxList({
-  cards,
-  dateFormatter,
-  selectedIds,
-  onToggleSelected,
-  onOpenCard,
-  onReplyCard,
-  onOpenJulesCard,
-  onClaimCard,
-  onPrefetchCard,
-  claimedByById,
-}: {
-  cards: InboxCard[]
-  dateFormatter: Intl.DateTimeFormat
-  selectedIds: Set<string>
-  onToggleSelected: (id: string, checked: boolean) => void
-  onOpenCard: (id: string) => void
-  onReplyCard: (id: string) => void
-  onOpenJulesCard: (id: string) => void
-  onClaimCard: (id: string) => void
-  onPrefetchCard: (id: string) => void
-  claimedByById: Record<string, string>
-}) {
-  const parentRef = useRef<HTMLDivElement>(null)
-  const shouldVirtualize = cards.length > 100
-  const rowVirtualizer = useVirtualizer({
-    count: cards.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 116,
-    overscan: 8,
-    enabled: shouldVirtualize,
-  })
-
-  const renderRow = (card: InboxCard) => (
-    <InboxCardRow
-      key={card.id}
-      card={card}
-      dateFormatter={dateFormatter}
-      selected={selectedIds.has(card.id)}
-      selectable={canBulkReply(card.session)}
-      onToggleSelected={(checked) => onToggleSelected(card.id, checked)}
-      onOpen={() => onOpenCard(card.id)}
-      onReply={() => onReplyCard(card.id)}
-      onOpenJules={() => onOpenJulesCard(card.id)}
-      onClaim={() => onClaimCard(card.id)}
-      onPrefetch={() => onPrefetchCard(card.id)}
-      claimedBy={claimedByById[card.id]}
-    />
-  )
-
-  if (!shouldVirtualize) {
-    return (
-      <div className="space-y-3 rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm">
-        {cards.map(renderRow)}
-      </div>
-    )
-  }
-
-  return (
-    <div
-      ref={parentRef}
-      className="h-[70vh] overflow-auto rounded-[1.75rem] border border-border/70 bg-card/85 p-3 shadow-token-sm"
-      data-virtualized="true"
-    >
-      <div
-        className="relative"
-        style={{
-          height: `${rowVirtualizer.getTotalSize()}px`,
-        }}
-      >
-        {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-          const card = cards[virtualRow.index]
-          if (!card) return null
-
-          return (
-            <div
-              key={card.id}
-              className="absolute left-0 w-full"
-              style={{
-                height: `${virtualRow.size}px`,
-                transform: `translateY(${virtualRow.start}px)`,
-              }}
-            >
-              {renderRow(card)}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 export default function InboxPage() {
   const hasConfiguredApiKey = useJulesApiKeyConfigured()
   const client = useMemo(
     () => (hasConfiguredApiKey ? getJulesClient() : null),
     [hasConfiguredApiKey],
   )
-  const snapshotCardsQuery = useQuery({
-    queryKey: INBOX_CARDS_QUERY_KEY,
-    queryFn: () => fetchInboxCards(),
-    enabled: hasConfiguredApiKey,
-    ...INBOX_CARD_QUERY_POLICY,
-  })
-  const hasSnapshotCards = Boolean(
-    snapshotCardsQuery.data?.snapshotAvailable && snapshotCardsQuery.data.cards.length > 0,
-  )
-  const liveCatalogEnabled = hasConfiguredApiKey && !hasSnapshotCards
   const {
-    data,
-    isLoading: isLiveLoading,
+    cards,
+    isLoading,
     isError,
     error,
     refetch,
-  } = useJulesSessionsCatalog(client, {
-    enabled: liveCatalogEnabled,
-    ...INBOX_CARD_QUERY_POLICY,
-  })
+    hasSnapshotCards,
+    allSnapshotCards,
+    snapshotNextCursor,
+    fetchNextPage,
+    isLoadingMore,
+    loadMoreError,
+    resetExtraPages,
+  } = useInboxCards({ hasConfiguredApiKey, client })
   const queryClient = useQueryClient()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const { selectedIds, toggleSelected, selectOnly, selectMany, clearSelection } =
+    useInboxSelection()
   const [bulkMessage, setBulkMessage] = useState("")
   const [isBulkMessageDialogOpen, setIsBulkMessageDialogOpen] = useState(false)
   const [savedViews, setSavedViews] = useState<SavedView[]>([])
@@ -617,49 +125,7 @@ export default function InboxPage() {
   const [spaceName, setSpaceName] = useState("")
   const [claimOverridesById, setClaimOverridesById] = useState<Record<string, string>>({})
   const [staleBanner, setStaleBanner] = useState<StaleBanner | null>(null)
-  const [extraPages, setExtraPages] = useState<InboxCardsResponse[]>([])
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   useInboxStream({ enabled: hasConfiguredApiKey })
-
-  const allSnapshotCards = useMemo(() => {
-    const seen = new Map<string, TelemetryInboxCard>()
-    const pages = snapshotCardsQuery.data ? [snapshotCardsQuery.data, ...extraPages] : extraPages
-    for (const page of pages) {
-      for (const card of page?.cards ?? []) {
-        if (!seen.has(card.id)) seen.set(card.id, card)
-      }
-    }
-    return [...seen.values()]
-  }, [snapshotCardsQuery.data, extraPages])
-
-  const snapshotNextCursor =
-    extraPages.length > 0
-      ? (extraPages[extraPages.length - 1]?.nextCursor ?? null)
-      : (snapshotCardsQuery.data?.nextCursor ?? null)
-
-  const fetchNextPage = useCallback(async () => {
-    const cursor =
-      extraPages.length > 0
-        ? extraPages[extraPages.length - 1]?.nextCursor
-        : snapshotCardsQuery.data?.nextCursor
-    if (!cursor || isLoadingMore) return
-    setIsLoadingMore(true)
-    setLoadMoreError(null)
-    try {
-      const next = await fetchInboxCards(cursor)
-      setExtraPages((prev) => [...prev, next])
-    } catch (error) {
-      setLoadMoreError(error instanceof Error ? error.message : "Unable to load more sessions.")
-    } finally {
-      setIsLoadingMore(false)
-    }
-  }, [extraPages, snapshotCardsQuery.data?.nextCursor, isLoadingMore])
-
-  useEffect(() => {
-    setExtraPages([])
-    setLoadMoreError(null)
-  }, [snapshotCardsQuery.dataUpdatedAt])
 
   const claimedByById = useMemo(() => {
     const seeded: Record<string, string> = {}
@@ -721,21 +187,6 @@ export default function InboxPage() {
     [],
   )
 
-  const cards = useMemo(() => {
-    if (hasSnapshotCards) {
-      return allSnapshotCards
-        .map(inboxCardFromTelemetry)
-        .sort((a, b) => {
-          const scoreDelta = (b.triageScore ?? 0) - (a.triageScore ?? 0)
-          if (scoreDelta !== 0) return scoreDelta
-          const timeDelta = b.updatedAtMs - a.updatedAtMs
-          if (timeDelta !== 0) return timeDelta
-          return a.id.localeCompare(b.id)
-        })
-    }
-
-    return sortInboxCards(data?.sessions ?? [])
-  }, [data?.sessions, hasSnapshotCards, allSnapshotCards])
   const visibleCards = useMemo(
     () => {
       const activeSpace = teamSpaces.find((space) => space.id === activeSpaceId)
@@ -812,8 +263,6 @@ export default function InboxPage() {
     }
     return Array.from(uniqueRepos).sort()
   }, [cards])
-  const isLoading =
-    cards.length === 0 && (snapshotCardsQuery.isLoading || (!hasSnapshotCards && isLiveLoading))
 
   useEffect(() => {
     if (!hasConfiguredApiKey) return
@@ -894,29 +343,9 @@ export default function InboxPage() {
     })
   }
 
-  const toggleSelected = (id: string, checked: boolean) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (checked) {
-        next.add(id)
-      } else {
-        next.delete(id)
-      }
-      return next
-    })
-  }
-
   const selectVisibleReplyable = () => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      for (const card of visibleReplyableCards) {
-        next.add(card.id)
-      }
-      return next
-    })
+    selectMany(visibleReplyableCards.map((card) => card.id))
   }
-
-  const clearSelection = () => setSelectedIds(new Set())
 
   const bulkMessageMutation = useMutation({
     mutationFn: async ({ message, sessionIds }: { message: string; sessionIds: string[] }) => {
@@ -971,7 +400,7 @@ export default function InboxPage() {
       })
     },
     onSettled: () => {
-      setExtraPages([])
+      resetExtraPages()
       queryClient.invalidateQueries({ queryKey: JULES_SESSIONS_CATALOG_QUERY_KEY })
       queryClient.invalidateQueries({ queryKey: INBOX_CARDS_QUERY_KEY })
     },
@@ -1030,7 +459,7 @@ export default function InboxPage() {
   )
 
   const replyToCard = (id: string) => {
-    setSelectedIds(new Set([id]))
+    selectOnly(id)
     setIsBulkMessageDialogOpen(true)
   }
 
@@ -1060,6 +489,16 @@ export default function InboxPage() {
     if (!nextNeedsYouId) return
     prefetchCard(nextNeedsYouId)
   }, [nextNeedsYouId, prefetchCard])
+
+  const visibleCardIds = useMemo(() => visibleCards.map((card) => card.id), [visibleCards])
+  const { activeCardId } = useInboxKeyboard({
+    enabled: hasConfiguredApiKey,
+    cardIds: visibleCardIds,
+    dialogOpen: isBulkMessageDialogOpen,
+    onOpenCard: openCard,
+    onToggleSelect: (id) => toggleSelected(id, !selectedIds.has(id)),
+    onClearSelection: clearSelection,
+  })
 
   if (!hasConfiguredApiKey) {
     return <NoApiKeyState />
@@ -1324,6 +763,7 @@ export default function InboxPage() {
                 onClaimCard={claimCard}
                 onPrefetchCard={prefetchCard}
                 claimedByById={claimedByById}
+                activeCardId={activeCardId}
               />
             ))}
           </div>
@@ -1339,6 +779,7 @@ export default function InboxPage() {
             onClaimCard={claimCard}
             onPrefetchCard={prefetchCard}
             claimedByById={claimedByById}
+            activeCardId={activeCardId}
           />
         )}
       </section>
