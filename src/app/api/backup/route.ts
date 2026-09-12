@@ -147,13 +147,13 @@ async function POST_HANDLER(request: NextRequest) {
     return NextResponse.json({ error: "Invalid backup payload" }, { status: 400 })
   }
 
+  const permissionError = await restorePermissionError(user, body)
+  if (permissionError) return permissionError
+
   if (body.integrations.some((integration) => containsMaskedValue(integration.config))) {
     logger.warn("Backup restore rejected: payload contains masked secrets")
     return NextResponse.json({ error: "Backup contains masked secrets; re-enter credentials" }, { status: 400 })
   }
-
-  const permissionError = await restorePermissionError(user, body)
-  if (permissionError) return permissionError
 
   const writableTeamIds = writableTeamIdsFor(user)
 
