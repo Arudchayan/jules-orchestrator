@@ -176,8 +176,12 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [optimisticMeta, setOptimisticMeta] = useState<Record<string, OptimisticMeta>>({})
   const seenActivityIdsRef = useRef<Set<string>>(new Set())
+  const skipFirstSessionTickRef = useRef(true)
 
-  const sessionRefetchInterval = useCallback(
+  // B20+H74 single shared poller: only the session query below owns a timer
+  // (visible + active-gated). The activities query has no interval of its own
+  // and instead follows each successful session tick (see follower effect).
+  const sessionDetailRefetchInterval = useCallback(
     (query: { state: { data: Session | undefined } }): number | false => {
       if (!isPageVisible) return false
       const state = query.state.data?.state
@@ -187,20 +191,14 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     [isPageVisible],
   )
 
-  const activitiesRefetchInterval = useCallback((): number | false => {
-    if (!isPageVisible) return false
-    const current = queryClient.getQueryData<Session>(["session", sessionId])
-    if (current && !JULES_ACTIVE_SESSION_STATES.has(current.state)) return false
-    return SESSION_DETAIL_REFETCH_MS_ACTIVE
-  }, [isPageVisible, queryClient, sessionId])
-
-  // Fetch session
+  // Fetch session (owns the single shared poller for this page)
   const {
     data: session,
     isLoading: sessionLoading,
     isError: sessionIsError,
     error: sessionError,
     refetch: refetchSession,
+    dataUpdatedAt: sessionDataUpdatedAt,
   } = useQuery({
     queryKey: ["session", sessionId],
     queryFn: async () => {
@@ -209,11 +207,12 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     },
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: sessionRefetchInterval,
+    refetchInterval: sessionDetailRefetchInterval,
     refetchIntervalInBackground: false,
   })
 
-  // Fetch activities
+  // Fetch activities (no independent timer: follows the shared session poller
+  // via the follower effect below, plus SSE transition invalidation)
   const {
     data: activitiesData,
   } = useQuery({
@@ -224,8 +223,7 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
     },
     enabled: !!client && !!sessionId,
     staleTime: 5000,
-    refetchInterval: activitiesRefetchInterval,
-    refetchIntervalInBackground: false,
+    refetchInterval: false,
   })
 
   /* ---- Effects ---- */
@@ -250,6 +248,23 @@ function useSessionDetail(sessionId: string, router: ReturnType<typeof useRouter
       setNextPageToken(activitiesData.nextPageToken)
     }
   }, [activitiesData, hasLoadedMore])
+
+  // Follower for the single shared poller: every successful session tick bumps
+  // `sessionDataUpdatedAt` (even when the payload is unchanged), so activities
+  // stay as fresh as the old dual 3s polls without a second timer. Gated on
+  // visibility + active state exactly like the poller itself. The first tick is
+  // skipped because the activities query already fetches on mount.
+  const sessionStateForActivities = session?.state
+  useEffect(() => {
+    if (!sessionDataUpdatedAt) return
+    if (skipFirstSessionTickRef.current) {
+      skipFirstSessionTickRef.current = false
+      return
+    }
+    if (!isPageVisible) return
+    if (!sessionStateForActivities || !JULES_ACTIVE_SESSION_STATES.has(sessionStateForActivities)) return
+    queryClient.invalidateQueries({ queryKey: ["activities", sessionId] })
+  }, [sessionDataUpdatedAt, isPageVisible, sessionStateForActivities, queryClient, sessionId])
 
   /* ---- Handlers ---- */
 
