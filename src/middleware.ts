@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextRequest, NextResponse } from "next/server"
-import { isE2EAuthBypassEnabled, isLoopbackHost } from "@/lib/auth-bypass"
+import { isE2EAuthBypassEnabled, isTrustedLoopbackRequest } from "@/lib/auth-bypass"
 
 /**
  * Edge middleware must not import `@/env` / `@t3-oss/env-nextjs`.
@@ -58,7 +58,11 @@ async function isAuthenticated(req: NextRequest): Promise<boolean | "misconfigur
 }
 
 function isAuthBypassed(req: NextRequest): boolean {
-    return isE2EAuthBypassEnabled() && isLoopbackHost(req.nextUrl.hostname)
+    if (!isE2EAuthBypassEnabled()) return false
+    // Authoritative Host header only: a spoofed `X-Forwarded-Host: localhost`
+    // on an external Host must not enable the bypass. Fail closed on a
+    // mismatch or a missing Host; `nextUrl.hostname` is not trusted here.
+    return isTrustedLoopbackRequest(req.headers.get("host"), req.headers.get("x-forwarded-host"))
 }
 
 function isOnAuthPage(pathname: string): boolean {

@@ -77,6 +77,28 @@ node scripts/send-operator-digest.mjs
 - CI runs honesty, boundary, lint, typecheck, unit, benchmark, build, and perf snapshot gates.
 - Dependabot is configured under `.github/dependabot.yml`; keep CI green before accepting updates.
 
+## Production Smoke: CSP + Ping
+
+`next.config.ts` intentionally retains `script-src 'self' 'unsafe-inline'`
+(Next.js needs inline scripts to hydrate). After each prod deploy, confirm the
+headers and the health endpoint from outside the cluster:
+
+```bash
+# CSP present (expect default-src 'self'; script-src 'self' 'unsafe-inline')
+curl -sI https://<host>/ | grep -i content-security-policy
+
+# Liveness + dependencies: 200 when healthy, 503 when degraded
+curl -s https://<host>/api/ping
+# {"ok":true,"buildSha":"<sha>","db":{"status":"up","latencyMs":3},
+#  "jules":{"status":"reachable|skipped","latencyMs":12},"timestamp":...}
+```
+
+- `db.status` is `up`/`down` (timed `SELECT 1` in `latencyMs`) or
+  `unconfigured` when `DATABASE_URL` is unset.
+- `jules.status` is `reachable`/`unreachable`, or `skipped` when no
+  `JULES_API_KEY` is configured (cached ~60s so ping storms don't hammer the API).
+- Any `down`/`unreachable` flips `ok` to `false` with HTTP 503 — page on that.
+
 ## Escalation Checklist
 
 - Capture the session ID, team, workflow/template name, and timestamp.
