@@ -9,9 +9,16 @@ permissions:
   pull-requests: write
   checks: read
 
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
+    # Hard ceiling. Without this the wait step below ran to GitHub's 6h default
+    # and burned ~360 billed minutes per Dependabot PR.
+    timeout-minutes: 5
     if: github.actor == 'dependabot[bot]'
     steps:
       - name: Fetch Dependabot metadata
@@ -20,13 +27,9 @@ jobs:
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-      - name: Wait for CI checks
-        uses: lewagon/wait-on-check-action@v1.9.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-interval: 30
-
+      # Deliberate: no 'wait for checks' step. `gh pr merge --auto` lets GitHub
+      # wait for required checks server-side at zero runner cost. Polling from a
+      # runner duplicated that logic and stalled for 6h per PR.
       - name: Approve PR
         if: |
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
