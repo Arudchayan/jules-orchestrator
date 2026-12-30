@@ -28,9 +28,31 @@ function misconfiguredResponse(): NextResponse {
     )
 }
 
-async function isAuthenticated(req: NextRequest): Promise<boolean | "misconfigured"> {
+interface AuthCheckResult {
+    status: "authenticated" | "unauthenticated" | "misconfigured"
+    response: NextResponse | null
+}
+
+function copyAuthCookies(response: NextResponse, authResponse: NextResponse | null): NextResponse {
+    if (!authResponse) return response
+
+    const headers = authResponse.headers as Headers & { getSetCookie?: () => string[] }
+    const setCookies = headers.getSetCookie?.() ?? []
+    if (setCookies.length > 0) {
+        for (const cookie of setCookies) {
+            response.headers.append("set-cookie", cookie)
+        }
+        return response
+    }
+
+    const setCookie = authResponse.headers.get("set-cookie")
+    if (setCookie) response.headers.append("set-cookie", setCookie)
+    return response
+}
+
+async function isAuthenticated(req: NextRequest): Promise<AuthCheckResult> {
     const config = getPublicSupabaseConfig()
-    if (!config) return "misconfigured"
+    if (!config) return { status: "misconfigured", response: null }
 
     const response = NextResponse.next({ request: req })
 
@@ -54,7 +76,7 @@ async function isAuthenticated(req: NextRequest): Promise<boolean | "misconfigur
     )
 
     const { data: { user } } = await Promise.race([supabase.auth.getUser(), timeout])
-    return !!user
+    return { status: user ? "authenticated" : "unauthenticated", response }
 }
 
 function isAuthBypassed(req: NextRequest): boolean {
@@ -80,23 +102,31 @@ export default async function middleware(req: NextRequest) {
             return NextResponse.next()
         }
 
-        const loggedIn = await isAuthenticated(req)
-        if (loggedIn === "misconfigured") {
+        const authResult = await isAuthenticated(req)
+        if (authResult.status === "misconfigured") {
             return misconfiguredResponse()
         }
+
+        const loggedIn = authResult.status === "authenticated"
 
         // Only bounce authenticated users from the sign-in page. /update-password is
         // reached right after the recovery callback signs the user in, and
         // /forgot-password is harmless — redirecting either would break password reset.
         if (loggedIn && pathname.startsWith("/login")) {
-            return NextResponse.redirect(new URL("/", req.nextUrl))
+            return copyAuthCookies(
+                NextResponse.redirect(new URL("/", req.nextUrl)),
+                authResult.response,
+            )
         }
 
         if (!loggedIn && !isOnAuthPage(pathname)) {
-            return NextResponse.redirect(new URL("/login", req.nextUrl))
+            return copyAuthCookies(
+                NextResponse.redirect(new URL("/login", req.nextUrl)),
+                authResult.response,
+            )
         }
 
-        return NextResponse.next()
+        return authResult.response ?? NextResponse.next()
     } catch (error) {
         console.error("[middleware] unexpected failure:", error)
         return new NextResponse("Temporary authentication failure. Please retry.", {

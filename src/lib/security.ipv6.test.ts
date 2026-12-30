@@ -42,4 +42,13 @@ describe("isIpSafe - IPv6 Normalization Bypass", () => {
       // ::ffff:127.0.0.1 -> ::ffff:7f00:1
       expect(isIpSafe("::ffff:7f00:1")).toBe(false);
   });
+
+  it("should block the full IPv6 link-local, site-local, and multicast ranges", () => {
+      expect(isIpSafe("fe80::1")).toBe(false);
+      expect(isIpSafe("fe90::1")).toBe(false);
+      expect(isIpSafe("fea0::1")).toBe(false);
+      expect(isIpSafe("febf::1")).toBe(false);
+      expect(isIpSafe("fec0::1")).toBe(false);
+      expect(isIpSafe("ff02::1")).toBe(false);
+  });
 });

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { cookies, headers } from "next/headers"
 import { env } from "@/env"
-import { isE2EAuthBypassEnabled, isLoopbackHost } from "@/lib/auth-bypass"
+import { isE2EAuthBypassEnabled, isTrustedLoopbackRequest } from "@/lib/auth-bypass"
 
 export interface AppSession {
     user: {
@@ -12,30 +12,10 @@ export interface AppSession {
     }
 }
 
-function extractHostname(raw: string): string {
-    const first = raw.split(",")[0].trim()
-    if (first.startsWith("[")) {
-        const end = first.indexOf("]")
-        if (end > 1) return first.slice(1, end).trim().toLowerCase()
-    }
-    // Bare IPv6 (e.g. ::1) contains more than one colon; otherwise strip :port.
-    const colonCount = (first.match(/:/g) ?? []).length
-    if (colonCount > 1) return first.toLowerCase()
-    const colon = first.lastIndexOf(":")
-    return (colon >= 0 ? first.slice(0, colon) : first).trim().toLowerCase()
-}
-
 async function isLoopbackRequest(): Promise<boolean> {
     try {
         const h = await headers()
-        const candidates = [h.get("x-forwarded-host"), h.get("host")].filter(
-            (v): v is string => !!v,
-        )
-        if (candidates.length === 0) return false
-        return candidates.every((v) => {
-            const hostname = extractHostname(v)
-            return hostname.length > 0 && isLoopbackHost(hostname)
-        })
+        return isTrustedLoopbackRequest(h.get("host"), h.get("x-forwarded-host"))
     } catch {
         return false
     }

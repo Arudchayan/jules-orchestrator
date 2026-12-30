@@ -2,11 +2,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const getUser = vi.fn();
+const supabaseState = vi.hoisted(() => ({
+  cookieConfig: null as null | {
+    setAll: (
+      cookies: Array<{
+        name: string;
+        value: string;
+        options?: Record<string, unknown>;
+      }>,
+    ) => void;
+  },
+}));
 
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({
-    auth: { getUser },
-  }),
+  createServerClient: (
+    _url: string,
+    _key: string,
+    options: {
+      cookies: {
+        setAll: (
+          cookies: Array<{
+            name: string;
+            value: string;
+            options?: Record<string, unknown>;
+          }>,
+        ) => void;
+      };
+    },
+  ) => {
+    supabaseState.cookieConfig = options.cookies;
+    return {
+      auth: { getUser },
+    };
+  },
 }));
 
 describe("middleware edge env isolation", () => {
@@ -107,5 +135,47 @@ describe("middleware edge env isolation", () => {
 
     expect(getUser).not.toHaveBeenCalled();
     expect(res.status).toBe(200);
+  });
+
+  it("propagates refreshed Supabase cookies on authenticated pass-through", async () => {
+    supabaseState.cookieConfig = null;
+    getUser.mockImplementation(async () => {
+      supabaseState.cookieConfig?.setAll([
+        {
+          name: "sb-access-token",
+          value: "refreshed-token",
+          options: { path: "/", httpOnly: true, sameSite: "lax" },
+        },
+      ]);
+      return { data: { user: { id: "user-1", email: "u@example.com" } } };
+    });
+
+    const middleware = (await import("./middleware")).default;
+    const req = new NextRequest("https://jules.arudchayan.com/inbox");
+    const res = await middleware(req);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.getSetCookie().join(";")).toContain("sb-access-token=refreshed-token");
+  });
+
+  it("propagates refreshed Supabase cookies on redirects", async () => {
+    supabaseState.cookieConfig = null;
+    getUser.mockImplementation(async () => {
+      supabaseState.cookieConfig?.setAll([
+        {
+          name: "sb-refresh-token",
+          value: "rotated-token",
+          options: { path: "/", httpOnly: true, sameSite: "lax" },
+        },
+      ]);
+      return { data: { user: null } };
+    });
+
+    const middleware = (await import("./middleware")).default;
+    const req = new NextRequest("https://jules.arudchayan.com/inbox");
+    const res = await middleware(req);
+
+    expect(res.status).toBe(307);
+    expect(res.headers.getSetCookie().join(";")).toContain("sb-refresh-token=rotated-token");
   });
 });

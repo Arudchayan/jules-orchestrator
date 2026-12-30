@@ -134,6 +134,42 @@ describe("auth() E2E bypass loopback gate", () => {
     const { auth } = await import("@/auth");
     await expect(auth()).resolves.toBeNull();
   });
+
+  it("matches the canonical loopback trust policy fail-closed", async () => {
+    process.env.E2E_BYPASS_AUTH = "true";
+    const { auth } = await import("@/auth");
+
+    const cases: Array<[string | null, string | null, boolean]> = [
+      ["localhost:3000", null, true],
+      ["localhost:3000", "localhost:3000", true],
+      ["localhost", "   ", true],
+      ["[::1]:3000", null, true],
+      ["localhost", "evil.example.com", false],
+      ["example.com", "localhost", false],
+      [null, null, false],
+      [null, "localhost", false],
+      ["", "localhost", false],
+    ];
+
+    for (const [host, forwardedHost, allowed] of cases) {
+      mockHosts(host, forwardedHost);
+      const session = await auth();
+      if (allowed) {
+        expect(session).toMatchObject({
+          user: { id: "e2e-bypass-user", email: "e2e@jules.local" },
+        });
+      } else {
+        expect(session).toBeNull();
+      }
+    }
+  });
+
+  it("fails closed when headers() rejects", async () => {
+    process.env.E2E_BYPASS_AUTH = "true";
+    vi.mocked(headers).mockRejectedValueOnce(new Error("headers unavailable"));
+    const { auth } = await import("@/auth");
+    await expect(auth()).resolves.toBeNull();
+  });
 });
 
 describe("isTrustedLoopbackRequest host-header guard", () => {
@@ -169,6 +205,7 @@ describe("isTrustedLoopbackRequest host-header guard", () => {
     expect(isTrustedLoopbackRequest("localhost", "evil.example.com")).toBe(false);
     expect(isTrustedLoopbackRequest("localhost", null)).toBe(true);
     expect(isTrustedLoopbackRequest("localhost", "")).toBe(true);
+    expect(isTrustedLoopbackRequest("localhost", "   ")).toBe(true);
   });
 
   it("refuses non-loopback and missing hosts", async () => {

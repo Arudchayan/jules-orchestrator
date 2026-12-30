@@ -31,7 +31,7 @@ export function isLoopbackHost(hostname: string): boolean {
  * hostname: first entry of a comma-separated list, brackets stripped from
  * IPv6 literals, `:port` removed (a bare IPv6 like `::1` keeps its colons).
  */
-export function normalizeHostname(raw: string): string {
+function normalizeHostname(raw: string): string {
   const first = raw.split(",")[0].trim();
   if (first.startsWith("[")) {
     const end = first.indexOf("]");

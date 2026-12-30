@@ -133,6 +133,7 @@ describe("safeFetch", () => {
       end: vi.fn(),
       write: vi.fn(),
       destroy: vi.fn(),
+      setTimeout: vi.fn(),
     };
     httpRequestMock.mockReturnValue(reqMock);
     httpsRequestMock.mockReturnValue(reqMock);
@@ -207,5 +208,81 @@ describe("safeFetch", () => {
     lookupMock.mockRejectedValue(new Error("DNS Error"));
     await lookupFn("example.com", {}, cb);
     expect(cb).toHaveBeenCalledWith(expect.any(Error), "", 0);
+  });
+
+  it("blocks bracketed IPv6, mapped IPv6, and trailing-dot localhost before request", async () => {
+    const safeFetch = await getSafeFetch();
+
+    for (const url of [
+      "http://[::1]",
+      "http://[fd00::1]",
+      "http://[::ffff:127.0.0.1]",
+      "http://localhost.",
+    ]) {
+      await expect(safeFetch(url)).rejects.toThrow("Invalid or unsafe URL");
+    }
+    expect(httpRequestMock).not.toHaveBeenCalled();
+    expect(httpsRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects already-aborted signals before starting a request", async () => {
+    const safeFetch = await getSafeFetch();
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(safeFetch("https://example.com", { signal: controller.signal })).rejects.toThrow(
+      "Request aborted",
+    );
+    expect(httpsRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects response stream errors instead of hanging", async () => {
+    const { EventEmitter } = await import("node:events");
+    const req = Object.assign(new EventEmitter(), {
+      end: vi.fn(),
+      write: vi.fn(),
+      destroy: vi.fn(),
+      setTimeout: vi.fn(),
+    });
+    httpsRequestMock.mockImplementation((_url: string, _opts: unknown, cb: (res: unknown) => void) => {
+      const res = Object.assign(new EventEmitter(), {
+        statusCode: 200,
+        statusMessage: "OK",
+        headers: {},
+        complete: false,
+        destroy: vi.fn(),
+      });
+      cb(res);
+      queueMicrotask(() => res.emit("error", new Error("stream boom")));
+      return req;
+    });
+
+    const safeFetch = await getSafeFetch();
+    await expect(safeFetch("https://example.com")).rejects.toThrow("stream boom");
+  });
+
+  it("rejects oversized response bodies", async () => {
+    const { EventEmitter } = await import("node:events");
+    const req = Object.assign(new EventEmitter(), {
+      end: vi.fn(),
+      write: vi.fn(),
+      destroy: vi.fn(),
+      setTimeout: vi.fn(),
+    });
+    httpsRequestMock.mockImplementation((_url: string, _opts: unknown, cb: (res: unknown) => void) => {
+      const res = Object.assign(new EventEmitter(), {
+        statusCode: 200,
+        statusMessage: "OK",
+        headers: {},
+        complete: false,
+        destroy: vi.fn(),
+      });
+      cb(res);
+      queueMicrotask(() => res.emit("data", Buffer.alloc(1024 * 1024 + 1)));
+      return req;
+    });
+
+    const safeFetch = await getSafeFetch();
+    await expect(safeFetch("https://example.com")).rejects.toThrow("Response too large");
   });
 });

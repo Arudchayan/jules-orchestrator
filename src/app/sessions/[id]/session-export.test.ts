@@ -46,6 +46,17 @@ describe("formatSessionAsJson", () => {
         expect(formatted).toContain("[REDACTED_SECRET]");
         expect(formatted).not.toContain("ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ");
     });
+
+    it("preserves 40-character hashes in exported artifacts", () => {
+        const sha1 = "a".repeat(40);
+        const formatted = formatSessionAsJson({
+            ...mockSession,
+            prompt: `Commit ${sha1} reviewed.`,
+        });
+
+        expect(formatted).toContain(sha1);
+        expect(formatted).not.toContain("[REDACTED_SECRET]");
+    });
 });
 
 describe("copyTextToClipboard", () => {

@@ -1,15 +1,6 @@
 import { getSessionId, type Session } from "@/modules/jules-bridge";
+import { dateTimeFormatter } from "@/lib/date-format";
 import { redactArtifactSecrets } from "@/lib/integrations/security/secret-scanning";
-
-// Optimization: Shared formatters to prevent parsing locale repeatedly
-const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric'
-})
 
 type SessionExportPayload = {
     id: string;
