@@ -46,8 +46,6 @@
   --sidebar-border: 218 16% 88%;
   --sidebar-ring: 188 82% 38%;
   --ops-density-gap: 1rem;
-  --ops-density-card-padding: 0.875rem;
-  --ops-density-control-height: 2.25rem;
 }
 
 .dark {
@@ -91,8 +89,6 @@
   --sidebar-border: 228 14% 20%;
   --sidebar-ring: 188 92% 58%;
   --ops-density-gap: 1rem;
-  --ops-density-card-padding: 0.875rem;
-  --ops-density-control-height: 2.25rem;
 }
 
 @theme inline {
@@ -139,26 +135,6 @@
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--radix-collapsible-content-height);
-    }
-  }
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-collapsible-content-height);
-    }
-    to {
-      height: 0;
-    }
-  }
 }
 
 /* Base styles */
@@ -222,25 +198,11 @@
     text-transform: uppercase;
   }
 
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  .touch-target {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
   /** Card surface gradient (replaces inline arbitrary linear-gradient utilities) */
   .bg-card-gradient {
     background-image:
       linear-gradient(180deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%),
       linear-gradient(90deg, hsl(var(--primary) / 0.055) 0%, transparent 36%);
-    background-blend-mode: normal;
   }
 
   .bg-card-gradient-muted {
@@ -277,18 +239,6 @@
       0 12px 32px -12px hsl(0 0% 0% / 0.3);
   }
 
-  .text-gradient-primary {
-    background-image: linear-gradient(
-      110deg,
-      hsl(var(--chart-1)) 0%,
-      hsl(var(--chart-2)) 55%,
-      hsl(var(--chart-4)) 110%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
@@ -304,15 +254,6 @@
     border-radius: 999px;
     background-color: currentColor;
     box-shadow: 0 0 0 3px hsl(var(--foreground) / 0.06);
-  }
-
-  .ring-focus {
-    outline: none;
-  }
-
-  .ring-focus:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
   }
 
   .skeleton-shimmer {
@@ -358,8 +299,6 @@
   .ops-dense,
   .ops-dense-shell {
     --ops-density-gap: 0.875rem;
-    --ops-density-card-padding: 0.75rem;
-    --ops-density-control-height: 2rem;
   }
 
   .ops-dense :where([data-slot="card"]),

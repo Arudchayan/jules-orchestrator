@@ -6,19 +6,14 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/empty-state"
 import { exportWorkflow } from "@/lib/data-management"
 import { type Workflow, type WorkflowStep } from "@/lib/store"
-import { WorkflowCard, type WorkflowRunState } from "../workflow-card"
+import { WorkflowCard, type WorkflowRunState, type WorkflowRunStatus } from "../workflow-card"
 
 import { type SearchableWorkflow } from "./workflows-search-types"
-
-type RunStatusState = {
-  state: "idle" | "running" | "success" | "error"
-  message?: string
-}
 
 type WorkflowsListSectionProps = {
   filteredWorkflows: SearchableWorkflow[]
   runStateByWorkflowId: Record<string, WorkflowRunState>
-  runStatuses: Record<string, RunStatusState>
+  runStatuses: Record<string, WorkflowRunStatus>
   editingWorkflowId: string | null
   onClearSearch: () => void
   onRun: (workflowId: string) => void

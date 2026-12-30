@@ -1,4 +1,4 @@
-import Cookies from "js-cookie";
+// Native cookie helpers
 
 // Jules API Configuration and Types
 
@@ -287,21 +287,32 @@ let clientInstance: JulesClient | null = null;
 let currentApiKey: string | null = null;
 
 const COOKIE_NAME = "jules_api_key";
-const COOKIE_OPTIONS_BASE = { expires: 30, sameSite: "strict" as const };
 
-function getCookieOptions() {
-    if (typeof window === "undefined") {
-        return { ...COOKIE_OPTIONS_BASE, secure: true };
+function getCookie(name: string): string | null {
+    if (typeof document === "undefined" || !document.cookie) return null;
+    const prefix = `${name}=`;
+    for (const cookie of document.cookie.split("; ")) {
+        if (cookie.startsWith(prefix)) {
+            return decodeURIComponent(cookie.slice(prefix.length));
+        }
     }
+    return null;
+}
 
-    return {
-        ...COOKIE_OPTIONS_BASE,
-        secure: window.location.protocol === "https:",
-    };
+function setCookie(name: string, value: string, days = 30) {
+    if (typeof document === "undefined") return;
+    const secure = typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+    const expires = new Date(Date.now() + days * 864e5).toUTCString();
+    document.cookie = `${name}=${encodeURIComponent(value)}; Expires=${expires}; Path=/; SameSite=Strict${secure}`;
+}
+
+function removeCookie(name: string) {
+    if (typeof document === "undefined") return;
+    document.cookie = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Strict`;
 }
 
 function persistApiKey(key: string) {
-    Cookies.set(COOKIE_NAME, key, getCookieOptions());
+    setCookie(COOKIE_NAME, key);
     window.localStorage.setItem(COOKIE_NAME, key);
 }
 
@@ -309,14 +320,14 @@ export function getJulesClient(): JulesClient | null {
     if (typeof window === "undefined") return null;
 
     if (!currentApiKey) {
-        const storedKey = Cookies.get(COOKIE_NAME);
+        const storedKey = getCookie(COOKIE_NAME);
         if (storedKey) {
             currentApiKey = storedKey;
         } else {
             const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
             if (legacyStoredKey) {
                 currentApiKey = legacyStoredKey;
-                Cookies.set(COOKIE_NAME, legacyStoredKey, getCookieOptions());
+                setCookie(COOKIE_NAME, legacyStoredKey);
             }
         }
     }
@@ -348,7 +359,7 @@ export function setApiKey(key: string) {
 export function clearApiKey() {
     if (typeof window === "undefined") return;
     currentApiKey = null;
-    Cookies.remove(COOKIE_NAME);
+    removeCookie(COOKIE_NAME);
     window.localStorage.removeItem(COOKIE_NAME);
     clientInstance = null;
     dispatchApiKeyChanged();
@@ -358,7 +369,7 @@ export function hasApiKey(): boolean {
     if (typeof window === "undefined") return false;
     if (currentApiKey) return true;
 
-    const storedKey = Cookies.get(COOKIE_NAME);
+    const storedKey = getCookie(COOKIE_NAME);
     if (storedKey) {
         currentApiKey = storedKey;
         return true;
@@ -367,7 +378,7 @@ export function hasApiKey(): boolean {
     const legacyStoredKey = window.localStorage.getItem(COOKIE_NAME);
     if (legacyStoredKey) {
         currentApiKey = legacyStoredKey;
-        Cookies.set(COOKIE_NAME, legacyStoredKey, getCookieOptions());
+        setCookie(COOKIE_NAME, legacyStoredKey);
         return true;
     }
 

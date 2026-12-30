@@ -13,7 +13,6 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ChatFeed } from "./components/chat-feed"
 import { PullRequestOutputs } from "./components/pr-outputs"
 import { SessionHeader } from "./components/session-header"
-import { SessionStatePanel } from "./components/session-state-panel"
 import { FailureSummary } from "./components/failure-summary"
 import { ActionRequiredPanel } from "./components/action-required-panel"
 
@@ -654,13 +653,6 @@ export default function SessionDetailPage() {
       )}
 
       <div className="flex min-h-0 flex-1 flex-col">
-        {session.state === "COMPLETED" && (
-          <div className="shrink-0 px-3 pt-3 md:px-4 md:pt-4 lg:px-6">
-            <ErrorBoundary variant="compact">
-              <SessionStatePanel session={session} activities={activities} />
-            </ErrorBoundary>
-          </div>
-        )}
         {outputs.length > 0 && (
           <div className="shrink-0 px-3 pt-3 md:px-4 lg:px-6">
             <ErrorBoundary variant="compact">

@@ -1,4 +1,4 @@
-import { INBOX_COLUMNS, type InboxColumn, type InboxView } from "./types"
+import { INBOX_COLUMNS, isInboxColumn, isInboxView, type InboxColumn, type InboxView } from "./types"
 
 const INBOX_SAVED_VIEWS_STORAGE_KEY = "jules-orchestrator-inbox-saved-views"
 const INBOX_TEAM_SPACES_STORAGE_KEY = "jules-orchestrator-inbox-team-spaces"
@@ -25,14 +25,6 @@ type SavedViewOptions = {
 
 type SavedViewStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
-function isInboxView(value: string | null): value is InboxView {
-  return value === "list" || value === "kanban"
-}
-
-function isInboxColumn(value: string | null): value is InboxColumn {
-  return INBOX_COLUMNS.includes(value as InboxColumn)
-}
-
 function resolveStorage(storage?: SavedViewStorage): SavedViewStorage | null {
   if (storage) return storage
   if (typeof window === "undefined") return null
@@ -55,8 +47,8 @@ function isSavedView(value: unknown): value is SavedView {
     candidate.id.trim().length > 0 &&
     typeof candidate.name === "string" &&
     candidate.name.trim().length > 0 &&
-    (candidate.view === "list" || candidate.view === "kanban") &&
-    (candidate.column === null || INBOX_COLUMNS.includes(candidate.column as InboxColumn)) &&
+    isInboxView(candidate.view) &&
+    (candidate.column === null || isInboxColumn(candidate.column)) &&
     (candidate.repo === undefined || candidate.repo === null || typeof candidate.repo === "string")
   )
 }

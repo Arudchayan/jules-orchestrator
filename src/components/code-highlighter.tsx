@@ -36,21 +36,9 @@ const LANGUAGE_LOADERS: Record<string, () => Promise<{ default: unknown }>> = {
     markdown:   () => import('react-syntax-highlighter/dist/esm/languages/prism/markdown'),
     md:         () => import('react-syntax-highlighter/dist/esm/languages/prism/markdown'),
     sql:        () => import('react-syntax-highlighter/dist/esm/languages/prism/sql'),
+    diff:       () => import('react-syntax-highlighter/dist/esm/languages/prism/diff'),
     go:         () => import('react-syntax-highlighter/dist/esm/languages/prism/go'),
     rust:       () => import('react-syntax-highlighter/dist/esm/languages/prism/rust'),
-    java:       () => import('react-syntax-highlighter/dist/esm/languages/prism/java'),
-    c:          () => import('react-syntax-highlighter/dist/esm/languages/prism/c'),
-    cpp:        () => import('react-syntax-highlighter/dist/esm/languages/prism/cpp'),
-    csharp:     () => import('react-syntax-highlighter/dist/esm/languages/prism/csharp'),
-    ruby:       () => import('react-syntax-highlighter/dist/esm/languages/prism/ruby'),
-    diff:       () => import('react-syntax-highlighter/dist/esm/languages/prism/diff'),
-    graphql:    () => import('react-syntax-highlighter/dist/esm/languages/prism/graphql'),
-    docker:     () => import('react-syntax-highlighter/dist/esm/languages/prism/docker'),
-    toml:       () => import('react-syntax-highlighter/dist/esm/languages/prism/toml'),
-    kotlin:     () => import('react-syntax-highlighter/dist/esm/languages/prism/kotlin'),
-    swift:      () => import('react-syntax-highlighter/dist/esm/languages/prism/swift'),
-    php:        () => import('react-syntax-highlighter/dist/esm/languages/prism/php'),
-    scala:      () => import('react-syntax-highlighter/dist/esm/languages/prism/scala'),
 };
 
 function loadBase(): Promise<HighlighterModule> {

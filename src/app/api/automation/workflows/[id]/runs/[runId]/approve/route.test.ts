@@ -135,4 +135,54 @@ describe("POST /api/automation/workflows/[id]/runs/[runId]/approve", () => {
     expect(body.run.status).toBe("failed");
     expect(executeWorkflowRun).not.toHaveBeenCalled();
   });
+
+  it("preserves unknown context keys and drops malformed approvals when approving", async () => {
+    vi.mocked(prisma.workflowRun.findFirst).mockResolvedValue({
+      id: "run-1",
+      status: "paused",
+      context: JSON.stringify({
+        variables: { flag: "yes" },
+        sessions: {},
+        outputs: {},
+        errors: [],
+        telemetry: { triggerFingerprint: "fp-1" },
+        retryOfRunId: "run-0",
+        retriedAt: "2026-09-12T00:00:00.000Z",
+        custom: { keep: true },
+        approvals: {
+          prior: { approved: true, approvedBy: "ops@example.com" },
+          badString: "nope",
+          badBool: { approved: "yes" },
+        },
+        pendingApproval: { stepId: 42, message: null },
+      }),
+      steps: [{ id: "exec-1", stepId: "gate" }],
+    } as never);
+
+    const request = new NextRequest("http://localhost/api/automation/workflows/wf-1/runs/run-1/approve", {
+      method: "POST",
+      body: JSON.stringify({ decision: "approve" }),
+    });
+
+    const response = await POST(request, {
+      params: Promise.resolve({ id: "wf-1", runId: "run-1" }),
+    });
+
+    expect(response.status).toBe(202);
+    const updateCall = vi.mocked(prisma.workflowRun.update).mock.calls[0][0] as {
+      data: { context: string };
+    };
+    const persisted = JSON.parse(updateCall.data.context) as Record<string, unknown>;
+    expect(persisted.telemetry).toEqual({ triggerFingerprint: "fp-1" });
+    expect(persisted.retryOfRunId).toBe("run-0");
+    expect(persisted.retriedAt).toBe("2026-09-12T00:00:00.000Z");
+    expect(persisted.custom).toEqual({ keep: true });
+    expect(persisted).not.toHaveProperty("pendingApproval");
+    expect(persisted.approvals).toMatchObject({
+      prior: { approved: true, approvedBy: "ops@example.com" },
+      gate: { approved: true, approvedBy: "ops@example.com" },
+    });
+    expect(persisted.approvals).not.toHaveProperty("badString");
+    expect(persisted.approvals).not.toHaveProperty("badBool");
+  });
 });

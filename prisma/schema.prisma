@@ -187,7 +187,7 @@ model Workflow {
 
 model WorkflowStep {
   id          String   @id @default(cuid())
-  type        String   // session, condition, delay, notification, parallel, approval, retry, webhook
+  type        String   // session, condition, delay, notification, parallel, approval, retry
   name        String?
   config      String   // JSON configuration
   order       Int
@@ -376,7 +376,7 @@ model Notification {
   title       String
   message     String
   data        String?  // JSON additional data
-  channels    String   // JSON array: ["slack", "discord", "email", "teams"]
+  channels    String   // JSON array: ["slack", "discord", "teams"]
   status      String   @default("pending") // pending, sent, failed
   sentAt      DateTime?
   error       String?

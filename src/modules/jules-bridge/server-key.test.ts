@@ -26,16 +26,12 @@ describe("server Jules key vault", () => {
       apiKey: "jules-secret",
     })
 
-    expect(prisma.userJulesKey.upsert).toHaveBeenCalledWith({
-      where: { userId: "user-1" },
-      create: {
-        userId: "user-1",
-        encryptedKey: expect.stringMatching(/^enc:v1:/),
-      },
-      update: {
-        encryptedKey: expect.stringMatching(/^enc:v1:/),
-      },
-    })
+    const call = vi.mocked(prisma.userJulesKey.upsert).mock.calls[0][0]
+    expect(call.where).toEqual({ userId: "user-1" })
+    expect(call.create.encryptedKey).toMatch(/^enc:v1:/)
+    expect(call.update.encryptedKey).toMatch(/^enc:v1:/)
+    expect(call.create.encryptedKey).not.toContain("jules-secret")
+    expect(call.update.encryptedKey).not.toContain("jules-secret")
   })
 
   it("resolves a decrypted per-user key before falling back to env", async () => {

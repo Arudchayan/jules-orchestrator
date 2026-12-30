@@ -26,7 +26,7 @@ export type WorkflowRunState = {
   error?: string
 }
 
-type WorkflowCardStatus = {
+export type WorkflowRunStatus = {
   state: "idle" | "running" | "success" | "error"
   message?: string
 }
@@ -34,7 +34,7 @@ type WorkflowCardStatus = {
 interface WorkflowCardProps {
   workflow: Workflow
   runState?: WorkflowRunState
-  runStatus?: WorkflowCardStatus
+  runStatus?: WorkflowRunStatus
   isEditing: boolean
   onRun: (workflowId: string) => void
   onDryRun: (workflowId: string) => void

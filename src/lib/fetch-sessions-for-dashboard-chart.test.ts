@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { fetchSessionsForDashboardCatalog } from "./fetch-sessions-for-dashboard-chart";
-import type { Session } from "./jules-api";
+import type { JulesClient, Session } from "@/modules/jules-bridge";
 
 function sessionAt(iso: string): Session {
   return {
@@ -28,7 +28,7 @@ describe("fetchSessionsForDashboardCatalog", () => {
         nextPageToken: "t2",
       });
 
-    const client = { listSessions } as unknown as import("./jules-api").JulesClient;
+    const client = { listSessions } as unknown as JulesClient;
 
     const { sessions: acc, nextPageToken } = await fetchSessionsForDashboardCatalog(client, now);
 
@@ -42,7 +42,7 @@ describe("fetchSessionsForDashboardCatalog", () => {
       sessions: [sessionAt("2030-06-10T10:00:00.000Z")],
       nextPageToken: undefined,
     });
-    const client = { listSessions } as unknown as import("./jules-api").JulesClient;
+    const client = { listSessions } as unknown as JulesClient;
 
     await fetchSessionsForDashboardCatalog(client, new Date("2030-06-10T15:00:00.000Z"));
 

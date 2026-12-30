@@ -1,13 +1,13 @@
+import { parseJsonObject } from "@/modules/automation/api-helpers";
 import prisma from "@/lib/db";
 import { ApprovalRequiredError } from "./approval";
 import { getNextStepId } from "./context";
+import { parseWorkflowContext } from "./context-parser";
 import { executeStep } from "./step-runner";
 import type {
   StepConfig,
   Workflow,
-  WorkflowApprovalState,
   WorkflowContext,
-  WorkflowPendingApproval,
   WorkflowRunOptions,
   WorkflowStep,
 } from "./types";
@@ -42,66 +42,8 @@ type WorkflowRunResult = {
 
 const terminalStatuses = new Set(["completed", "failed", "cancelled"]);
 
-function parseJsonObject(raw: string | null | undefined): Record<string, unknown> {
-  if (!raw) return {};
-
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
-
 function parseStepConfig(raw: string): StepConfig {
   return parseJsonObject(raw) as StepConfig;
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return {};
-}
-
-function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
-}
-
-function asApprovalMap(value: unknown): Record<string, WorkflowApprovalState> | undefined {
-  const record = asRecord(value);
-  const entries = Object.entries(record).flatMap(([stepId, raw]) => {
-    const approval = asRecord(raw);
-    if (typeof approval.approved !== "boolean") return [];
-    return [[
-      stepId,
-      {
-        approved: approval.approved,
-        approvedBy: typeof approval.approvedBy === "string" ? approval.approvedBy : undefined,
-        approvedAt: typeof approval.approvedAt === "string" ? approval.approvedAt : undefined,
-        note: typeof approval.note === "string" ? approval.note : undefined,
-      } satisfies WorkflowApprovalState,
-    ] as const];
-  });
-  if (entries.length === 0) return undefined;
-  return Object.fromEntries(entries);
-}
-
-function asPendingApproval(value: unknown): WorkflowPendingApproval | undefined {
-  const record = asRecord(value);
-  if (typeof record.stepId !== "string" || typeof record.message !== "string") {
-    return undefined;
-  }
-  return {
-    stepId: record.stepId,
-    message: record.message,
-    requestedAt:
-      typeof record.requestedAt === "string" ? record.requestedAt : new Date(0).toISOString(),
-  };
 }
 
 function buildWorkflowFromRecord(record: WorkflowRunRecord["workflow"]): Workflow {
@@ -121,21 +63,14 @@ function buildWorkflowFromRecord(record: WorkflowRunRecord["workflow"]): Workflo
 }
 
 function buildContextFromRun(run: WorkflowRunRecord): WorkflowContext {
-  const parsedContext = parseJsonObject(run.context);
-  const approvals = asApprovalMap(parsedContext.approvals);
-  const pendingApproval = asPendingApproval(parsedContext.pendingApproval);
+  const parsedContext = parseWorkflowContext(run.context);
   return {
     ...parsedContext,
     variables: {
       workflowId: run.workflow.id,
       workflowName: run.workflow.name,
-      ...asRecord(parsedContext.variables),
+      ...parsedContext.variables,
     },
-    sessions: asRecord(parsedContext.sessions) as WorkflowContext["sessions"],
-    outputs: asRecord(parsedContext.outputs),
-    errors: asStringArray(parsedContext.errors),
-    ...(approvals ? { approvals } : {}),
-    ...(pendingApproval ? { pendingApproval } : {}),
   };
 }
 
@@ -247,7 +182,6 @@ async function executeWorkflowSteps(
   }
 }
 
-// eslint-disable-next-line complexity
 export async function executeWorkflow(
   workflow: Workflow,
   options: WorkflowRunOptions = {}

@@ -1,40 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import prisma from "@/lib/db";
 import { logger } from "@/lib/logger";
-import { executeWorkflowRun } from "@/lib/workflow-engine/run-workflow";
+import { dispatchWorkflowRun } from "@/lib/workflow-engine/dispatch";
 import {
   automationErrorResponse,
   parseJsonObject,
-  resolveAutomationUserWithTeams,
+  resolveRequestUser,
   serializeWorkflowRun,
   workflowWriteAccessWhere,
 } from "@/modules/automation";
 
 interface RouteParams {
   params: Promise<{ id: string; runId: string }>;
-}
-
-async function resolveRequestUser() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email);
-  if (!user) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  return { user, error: null };
-}
-
-function dispatchWorkflowRun(runId: string): void {
-  void executeWorkflowRun(runId).catch((error) => {
-    logger.error({ err: error, runId }, "Failed to execute retried automation workflow run");
-  });
 }
 
 async function POST_HANDLER(_request: NextRequest, { params }: RouteParams) {
@@ -72,7 +51,7 @@ async function POST_HANDLER(_request: NextRequest, { params }: RouteParams) {
       include: { workflow: { select: { id: true, name: true } } },
     });
 
-    dispatchWorkflowRun(run.id);
+    dispatchWorkflowRun(run.id, "Failed to execute retried automation workflow run");
 
     return NextResponse.json(
       { run: serializeWorkflowRun(run) },

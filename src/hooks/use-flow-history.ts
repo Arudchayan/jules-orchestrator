@@ -18,8 +18,8 @@ export function useFlowHistory(initialNodes: Node[] = [], initialEdges: Edge[] =
       setHistory(prev => {
           const newHistory = prev.slice(0, index + 1);
           newHistory.push({
-            nodes: JSON.parse(JSON.stringify(nodes)),
-            edges: JSON.parse(JSON.stringify(edges))
+            nodes: structuredClone(nodes),
+            edges: structuredClone(edges)
           });
           if (willShift) {
              newHistory.shift();
@@ -56,8 +56,8 @@ export function useFlowHistory(initialNodes: Node[] = [], initialEdges: Edge[] =
 
   const setHistoryState = useCallback((nodes: Node[], edges: Edge[]) => {
       setHistory([{
-        nodes: JSON.parse(JSON.stringify(nodes)),
-        edges: JSON.parse(JSON.stringify(edges))
+        nodes: structuredClone(nodes),
+        edges: structuredClone(edges)
       }]);
       setIndex(0);
   }, []);

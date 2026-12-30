@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SessionStatus } from "@/components/session-status";
 import { getSessionId, type Session } from "@/modules/jules-bridge";
+import { dateTimeFormatter } from "@/lib/date-format";
 import { useAppStore } from "@/lib/store";
 import { toast } from "sonner";
 import {
@@ -21,17 +22,6 @@ import {
     formatSessionAsMarkdown,
     getSessionExportFilename,
 } from "../session-export";
-
-// Optimization: Shared formatters to prevent parsing locale on render
-// Using a stable locale string to prevent SSR/CSR hydration mismatches
-const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric'
-})
 
 interface SessionHeaderProps {
     session: Session;

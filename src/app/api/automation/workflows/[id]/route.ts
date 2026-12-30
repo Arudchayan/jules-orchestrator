@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 
-import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
@@ -10,39 +9,15 @@ import {
   automationErrorResponse,
   buildWorkflowStepCreateData,
   canReadWorkflow,
-  resolveAutomationUserWithTeams,
+  resolveWorkflowOwnershipError,
   serializeWorkflow,
+  workflowInclude,
   workflowWriteAccessWhere,
+  resolveRequestUser,
 } from "@/modules/automation";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
-}
-
-const workflowInclude = {
-  steps: {
-    orderBy: { order: "asc" as const },
-  },
-};
-
-async function resolveRequestUser() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email);
-  if (!user) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  return { user, error: null };
-}
-
-async function resolveWorkflowOwnershipError(id: string) {
-  const existing = await prisma.workflow.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) return automationErrorResponse("Workflow not found", 404);
-  return automationErrorResponse("Forbidden", 403);
 }
 
 async function GET_HANDLER(_request: NextRequest, { params }: RouteParams) {

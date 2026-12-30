@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { computeMinutesWaiting, detectTransition, extractFailReason, mergeSnapshot } from "./sync-sessions"
 import { projectInboxCard } from "./project-inbox-card"
-import type { JulesSessionSnapshotRecord } from "./types"
+import type { JulesSessionSnapshotRecord, JulesSessionSnapshotSource } from "./types"
 
 function snapshot(
   overrides: Partial<JulesSessionSnapshotRecord> = {},
@@ -97,9 +97,46 @@ describe("mergeSnapshot", () => {
       url: "https://jules.google.com/session/existing",
     })
   })
+
+  it("defaults blank state to STATE_UNSPECIFIED and preserves existing ownership", () => {
+    const merged = mergeSnapshot(
+      snapshot({ userId: "owner-1" }),
+      {
+        name: "sessions/session-1",
+        state: "  ",
+        createTime: "2026-07-25T05:00:00.000Z",
+        updateTime: "2026-07-25T05:30:00.000Z",
+      },
+      { now: new Date("2026-07-25T06:00:00.000Z") },
+    )
+
+    expect(merged.state).toBe("STATE_UNSPECIFIED")
+    expect(merged.userId).toBe("owner-1")
+    expect(merged.minutesWaiting).toBeNull()
+  })
+
+  it("keeps previous rawJson when the incoming session cannot be serialized", () => {
+    const circular: Record<string, unknown> = {
+      name: "sessions/session-1",
+      state: "IN_PROGRESS",
+    }
+    circular.self = circular
+
+    const merged = mergeSnapshot(
+      snapshot({ rawJson: "{\"old\":1}" }),
+      circular as unknown as JulesSessionSnapshotSource,
+      { now: new Date("2026-07-25T06:00:00.000Z") },
+    )
+
+    expect(merged.rawJson).toBe("{\"old\":1}")
+  })
 })
 
 describe("detectTransition", () => {
+  it("returns null when there is no previous snapshot", () => {
+    expect(detectTransition(null, snapshot())).toBeNull()
+  })
+
   it("returns null when the state did not change", () => {
     expect(
       detectTransition(snapshot({ state: "IN_PROGRESS" }), snapshot({ state: "IN_PROGRESS" })),
@@ -162,6 +199,28 @@ describe("computeMinutesWaiting", () => {
         }),
       ),
     ).toBeNull()
+  })
+
+  it("falls back to createTime and clamps future timestamps to zero", () => {
+    expect(
+      computeMinutesWaiting(
+        snapshot({
+          state: "AWAITING_USER_FEEDBACK",
+          createTime: new Date("2026-07-25T05:00:00.000Z"),
+          updateTime: null,
+        }),
+        new Date("2026-07-25T05:10:00.000Z"),
+      ),
+    ).toBe(10)
+    expect(
+      computeMinutesWaiting(
+        snapshot({
+          state: "AWAITING_USER_FEEDBACK",
+          updateTime: new Date("2026-07-25T07:00:00.000Z"),
+        }),
+        new Date("2026-07-25T06:00:00.000Z"),
+      ),
+    ).toBe(0)
   })
 })
 

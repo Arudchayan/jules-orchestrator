@@ -90,24 +90,6 @@ function bumpCatalogSummary(session: Session, into: MutableCatalogSummary) {
 }
 
 /**
- * Headline session counts for a loaded Jules session list.
- * Uses the same rules as {@link buildSessionChartData} summary (single source of truth via shared bumpers).
- */
-export function summarizeJulesSessionsForCatalog(sessions: Session[]): JulesCatalogSummary {
-  const summary: MutableCatalogSummary = {
-    activeCount: 0,
-    completedCount: 0,
-    failedCount: 0,
-    awaitingReviewCount: 0,
-    prsCreatedCount: 0,
-  };
-  for (const session of sessions) {
-    bumpCatalogSummary(session, summary);
-  }
-  return summary;
-}
-
-/**
  * Seven local-calendar days: from six days before "today" at local midnight through
  * "today" (inclusive), aligned with bucket boundaries used for the area chart.
  */
@@ -140,7 +122,7 @@ export function getSessionChartWindowBounds(now: Date = new Date()): {
 }
 
 export function buildSessionChartData(
-  sessions: Session[],
+  sessions: readonly Session[],
   now: Date = new Date()
 ): SessionChartData {
   const { windowStartIso, windowEndExclusiveIso, bucketsTemplate } =

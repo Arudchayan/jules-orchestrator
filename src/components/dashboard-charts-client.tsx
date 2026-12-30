@@ -5,13 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { DynamicAreaChart } from "@/components/charts/area-chart";
 import { DynamicPieChart } from "@/components/charts/pie-chart";
-
-export interface SessionsOverTimePoint {
-    date: string;
-    sessions: number;
-    completed: number;
-    failed: number;
-}
+import type { SessionsOverTimePoint } from "@/lib/session-charts";
 
 interface SessionsOverTimeChartProps {
     data: SessionsOverTimePoint[];
@@ -19,22 +13,6 @@ interface SessionsOverTimeChartProps {
     /** True while the shared Jules catalog query has not returned its first payload. */
     isCatalogLoading?: boolean;
 }
-
-// Optimization: Extract static gradient definitions to avoid re-creation on every render
-const _ChartGradients = React.memo(function ChartGradients() {
-    return (
-        <defs>
-            <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id="colorCompleted" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
-            </linearGradient>
-        </defs>
-    );
-});
 
 const WEEKLY_CHART_BAR_HEIGHTS_PCT = [38, 62, 44, 71, 52, 68, 49] as const
 

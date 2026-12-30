@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { createBrowserClient } from "@supabase/ssr"
+import { getBrowserClient } from "@/lib/supabase/browser"
 
 export default function UpdatePasswordPage() {
   const router = useRouter()
@@ -38,10 +38,7 @@ export default function UpdatePasswordPage() {
 
     setLoading(true)
 
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = getBrowserClient()
 
     const { error } = await supabase.auth.updateUser({ password })
 

@@ -22,13 +22,8 @@ export type JulesKeyVaultPrisma = {
   };
 }
 
-export function getServerJulesApiKey(): string | null {
+function getServerJulesApiKey(): string | null {
   return env.JULES_API_KEY?.trim() || null;
-}
-
-export function getServerJulesClient(): ServerJulesClient | null {
-  const apiKey = getServerJulesApiKey();
-  return apiKey ? new JulesClient(apiKey) : null;
 }
 
 export async function setServerJulesApiKeyForUser(

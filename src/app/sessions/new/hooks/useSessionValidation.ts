@@ -63,83 +63,81 @@ function validateAutoCreatePR(
   return ""
 }
 
-export function useSessionValidation() {
-  const getValidationErrors = (params: {
-    trimmedTitle: string
-    titleLength: number
-    trimmedPrompt: string
-    selectedSource: string
-    branchMode: "existing" | "new"
-    branchValidation: string
-    trimmedNewBranch: string
-    existingBranchNames: string[]
-    autoCreatePR: boolean
-    defaultBranchName: string
-    touched?: TouchedFields
-  }) => {
-    const {
-      trimmedTitle,
-      titleLength,
-      trimmedPrompt,
-      selectedSource,
+export interface SessionValidationParams {
+  trimmedTitle: string
+  titleLength: number
+  trimmedPrompt: string
+  selectedSource: string
+  branchMode: "existing" | "new"
+  branchValidation: string
+  trimmedNewBranch: string
+  existingBranchNames: string[]
+  autoCreatePR: boolean
+  defaultBranchName: string
+  touched?: TouchedFields
+}
+
+export function validateSession(params: SessionValidationParams): Record<string, string> {
+  const {
+    trimmedTitle,
+    titleLength,
+    trimmedPrompt,
+    selectedSource,
+    branchMode,
+    branchValidation,
+    trimmedNewBranch,
+    existingBranchNames,
+    autoCreatePR,
+    defaultBranchName,
+    touched,
+  } = params
+
+  const errors: Record<string, string> = {}
+  const fieldsToValidate = touched ?? {
+    title: true,
+    prompt: true,
+    source: true,
+    branch: true,
+  }
+
+  if (fieldsToValidate.title) {
+    if (!trimmedTitle) {
+      errors.title = titleLength > 0 ? "Title cannot be only whitespace." : "Title is required."
+    } else if (trimmedTitle.length > 80) {
+      errors.title = "Title must be 80 characters or fewer."
+    }
+  }
+  if (fieldsToValidate.prompt) {
+    if (!trimmedPrompt) {
+      errors.prompt = "Prompt is required."
+    }
+  }
+  if (fieldsToValidate.source) {
+    if (!selectedSource) {
+      errors.source = "Repository is required."
+    }
+  }
+  if (fieldsToValidate.branch) {
+    const branchError = validateBranchField(
       branchMode,
       branchValidation,
       trimmedNewBranch,
       existingBranchNames,
+    )
+    if (branchError) {
+      errors.branch = branchError
+    }
+
+    const prError = validateAutoCreatePR(
       autoCreatePR,
+      branchMode,
       defaultBranchName,
-      touched,
-    } = params
-
-    const errors: Record<string, string> = {}
-    const fieldsToValidate = touched ?? {
-      title: true,
-      prompt: true,
-      source: true,
-      branch: true,
+      branchValidation,
+    )
+    if (prError) {
+      errors.autoCreatePR = prError
     }
-
-    if (fieldsToValidate.title) {
-      if (!trimmedTitle) {
-        errors.title = titleLength > 0 ? "Title cannot be only whitespace." : "Title is required."
-      } else if (trimmedTitle.length > 80) {
-        errors.title = "Title must be 80 characters or fewer."
-      }
-    }
-    if (fieldsToValidate.prompt) {
-      if (!trimmedPrompt) {
-        errors.prompt = "Prompt is required."
-      }
-    }
-    if (fieldsToValidate.source) {
-      if (!selectedSource) {
-        errors.source = "Repository is required."
-      }
-    }
-    if (fieldsToValidate.branch) {
-      const branchError = validateBranchField(
-        branchMode,
-        branchValidation,
-        trimmedNewBranch,
-        existingBranchNames,
-      )
-      if (branchError) {
-        errors.branch = branchError
-      }
-
-      const prError = validateAutoCreatePR(
-        autoCreatePR,
-        branchMode,
-        defaultBranchName,
-        branchValidation,
-      )
-      if (prError) {
-        errors.autoCreatePR = prError
-      }
-    }
-
-    return errors
   }
 
-  return { getValidationErrors }
+  return errors
 }

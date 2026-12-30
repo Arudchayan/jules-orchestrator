@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
@@ -11,30 +10,11 @@ import {
 import {
   automationErrorResponse,
   buildWorkflowStepCreateData,
-  resolveAutomationUserWithTeams,
   serializeWorkflow,
+  workflowInclude,
   workflowListAccessWhere,
+  resolveRequestUser,
 } from "@/modules/automation";
-
-const workflowInclude = {
-  steps: {
-    orderBy: { order: "asc" as const },
-  },
-};
-
-async function resolveRequestUser() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email);
-  if (!user) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  return { user, error: null };
-}
 
 function workflowCreateData(
   data: AutomationWorkflowCreateRequestContract,

@@ -41,6 +41,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SettingsCardTitle } from "./components/settings-card-title";
 import { exportData } from "@/lib/data-management";
 import { clearApiKey } from "@/modules/jules-bridge";
 
@@ -172,12 +173,7 @@ export default function SettingsPage() {
         >
           <Card className="border-primary/30 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Key className="h-5 w-5 text-primary" />
-                </div>
-                Jules key
-              </CardTitle>
+              <SettingsCardTitle icon={Key}>Jules key</SettingsCardTitle>
               <CardDescription>
                 Connect Jules first. This unlocks sessions, dashboard metrics,
                 repositories, and new session creation.{" "}
@@ -303,12 +299,7 @@ export default function SettingsPage() {
         <TabsContent value="account" className="space-y-4 sm:space-y-6">
           <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <User className="h-5 w-5 text-primary" />
-                </div>
-                Account
-              </CardTitle>
+              <SettingsCardTitle icon={User}>Account</SettingsCardTitle>
               <CardDescription>
                 {user ? "You are signed in" : "Not signed in"}
               </CardDescription>
@@ -359,12 +350,7 @@ export default function SettingsPage() {
           {user && (
             <Card className="border-border/70 bg-card-gradient shadow-token-sm">
               <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Users className="h-5 w-5 text-primary" />
-                  </div>
-                  Team settings
-                </CardTitle>
+                <SettingsCardTitle icon={Users}>Team settings</SettingsCardTitle>
                 <CardDescription>
                   Create teams and review your role for shared operations.
                 </CardDescription>
@@ -380,12 +366,7 @@ export default function SettingsPage() {
           {user && (
             <Card className="border-border/70 bg-card-gradient shadow-token-sm">
               <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                    <Lock className="h-5 w-5 text-primary" />
-                  </div>
-                  Change Password
-                </CardTitle>
+                <SettingsCardTitle icon={Lock}>Change Password</SettingsCardTitle>
                 <CardDescription>Update your account password</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -451,12 +432,9 @@ export default function SettingsPage() {
         <TabsContent value="ops" className="space-y-4 sm:space-y-6">
           <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10">
-                  <ShieldAlert className="h-5 w-5 text-warning" />
-                </div>
+              <SettingsCardTitle icon={ShieldAlert} tone="warning">
                 Threat readiness
-              </CardTitle>
+              </SettingsCardTitle>
               <CardDescription>
                 Your live fleet posture lives in Threat Lab.
               </CardDescription>
@@ -473,12 +451,7 @@ export default function SettingsPage() {
 
           <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Database className="h-5 w-5 text-primary" />
-                </div>
-                Operator limits
-              </CardTitle>
+              <SettingsCardTitle icon={Database}>Operator limits</SettingsCardTitle>
               <CardDescription>
                 Set manual quota guardrails for Jules usage and opt into the weekly operator digest.
               </CardDescription>
@@ -543,12 +516,7 @@ export default function SettingsPage() {
         <TabsContent value="data" className="space-y-4 sm:space-y-6">
           <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Upload className="h-5 w-5 text-primary" />
-                </div>
-                Data Management
-              </CardTitle>
+              <SettingsCardTitle icon={Upload}>Data Management</SettingsCardTitle>
               <CardDescription>
                 Backup and restore local workflows and preferences
               </CardDescription>
@@ -584,12 +552,7 @@ export default function SettingsPage() {
 
           <Card className="border-border/70 bg-card-gradient shadow-token-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Database className="h-5 w-5 text-primary" />
-                </div>
-                Jules Snapshot Sync
-              </CardTitle>
+              <SettingsCardTitle icon={Database}>Jules Snapshot Sync</SettingsCardTitle>
               <CardDescription>
                 Data plane ingestion status for Jules session snapshots.
               </CardDescription>

@@ -2,16 +2,8 @@
 
 import { type Activity } from "@/modules/jules-bridge";
 import { Badge } from "@/components/ui/badge";
+import { dateTimeFormatter } from "@/lib/date-format";
 
-// Optimization: Shared formatters to prevent parsing locale on render
-const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric'
-})
 const numberFormatter = new Intl.NumberFormat()
 
 export function ActivityDetail({ activity }: { activity: Activity }) {

@@ -9,7 +9,7 @@ import { SubmitButton } from "./components/SubmitButton"
 import { useSessionForm } from "./hooks/useSessionForm"
 import { useSessionSources } from "./hooks/useSessionSources"
 import { useSessionBranches } from "./hooks/useSessionBranches"
-import { useSessionValidation } from "./hooks/useSessionValidation"
+import { validateSession } from "./hooks/useSessionValidation"
 import { useSessionCreation } from "./hooks/useSessionCreation"
 import { useRateLimit } from "./hooks/useRateLimit"
 
@@ -17,7 +17,6 @@ export default function NewSessionPage() {
   const form = useSessionForm()
   const sources = useSessionSources(form.sourceFilter)
   const branches = useSessionBranches(sources.selectedSourceObj, sources.sourceDetails)
-  const validation = useSessionValidation()
   const creation = useSessionCreation()
   const rateLimit = useRateLimit()
   const showEmptyRepoRemediation =
@@ -26,8 +25,7 @@ export default function NewSessionPage() {
     !sources.sourcesFetching &&
     sources.sources.length === 0
 
-  // Only validate fields that have been touched
-  const validationErrors = validation.getValidationErrors({
+  const validationParams = {
     trimmedTitle: form.trimmedTitle,
     titleLength: form.title.length,
     trimmedPrompt: form.trimmedPrompt,
@@ -38,6 +36,11 @@ export default function NewSessionPage() {
     existingBranchNames: branches.existingBranchNames,
     autoCreatePR: form.autoCreatePR,
     defaultBranchName: branches.defaultBranchName,
+  }
+
+  // Only validate fields that have been touched
+  const validationErrors = validateSession({
+    ...validationParams,
     touched: form.showErrors ? undefined : form.touched,
   })
 
@@ -48,18 +51,7 @@ export default function NewSessionPage() {
     form.touchField("source")
     form.touchField("branch")
 
-    const allErrors = validation.getValidationErrors({
-      trimmedTitle: form.trimmedTitle,
-      titleLength: form.title.length,
-      trimmedPrompt: form.trimmedPrompt,
-      selectedSource: sources.selectedSource,
-      branchMode: branches.branchMode,
-      branchValidation: branches.branchValidation,
-      trimmedNewBranch: branches.trimmedNewBranch,
-      existingBranchNames: branches.existingBranchNames,
-      autoCreatePR: form.autoCreatePR,
-      defaultBranchName: branches.defaultBranchName,
-    })
+    const allErrors = validateSession(validationParams)
 
     if (Object.keys(allErrors).length > 0) {
       const firstInvalidId =

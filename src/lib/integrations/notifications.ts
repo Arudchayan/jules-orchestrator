@@ -9,7 +9,7 @@ import { env } from "@/env";
 
 interface NotificationChannel {
   id: string;
-  type: "slack" | "discord" | "email" | "teams" | "webhook";
+  type: "slack" | "discord" | "teams";
   config: Record<string, unknown>;
   isActive: boolean;
 }
@@ -98,18 +98,12 @@ class NotificationService {
     this.initialized = true;
   }
 
-  async refreshChannels() {
-    this.initialized = false;
-    this.channels.clear();
-    await this.initialize();
-  }
-
   async send(notification: NotificationPayload, userId?: string) {
     await this.initialize();
 
     // Get channels to send to
     const targetChannels = Array.from(this.channels.values()).filter((ch) =>
-      notification.channels.includes(ch.type as "slack" | "discord" | "email" | "teams" | "webhook")
+      notification.channels.includes(ch.type)
     );
 
     let notificationRecord: Awaited<ReturnType<typeof prisma.notification.create>> | undefined;
@@ -143,14 +137,8 @@ class NotificationService {
             case "discord":
               await this.sendDiscord(channel, notification);
               break;
-            case "email":
-              await this.sendEmail(channel, notification);
-              break;
             case "teams":
               await this.sendTeams(channel, notification);
-              break;
-            case "webhook":
-              await this.sendWebhook(channel, notification);
               break;
           }
         });
@@ -208,21 +196,6 @@ class NotificationService {
     await client.sendMessage(notification);
   }
 
-  private async sendEmail(channel: NotificationChannel, notification: NotificationPayload) {
-    const { fromEmail, toEmails } = channel.config as {
-      fromEmail: string;
-      toEmails: string[];
-    };
-
-    // For now, just log - would implement with nodemailer or similar
-    logger.info({
-      from: fromEmail,
-      to: toEmails,
-      subject: notification.title,
-      body: notification.message,
-    }, "Would send email:");
-  }
-
   private async sendTeams(channel: NotificationChannel, notification: NotificationPayload) {
     const { webhookUrl } = channel.config as { webhookUrl: string };
 
@@ -266,38 +239,7 @@ class NotificationService {
       throw new Error(`Teams webhook failed: ${response.status}`);
     }
   }
-
-  private async sendWebhook(channel: NotificationChannel, notification: NotificationPayload) {
-    const { url, headers } = channel.config as {
-      url: string;
-      headers?: Record<string, string>;
-    };
-
-    const response = await safeFetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...headers,
-      },
-      body: JSON.stringify({
-        type: notification.type,
-        title: notification.title,
-        message: notification.message,
-        data: notification.data,
-        timestamp: new Date().toISOString(),
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Webhook failed: ${response.status}`);
-    }
-  }
 }
 
 // Singleton instance
 export const notificationService = new NotificationService();
-
-// Convenience function
-export async function notify(notification: NotificationPayload, userId?: string) {
-  return notificationService.send(notification, userId);
-}

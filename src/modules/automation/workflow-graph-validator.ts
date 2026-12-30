@@ -25,13 +25,6 @@ function stepLabel(step: ValidatedWorkflowStep, index: number): string {
   return step.id?.trim() || `#${index + 1}`
 }
 
-function stepRefs(step: ValidatedWorkflowStep): string[] {
-  return REF_FIELDS.flatMap((field) => {
-    const ref = step[field]
-    return ref ? [ref] : []
-  })
-}
-
 function findCycle(
   start: string,
   adjacency: Map<string, string[]>,
@@ -114,10 +107,4 @@ export function validateWorkflowGraph(
     valid: errors.length === 0,
     errors,
   }
-}
-
-export function workflowGraphNextRefs(
-  step: ValidatedWorkflowStep,
-): string[] {
-  return stepRefs(step)
 }

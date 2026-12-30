@@ -6,9 +6,11 @@ import {
   ExternalLink,
   GitPullRequest,
   MessageSquare,
+  PlusCircle,
   RefreshCw,
   Sparkles,
 } from "lucide-react"
+import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -217,28 +219,36 @@ export function CompletedHero({ session, prUrl }: SessionOpsHeroProps) {
           : "Jules finished this session. Review the activity and outputs below."
       }
       actions={
-        hasPullRequest ? (
-          <>
+        <>
+          {hasPullRequest ? (
+            <>
+              <Button asChild>
+                <a href={prUrl} target="_blank" rel="noopener noreferrer">
+                  <GitPullRequest className="mr-2 h-4 w-4" />
+                  Open Pull Request
+                </a>
+              </Button>
+              <Button variant="outline" asChild>
+                <a href={`${prUrl}/files`} target="_blank" rel="noopener noreferrer">
+                  Diff peek
+                </a>
+              </Button>
+            </>
+          ) : session.url ? (
             <Button asChild>
-              <a href={prUrl} target="_blank" rel="noopener noreferrer">
-                <GitPullRequest className="mr-2 h-4 w-4" />
-                Open Pull Request
+              <a href={session.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-2 h-4 w-4" />
+                Open in Jules
               </a>
             </Button>
-            <Button variant="outline" asChild>
-              <a href={`${prUrl}/files`} target="_blank" rel="noopener noreferrer">
-                Diff peek
-              </a>
-            </Button>
-          </>
-        ) : session.url ? (
-          <Button asChild>
-            <a href={session.url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Open in Jules
-            </a>
+          ) : null}
+          <Button variant="outline" asChild>
+            <Link href="/sessions/new">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Create follow-up
+            </Link>
           </Button>
-        ) : null
+        </>
       }
     />
   )

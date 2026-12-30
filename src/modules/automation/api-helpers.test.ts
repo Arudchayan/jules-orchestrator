@@ -170,6 +170,24 @@ describe("automation api helpers", () => {
     });
   });
 
+  it("preserves explicit parallel fields in workflow step create data", () => {
+    expect(
+      buildWorkflowStepCreateData(
+        {
+          id: "step-parallel",
+          type: "create_session",
+          config: { prompt: "Run" },
+          parallelGroupId: "group-1",
+          waitForAll: true,
+        },
+        0,
+      ),
+    ).toMatchObject({
+      parallelGroupId: "group-1",
+      waitForAll: true,
+    });
+  });
+
   it("builds stable trigger data for idempotent workflow runs", () => {
     expect(
       buildWorkflowRunTriggerData({

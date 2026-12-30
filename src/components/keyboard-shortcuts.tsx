@@ -29,8 +29,6 @@ export function KeyboardShortcuts() {
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isTypingInInput(e)) return
-      if (document.querySelector('[role="dialog"]')) return
-
       // Ignore single-character shortcuts if a modal dialog is open (e.g. Command Menu)
       if (document.querySelector('[role="dialog"]')) return
 

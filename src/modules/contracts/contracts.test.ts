@@ -5,60 +5,9 @@ import {
   AutomationWorkflowCreateRequestSchema,
   AutomationWorkflowUpdateRequestSchema,
 } from "./automation";
-import { InboxCardSchema, InboxCardsResponseSchema, InboxClaimRequestSchema } from "./inbox";
-import {
-  IntegrationWebhookIngressSchema,
-  IntegrationWebhookProviderSchema,
-  WebhookEnvelopeSchema,
-} from "./webhooks";
+import { IntegrationWebhookProviderSchema } from "./webhooks";
 
 describe("module contracts", () => {
-  it("parses a valid inbox card", () => {
-    const result = InboxCardSchema.parse({
-      id: "card-1",
-      prompt: "Fix the dashboard",
-      state: "QUEUED",
-      column: "needs_you",
-      updatedAtMs: 1000,
-    });
-
-    expect(result.id).toBe("card-1");
-  });
-
-  it("parses the /api/inbox cards response and claim request contracts", () => {
-    expect(
-      InboxCardsResponseSchema.parse({
-        ok: true,
-        configured: true,
-        snapshotAvailable: true,
-        cards: [
-          {
-            id: "card-1",
-            prompt: "Fix the dashboard",
-            state: "AWAITING_USER_FEEDBACK",
-            column: "needs_you",
-            updatedAtMs: 1000,
-          },
-        ],
-      }).cards,
-    ).toHaveLength(1);
-    expect(InboxClaimRequestSchema.parse({ sessionId: "session-1" })).toEqual({
-      sessionId: "session-1",
-    });
-  });
-
-  it("rejects an invalid inbox card column", () => {
-    expect(() =>
-      InboxCardSchema.parse({
-        id: "card-1",
-        sessionId: "session-1",
-        prompt: "Fix the dashboard",
-        state: "QUEUED",
-        column: "unknown",
-      }),
-    ).toThrow();
-  });
-
   it("parses a valid automation run request", () => {
     const result = AutomationRunRequestSchema.parse({
       workflowId: "workflow-1",
@@ -121,28 +70,7 @@ describe("module contracts", () => {
     });
   });
 
-  it("rejects an invalid webhook envelope", () => {
-    expect(() =>
-      WebhookEnvelopeSchema.parse({
-        id: "webhook-1",
-        type: "not-supported",
-        occurredAt: "2026-07-25T05:44:00.000Z",
-        payload: {},
-      }),
-    ).toThrow();
-  });
-
   it("parses a supported integration webhook provider", () => {
     expect(IntegrationWebhookProviderSchema.parse("github")).toBe("github");
-  });
-
-  it("parses a normalized integration webhook ingress payload", () => {
-    const result = IntegrationWebhookIngressSchema.parse({
-      provider: "linear",
-      eventType: "Issue.create",
-      payload: { data: { id: "issue-1" } },
-    });
-
-    expect(result.provider).toBe("linear");
   });
 });

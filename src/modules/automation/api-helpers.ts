@@ -1,3 +1,4 @@
+import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 
 import prisma from "@/lib/db";
@@ -53,6 +54,36 @@ export function automationErrorResponse(
   headers?: HeadersInit,
 ) {
   return NextResponse.json({ error: message }, { status, headers });
+}
+
+export const workflowInclude = {
+  steps: {
+    orderBy: { order: "asc" as const },
+  },
+};
+
+export async function resolveWorkflowOwnershipError(id: string) {
+  const existing = await prisma.workflow.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) return automationErrorResponse("Workflow not found", 404);
+  return automationErrorResponse("Forbidden", 403);
+}
+
+export type ResolvedRequestUserResult =
+  | { user: AutomationUserWithTeams; error: null; email: string }
+  | { user: null; error: NextResponse; email: string | null };
+
+export async function resolveRequestUser(): Promise<ResolvedRequestUserResult> {
+  const session = await auth();
+  if (!session?.user?.email) {
+    return { user: null, error: automationErrorResponse("Unauthorized", 401), email: null };
+  }
+
+  const user = await resolveAutomationUserWithTeams(session.user.email);
+  if (!user) {
+    return { user: null, error: automationErrorResponse("Unauthorized", 401), email: session.user.email };
+  }
+
+  return { user, error: null, email: session.user.email };
 }
 
 export async function resolveAutomationUserWithTeams(
@@ -167,8 +198,12 @@ export function buildWorkflowRunTriggerData({
   };
 }
 
+export type WorkflowStepCreateDataInput = Omit<AutomationWorkflowStepInputContract, "type"> & {
+  type: string;
+};
+
 export function buildWorkflowStepCreateData(
-  step: AutomationWorkflowStepInputContract,
+  step: WorkflowStepCreateDataInput,
   index: number,
 ) {
   return {

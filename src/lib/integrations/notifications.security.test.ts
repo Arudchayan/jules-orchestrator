@@ -47,39 +47,6 @@ describe("NotificationService SSRF Vulnerability", () => {
     asInternal(notificationService).channels = new Map();
   });
 
-  it("should prevent SSRF by blocking requests to localhost", async () => {
-    // Initialize() now reads from env vars, not the DB. Inject the unsafe channel
-    // directly into the service's internal Map so the SSRF check in safeFetch fires.
-    asInternal(notificationService).channels = new Map([
-      [
-        "unsafe-channel",
-        {
-          id: "unsafe-channel",
-          type: "webhook",
-          config: { url: "http://localhost:3000/internal-admin" },
-          isActive: true,
-        },
-      ],
-    ]);
-    asInternal(notificationService).initialized = true;
-
-    const sendPromise = notificationService.send({
-      type: "info",
-      title: "Test",
-      message: "SSRF Test",
-      channels: ["webhook"],
-    });
-
-    // Advance timers to exhaust withRetry backoff delays
-    await vi.runAllTimersAsync();
-
-    const results = await sendPromise;
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(results[0].success).toBe(false);
-    expect(results[0].error).toContain("Invalid or unsafe URL");
-  });
-
   it("should prevent SSRF by blocking requests to private IPs (Teams)", async () => {
     asInternal(notificationService).channels = new Map([
       [

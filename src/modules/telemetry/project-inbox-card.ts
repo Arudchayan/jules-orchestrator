@@ -1,3 +1,4 @@
+import { repoLabelForSource } from "@/lib/repo-label"
 import type { InboxColumn } from "@/modules/inbox"
 
 import { isStuck } from "./stuck"
@@ -38,17 +39,6 @@ function timestampForSnapshot(
   }
 
   return 0
-}
-
-function repoLabelForSource(source: string | null): string {
-  if (!source) return "Unknown repository"
-
-  const parts = source.split("/").filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`
-  }
-
-  return source
 }
 
 export function projectInboxCard(snapshot: JulesSessionSnapshotRecord): TelemetryInboxCard {

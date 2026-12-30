@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@/modules/automation/api-helpers";
 export type RunInspectionStep = {
   error?: string | null;
   output?: string | null;
@@ -21,20 +22,6 @@ export type RunInspectionLink = {
   label: string;
   source: string;
 };
-
-function parseJsonObject(raw: string | null | undefined): Record<string, unknown> {
-  if (!raw) return {};
-
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed as Record<string, unknown>;
-  } catch {
-    return {};
-  }
-}
 
 function isHttpUrl(value: string): boolean {
   try {

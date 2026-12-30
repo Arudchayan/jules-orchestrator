@@ -4,9 +4,15 @@ import { computeTriageScore } from "@/modules/telemetry/triage-score"
 
 import type { InboxCard, InboxColumn, InboxColumnMeta } from "./types"
 
-export { buildStaleBanner } from "./degrade"
-export type { StaleBanner, StaleBannerInput } from "./degrade"
-export { INBOX_COLUMNS, type InboxCard, type InboxColumn, type InboxColumnMeta, type InboxView } from "./types"
+export {
+  INBOX_COLUMNS,
+  isInboxColumn,
+  isInboxView,
+  type InboxCard,
+  type InboxColumn,
+  type InboxColumnMeta,
+  type InboxView,
+} from "./types"
 
 export const INBOX_COLUMN_META: readonly InboxColumnMeta[] = [
   {
@@ -78,9 +84,10 @@ export function mapSessionToColumn(session: Pick<Session, "state" | "outputs">):
   }
 }
 
-export function toInboxCard(session: Session): InboxCard {
+function toInboxCard(session: Session): InboxCard {
   const updatedAtMs = timestampForSession(session)
   const hasPullRequestValue = hasPullRequest(session)
+  const minutesWaiting = minutesSinceTimestamp(updatedAtMs)
 
   return {
     id: getSessionId(session),
@@ -90,11 +97,11 @@ export function toInboxCard(session: Session): InboxCard {
     isFailed: session.state === "FAILED",
     isStuck: isStuck({
       state: session.state,
-      minutesSinceActivity: minutesSinceTimestamp(updatedAtMs) ?? 0,
+      minutesSinceActivity: minutesWaiting ?? 0,
     }),
     triageScore: computeTriageScore({
       state: session.state,
-      minutesWaiting: minutesSinceTimestamp(updatedAtMs),
+      minutesWaiting,
       hasPr: hasPullRequestValue,
     }),
     updatedAtMs,
@@ -145,7 +152,7 @@ export function sortInboxCards(sessions: readonly Session[]): InboxCard[] {
       const timeDelta = b.card.updatedAtMs - a.card.updatedAtMs
       if (timeDelta !== 0) return timeDelta
 
-      return a.card.id.localeCompare(b.card.id)
+      return a.card.id < b.card.id ? -1 : a.card.id > b.card.id ? 1 : 0
     })
     .map((wrapper) => wrapper.card)
 }

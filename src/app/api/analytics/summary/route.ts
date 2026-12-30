@@ -10,6 +10,7 @@ import {
   detectFailureSpike,
   failureMix,
   forecastQuotaBurn,
+  groupedBySession,
   promptFailureInsights,
   repoCohorts,
   unblockRate,
@@ -173,10 +174,12 @@ async function buildMetrics({
     logger.warn({ err: error }, "Failure spike notification could not be queued")
   }
 
+  const sessionGroups = groupedBySession(snapshots)
+
   return {
     totalSessions: snapshots.length,
-    mttuMinutes: computeMttuMinutes(snapshots),
-    unblockRate: unblockRate(snapshots),
+    mttuMinutes: computeMttuMinutes(snapshots, sessionGroups),
+    unblockRate: unblockRate(snapshots, sessionGroups),
     failureMix: failureMix(snapshots),
     failureSpike: spike,
     quotaForecast: forecastQuotaBurn({

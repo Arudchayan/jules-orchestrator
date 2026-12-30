@@ -1,3 +1,4 @@
+import { repoLabelForSource } from "@/lib/repo-label"
 import { classifyFailure, type FailureCategory } from "./failure-taxonomy"
 
 const WAITING_STATES = new Set(["AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"])
@@ -101,7 +102,7 @@ function isWaitingState(state: string): boolean {
   return WAITING_STATES.has(state)
 }
 
-function groupedBySession(
+export function groupedBySession(
   observations: readonly AnalyticsObservation[],
 ): Map<string, AnalyticsObservation[]> {
   const groups = new Map<string, AnalyticsObservation[]>()
@@ -112,6 +113,8 @@ function groupedBySession(
   }
 
   for (const [sessionId, group] of groups.entries()) {
+    if (group.length <= 1) continue
+
     // Pre-calculate sort values to avoid O(N log N) Date.parse() overhead during sort
     const mapped = group.map((obs) => ({
       obs,
@@ -134,9 +137,13 @@ function groupedBySession(
   return groups
 }
 
-function unblockDurationsMinutes(observations: readonly AnalyticsObservation[]): number[] {
+function unblockDurationsMinutes(
+  observations: readonly AnalyticsObservation[],
+  groups?: Map<string, AnalyticsObservation[]>,
+): number[] {
   const durations: number[] = []
-  for (const group of groupedBySession(observations).values()) {
+  const sessionGroups = groups ?? groupedBySession(observations)
+  for (const group of sessionGroups.values()) {
     let blockedAt: number | null = null
     for (const observation of group) {
       const observedAt = timestampForObservation(observation)
@@ -160,19 +167,26 @@ function unblockDurationsMinutes(observations: readonly AnalyticsObservation[]):
   return durations
 }
 
-export function computeMttuMinutes(observations: readonly AnalyticsObservation[]): number {
-  const durations = unblockDurationsMinutes(observations)
+export function computeMttuMinutes(
+  observations: readonly AnalyticsObservation[],
+  groups?: Map<string, AnalyticsObservation[]>,
+): number {
+  const durations = unblockDurationsMinutes(observations, groups)
   if (durations.length === 0) return 0
 
   const total = durations.reduce((sum, value) => sum + value, 0)
   return Math.round(total / durations.length)
 }
 
-export function unblockRate(observations: readonly AnalyticsObservation[]): number {
+export function unblockRate(
+  observations: readonly AnalyticsObservation[],
+  groups?: Map<string, AnalyticsObservation[]>,
+): number {
   let blockedSessions = 0
   let unblockedSessions = 0
+  const sessionGroups = groups ?? groupedBySession(observations)
 
-  for (const group of groupedBySession(observations).values()) {
+  for (const group of sessionGroups.values()) {
     let sawWaiting = false
     let hasUnblocked = false
     for (const observation of group) {
@@ -241,19 +255,11 @@ export function forecastQuotaBurn(input: QuotaForecastInput): QuotaForecast {
   }
 }
 
-function repoLabel(source: string | null | undefined): string {
-  if (!source?.trim()) return "Unknown repository"
-
-  const parts = source.split("/").filter(Boolean)
-  if (parts.length >= 2) return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`
-  return source
-}
-
 export function repoCohorts(snapshots: readonly RepoObservation[]): RepoCohort[] {
   const cohorts = new Map<string, RepoCohort>()
 
   for (const snapshot of snapshots) {
-    const repo = repoLabel(snapshot.source)
+    const repo = repoLabelForSource(snapshot.source)
     const cohort =
       cohorts.get(repo) ??
       {
@@ -318,11 +324,19 @@ export function webhookVolume(
   integrationEvents: readonly WebhookEventObservation[],
   invocations: readonly WebhookEventObservation[],
 ): WebhookVolume {
-  const all = [...integrationEvents, ...invocations]
   let failed = 0
   let received = 0
 
-  for (const event of all) {
+  for (const event of integrationEvents) {
+    const normalized = event.status.toLowerCase()
+    if (normalized === "failed" || normalized === "error") {
+      failed += 1
+    } else {
+      received += 1
+    }
+  }
+
+  for (const event of invocations) {
     const normalized = event.status.toLowerCase()
     if (normalized === "failed" || normalized === "error") {
       failed += 1

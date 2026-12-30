@@ -1,9 +1,8 @@
 import { setTimeout as delayTimer } from "timers/promises";
 import prisma from "@/lib/db";
-import { getJulesClient, getSessionId, type Session } from "../jules-api";
+import { getJulesClient, getSessionId, type Session } from "@/modules/jules-bridge";
 import { getServerJulesClientForUser } from "@/modules/jules-bridge/server-key";
-import { notify } from "../integrations/notifications";
-import { safeFetch } from "@/lib/security";
+import { notificationService } from "../integrations/notifications";
 import { ApprovalRequiredError } from "./approval";
 import { interpolate } from "./context";
 import type { WorkflowContext, WorkflowRunOptions, WorkflowStep } from "./types";
@@ -136,7 +135,7 @@ export async function executeNotificationStep(
   const message = interpolate(step.config.message ?? "", context);
   const channels = step.config.channels ?? (step.config.channel ? [step.config.channel] : ["slack"]);
 
-  await notify({
+  await notificationService.send({
     type: "info",
     title: step.name || "Workflow Notification",
     message,
@@ -170,57 +169,4 @@ export async function executeApprovalStep(
   const prompt =
     interpolate(config.message ?? "", context).trim() || "Operator approval required";
   throw new ApprovalRequiredError(step.id, prompt);
-}
-
-export async function executeWebhookStep(
-  step: WorkflowStep,
-  context: WorkflowContext
-): Promise<{ status: number; body: unknown }> {
-  const config = step.config;
-  const url = interpolate(config.url ?? "", context);
-  const method = config.method ?? "POST";
-  const body = config.body ? interpolate(config.body, context) : undefined;
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (config.headers) {
-    for (const [key, value] of Object.entries(config.headers)) {
-      headers[key] = interpolate(value, context);
-    }
-  }
-
-  const response = await safeFetch(url, {
-    method,
-    headers,
-    body: body ? body : undefined,
-  });
-
-  let responseBody: unknown;
-  try {
-    responseBody = await response.json();
-  } catch {
-    responseBody = await response.text();
-  }
-
-  if (!response.ok) {
-    throw new Error(`Webhook failed with status ${response.status}`);
-  }
-
-  return { status: response.status, body: responseBody };
-}
-
-export async function executeAgentGroupStep(
-  step: WorkflowStep,
-  context: WorkflowContext
-): Promise<unknown> {
-  const config = step.config;
-  const agentGroupId = interpolate(config.agentGroupId ?? "", context);
-
-  if (!agentGroupId) {
-    throw new Error("Agent Group step requires an agentGroupId");
-  }
-
-  throw new Error("Agent Group steps are not available in the Month 1 triage console.");
 }

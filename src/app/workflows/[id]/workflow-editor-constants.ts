@@ -1,4 +1,4 @@
-/** React Flow node box used by dagre layout. */
+/** React Flow node box used by workflow layout. */
 export const WORKFLOW_EDITOR_NODE_WIDTH = 172;
 export const WORKFLOW_EDITOR_NODE_HEIGHT = 36;
 

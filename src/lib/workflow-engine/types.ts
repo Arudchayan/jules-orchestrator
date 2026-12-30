@@ -1,4 +1,4 @@
-import type { Session } from "../jules-api";
+import type { Session } from "@/modules/jules-bridge";
 import type { ServerJulesClient } from "@/modules/jules-bridge/server-key";
 
 export interface StepConfig {
@@ -21,8 +21,8 @@ export interface StepConfig {
 
   // Notification step
   message?: string;
-  channel?: "slack" | "discord" | "email" | "teams";
-  channels?: ("slack" | "discord" | "email" | "teams")[];
+  channel?: "slack" | "discord" | "teams";
+  channels?: ("slack" | "discord" | "teams")[];
 
   // Approval step
   approvers?: string[];
@@ -37,12 +37,6 @@ export interface StepConfig {
   // Parallel step
   parallelSteps?: string[]; // IDs of steps to run in parallel
   waitForAll?: boolean;
-
-  // Webhook step
-  url?: string;
-  method?: "GET" | "POST" | "PUT" | "PATCH";
-  headers?: Record<string, string>;
-  body?: string;
 
   // Agent Group step
   agentGroupId?: string;
@@ -63,7 +57,6 @@ export interface WorkflowStep {
     | "approval"
     | "retry"
     | "parallel"
-    | "webhook"
     | "agent_group";
   name?: string;
   config: StepConfig;

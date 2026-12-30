@@ -82,5 +82,35 @@ describe("session-ops heroes", () => {
       "href",
       "https://github.com/example/repo/pull/42",
     )
+    expect(screen.getByRole("link", { name: /create follow-up/i })).toHaveAttribute(
+      "href",
+      "/sessions/new",
+    )
+  })
+
+  it("keeps Open in Jules and follow-up actions for completed sessions with a URL", () => {
+    const session = { ...baseSession, state: "COMPLETED" as const }
+
+    render(<CompletedHero session={session} />)
+
+    expect(screen.getByRole("link", { name: /open in jules/i })).toHaveAttribute(
+      "href",
+      baseSession.url,
+    )
+    expect(screen.getByRole("link", { name: /create follow-up/i })).toHaveAttribute(
+      "href",
+      "/sessions/new",
+    )
+  })
+
+  it("still offers Create follow-up when a completed session has no URL or PR", () => {
+    const session = { ...baseSession, state: "COMPLETED" as const, url: "" }
+
+    render(<CompletedHero session={session} />)
+
+    expect(screen.getByRole("link", { name: /create follow-up/i })).toHaveAttribute(
+      "href",
+      "/sessions/new",
+    )
   })
 })

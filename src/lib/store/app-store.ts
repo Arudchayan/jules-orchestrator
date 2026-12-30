@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Source } from "../jules-api";
+import type { Source } from "@/modules/jules-bridge";
 import type { Workflow } from "./types";
 import { MAX_WORKFLOWS } from "./storage-limits";
 import { hasCycles } from "../workflow-engine.cycle-detector";

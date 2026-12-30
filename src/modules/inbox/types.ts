@@ -6,6 +6,14 @@ export type InboxColumn = (typeof INBOX_COLUMNS)[number]
 
 export type InboxView = "list" | "kanban"
 
+export function isInboxView(value: string | null | undefined): value is InboxView {
+  return value === "list" || value === "kanban"
+}
+
+export function isInboxColumn(value: string | null | undefined): value is InboxColumn {
+  return INBOX_COLUMNS.includes(value as InboxColumn)
+}
+
 export type InboxCard = {
   id: string
   session: Session

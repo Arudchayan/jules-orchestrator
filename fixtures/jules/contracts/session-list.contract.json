@@ -1,6 +1,6 @@
 {
   "name": "jules.sessions.list",
   "requiredFields": ["name", "state", "createTime", "updateTime"],
-  "optionalFields": ["id", "title", "prompt", "url", "sourceContext", "outputs"],
+  "optionalFields": ["id", "title", "prompt", "url", "sourceContext", "outputs", "lastAgentQuestion"],
   "fixture": "../sessions-list.sample.json"
 }

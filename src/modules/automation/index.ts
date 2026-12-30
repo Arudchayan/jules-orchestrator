@@ -7,5 +7,4 @@ export interface AutomationSummary {
 export * from "./api-helpers";
 export * from "./pre-run-estimate";
 export * from "./templates";
-export * from "./workflow-document";
 export * from "./workflow-graph-validator";

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { auth } from "@/auth"
 import { withErrorHandler } from "@/lib/api-error-handler"
 import prisma from "@/lib/db"
 import {
@@ -10,8 +9,10 @@ import {
 import { logger } from "@/lib/logger"
 import { containsMaskedValue } from "@/lib/security"
 import {
-  resolveAutomationUserWithTeams,
+  buildWorkflowStepCreateData,
   type AutomationUserWithTeams,
+  resolveRequestUser,
+  workflowInclude,
   workflowListAccessWhere,
   workflowWriteAccessWhere,
 } from "@/modules/automation"
@@ -19,22 +20,6 @@ import { buildBackupPayload, configForRestore, type BackupPayload } from "@/modu
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-
-const workflowInclude = {
-  steps: {
-    orderBy: { order: "asc" as const },
-  },
-}
-
-async function resolveRequestUser() {
-  const session = await auth()
-  if (!session?.user?.email) return { user: null, error: "Unauthorized" }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email)
-  if (!user) return { user: null, error: "Unauthorized" }
-
-  return { user, error: null }
-}
 
 function isBackupPayload(value: unknown): value is BackupPayload {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false
@@ -119,7 +104,7 @@ async function restorePermissionError(user: AutomationUserWithTeams, payload: Ba
 
 async function GET_HANDLER() {
   const { user, error } = await resolveRequestUser()
-  if (error || !user) return NextResponse.json({ error }, { status: 401 })
+  if (error) return error
 
   const [workflows, integrations] = await Promise.all([
     prisma.workflow.findMany({
@@ -140,7 +125,7 @@ async function GET_HANDLER() {
 
 async function POST_HANDLER(request: NextRequest) {
   const { user, error } = await resolveRequestUser()
-  if (error || !user) return NextResponse.json({ error }, { status: 401 })
+  if (error) return error
 
   const body = (await request.json().catch(() => null)) as unknown
   if (!isBackupPayload(body)) {
@@ -170,16 +155,9 @@ async function POST_HANDLER(request: NextRequest) {
           isActive: workflow.isActive,
           steps: {
             deleteMany: {},
-            create: workflow.steps.map((step, index) => ({
-              id: step.id,
-              type: step.type,
-              name: step.name,
-              config: JSON.stringify(step.config ?? {}),
-              order: step.order ?? index,
-              nextStepId: step.nextStepId,
-              conditionTrueStepId: step.conditionTrueStepId,
-              conditionFalseStepId: step.conditionFalseStepId,
-            })),
+            create: workflow.steps.map((step, index) =>
+              buildWorkflowStepCreateData(step, index),
+            ),
           },
         },
         create: {
@@ -190,16 +168,9 @@ async function POST_HANDLER(request: NextRequest) {
           userId: ownership.userId,
           teamId: ownership.teamId,
           steps: {
-            create: workflow.steps.map((step, index) => ({
-              id: step.id,
-              type: step.type,
-              name: step.name,
-              config: JSON.stringify(step.config ?? {}),
-              order: step.order ?? index,
-              nextStepId: step.nextStepId,
-              conditionTrueStepId: step.conditionTrueStepId,
-              conditionFalseStepId: step.conditionFalseStepId,
-            })),
+            create: workflow.steps.map((step, index) =>
+              buildWorkflowStepCreateData(step, index),
+            ),
           },
         },
       })

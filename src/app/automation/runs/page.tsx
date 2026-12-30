@@ -11,95 +11,19 @@ import prisma from "@/lib/db";
 import { logger } from "@/lib/logger";
 import {
   resolveAutomationUserWithTeams,
-  serializeWorkflowRun,
-  type WorkflowRunRow,
   workflowRunListAccessWhere,
 } from "@/modules/automation";
-import { extractRunErrors, extractRunLinks, type RunInspectionLink } from "./run-inspection";
+import {
+  formatDate,
+  serializeRunWithDetails,
+  statusVariant,
+  type SerializedRunWithDetails,
+  type WorkflowRunWithDetails,
+} from "./run-view-model";
+import type { RunInspectionLink } from "./run-inspection";
 import { RunHistoryActions } from "./run-history-actions";
 
 export const dynamic = "force-dynamic";
-
-type SerializedRun = ReturnType<typeof serializeWorkflowRun>;
-
-type StepExecutionSummary = {
-  id: string;
-  stepId: string;
-  status: string;
-  startedAt: Date;
-  completedAt: Date | null;
-  output: string | null;
-  error: string | null;
-  attemptNumber: number;
-  step: {
-    id: string;
-    type: string;
-    name: string | null;
-    order: number;
-  };
-};
-
-type SessionSummary = {
-  id: string;
-  julesSessionId: string;
-  title: string | null;
-  state: string;
-  prUrl: string | null;
-};
-
-type WorkflowRunWithDetails = WorkflowRunRow & {
-  steps: StepExecutionSummary[];
-  sessions: SessionSummary[];
-};
-
-type SerializedRunWithDetails = SerializedRun & {
-  steps: Array<
-    Omit<StepExecutionSummary, "startedAt" | "completedAt"> & {
-      startedAt: string;
-      completedAt: string | null;
-    }
-  >;
-  sessions: SessionSummary[];
-  errors: string[];
-  links: RunInspectionLink[];
-};
-
-function statusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "completed") return "default";
-  if (status === "failed") return "destructive";
-  if (status === "cancelled") return "outline";
-  return "secondary";
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function serializeRunWithDetails(run: WorkflowRunWithDetails): SerializedRunWithDetails {
-  const serializedRun = serializeWorkflowRun(run);
-  const steps = run.steps.map((step) => ({
-    ...step,
-    startedAt: step.startedAt.toISOString(),
-    completedAt: step.completedAt?.toISOString() ?? null,
-  }));
-  const inspectionInput = {
-    error: run.error,
-    context: serializedRun.context,
-    sessions: run.sessions,
-    steps: run.steps,
-  };
-
-  return {
-    ...serializedRun,
-    steps,
-    sessions: run.sessions,
-    errors: extractRunErrors(inspectionInput),
-    links: extractRunLinks(inspectionInput),
-  };
-}
 
 function StepSummaryList({ steps }: { steps: SerializedRunWithDetails["steps"] }) {
   if (steps.length === 0) {
@@ -266,7 +190,7 @@ export default async function AutomationRunsPage() {
                         {formatDate(run.startedAt)}
                       </td>
                       <td className="px-5 py-4 text-muted-foreground">
-                        {run.completedAt ? formatDate(run.completedAt) : "Not completed"}
+                        {formatDate(run.completedAt)}
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap gap-2">

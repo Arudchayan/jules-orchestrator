@@ -3,7 +3,6 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import nodePlugin from "eslint-plugin-n";
 import reactPlugin from "eslint-plugin-react";
-import reactHooksPlugin from "eslint-plugin-react-hooks";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -12,7 +11,6 @@ const eslintConfig = defineConfig([
     plugins: {
       n: nodePlugin,
       react: reactPlugin,
-      "react-hooks": reactHooksPlugin,
     },
     rules: {
       "@typescript-eslint/no-unused-vars": [
@@ -42,7 +40,6 @@ const eslintConfig = defineConfig([
       // Edge middleware path: must not import @/env (server secret validation).
       "src/middleware.ts",
       "src/lib/auth-bypass.ts",
-      "src/lib/feature-flags.ts",
       "src/lib/logger.ts",
       "scripts/**",
       "next.config.ts",

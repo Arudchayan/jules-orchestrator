@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type KeyboardEvent, type ChangeEvent } from "react"
 import { toast } from "sonner"
-import { createBrowserClient } from "@supabase/ssr"
+import { getBrowserClient } from "@/lib/supabase/browser"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { logger } from "@/lib/client-logger"
 import { setApiKey, clearApiKey, hasApiKey, getJulesClient, JulesApiError, JULES_API_KEY_CHANGED_EVENT } from "@/modules/jules-bridge"
@@ -151,10 +151,7 @@ function usePasswordChange() {
         if (newPassword !== confirmNewPassword) { toast.error("Passwords do not match."); return }
         if (newPassword.length < 6) { toast.error("Password must be at least 6 characters."); return }
         setIsChangingPassword(true)
-        const supabase = createBrowserClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        )
+        const supabase = getBrowserClient()
         const { error } = await supabase.auth.updateUser({ password: newPassword })
         setIsChangingPassword(false)
         if (error) { console.error("Password change error:", error); toast.error("Unable to update password. Please try again.") } else {

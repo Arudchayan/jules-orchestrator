@@ -18,17 +18,13 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("../jules-api", () => ({
+vi.mock("@/modules/jules-bridge", () => ({
   getJulesClient: vi.fn(),
   getSessionId: vi.fn(),
 }));
 
 vi.mock("../integrations/notifications", () => ({
-  notify: vi.fn(),
-}));
-
-vi.mock("@/lib/security", () => ({
-  safeFetch: vi.fn(),
+  notificationService: { send: vi.fn() },
 }));
 
 describe("executeWorkflowRun", () => {
@@ -174,7 +170,7 @@ describe("executeWorkflowRun", () => {
   });
 
   it("resumes from the approval gate after an operator approval is recorded", async () => {
-    const { notify } = await import("../integrations/notifications");
+    const { notificationService } = await import("../integrations/notifications");
 
     vi.mocked(prisma.workflowRun.findUnique).mockResolvedValue({
       id: "run-approve-2",
@@ -233,7 +229,7 @@ describe("executeWorkflowRun", () => {
     const result = await executeWorkflowRun("run-approve-2");
 
     expect(result.status).toBe("completed");
-    expect(notify).toHaveBeenCalled();
+    expect(notificationService.send).toHaveBeenCalled();
     expect(prisma.stepExecution.create).toHaveBeenCalledWith({
       data: {
         stepId: "notify",

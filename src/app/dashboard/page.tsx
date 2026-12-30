@@ -237,7 +237,7 @@ function DashboardContent() {
     }, [data?.sessions, router])
 
     const sessionChartData = useMemo(
-        () => buildSessionChartData([...sessions]),
+        () => buildSessionChartData(sessions),
         [sessions],
     )
     const { activeCount, completedCount, failedCount, prsCreatedCount } = sessionChartData.summary

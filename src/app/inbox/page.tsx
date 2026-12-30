@@ -24,6 +24,8 @@ import { getJulesClient, type Session } from "@/modules/jules-bridge"
 import {
   INBOX_COLUMN_META,
   INBOX_COLUMNS,
+  isInboxColumn,
+  isInboxView,
   sortInboxCards,
   type InboxCard,
   type InboxColumn,
@@ -50,14 +52,6 @@ import { getRepoLabelForSession } from "../sessions/components/sessions-get-repo
 const INBOX_COLUMN_LABEL_MAP: Record<string, string> = Object.fromEntries(
   INBOX_COLUMN_META.map((c) => [c.id, c.label])
 )
-
-function isInboxView(value: string | null): value is InboxView {
-  return value === "list" || value === "kanban"
-}
-
-function isInboxColumn(value: string | null): value is InboxColumn {
-  return INBOX_COLUMNS.includes(value as InboxColumn)
-}
 
 const INBOX_CARDS_QUERY_KEY = ["inbox", "cards"] as const
 
@@ -767,7 +761,7 @@ export default function InboxPage() {
           if (scoreDelta !== 0) return scoreDelta
           const timeDelta = b.updatedAtMs - a.updatedAtMs
           if (timeDelta !== 0) return timeDelta
-          return a.id.localeCompare(b.id)
+          return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
         })
     }
 

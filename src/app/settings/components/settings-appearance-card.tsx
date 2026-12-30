@@ -8,8 +8,8 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
+import { SettingsCardTitle } from "./settings-card-title";
 
 export type ThemeChoice = "dark" | "light" | "system";
 
@@ -29,12 +29,7 @@ export function SettingsAppearanceCard(props: {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-            <Sun className="h-5 w-5 text-primary" />
-          </div>
-          Appearance
-        </CardTitle>
+        <SettingsCardTitle icon={Sun}>Appearance</SettingsCardTitle>
         <CardDescription>Customize the look and feel</CardDescription>
       </CardHeader>
       <CardContent>

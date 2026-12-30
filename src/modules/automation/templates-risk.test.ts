@@ -6,12 +6,11 @@ import { analyzeWorkflowRisk } from "@/modules/adversarial";
 describe("automation starter template risk profiles", () => {
   it("analyzes every starter template without throwing", () => {
     for (const template of AUTOMATION_STARTER_TEMPLATES) {
-      const findings = analyzeWorkflowRisk({
+      analyzeWorkflowRisk({
         id: template.id,
         name: template.name,
         steps: template.steps,
       });
-      expect(Array.isArray(findings)).toBe(true);
     }
   });
 

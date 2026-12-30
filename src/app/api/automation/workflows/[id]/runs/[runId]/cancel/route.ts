@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { auth } from "@/auth";
 import prisma from "@/lib/db";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import { logger } from "@/lib/logger";
 import { AutomationRunCancelRequestSchema } from "@/modules/contracts/automation";
 import {
   automationErrorResponse,
-  resolveAutomationUserWithTeams,
+  resolveWorkflowOwnershipError,
   serializeWorkflowRun,
   workflowWriteAccessWhere,
+  resolveRequestUser,
 } from "@/modules/automation";
 
 interface RouteParams {
@@ -17,26 +17,6 @@ interface RouteParams {
 }
 
 const terminalStatuses = new Set(["completed", "failed", "cancelled"]);
-
-async function resolveRequestUser() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email);
-  if (!user) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  return { user, error: null };
-}
-
-async function resolveWorkflowOwnershipError(id: string) {
-  const existing = await prisma.workflow.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) return automationErrorResponse("Workflow not found", 404);
-  return automationErrorResponse("Forbidden", 403);
-}
 
 async function POST_HANDLER(request: NextRequest, { params }: RouteParams) {
   try {

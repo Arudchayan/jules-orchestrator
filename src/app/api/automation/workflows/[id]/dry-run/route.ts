@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { auth } from "@/auth";
 import { withErrorHandler } from "@/lib/api-error-handler";
 import prisma from "@/lib/db";
 import { logger } from "@/lib/logger";
@@ -8,7 +7,7 @@ import {
   automationErrorResponse,
   canReadWorkflow,
   parseJsonObject,
-  resolveAutomationUserWithTeams,
+  resolveRequestUser,
   type WorkflowStepRow,
 } from "@/modules/automation";
 import { validateWorkflowGraph } from "@/modules/automation/workflow-graph-validator";
@@ -16,20 +15,6 @@ import { AutomationDryRunRequestSchema } from "@/modules/contracts/automation";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
-}
-
-async function resolveRequestUser() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  const user = await resolveAutomationUserWithTeams(session.user.email);
-  if (!user) {
-    return { user: null, error: automationErrorResponse("Unauthorized", 401) };
-  }
-
-  return { user, error: null };
 }
 
 function rowToStep(step: WorkflowStepRow) {

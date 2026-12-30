@@ -1,11 +1,6 @@
-import type { Session } from "@/modules/jules-bridge"
+import type { Session } from "@/modules/jules-bridge";
+import { repoLabelForSource } from "@/lib/repo-label";
 
 export function getRepoLabelForSession(session: Session): string {
-  const source = session.sourceContext?.source
-  if (!source) return "Unknown repository"
-  const parts = source.split("/").filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`
-  }
-  return source
+  return repoLabelForSource(session.sourceContext?.source);
 }

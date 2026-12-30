@@ -5,6 +5,7 @@ import { Plus, Search } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
+import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -15,7 +16,6 @@ import { ActiveIntegrationCard } from "./components/active-integration-card"
 import { AvailableIntegrationsSection } from "./components/available-integrations-section"
 import { ConnectIntegrationDialog } from "./components/connect-integration-dialog"
 import { DeleteIntegrationDialog } from "./components/delete-integration-dialog"
-import { NoResultsEmptyState } from "./components/no-results-empty-state"
 import { SelectIntegrationTypeDialog } from "./components/select-integration-type-dialog"
 import { getApiErrorMessage } from "@/lib/api-client"
 import { INTEGRATION_TYPES, INTEGRATION_TYPES_MAP } from "./integration-catalog"
@@ -381,7 +381,16 @@ export default function IntegrationsPage() {
       />
 
       {searchQuery && filteredIntegrations.length === 0 && Object.keys(groupedByCategory).length === 0 && (
-        <NoResultsEmptyState searchQuery={searchQuery} onClearSearch={() => setSearchQuery("")} />
+        <EmptyState
+          icon={Search}
+          title="No results found"
+          description={`We couldn't find any integrations matching "${searchQuery}".`}
+          action={
+            <Button variant="outline" className="rounded-xl" onClick={() => setSearchQuery("")}>
+              Clear search
+            </Button>
+          }
+        />
       )}
 
       <ConnectIntegrationDialog

@@ -5,12 +5,9 @@ import dynamic from "next/dynamic";
 import { useState, memo, type ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { type Activity, type Artifact, getJulesClient, getSessionId } from "@/modules/jules-bridge";
+import { type Activity, type Artifact } from "@/modules/jules-bridge";
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "./diff-viewer";
-import { useAppStore } from "@/lib/store";
-import { useRouter } from "next/navigation";
-import { logger } from "@/lib/client-logger";
 
 const MarkdownRenderer = dynamic(
   () => import("@/components/markdown-renderer").then((mod) => mod.MarkdownRenderer),
@@ -137,9 +134,6 @@ function ActivityBubble({
     canApprove,
     approvePending,
     onApprovePlan,
-    forking,
-    handleFork,
-    debugMode,
     isUser,
     isSystem,
     optimisticStatus,
@@ -150,9 +144,6 @@ function ActivityBubble({
     canApprove?: boolean;
     approvePending?: boolean;
     onApprovePlan?: () => void;
-    forking: boolean;
-    handleFork: (e: React.MouseEvent) => void;
-    debugMode: boolean;
     isUser: boolean;
     isSystem: boolean;
     optimisticStatus?: "pending" | "error";
@@ -222,11 +213,6 @@ function ActivityBubble({
                 <p className="mt-2 text-[10px] uppercase tracking-wider text-muted-foreground">Sending…</p>
             )}
 
-            {debugMode && (
-                <Button variant="ghost" size="sm" className="mt-2 h-6 text-[10px]" onClick={handleFork}>
-                    {forking ? "Forking..." : "Debug Fork"}
-                </Button>
-            )}
         </div>
     );
 }
@@ -279,31 +265,6 @@ function ActivityHeader({
     );
 }
 
-function createForkHandler(
-    client: ReturnType<typeof getJulesClient>,
-    activity: Activity,
-    router: ReturnType<typeof useRouter>,
-    setForking: (forking: boolean) => void,
-) {
-    return async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (!client) return;
-        setForking(true);
-        try {
-            const newSession = await client.createSession({
-                prompt: activity.userMessaged?.userMessage || "Forked Session",
-                title: `Fork of ${activity.id.slice(0, 6)}`,
-                sourceContext: { source: "unknown" },
-            });
-            router.push(`/sessions/${getSessionId(newSession)}`);
-        } catch (err) {
-            logger.error({ err }, "Failed to fork");
-        } finally {
-            setForking(false);
-        }
-    };
-}
-
 export const ActivityItem = memo(function ActivityItem({
     activity,
     onApprovePlan,
@@ -318,15 +279,6 @@ export const ActivityItem = memo(function ActivityItem({
     const isSystem = activity.originator === "system";
     const Icon = ORIGINATOR_ICONS[activity.originator];
     const artifacts = activity.artifacts ?? [];
-
-    // Time Travel / Debugging
-    const debugMode = useAppStore((s) => s.debugMode);
-    const router = useRouter();
-    const client = getJulesClient();
-    const [forking, setForking] = useState(false);
-
-    // handleFork is intentionally unused for now (future time-travel feature)
-    const handleFork = createForkHandler(client, activity, router, setForking);
 
     return (
         <div
@@ -374,9 +326,6 @@ export const ActivityItem = memo(function ActivityItem({
                         canApprove={canApprove}
                         approvePending={approvePending}
                         onApprovePlan={onApprovePlan}
-                        forking={forking}
-                        handleFork={handleFork}
-                        debugMode={debugMode}
                         isUser={isUser}
                         isSystem={isSystem}
                         optimisticStatus={optimisticStatus}

@@ -22,7 +22,7 @@ import { WorkflowsSearchSortBar, type WorkflowsSortKey } from "./components/work
 import { type SearchableWorkflow } from "./components/workflows-search-types"
 import { WorkflowsStatsSection } from "./components/workflows-stats-section"
 import { WorkflowsStepEditorDialog } from "./components/workflows-step-editor-dialog"
-import type { WorkflowRunState } from "./workflow-card"
+import type { WorkflowRunState, WorkflowRunStatus } from "./workflow-card"
 
 export default function WorkflowsPage() {
   const { workflows, addWorkflow, setWorkflows, updateWorkflow, removeWorkflow } =
@@ -47,9 +47,7 @@ export default function WorkflowsPage() {
   const [deletingWorkflowId, setDeletingWorkflowId] = useState<string | null>(null)
   const [editingStep, setEditingStep] = useState<Partial<WorkflowStep> | null>(null)
   const [runStateByWorkflowId, setRunStateByWorkflowId] = useState<Record<string, WorkflowRunState>>({})
-  const [runStatuses, setRunStatuses] = useState<
-    Record<string, { state: "idle" | "running" | "success" | "error"; message?: string }>
-  >({})
+  const [runStatuses, setRunStatuses] = useState<Record<string, WorkflowRunStatus>>({})
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleImportClick = () => {

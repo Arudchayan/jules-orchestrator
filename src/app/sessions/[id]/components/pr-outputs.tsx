@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { type SessionOutput } from "@/modules/jules-bridge";
+import { formatSessionDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 
 const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -16,23 +17,6 @@ const STATUS_VARIANTS: Record<string, "default" | "secondary" | "destructive" | 
   closed: "destructive",
   draft: "secondary",
 };
-
-// Optimization: Shared formatter to prevent parsing locale on every loop iteration
-const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: 'numeric',
-  second: 'numeric'
-})
-
-function formatDate(value?: string) {
-  if (!value) return "Unknown";
-  const parsedTime = Date.parse(value);
-  if (Number.isNaN(parsedTime)) return value;
-  return dateTimeFormatter.format(parsedTime);
-}
 
 function formatStatus(status?: string) {
   if (!status) return "Unknown";
@@ -88,11 +72,11 @@ function PullRequestCard({ pullRequest, isCopied, onCopy }: PullRequestCardProps
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
           <p className="text-[10px] uppercase tracking-wider opacity-70">Created</p>
-          <p className="mt-1 font-medium text-foreground">{formatDate(pullRequest.createdAt)}</p>
+          <p className="mt-1 font-medium text-foreground">{formatSessionDate(pullRequest.createdAt)}</p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
           <p className="text-[10px] uppercase tracking-wider opacity-70">Updated</p>
-          <p className="mt-1 font-medium text-foreground">{formatDate(pullRequest.updatedAt)}</p>
+          <p className="mt-1 font-medium text-foreground">{formatSessionDate(pullRequest.updatedAt)}</p>
         </div>
         <div className="rounded-lg border bg-muted/20 p-3">
           <p className="text-[10px] uppercase tracking-wider opacity-70">URL</p>

@@ -1,18 +1,9 @@
 "use client"
 
-import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-function getBrowserClient() {
-    return createBrowserClient(
-        supabaseUrl!,
-        supabaseAnonKey!,
-    )
-}
+import { getBrowserClient } from "./browser"
 
 interface AuthState {
     loading: boolean

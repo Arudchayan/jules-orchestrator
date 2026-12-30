@@ -4,10 +4,15 @@ import {
   computeNextCursor,
   filterSessionsUpdatedAfter,
 } from "../src/modules/telemetry/delta-sync.mjs"
+import {
+  detectTransition,
+  mergeSnapshot,
+  nullableString,
+  sessionIdFor,
+} from "../src/modules/telemetry/sync-core.mjs"
 
 const JULES_API_BASE = "https://jules.googleapis.com/v1alpha"
 const CURSOR_KEY = "jules-sessions"
-const WAITING_STATES = new Set(["AWAITING_PLAN_APPROVAL", "AWAITING_USER_FEEDBACK"])
 const MAX_429_RETRIES = 5
 const DEFAULT_429_BACKOFF_MS = 1_000
 
@@ -36,94 +41,6 @@ function parsePageSize(argv) {
   throw new Error("--page-size must be a positive integer")
 }
 
-function nullableString(value) {
-  return typeof value === "string" && value.trim() ? value : null
-}
-
-function optionalString(value, fallback) {
-  return nullableString(value) ?? fallback
-}
-
-function optionalDate(value, fallback) {
-  if (value instanceof Date && Number.isFinite(value.getTime())) return value
-  if (typeof value !== "string" || !value.trim()) return fallback
-
-  const time = Date.parse(value)
-  return Number.isFinite(time) ? new Date(time) : fallback
-}
-
-function isObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function nestedString(value, path) {
-  let current = value
-  for (const key of path) {
-    if (!isObject(current)) return null
-    current = current[key]
-  }
-  return nullableString(current)
-}
-
-function lastPathPart(value) {
-  const parts = value.split("/").filter(Boolean)
-  return parts[parts.length - 1] ?? value
-}
-
-function sessionIdFor(session) {
-  const explicitId = nullableString(session.id)
-  if (explicitId) return explicitId
-
-  const name = nullableString(session.name)
-  if (name) return lastPathPart(name)
-
-  throw new Error("Jules session snapshot requires either id or name")
-}
-
-function extractFailReason(session) {
-  if (!isObject(session)) return null
-
-  return (
-    nullableString(session.failReasonRaw) ??
-    nullableString(session.failureReason) ??
-    nullableString(session.errorMessage) ??
-    nestedString(session.error, ["message"]) ??
-    nestedString(session.sessionFailed, ["reason"])
-  )
-}
-
-function computeMinutesWaiting(snapshot, now) {
-  if (!WAITING_STATES.has(snapshot.state)) return null
-
-  const start = snapshot.updateTime ?? snapshot.createTime
-  if (!start) return null
-
-  const elapsedMs = now.getTime() - start.getTime()
-  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return 0
-
-  return Math.floor(elapsedMs / 60_000)
-}
-
-function hasPullRequest(session, fallback) {
-  if (!Array.isArray(session.outputs)) return fallback
-  return session.outputs.some((output) => Boolean(output.pullRequest?.url))
-}
-
-function sourceFor(session) {
-  if (isObject(session.sourceContext)) {
-    return nullableString(session.sourceContext.source)
-  }
-  return null
-}
-
-function rawJsonFor(session) {
-  try {
-    return JSON.stringify(session)
-  } catch {
-    return null
-  }
-}
-
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -143,34 +60,6 @@ function retryAfterMs(response, attempt) {
   }
 
   return DEFAULT_429_BACKOFF_MS * 2 ** attempt
-}
-
-function mergeSnapshot(previous, session, now) {
-  const snapshot = {
-    julesSessionId: sessionIdFor(session),
-    title: optionalString(session.title, previous?.title ?? null),
-    state: nullableString(session.state) ?? "STATE_UNSPECIFIED",
-    prompt: optionalString(session.prompt, previous?.prompt ?? null),
-    source: sourceFor(session) ?? previous?.source ?? null,
-    url: optionalString(session.url, previous?.url ?? null),
-    hasPr: hasPullRequest(session, previous?.hasPr ?? false),
-    failReasonRaw: extractFailReason(session) ?? previous?.failReasonRaw ?? null,
-    lastAgentQuestion:
-      nullableString(session.lastAgentQuestion) ??
-      nullableString(session.agentQuestion) ??
-      nullableString(session.question) ??
-      previous?.lastAgentQuestion ??
-      null,
-    minutesWaiting: null,
-    createTime: optionalDate(session.createTime, previous?.createTime ?? null),
-    updateTime: optionalDate(session.updateTime, previous?.updateTime ?? null),
-    rawJson: rawJsonFor(session) ?? previous?.rawJson ?? null,
-    syncedAt: now,
-    userId: previous?.userId ?? null,
-  }
-
-  snapshot.minutesWaiting = computeMinutesWaiting(snapshot, now)
-  return snapshot
 }
 
 async function fetchSessions({ apiKey, pageSize, pageToken }) {
@@ -236,17 +125,11 @@ async function syncSnapshots({ prisma, apiKey, pageSize }) {
       const previous = await prisma.julesSessionSnapshot.findUnique({
         where: { julesSessionId },
       })
-      const merged = mergeSnapshot(previous, session, startedAt)
+      const merged = mergeSnapshot(previous, session, { now: startedAt })
+      const transition = detectTransition(previous, merged, startedAt)
 
-      if (previous && previous.state !== merged.state) {
-        await prisma.sessionStateTransition.create({
-          data: {
-            julesSessionId,
-            fromState: previous.state,
-            toState: merged.state,
-            observedAt: startedAt,
-          },
-        })
+      if (transition) {
+        await prisma.sessionStateTransition.create({ data: transition })
         transitions += 1
       }
 
