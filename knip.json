@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [
     "e2e/**",
     ".agents/**",
@@ -9,7 +9,6 @@
   ],
   "ignoreDependencies": [
     "tailwindcss",
-    "@types/pino",
     "tailwindcss-animate"
   ]
 }

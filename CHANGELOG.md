@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Sunset] - 2026-12-30
+
+### Changed
+
+- Project sunset: Jules AI was discontinued, so the repository is now published publicly as an open-source historical reference under the MIT license. No active maintenance, support, or security updates are provided.
+
 ## [Unreleased]
 
 ### Security
@@ -22,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `npm run setup` bootstrap for local `.env` encryption key generation.
 - Docker Compose local stack (`Dockerfile`, `docker-compose.yml`) with documented local-only auth bypass.
 - GitHub issue and pull request templates, `SUPPORT.md`, `NOTICE`, `.nvmrc`.
-- Direct `eslint-plugin-react` / `eslint-plugin-react-hooks` deps so lint resolves on clean installs.
+- Direct `eslint-plugin-react` dep (react-hooks comes transitively via `eslint-config-next`) so lint resolves on clean installs.
 - CI `npm audit --audit-level=high` gate.
 
 ## [0.1.0] - 2026-08-01

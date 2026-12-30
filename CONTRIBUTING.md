@@ -1,6 +1,8 @@
 # Contributing to Jules Orchestrator
 
-Thank you for considering contributing! This document outlines the process.
+> **Sunset notice:** Jules Orchestrator is no longer actively maintained because Jules AI was discontinued. This document is kept as a historical development guide and starting point for forks. Pull requests and issues may not be reviewed. The code is available under the MIT license for reuse and adaptation.
+
+Thank you for considering contributing! This document outlines the historical process and project conventions.
 
 ## Code of Conduct
 
@@ -22,13 +24,14 @@ E2E_BYPASS_AUTH=true npm run dev
 # Run checks before committing
 npm run test:all        # lint + typecheck + unit + bench + build
 npm run test:unit       # unit tests only
-npm run test:e2e        # Playwright E2E (requires dev server on port 3100)
+npm run test:e2e        # Playwright E2E (starts its own dev server on port 3100)
 npm run lint            # ESLint
 npm run typecheck       # TypeScript compilation check
 ```
 
-## Pull Request Guidelines
+## Pull Request Guidelines (historical)
 
+- This project is sunset, so PRs are not actively reviewed; fork freely under the MIT license
 - Branch from `master`, PR back to `master`
 - Keep PRs focused — one feature/fix per PR
 - Prefix branch names: `feat/`, `fix/`, `chore/`, `refactor/`, `docs/`
@@ -44,10 +47,6 @@ npm run typecheck       # TypeScript compilation check
 - Import order: built-in → external → internal → relative
 - Tailwind CSS 4 utility classes (no CSS modules unless needed for complex animations)
 
-## Feature Flags
-
-New features should be gated behind feature flags. See `src/lib/feature-flags.ts` for the system. Add the key to `NEXT_PUBLIC_FEATURES_DISABLED` or `BUILTIN_DISABLED_FEATURES` to keep it hidden until ready.
-
 ## Cut list / do not reintroduce
 
 Month 1 is the Jules fleet triage console. Do not reintroduce shipped-feature claims or UI affordances for runbooks, the alertRules product, workflow Simulate, or phantom integration webhooks unless the corresponding roadmap work lands with real implementation and tests.
@@ -56,9 +55,9 @@ Month 1 is the Jules fleet triage console. Do not reintroduce shipped-feature cl
 
 - **Unit tests**: Vitest + Testing Library. Run `npm run test:unit`
 - **Benchmarks**: Vitest bench. Run `npm run test:bench`
-- **E2E**: Playwright. Run `npm run test:e2e` (dev server on port 3100)
+- **E2E**: Playwright. Run `npm run test:e2e` (starts its own dev server on port 3100)
 - **Accessibility**: axe-core via `e2e/a11y.spec.ts`
-- **Perf budgets**: Lighthouse budgets in `perf.budgets.json`
+- **Perf budgets**: Route targets documented in `docs/PERF_BASELINE_M1.md`
 
 ## Commit Messages
 
@@ -70,13 +69,15 @@ Use conventional commits:
 - `docs:` — documentation
 - `chore:` — tooling, deps, CI
 
-## Release Process
+## Release Process (historical)
+
+The project is sunset and no longer publishes releases. The historical process was:
 
 1. Ensure all CI checks pass on `master`
 2. Run `npm run test:all` locally
 3. Verify each enabled feature via manual QA
 4. Tag release: `git tag v0.x.0 && git push --tags`
-5. Deploy (Vercel automatically deploys `master`)
+5. Deploy (Vercel formerly deployed `master`)
 
 ## Development Notes & Gotchas
 
@@ -120,6 +121,3 @@ For the `/login` page specifically, the `page.tsx` default export is an async se
 
 ### E2E tests port
 E2E tests target port **3100** by default (set in `playwright.config.ts`). Override with `PW_PORT` or `PW_BASE_URL`.
-
-### Feature flags
-- Built-in disabled features are defined in `BUILTIN_DISABLED_FEATURES` in `src/lib/feature-flags.ts`.

@@ -42,4 +42,3 @@ This model covers webhook ingress, integration secrets, Jules API keys, and oper
 
 - Add delivery-id replay protection for each webhook provider.
 - Add team-scoped audit filtering when Spaces and repo filters become durable.
-- Document secret rotation runbooks per provider in the operator manual.

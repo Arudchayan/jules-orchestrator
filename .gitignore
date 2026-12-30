@@ -57,7 +57,6 @@ prisma/dev.db-journal
 # one-off scripts and generated reports
 ai_slop_analysis_report.md
 ai_slop_remediation_tickets.md
-import_tickets.mjs
 
 # AI assistant working directories
 .desloppify/

@@ -24,7 +24,7 @@ sizes. Store or compare the JSON output when assessing regressions.
 
 ## Inbox budgets
 
-Accepted route targets live in `perf.budgets.json` under `routes`:
+Accepted route targets:
 
 | Route | Device | Performance | Accessibility | LCP | CLS | TBT |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

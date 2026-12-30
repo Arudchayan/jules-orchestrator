@@ -6,7 +6,7 @@
 **Team size:** 8 senior full-stack + data engineers  
 **Horizon:** 12 weeks (3 months), intentionally oversized backlog  
 
-Related: [UI/UX Audit](./UI_UX_AUDIT_2026-06-16.md), [PM Scorecard](./PM_SCORECARD.md), [README](../README.md)
+Related: [README](../README.md)
 
 ---
 
@@ -143,7 +143,7 @@ App Router pages become thin adapters importing modules. Preserve CI: `lint`, `t
 | A5 | Strip phantom header route metadata | `app-header.tsx` (`scheduler`, `analytics`, `audit`, `templates`, `sources`, `models`, `skills`, …) |
 | A6 | Fix or remove broken Running nav | `app-sidebar.tsx` — `/sessions?status=running` unused |
 | A7 | Delete store-only dead collections | `slice-entity-collections.ts`, `app-store.ts`, types — runbooks, alertRules, scheduledJobs (Zustand), agentGroups, models, skills |
-| A8 | Default-disable `workflows` + `integrations` flags | `feature-flags.ts` until M2/M3 ready |
+| A8 | Keep workflows + integrations out of default shell | No feature-flag module in current tree; M2/M3 scope only |
 | A9 | Rename export copy to honest scope | `data-management/backup.ts` — “local workflows & preferences” |
 | A10 | CI string-ban on deleted claim phrases | knip/eslint custom or script in `scripts/` |
 | A11 | Remove Assistant from dashboard + sessions list | `page.tsx`, `sessions/page.tsx` |
@@ -208,11 +208,11 @@ App Router pages become thin adapters importing modules. Preserve CI: `lint`, `t
 
 | ID | Task | Notes |
 |----|------|-------|
-| F1 | Baseline LCP/INP/poll bytes | Update `perf.budgets.json` |
+| F1 | Baseline LCP/INP/poll bytes | Update `docs/PERF_BASELINE_M1.md` |
 | F2 | Playwright smoke + axe | `/inbox`, `/setup` |
 | F3 | React Query cache policy for cards | staleTime, gcTime documented |
 | F4 | Delete old dashboard charts from default path | Vanity → later Analytics |
-| F5 | Bundle analysis gate for inbox route | `@next/bundle-analyzer` |
+| F5 | Bundle analysis gate for inbox route | `next build` route output / future gate |
 
 ### Month 1 milestones
 

@@ -13,11 +13,9 @@ Jules Orchestrator supports Slack, GitHub, and Linear webhook ingress.
 ## Operating rules
 
 1. Store provider signing secrets in integration configuration or provider consoles.
-2. Keep integrations default-off in the shell until explicitly enabled with
-   `NEXT_PUBLIC_FEATURES_ENABLED=integrations`.
-3. Use the `jules-orchestrator` label/status for orchestrator-created sessions.
-4. Keep native `jules` labels available for Jules-native provider flows.
-5. Review `docs/WEBHOOK_IDEMPOTENCY.md` before changing replay behavior.
+2. Use the `jules-orchestrator` label/status for orchestrator-created sessions.
+3. Keep native `jules` labels available for Jules-native provider flows.
+4. Review `docs/WEBHOOK_IDEMPOTENCY.md` before changing replay behavior.
 
 ## Failure handling
 

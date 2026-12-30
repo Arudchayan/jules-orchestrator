@@ -15,9 +15,9 @@ that can notify the client when the persisted Jules ingest cursor advances.
   emits heartbeats.
 - If a database is configured, the route polls the `IngestCursor` row keyed by
   `jules-sessions` and emits `event: sync` when `lastSuccessAt` changes.
-- SSE event ids use the `lastSuccessAt` ISO string. Browser reconnects send the
-  `Last-Event-ID` header automatically; the route currently uses that value to
-  suppress the duplicate initial `sync` event.
+- SSE event ids are ISO timestamps. Browser reconnects send `Last-Event-ID`,
+  which resumes the transition cursor; the sync baseline is emitted once per
+  connection.
 - The `useInboxStream` hook connects with `EventSource` and invalidates the shared
   Jules sessions catalog query unless callers provide an explicit `onEvent`
   handler.
