@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/)
 [![Tests](https://img.shields.io/github/actions/workflow/status/Arudchayan/jules-orchestrator/ci.yml?label=tests&branch=master)](https://github.com/Arudchayan/jules-orchestrator/actions/workflows/ci.yml)
 
-> **Project status: sunset / unmaintained.** Jules AI has been discontinued, so the hosted service this project was built around is no longer available. This repository is published as an open-source historical reference under the MIT license. It is not actively maintained, and the Jules-dependent features cannot work without a live Jules API.
+> **Project status: sunset / unmaintained.** Jules AI has been deprecated and discontinued, so the hosted service this project was built around is no longer available. This repository is published as an open-source historical reference under the MIT license. It is not actively maintained, and the Jules-dependent features cannot work without a live Jules API.
 
 ## Project status
 
@@ -32,7 +32,7 @@ It also left behind reusable implementation patterns: a Next.js 16 App Router ap
 
 ### Why it was sunset
 
-Jules AI was discontinued, and this project's core loop depended on the Jules API. Without that service, the session triage, feedback inbox, and session launch flows no longer have anything to connect to. Maintaining a vendor-specific control plane for a retired service did not make sense, so the code is shared as-is for reference, forking, or porting to another coding-agent API.
+Jules AI was deprecated and discontinued, and this project's core loop depended on the Jules API. Without that service, the session triage, feedback inbox, and session launch flows no longer have anything to connect to. Maintaining a vendor-specific control plane for a retired service did not make sense, so the code is shared as-is for reference, forking, or porting to another coding-agent API.
 
 **What this means for you**
 
